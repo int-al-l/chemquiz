@@ -1,0 +1,307 @@
+// Multiplayer. The server owns the clock, the order of questions and the points.
+import {randomBytes, randomInt} from 'node:crypto';
+import type {WebSocket} from 'ws';
+import {clampInt, makeQuiz} from '../shared/quiz.ts';
+import type {Card, Mode, Question} from '../shared/quiz.ts';
+import {badName} from './names.ts';
+
+const COUNTDOWN_MS = 3_000;   // 3, 2, 1 before every question
+const RESULT_MS = 5_000;
+const REVEAL_MS = 6_000;      // places 3, 2, 1 open one by one on the board
+const BOARD_LOST_MS = 120_000;
+const FINISHED_MS = 15 * 60_000;
+const LOBBY_MS = 6 * 3_600_000;
+
+interface Player {
+  token: string; id: number; name: string; avatar: number; userId: number | null; ws: WebSocket | null;
+  score: number; right: number; gained: number; choice: number | null; place: number; wrong: string[];
+}
+type Phase = 'lobby' | 'countdown' | 'question' | 'result' | 'final';
+
+export interface Settings {mode: Mode; count: number; seconds: number}
+export interface Source {id: string; name: string; icon: number; cards: Card[]}
+
+export class Room {
+  players = new Map<string, Player>();
+  phase: Phase = 'lobby';
+  questions: Question[] = [];
+  i = 0;
+  host: WebSocket | null = null;
+  readonly key = randomBytes(18).toString('base64url');
+  private nextId = 1;
+  private timer: NodeJS.Timeout | null = null;
+  private endsAt = 0;
+  private left = 0;
+  private paused = false;
+  private revealed = false;
+  private lost: NodeJS.Timeout | null = null;
+  private dirty: NodeJS.Timeout | null = null;
+
+  readonly pin: string;
+  readonly hostUser: number | null;
+  readonly decks: Source[];
+  readonly settings: Settings;
+  private readonly close: () => void;
+
+  constructor(pin: string, hostUser: number | null, decks: Source[], settings: Settings, close: () => void) {
+    this.pin = pin; this.hostUser = hostUser; this.decks = decks; this.settings = settings; this.close = close;
+    this.run(LOBBY_MS, () => this.end());
+  }
+
+  get title() { return this.decks.map((d) => d.name).join(', '); }
+  get info() { return {title: this.title, icon: this.decks[0].icon}; }
+
+  private get running() { return this.phase === 'countdown' || this.phase === 'question' || this.phase === 'result'; }
+
+  private run(ms: number, then: () => void) {
+    if (this.timer) clearTimeout(this.timer);
+    this.then = then; this.left = ms; this.endsAt = Date.now() + ms;
+    this.timer = setTimeout(then, ms);
+  }
+  private then: () => void = () => {};
+  private get remaining() { return this.paused ? this.left : Math.max(0, this.endsAt - Date.now()); }
+
+  // ---- the board
+  attachHost(ws: WebSocket) {
+    const old = this.host;
+    this.host = ws;
+    if (old && old !== ws) { send(old, {t: 'moved'}); old.close(); }
+    if (this.lost) clearTimeout(this.lost);
+    this.lost = null;
+    if (this.paused) { this.paused = false; this.run(this.left, this.then); }
+    this.push();
+  }
+  hostGone(ws: WebSocket) {
+    if (this.host !== ws) return;
+    this.host = null;
+    if (this.running) {
+      this.left = this.remaining; this.paused = true;
+      if (this.timer) clearTimeout(this.timer);
+    }
+    this.lost = setTimeout(() => this.finish(true), BOARD_LOST_MS);
+    this.push();
+  }
+  hostSays(m: {t: string}) {
+    if (m.t === 'start' && this.phase === 'lobby' && this.active.length) this.start();
+    else if (m.t === 'again' && this.phase === 'final') {
+      this.phase = 'lobby';
+      for (const [k, p] of this.players) {
+        if (!p.ws) this.players.delete(k);
+        else Object.assign(p, {score: 0, right: 0, gained: 0, choice: null, place: 0, wrong: []});
+      }
+      this.run(LOBBY_MS, () => this.end());
+      this.push();
+    } else if (m.t === 'leave') {
+      if (this.running) this.finish(true); else this.end();
+    }
+  }
+
+  // ---- players
+  get active() { return [...this.players.values()].filter((p) => p.ws); }
+
+  join(ws: WebSocket, m: {token?: string; name?: string}, user: {id: number; avatar: number} | null): {token: string} | {error: string} {
+    let p = m.token ? this.players.get(m.token) : undefined;
+    if (!p && user) {
+      const mine = [...this.players.values()].find((x) => x.userId === user.id);
+      if (mine?.ws) return {error: 'Already playing on another device'};
+      p = mine;
+    }
+    if (!p) {
+      if (this.phase !== 'lobby') return {error: 'Game has started'};
+      const name = String(m.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 15);
+      if (!name || badName(name)) return {error: 'Choose another name'};
+      if ([...this.players.values()].some((x) => x.name.toLowerCase() === name.toLowerCase())) return {error: 'Name is taken'};
+      p = {token: randomBytes(18).toString('base64url'), id: this.nextId++, name, avatar: user?.avatar ?? 0, userId: user?.id ?? null,
+        ws: null, score: 0, right: 0, gained: 0, choice: null, place: 0, wrong: []};
+      this.players.set(p.token, p);
+    }
+    if (p.ws && p.ws !== ws) p.ws.close();
+    p.ws = ws;
+    this.push();
+    return {token: p.token};
+  }
+  playerGone(token: string, ws: WebSocket) {
+    const p = this.players.get(token);
+    if (!p || p.ws !== ws) return;
+    p.ws = null;
+    // Nobody waits for a player who has lost the connection.
+    this.checkAll();
+    this.push();
+  }
+  leave(token: string) {
+    const p = this.players.get(token);
+    if (!p) return;
+    p.ws = null;
+    if (this.phase === 'lobby') this.players.delete(token);
+    this.checkAll();
+    this.push();
+  }
+  answer(token: string, i: unknown, choice: unknown) {
+    const p = this.players.get(token);
+    const q = this.questions[this.i];
+    if (!p || this.phase !== 'question' || this.paused || i !== this.i || p.choice !== null) return;
+    if (!Number.isInteger(choice) || (choice as number) < 0 || (choice as number) >= q.options.length) return;
+    p.choice = choice as number;
+    if (p.choice === q.correct) p.gained = points(this.remaining, this.settings.seconds * 1000);
+    this.checkAll();
+    this.push();
+  }
+
+  // ---- the game
+  private start() {
+    this.questions = makeQuiz(this.decks.map((d) => d.cards), this.settings.mode, this.settings.count);
+    this.i = -1; this.revealed = false;
+    this.next();
+  }
+  private next() {
+    if (this.i + 1 >= this.questions.length) return this.finish(false);
+    this.i++;
+    this.phase = 'countdown';
+    for (const p of this.players.values()) { p.choice = null; p.gained = 0; }
+    this.run(COUNTDOWN_MS, () => this.ask());
+    this.push();
+  }
+  private ask() {
+    this.phase = 'question';
+    this.run(this.settings.seconds * 1000, () => this.result());
+    this.push();
+  }
+  private checkAll() {
+    const a = this.active;
+    if (this.phase === 'question' && !this.paused && a.length && a.every((p) => p.choice !== null)) this.result();
+  }
+  private result() {
+    const q = this.questions[this.i];
+    this.phase = 'result';
+    for (const p of this.players.values()) {
+      p.score += p.gained;
+      if (p.choice === q.correct) p.right++; else p.wrong.push(q.cardId);
+    }
+    this.rank();
+    this.run(RESULT_MS, () => this.next());
+    this.push();
+  }
+  private rank() {
+    const s = this.sorted();
+    // Equal points share a place.
+    s.forEach((p, i) => { p.place = i && s[i - 1].score === p.score ? s[i - 1].place : i + 1; });
+  }
+  private sorted() { return [...this.players.values()].sort((a, b) => b.score - a.score || a.id - b.id); }
+
+  private finish(early: boolean) {
+    if (this.phase === 'lobby') return this.end();
+    this.phase = 'final'; this.paused = false;
+    if (this.lost) clearTimeout(this.lost);
+    this.rank();
+    this.revealed = early || !this.host;
+    const bye = () => this.run(FINISHED_MS, () => this.end());
+    if (this.revealed) bye(); else this.run(REVEAL_MS, () => { this.revealed = true; bye(); this.push(); });
+    this.push();
+  }
+  end() {
+    for (const t of [this.timer, this.lost, this.dirty]) if (t) clearTimeout(t);
+    for (const ws of [this.host, ...this.active.map((p) => p.ws)]) if (ws) { send(ws, {t: 'ended'}); ws.close(); }
+    this.host = null;
+    this.close();
+  }
+
+  // ---- what each screen sees. Several changes within 60 ms go out as one message.
+  push() {
+    this.dirty ??= setTimeout(() => {
+      this.dirty = null;
+      if (this.host) send(this.host, this.forHost());
+      const common = this.common();
+      for (const p of this.active) send(p.ws!, this.forPlayer(p, common));
+    }, 60);
+  }
+  private common() {
+    const q = this.questions[this.i];
+    const a = this.active;
+    return {
+      t: 'state', phase: this.phase, ...this.info, count: a.length, paused: this.paused, leftMs: this.remaining,
+      totalMs: this.phase === 'question' ? this.settings.seconds * 1000 : this.phase === 'countdown' ? COUNTDOWN_MS : RESULT_MS,
+      i: this.i, n: this.questions.length, answered: a.filter((p) => p.choice !== null).length, seconds: this.settings.seconds,
+      // The right answer never leaves the server before the result.
+      q: q && (this.phase === 'question' || this.phase === 'result') ? {kind: q.kind, prompt: q.prompt, options: q.options.map(({text, image}) => ({text, image}))} : null,
+    };
+  }
+  private forHost() {
+    const row = (p: Player) => ({id: p.id, name: p.name, avatar: p.avatar, score: p.score, gained: p.gained, place: p.place});
+    const s = this.phase === 'lobby' ? this.active : this.sorted();
+    return {
+      ...this.common(), pin: this.pin, revealed: this.revealed,
+      players: (this.phase === 'result' ? s.slice(0, 5) : this.phase === 'question' || this.phase === 'countdown' ? [] : s).map(row),
+      correct: this.phase === 'result' ? this.questions[this.i].correct : null,
+      right: s.filter((p) => p.choice === this.questions[this.i]?.correct).length,
+    };
+  }
+  private forPlayer(p: Player, common: object) {
+    const over = this.phase === 'final' && this.revealed;
+    return {
+      ...common, me: {id: p.id, name: p.name, avatar: p.avatar, score: p.score, choice: p.choice, gained: p.gained, right: p.right,
+        ok: this.phase === 'result' ? p.choice === this.questions[this.i].correct : null, place: this.phase === 'result' || over ? p.place : 0},
+      ...(this.phase === 'result' ? {correct: this.questions[this.i].correct} : {}),
+      others: this.phase === 'lobby' ? this.active.filter((x) => x !== p).slice(-28).map((x) => x.name) : [],
+      revealed: this.revealed,
+      wrong: over ? this.mistakes(p) : [],
+      table: over ? this.sorted().map((x) => ({id: x.id, name: x.name, avatar: x.avatar, score: x.score, place: x.place})) : [],
+    };
+  }
+  private mistakes(p: Player): Card[] {
+    const ids = new Set(p.wrong);
+    return this.decks.flatMap((d) => d.cards).filter((c) => ids.has(c.id));
+  }
+}
+
+/** A right answer brings 1000 points at once and 500 at the last moment. */
+export const points = (leftMs: number, totalMs: number) => 500 + Math.round(500 * Math.min(1, Math.max(0, leftMs / totalMs)));
+
+const send = (ws: WebSocket, m: object) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
+
+export class Rooms {
+  private map = new Map<string, Room>();
+  create(hostUser: number | null, decks: Source[], s: {mode?: unknown; count?: unknown; seconds?: unknown}) {
+    let pin: string;
+    do pin = String(randomInt(100_000, 1_000_000)); while (this.map.has(pin));
+    const cards = decks.reduce((n, d) => n + d.cards.length, 0);
+    const mode = (['mix', 'name', 'find'] as const).find((m) => m === s.mode) ?? 'mix';
+    const room = new Room(pin, hostUser, decks, {mode, count: clampInt(s.count, 1, cards, Math.min(10, cards)), seconds: clampInt(s.seconds, 5, 120, 20)}, () => this.map.delete(pin));
+    this.map.set(pin, room);
+    return room;
+  }
+  get(pin: string) { return this.map.get(pin); }
+  get size() { return this.map.size; }
+
+  connect(ws: WebSocket, user: {id: number; avatar: number} | null) {
+    let room: Room | undefined;
+    let role: 'host' | 'player' | null = null;
+    let token = '';
+    let alive = true;
+    const beat = setInterval(() => { if (!alive) return ws.terminate(); alive = false; ws.ping(); }, 10_000);
+    ws.on('pong', () => { alive = true; });
+    ws.on('close', () => {
+      clearInterval(beat);
+      if (role === 'host') room?.hostGone(ws);
+      if (role === 'player') room?.playerGone(token, ws);
+    });
+    ws.on('error', () => ws.terminate());
+    ws.on('message', (raw) => {
+      let m: Record<string, unknown>;
+      try { m = JSON.parse(String(raw)); } catch { return; }
+      if (!m || typeof m !== 'object') return;
+      if (!role) {
+        room = this.get(String(m.pin));
+        if (!room) return send(ws, {t: 'error', error: 'Game not found'});
+        // The same account may bring the board to another screen: the new one takes over.
+        if (m.t === 'host' && (m.key === room.key || (user && user.id === room.hostUser))) { role = 'host'; room.attachHost(ws); }
+        else if (m.t === 'join') {
+          const r = room.join(ws, {token: m.token as string, name: m.name as string}, user);
+          if ('error' in r) return send(ws, {t: 'error', error: r.error});
+          role = 'player'; token = r.token; send(ws, {t: 'joined', token});
+        } else send(ws, {t: 'error', error: 'Game not found'});
+      } else if (role === 'host') room!.hostSays(m as {t: string});
+      else if (m.t === 'answer') room!.answer(token, m.i, m.choice);
+      else if (m.t === 'leave') { room!.leave(token); ws.close(); }
+    });
+  }
+}

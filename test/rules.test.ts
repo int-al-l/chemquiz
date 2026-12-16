@@ -1,0 +1,71 @@
+import {describe, expect, it} from 'vitest';
+import {dayOf, grade, preview} from '../server/srs.ts';
+import {points} from '../server/live.ts';
+import {badName} from '../server/names.ts';
+import {safePath} from '../server/auth.ts';
+import {clampInt, makeQuestion, makeQuiz} from '../shared/quiz.ts';
+import {parseRows} from '../client/src/import.ts';
+
+const card = (n: number, pic = true, description = `text ${n}`) => ({id: `c${n}`, name: `Card ${n}`, description, images: pic ? [`/img/c${n}.webp`] : []});
+const list = (n: number, pic = true) => Array.from({length: n}, (_, i) => card(i, pic));
+
+describe('study day', () => {
+  const at = (s: string) => dayOf(Date.parse(s), 'Europe/Moscow');
+  it('starts at 4:00 local time', () => {
+    expect(at('2026-12-16T03:59:00+03:00')).toBe(at('2026-12-15T20:00:00+03:00'));
+    expect(at('2026-12-16T04:00:00+03:00')).toBe(at('2026-12-15T20:00:00+03:00') + 1);
+  });
+  it('depends on the time zone', () => expect(dayOf(Date.parse('2026-12-16T05:00:00Z'), 'America/New_York')).toBe(dayOf(Date.parse('2026-12-16T05:00:00Z'), 'Asia/Tokyo') - 1));
+  it('copes with a change of the clocks', () => {
+    const d = (s: string) => dayOf(Date.parse(s), 'Europe/Berlin');
+    expect(d('2026-03-30T12:00:00+02:00') - d('2026-03-28T12:00:00+01:00')).toBe(2);
+  });
+});
+describe('intervals', () => {
+  it('match the mock-ups for a new card', () => expect(preview(null, 20000)).toEqual([0, 2, 3, 8]));
+  it('grow after Good and fall after Again', () => {
+    const a = grade(null, 3, 20000), b = grade(a.state, 3, a.due), c = grade(b.state, 1, b.due);
+    expect(b.interval).toBeGreaterThan(a.interval); expect(c.interval).toBeLessThan(b.interval);
+  });
+  it('the buttons never go down from left to right', () => {
+    let s: string | null = null, day = 20000;
+    for (let i = 0; i < 8; i++) { const p = preview(s, day); expect([...p].sort((x, y) => x - y)).toEqual(p); const g = grade(s, 3, day); s = g.state; day = g.due; }
+  });
+});
+describe('questions', () => {
+  it('have four different options with one right answer', () => {
+    for (const q of makeQuiz([list(30)], 'mix', 30)) {
+      expect(q.options).toHaveLength(4); expect(new Set(q.options.map((o) => o.cardId)).size).toBe(4); expect(q.options[q.correct].cardId).toBe(q.cardId);
+    }
+  });
+  it('a small deck gives as many options as it has cards', () => expect([1, 2, 3].map((n) => makeQuestion(card(0), list(n), 'name').options.length)).toEqual([1, 2, 3]));
+  it('pictures are never mixed with words among the options', () => {
+    const deck = [...list(5), ...Array.from({length: 5}, (_, i) => card(10 + i, false))];
+    for (const q of makeQuiz([deck], 'find', 10)) expect(new Set(q.options.map((o) => !!o.image)).size).toBe(1);
+  });
+  it('a card with the same name or the same description is not a wrong option', () => {
+    const deck = [card(0, false, 'same'), card(1, false, 'same'), {...card(2, false), name: 'card 0'}, card(3, false)];
+    expect(makeQuestion(deck[0], deck, 'name').options.map((o) => o.cardId).sort()).toEqual(['c0', 'c3']);
+  });
+  it('options come from the deck of the question', () => {
+    const other = list(5).map((c) => ({...c, id: `x${c.id}`, name: `Other ${c.name}`}));
+    for (const q of makeQuiz([list(5), other], 'name', 10)) expect(new Set(q.options.map((o) => o.cardId[0])).size).toBe(1);
+  });
+  it('custom numbers are kept inside the limits', () => expect([clampInt('0', 5, 120, 20), clampInt('999', 5, 120, 20), clampInt('', 5, 120, 20), clampInt('abc', 5, 120, 20)]).toEqual([5, 120, 20, 20]));
+});
+it('points go from 1000 down to 500', () => expect([points(20000, 20000), points(10000, 20000), points(0, 20000)]).toEqual([1000, 750, 500]));
+it('nicknames are filtered, ordinary ones are not', () => {
+  expect(['fuck', 'сука', 'f u c k', 'sh1t'].filter((n) => !badName(n))).toEqual([]);
+  expect(['Anna', 'Scunthorpe', 'Классик', 'Cassandra', 'Хлебников', 'Петя'].filter(badName)).toEqual([]);
+});
+it('sign-in returns only to this site', () => expect(['//evil.com', 'https://evil.com', '/\\evil.com', undefined, '/decks?x=1'].map(safePath)).toEqual(['/', '/', '/', '/', '/decks?x=1']));
+describe('import', () => {
+  it.each([
+    ['tabs', 'go\twent, gone\r\nsee\tsaw', [['go', 'went, gone'], ['see', 'saw']]],
+    ['semicolons', 'a;b, c\n', [['a', 'b, c']]],
+    ['commas and quotes', '"a, ""x""","b\nc"\nd,e', [['a, "x"', 'b c'], ['d', 'e']]],
+    ['a quote inside the text', '5" pipe\tshort "one"', [['5" pipe', 'short "one"']]],
+    ['an open quote does not swallow the rest', '"a\tb\nc\td', [['"a', 'b'], ['c', 'd']]],
+    ['empty lines and a lonely word', '\n\na\tb\n\nword', [['a', 'b'], ['word', '']]],
+  ])('%s', (_n, text, want) => expect(parseRows(text).map((r) => [r.name, r.description])).toEqual(want));
+});

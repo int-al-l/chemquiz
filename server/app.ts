@@ -1,0 +1,254 @@
+import {randomBytes, randomUUID} from 'node:crypto';
+import {existsSync, mkdirSync} from 'node:fs';
+import {writeFile} from 'node:fs/promises';
+import {join, resolve} from 'node:path';
+import Fastify from 'fastify';
+import type {FastifyReply, FastifyRequest} from 'fastify';
+import cookie from '@fastify/cookie';
+import fstatic from '@fastify/static';
+import websocket from '@fastify/websocket';
+import type {Card} from '../shared/quiz.ts';
+import {auth} from './auth.ts';
+import type {DB} from './db.ts';
+import {Rooms} from './live.ts';
+import type {Source} from './live.ts';
+import {dayOf, validTz} from './srs.ts';
+import {deckStats, myDeckIds, newPerDay, playMistakes, profile, saveAnswers, studyQueue} from './study.ts';
+import type {Answer, User} from './study.ts';
+
+interface Deck {id: string; owner_id: number | null; author: string; name: string; icon: number; public: number; deleted: number; updated_at: number}
+interface CardRow {id: string; name: string; description: string; images: string; topic: string}
+const ICONS = 8, MAX_CARDS = 2000, AVATARS = 12;
+const str = {type: 'string'}, ids = (max: number) => ({type: 'array', maxItems: max, items: str});
+
+export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, root = process.cwd()) {
+  const app = Fastify({logger: env.LOG === '1', bodyLimit: 4 * 1024 * 1024, trustProxy: env.TRUST_PROXY === '1'});
+  const uploads = resolve(root, env.UPLOADS_DIR ?? 'data/uploads');
+  mkdirSync(uploads, {recursive: true});
+  await app.register(cookie);
+  await app.register(websocket, {options: {maxPayload: 4096}});
+  app.addContentTypeParser('application/x-www-form-urlencoded', {parseAs: 'string'}, (_r, b, done) => done(null, Object.fromEntries(new URLSearchParams(b as string))));
+  app.addContentTypeParser(/^image\//, {parseAs: 'buffer', bodyLimit: 4 * 1024 * 1024}, (_r, b, done) => done(null, b));
+
+  // Changes are accepted only from pages of this site.
+  const ownOrigin = (req: FastifyRequest) => {
+    const o = req.headers.origin;
+    if (!o) return true;
+    try { return new URL(o).host === req.headers.host || o === env.PUBLIC_URL || o === env.DEV_ORIGIN; } catch { return false; }
+  };
+  app.addHook('onRequest', async (req, reply) => {
+    reply.header('x-content-type-options', 'nosniff').header('referrer-policy', 'same-origin');
+    if ((req.method !== 'GET' || req.headers.upgrade) && !ownOrigin(req)) return reply.code(403).send({error: 'Wrong origin'});
+  });
+  const {user, demo} = auth(app, db, env);
+  const rooms = new Rooms();
+  const need = (req: FastifyRequest, reply: FastifyReply): User | null => {
+    const u = user(req);
+    if (!u) { reply.code(401).send({error: 'Sign in'}); return null; }
+    // Days are counted in the zone of the device in use.
+    const tz = validTz(req.headers['x-tz'] ?? u.tz);
+    if (tz !== u.tz) { db.prepare('UPDATE users SET tz = ? WHERE id = ?').run(tz, u.id); u.tz = tz; }
+    return u;
+  };
+
+  const deckRow = (id: string) => db.prepare('SELECT * FROM decks WHERE id = ?').get(id) as Deck | undefined;
+  const cardsOf = (id: string): (Card & {topic: string})[] => (db.prepare('SELECT * FROM cards WHERE deck_id = ? ORDER BY position').all(id) as CardRow[])
+    .map((c) => ({id: c.id, name: c.name, description: c.description, images: JSON.parse(c.images), topic: c.topic}));
+  const isSaved = (u: User | null, id: string) => !!u && !!db.prepare('SELECT 1 FROM saved WHERE user_id = ? AND deck_id = ?').get(u.id, id);
+  /** A link opens any deck; a deleted one stays only with those who saved it. */
+  const visible = (id: string, u: User | null) => { const d = deckRow(id); return d && (!d.deleted || isSaved(u, id)) ? d : undefined; };
+  const brief = (d: Deck) => ({id: d.id, name: d.name, icon: d.icon, total: (db.prepare('SELECT COUNT(*) c FROM cards WHERE deck_id = ?').get(d.id) as {c: number}).c});
+
+  // ---- person
+  const me = (u: User) => {
+    const day = dayOf(Date.now(), u.tz);
+    return {id: u.id, name: u.name, email: u.email, avatar: u.avatar, sound: !!u.sound, newPerDay: u.new_per_day === null ? null : u.new_next ?? newPerDay(u, day)};
+  };
+  app.get('/api/me', (req, reply) => { const u = user(req); reply.send({user: u ? me(u) : null, demo, profileUrl: env.ODAN_PROFILE_URL ?? 'https://odanchem.org'}); });
+  app.patch('/api/me', {schema: {body: {type: 'object', additionalProperties: false, properties: {
+    avatar: {type: 'integer', minimum: 0, maximum: AVATARS - 1}, sound: {type: 'boolean'}, newPerDay: {type: 'integer', minimum: 1, maximum: 999}}}}}, (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const b = req.body as {avatar?: number; sound?: boolean; newPerDay?: number};
+    if (b.avatar !== undefined) db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(b.avatar, u.id);
+    if (b.sound !== undefined) db.prepare('UPDATE users SET sound = ? WHERE id = ?').run(b.sound ? 1 : 0, u.id);
+    if (b.newPerDay !== undefined) {
+      const day = dayOf(Date.now(), u.tz);
+      if (u.new_per_day === null) db.prepare('UPDATE users SET new_per_day = ? WHERE id = ?').run(b.newPerDay, u.id);
+      // A change in Settings works from the next day.
+      else db.prepare('UPDATE users SET new_per_day = ?, new_next = ?, new_next_from = ? WHERE id = ?').run(newPerDay(u, day), b.newPerDay, day + 1, u.id);
+    }
+    reply.send({user: me(user(req)!)});
+  });
+  app.get('/api/profile', (req, reply) => { const u = need(req, reply); if (u) reply.send(profile(db, u)); });
+
+  // ---- decks
+  app.get('/api/decks', (req, reply) => {
+    const u = req.cookies.sid && user(req) ? need(req, reply) : null;
+    const mineIds = new Set(u ? myDeckIds(db, u.id) : []);
+    const opened = new Map(u ? (db.prepare('SELECT deck_id, at FROM opened WHERE user_id = ?').all(u.id) as {deck_id: string; at: number}[]).map((r) => [r.deck_id, r.at]) : []);
+    const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d), ...deckStats(db, u!, id), own: d.owner_id === u!.id, at: opened.get(id) ?? d.updated_at}; })
+      .sort((a, b) => Number(b.due > 0) - Number(a.due > 0) || b.at - a.at);
+    const explore = (db.prepare(`SELECT d.*, (SELECT COUNT(*) FROM saved s WHERE s.deck_id = d.id) n FROM decks d
+      WHERE d.public = 1 AND d.deleted = 0 ORDER BY n DESC, d.created_at`).all() as Deck[]).filter((d) => !mineIds.has(d.id)).map(brief);
+    reply.send({mine, explore});
+  });
+  app.get('/api/decks/:id', (req, reply) => {
+    const u = req.cookies.sid && user(req) ? need(req, reply) : null;
+    const d = visible((req.params as {id: string}).id, u);
+    if (!d) return reply.code(404).send({error: 'Deck not found'});
+    const own = !!u && d.owner_id === u.id, saved = isSaved(u, d.id);
+    if (u) db.prepare('INSERT INTO opened VALUES (?,?,?) ON CONFLICT (user_id, deck_id) DO UPDATE SET at = excluded.at').run(u.id, d.id, Date.now());
+    reply.send({...brief(d), author: d.author, own, saved, public: !!d.public, cards: cardsOf(d.id), stats: u && (own || saved) ? deckStats(db, u, d.id) : null});
+  });
+
+  const imagePattern = '^/(uploads/[a-f0-9-]{36}\\.(webp|jpg|png)|img/[a-z0-9-]+\\.webp)$';
+  const deckBody = {schema: {body: {type: 'object', required: ['name', 'cards'], properties: {
+    name: {type: 'string', minLength: 1, maxLength: 80},
+    cards: {type: 'array', minItems: 1, maxItems: MAX_CARDS, items: {type: 'object', required: ['name'], properties: {
+      id: {type: 'string', maxLength: 40}, name: {type: 'string', minLength: 1, maxLength: 200}, description: {type: 'string', maxLength: 2000, default: ''},
+      images: {type: 'array', maxItems: 10, default: [], items: {type: 'string', pattern: imagePattern}}}}}}}}};
+  type Body = {name: string; cards: {id?: string; name: string; description: string; images: string[]}[]};
+  const wrong = (b: Body) => !b.name.trim() || b.cards.some((c) => !c.name.trim() || (!c.images.length && !c.description.trim()));
+  const writeCards = (deckId: string, cards: Body['cards']) => {
+    const old = new Set((db.prepare('SELECT id FROM cards WHERE deck_id = ?').all(deckId) as {id: string}[]).map((r) => r.id));
+    const ins = db.prepare(`INSERT INTO cards (id, deck_id, position, name, description, images) VALUES (?,?,?,?,?,?)
+      ON CONFLICT (id) DO UPDATE SET position = excluded.position, name = excluded.name, description = excluded.description, images = excluded.images`);
+    const kept = new Set<string>();
+    cards.forEach((c, i) => {
+      // A known id keeps the card's schedule; anything else becomes a new card.
+      const id = c.id && old.has(c.id) && !kept.has(c.id) ? c.id : randomUUID();
+      kept.add(id);
+      ins.run(id, deckId, i, c.name.trim(), c.description.trim(), JSON.stringify(c.images));
+    });
+    for (const id of old) if (!kept.has(id)) db.prepare('DELETE FROM cards WHERE id = ?').run(id);
+  };
+  app.post('/api/decks', deckBody, (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const b = req.body as Body;
+    if (wrong(b)) return reply.code(400).send({error: 'Every card needs a name and a picture or a description'});
+    const id = randomBytes(8).toString('base64url'), now = Date.now();
+    db.transaction(() => {
+      db.prepare('INSERT INTO decks (id, owner_id, author, name, icon, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(id, u.id, u.name, b.name.trim(), id.charCodeAt(0) % ICONS, now, now);
+      writeCards(id, b.cards);
+    })();
+    reply.code(201).send({id});
+  });
+  const own = (req: FastifyRequest, reply: FastifyReply) => {
+    const u = need(req, reply); if (!u) return null;
+    const d = deckRow((req.params as {id: string}).id);
+    if (!d || d.deleted) { reply.code(404).send({error: 'Deck not found'}); return null; }
+    if (d.owner_id !== u.id) { reply.code(403).send({error: 'Not your deck'}); return null; }
+    return d;
+  };
+  app.put('/api/decks/:id', deckBody, (req, reply) => {
+    const d = own(req, reply); if (!d) return;
+    const b = req.body as Body;
+    if (wrong(b)) return reply.code(400).send({error: 'Every card needs a name and a picture or a description'});
+    db.transaction(() => { db.prepare('UPDATE decks SET name = ?, updated_at = ? WHERE id = ?').run(b.name.trim(), Date.now(), d.id); writeCards(d.id, b.cards); })();
+    reply.send({id: d.id});
+  });
+  app.delete('/api/decks/:id', (req, reply) => {
+    const d = own(req, reply); if (!d) return;
+    const kept = db.prepare('SELECT 1 FROM saved WHERE deck_id = ?').get(d.id);
+    if (kept) db.prepare('UPDATE decks SET deleted = 1, public = 0 WHERE id = ?').run(d.id);
+    else db.prepare('DELETE FROM decks WHERE id = ?').run(d.id);
+    reply.send({ok: true});
+  });
+  app.put('/api/decks/:id/public', {schema: {body: {type: 'object', required: ['public'], properties: {public: {type: 'boolean'}}}}}, (req, reply) => {
+    const d = own(req, reply); if (!d) return;
+    db.prepare('UPDATE decks SET public = ? WHERE id = ?').run((req.body as {public: boolean}).public ? 1 : 0, d.id);
+    reply.send({ok: true});
+  });
+  app.put('/api/decks/:id/saved', (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const d = visible((req.params as {id: string}).id, u);
+    if (!d) return reply.code(404).send({error: 'Deck not found'});
+    if (d.owner_id !== u.id) db.prepare('INSERT OR IGNORE INTO saved VALUES (?,?,?)').run(u.id, d.id, Date.now());
+    reply.send({ok: true});
+  });
+  app.delete('/api/decks/:id/saved', (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(u.id, (req.params as {id: string}).id);
+    reply.send({ok: true});
+  });
+
+  app.get('/api/library', (req, reply) => {
+    if (!need(req, reply)) return;
+    const rows = db.prepare(`SELECT c.* FROM cards c JOIN decks d ON d.id = c.deck_id WHERE d.owner_id IS NULL AND c.topic != '' ORDER BY c.name`).all() as CardRow[];
+    reply.send({cards: rows.map((c) => ({id: c.id, name: c.name, description: c.description, images: JSON.parse(c.images), topic: c.topic}))});
+  });
+  app.post('/api/uploads', async (req, reply) => {
+    const u = need(req, reply); if (!u) return reply;
+    const b = req.body as Buffer;
+    // The type is taken from the bytes, not from the header.
+    const ext = !Buffer.isBuffer(b) || b.length < 16 ? null : b.subarray(0, 3).toString('hex') === 'ffd8ff' ? 'jpg' : b.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' ? 'png'
+      : b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP' ? 'webp' : null;
+    if (!ext) return reply.code(415).send({error: 'Use a JPEG, PNG or WebP picture'});
+    const name = `${randomUUID()}.${ext}`;
+    await writeFile(join(uploads, name), b);
+    return reply.code(201).send({image: `/uploads/${name}`});
+  });
+
+  // ---- study and play
+  app.get('/api/study', (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const q = req.query as {decks?: string; extra?: string; cards?: string};
+    const decks = q.decks ? q.decks.split(',').filter((id) => visible(id, u)) : null;
+    const r = studyQueue(db, u, decks, q.extra === '1', q.cards ? q.cards.split(',') : undefined);
+    reply.send({...r, groups: r.groups.map((g) => { const d = deckRow(g.deckId)!; return {...g, name: d.name, icon: d.icon}; })});
+  });
+  app.post('/api/study/answers', {schema: {body: {type: 'object', required: ['answers'], properties: {answers: {type: 'array', maxItems: 1000, items: {type: 'object', required: ['id', 'cardId', 'rating', 'at'],
+    properties: {id: {type: 'string', maxLength: 60}, cardId: str, rating: {type: 'integer', minimum: 1, maximum: 4}, at: {type: 'integer', minimum: 0}, showMs: {type: 'integer', minimum: 0}, extra: {type: 'boolean'}}}}}}}}, (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    saveAnswers(db, u, (req.body as {answers: Answer[]}).answers);
+    reply.send({ok: true});
+  });
+  app.post('/api/play/mistakes', {schema: {body: {type: 'object', required: ['cards'], properties: {cards: ids(2000)}}}}, (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    playMistakes(db, u, (req.body as {cards: string[]}).cards);
+    reply.send({ok: true});
+  });
+
+  // ---- multiplayer
+  app.post('/api/live', {schema: {body: {type: 'object', required: ['decks'], properties: {decks: {...ids(200), minItems: 1}}}}}, (req, reply) => {
+    const u = user(req);
+    const b = req.body as {decks: string[]; mode?: string; count?: number; seconds?: number};
+    const list: Source[] = [];
+    for (const id of new Set(b.decks)) {
+      const d = visible(id, u);
+      // A guest hosts only with decks from Explore.
+      if (d && (d.public || (u && (d.owner_id === u.id || isSaved(u, id))))) list.push({id, name: d.name, icon: d.icon, cards: cardsOf(id)});
+    }
+    if (!list.some((d) => d.cards.length)) return reply.code(400).send({error: 'Choose a deck'});
+    const r = rooms.create(u?.id ?? null, list, b);
+    reply.code(201).send({pin: r.pin, key: r.key});
+  });
+  app.get('/api/live/:pin', (req, reply) => {
+    const r = rooms.get((req.params as {pin: string}).pin);
+    if (!r) return reply.code(404).send({error: 'Game not found'});
+    // A player who lost the page comes back with the token kept in the browser.
+    const known = r.players.has(String((req.query as {token?: string}).token));
+    if (r.phase !== 'lobby' && !known) {
+      const u = user(req);
+      if (!u || ![...r.players.values()].some((p) => p.userId === u.id)) return reply.code(409).send({error: 'Game has started'});
+    }
+    reply.send(r.info);
+  });
+  app.get('/ws', {websocket: true}, (ws, req) => { const u = user(req); rooms.connect(ws, u && {id: u.id, avatar: u.avatar}); });
+
+  // ---- files and pages
+  await app.register(fstatic, {root: uploads, prefix: '/uploads/', maxAge: '365d', immutable: true});
+  await app.register(fstatic, {root: resolve(root, 'data/img'), prefix: '/img/', decorateReply: false, maxAge: '30d'});
+  const dist = resolve(root, 'dist');
+  if (existsSync(join(dist, 'index.html'))) {
+    await app.register(fstatic, {root: dist, prefix: '/', decorateReply: false, wildcard: false});
+    app.setNotFoundHandler((req, reply) => (req.method !== 'GET' || /^\/(api|auth|img|uploads|assets|ws)\b/.test(req.url)
+      ? reply.code(404).send({error: 'Not found'}) : reply.sendFile('index.html', dist)));
+  }
+  app.setErrorHandler((e: {statusCode?: number; message: string}, req, reply) => {
+    const code = e.statusCode ?? 500;
+    if (code >= 500) req.log.error(e);
+    reply.code(code).send({error: code >= 500 ? 'Something went wrong' : e.message});
+  });
+  return Object.assign(app, {rooms});
+}

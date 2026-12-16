@@ -1,0 +1,93 @@
+import type {Card} from '../../shared/quiz.ts';
+
+export interface Me {id: number; name: string; email: string; avatar: number; sound: boolean; newPerDay: number | null}
+export interface DeckBrief {id: string; name: string; icon: number; total: number}
+export interface Stats {total: number; learned: number; learning: number; due: number}
+export type MyDeck = DeckBrief & Stats & {own: boolean};
+export interface DeckFull extends DeckBrief {author: string; own: boolean; saved: boolean; public: boolean; cards: Card[]; stats: Stats | null}
+export interface StudyCard extends Card {intervals: number[]}
+export interface StudyGroup {deckId: string; name: string; icon: number; cards: StudyCard[]}
+export interface Study {groups: StudyGroup[]; hasDecks: boolean; next: {inDays: number; cards: number} | null}
+export type {Card};
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) { super(message); this.status = status; }
+}
+
+export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  let r: Response;
+  const raw = body instanceof Blob;
+  try {
+    r = await fetch(path, {method, headers: {'x-tz': Intl.DateTimeFormat().resolvedOptions().timeZone, ...(body === undefined ? {} : {'content-type': raw ? (body as Blob).type : 'application/json'})},
+      body: body === undefined ? undefined : raw ? (body as Blob) : JSON.stringify(body)});
+  } catch { throw new ApiError(0, 'No connection'); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ApiError(r.status, data.error ?? 'Something went wrong');
+  return data as T;
+}
+
+// Storage can be switched off in the browser: the site still works, it only forgets.
+export const store = {
+  get<T>(key: string, or: T): T { try { const v = localStorage.getItem(key); return v === null ? or : JSON.parse(v) as T; } catch { return or; } },
+  set(key: string, v: unknown) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* full or blocked */ } },
+  del(key: string) { try { localStorage.removeItem(key); } catch { /* blocked */ } },
+};
+
+// ---- answers given without a connection wait on the device and go out later
+interface Job {id: string; user: number; path: string; body: unknown}
+let sending = false;
+export function later(user: number, path: string, body: unknown) {
+  store.set('queue', [...store.get<Job[]>('queue', []), {id: crypto.randomUUID?.() ?? String(Math.random()), user, path, body}]);
+  return flush(user);
+}
+export async function flush(user: number) {
+  if (sending) return;
+  sending = true;
+  try {
+    for (;;) {
+      const job = store.get<Job[]>('queue', []).find((j) => j.user === user);
+      if (!job) break;
+      try { await api(job.path, 'POST', job.body); }
+      catch (e) { const s = (e as ApiError).status; if (s === 0 || s === 401 || s >= 500) break; }
+      store.set('queue', store.get<Job[]>('queue', []).filter((j) => j.id !== job.id));
+    }
+  } finally { sending = false; }
+}
+export const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+/** Word-start search: "la" finds Lab glassware and Latin roots. */
+export const matches = (name: string, q: string) => {
+  const v = q.trim().toLowerCase();
+  return !v || name.toLowerCase().split(/\s+/).some((_, i, a) => a.slice(i).join(' ').startsWith(v));
+};
+
+/** Photos are made smaller before sending: phones take pictures of 5–10 MB. */
+export async function uploadPhoto(file: File): Promise<string> {
+  const img = await createImageBitmap(file, {imageOrientation: 'from-image'});
+  const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.86));
+  if (!blob) throw new Error('This picture cannot be read');
+  return (await api<{image: string}>('/api/uploads', 'POST', blob)).image;
+}
+
+let ctx: AudioContext | null = null;
+/** Short sounds made in the browser, no files needed. */
+export function beep(kind: 'ok' | 'no' | 'end', on: boolean) {
+  if (!on) return;
+  try {
+    ctx ??= new AudioContext();
+    const t = ctx.currentTime;
+    const notes = {ok: [660, 880], no: [220, 180], end: [523, 659, 784]}[kind];
+    notes.forEach((f, i) => {
+      const o = ctx!.createOscillator(), g = ctx!.createGain();
+      o.frequency.value = f; o.type = kind === 'no' ? 'triangle' : 'sine';
+      g.gain.setValueAtTime(0.0001, t + i * 0.1); g.gain.exponentialRampToValueAtTime(0.12, t + i * 0.1 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.1 + 0.18);
+      o.connect(g).connect(ctx!.destination); o.start(t + i * 0.1); o.stop(t + i * 0.1 + 0.2);
+    });
+  } catch { /* no sound device */ }
+}

@@ -1,0 +1,835 @@
+{
+ "air-condenser-1.webp": {
+  "file": "air-condenser-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "air-condenser-2.webp": {
+  "file": "air-condenser-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "anschutz-adapter-1.webp": {
+  "file": "anschutz-adapter-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "balance-1.webp": {
+  "file": "balance-3.jpg",
+  "credit": "Karelj, public domain, via Wikimedia Commons"
+ },
+ "ball-joint-clamp-1.webp": {
+  "file": "ball-joint-clamp-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "beaker-1.webp": {
+  "file": "beaker-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "beaker-2.webp": {
+  "file": "beaker-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "brush-1.webp": {
+  "file": "brush-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "buchner-funnel-1.webp": {
+  "file": "buchner-funnel-2.jpg",
+  "credit": "Ichwarsnur, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "buchner-funnel-2.webp": {
+  "file": "buchner-funnel-3.jpg",
+  "credit": "Lilly_M, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "centrifuge-1.webp": {
+  "file": "centrifuge-1.jpg",
+  "credit": "Nadina Wiórkiewicz, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "clamp-1.webp": {
+  "file": "clamp-1.jpg",
+  "credit": "Lilly_M, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "coil-condenser-1.webp": {
+  "file": "coil-condenser-6.jpg",
+  "credit": "Lilly_M, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "conical-reaction-vial-1.webp": {
+  "file": "conical-reaction-vial-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "conical-reaction-vial-2.webp": {
+  "file": "conical-reaction-vial-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "cuvette-1.webp": {
+  "file": "cuvette-.jpg",
+  "credit": "Unknown: added by the team"
+ },
+ "dimroth-condenser-1.webp": {
+  "file": "dimroth-condenser-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "dimroth-condenser-2.webp": {
+  "file": "dimroth-condenser-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "drying-column-1.webp": {
+  "file": "drying-column-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "drying-tube-adapter-1.webp": {
+  "file": "drying-tube-adapter-6.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "ebulliometer-1.webp": {
+  "file": "ebulliometer-1.jpg",
+  "credit": "Livio Brandellero, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "filtering-flask-1.webp": {
+  "file": "filtering-flask-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "filtering-flask-2.webp": {
+  "file": "filtering-flask-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "flat-bottom-flask-1.webp": {
+  "file": "flat-bottom-flask-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "fritted-filter-funnel-1.webp": {
+  "file": "fritted-filter-funnel-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "fritted-filter-tube-1.webp": {
+  "file": "fritted-filter-tube-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "gas-chromatograph-1.webp": {
+  "file": "gas-chromatograph-3.jpg",
+  "credit": "Dqwyy, CC0, via Wikimedia Commons"
+ },
+ "gas-cylinder-1.webp": {
+  "file": "gas-cylinder-1.jpg",
+  "credit": "Ildar Sagdejev (Specious), CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "glass-stopper-1.webp": {
+  "file": "glass-stopper-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "graduated-pipette-1.webp": {
+  "file": "graduated-pipette-1.avif",
+  "credit": "Unknown: added by the team"
+ },
+ "heating-mantle-1.webp": {
+  "file": "heating-mantle-1.webp",
+  "credit": "Unknown: added by the team"
+ },
+ "hirsch-funnel-1.webp": {
+  "file": "hirsch-funnel-3.jpeg",
+  "credit": "Unknown: added by the team"
+ },
+ "inlet-adapter-1.webp": {
+  "file": "inlet-adapter-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "jacketed-column-1.webp": {
+  "file": "jacketed-column-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "joint-clip-1.webp": {
+  "file": "joint-clip-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "kuderna-danish-flask-1.webp": {
+  "file": "kuderna-danish-flask-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "kugelrohr-bulb-1.webp": {
+  "file": "kugelrohr-bulb-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "melting-point-apparatus-1.webp": {
+  "file": "melting-point-apparatus-2.jpg",
+  "credit": "Iain George from Calgary, Canada, CC BY-SA 2.0, via Wikimedia Commons"
+ },
+ "nmr-tube-1.webp": {
+  "file": "nmr-tube-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "pasteur-pipette-1.webp": {
+  "file": "pasteur-pipette-2.jpg",
+  "credit": "Beliason, CC BY 2.5, via Wikimedia Commons"
+ },
+ "peptide-synthesis-vessel-1.webp": {
+  "file": "peptide-synthesis-vessel-6.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "petri-dish-1.webp": {
+  "file": "petri_dish.png",
+  "credit": "Unknown: added by the team"
+ },
+ "powder-funnel-1.webp": {
+  "file": "Powder_funnel.avif",
+  "credit": "Unknown: added by the team"
+ },
+ "pressure-gauge-1.webp": {
+  "file": "pressure-gauge-2.jpg",
+  "credit": "CEphoto, Uwe Aranas, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "pressure-vessel-1.webp": {
+  "file": "pressure-vessel-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "pressure-vessel-2.webp": {
+  "file": "pressure-vessel-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "ptfe-stopcock-1.webp": {
+  "file": "ptfe-stopcock-7.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "reagent-bottle-1.webp": {
+  "file": "reagent-bottle-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "reducing-adapter-1.webp": {
+  "file": "reducing-adapter-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "reducing-adapter-2.webp": {
+  "file": "reducing-adapter-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "reducing-adapter-3.webp": {
+  "file": "reducing-adapter-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "reducing-adapter-4.webp": {
+  "file": "reducing-adapter-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "reducing-adapter-5.webp": {
+  "file": "reducing-adapter-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "rotameter-1.webp": {
+  "file": "rotameter-3.jpg",
+  "credit": "Hannes Grobe, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "rotary-evaporator-1.webp": {
+  "file": "rotary-evaporator-1.jpg",
+  "credit": "HaJo88, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "rotary-evaporator-2.webp": {
+  "file": "rotary-evaporator-2.jpg",
+  "credit": "Gmhofmann, public domain, via Wikimedia Commons"
+ },
+ "rotary-evaporator-3.webp": {
+  "file": "rotary-evaporator-3.jpg",
+  "credit": "Edsel Little, CC BY-SA 2.0, via Wikimedia Commons"
+ },
+ "rotary-evaporator-condenser-1.webp": {
+  "file": "rotary-evaporator-condenser-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "rotary-vane-pump-1.webp": {
+  "file": "rotary-vane-pump.webp",
+  "credit": "Unknown: added by the team"
+ },
+ "round-bottom-flask-1.webp": {
+  "file": "round-bottom-flask-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "round-bottom-flask-2.webp": {
+  "file": "round-bottom-flask-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "rubber-stopper-1.webp": {
+  "file": "rubber-stopper.avif",
+  "credit": "Unknown: added by the team"
+ },
+ "saccharimeter-1.webp": {
+  "file": "saccharimeter-1.jpg",
+  "credit": "Rama, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "safety-goggles-1.webp": {
+  "file": "safety-goggles-1.jpg",
+  "credit": "Jacek Halicki, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "schlenk-flask-1.webp": {
+  "file": "schlenk-flask-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "schlenk-flask-2.webp": {
+  "file": "schlenk-flask-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "schlenk-flask-3.webp": {
+  "file": "schlenk-flask-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "schlenk-flask-4.webp": {
+  "file": "schlenk-flask-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "schlenk-flask-5.webp": {
+  "file": "schlenk-flask-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "schlenk-flask-6.webp": {
+  "file": "schlenk-flask-6.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "schlenk-tube-1.webp": {
+  "file": "schlenk-tube-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "schlenk-tube-2.webp": {
+  "file": "schlenk-tube-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "schlenk-tube-3.webp": {
+  "file": "schlenk-tube-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "schlenk-tube-4.webp": {
+  "file": "schlenk-tube-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "schlenk-tube-5.webp": {
+  "file": "schlenk-tube-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "schlenk-tube-6.webp": {
+  "file": "schlenk-tube-7.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "screw-clamp-1.webp": {
+  "file": "screw clamp.webp",
+  "credit": "Unknown: added by the team"
+ },
+ "separatory-funnel-1.webp": {
+  "file": "separatory-funnel-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "separatory-funnel-2.webp": {
+  "file": "separatory-funnel-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "separatory-funnel-3.webp": {
+  "file": "separatory-funnel-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "separatory-funnel-4.webp": {
+  "file": "separatory-funnel-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "separatory-funnel-5.webp": {
+  "file": "separatory-funnel-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "shaker-1.webp": {
+  "file": "shaker-1.jpg",
+  "credit": "Karel Schmiedberger ml., public domain, via Wikimedia Commons"
+ },
+ "shaker-2.webp": {
+  "file": "shaker-3.jpg",
+  "credit": "Matylda Sęk, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "solvent-still-head-1.webp": {
+  "file": "solvent-still-head-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "soxhlet-extractor-1.webp": {
+  "file": "soxhlet-extractor-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "spatula-1.webp": {
+  "file": "spatula-2.jpg",
+  "credit": "MediaLab TH Köln, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "spinning-band-column-1.webp": {
+  "file": "spinning-band-column.png",
+  "credit": "Unknown: added by the team"
+ },
+ "stirrer-bearing-1.webp": {
+  "file": "stirrer-bearing-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "stirrer-motor-1.webp": {
+  "file": "stirrer-motor.jpg",
+  "credit": "Unknown: added by the team"
+ },
+ "stirring-rod-1.webp": {
+  "file": "stirring-rod.avif",
+  "credit": "Unknown: added by the team"
+ },
+ "stopcock-vacuum-adapter-1.webp": {
+  "file": "stopcock-vacuum-adapter-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "stopcock-vacuum-adapter-2.webp": {
+  "file": "stopcock-vacuum-adapter-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "stopcock-vacuum-adapter-3.webp": {
+  "file": "stopcock-vacuum-adapter-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "stopcock-vacuum-adapter-4.webp": {
+  "file": "stopcock-vacuum-adapter-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "stopcock-vacuum-adapter-5.webp": {
+  "file": "stopcock-vacuum-adapter-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "stopcock-vacuum-adapter-6.webp": {
+  "file": "stopcock-vacuum-adapter-6.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "stopcock-vacuum-adapter-7.webp": {
+  "file": "stopcock-vacuum-adapter-7.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "stoppered-bottle-1.webp": {
+  "file": "stoppered-bottle.jpg",
+  "credit": "Unknown: added by the team"
+ },
+ "strauss-flask-1.webp": {
+  "file": "strauss-flask-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "strauss-flask-2.webp": {
+  "file": "strauss-flask-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "strauss-flask-3.webp": {
+  "file": "strauss-flask-6.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "sublimator-1.webp": {
+  "file": "sublimator-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "sublimator-2.webp": {
+  "file": "sublimator-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "support-stand-1.webp": {
+  "file": "support-stand.avif",
+  "credit": "Unknown: added by the team"
+ },
+ "syringe-1.webp": {
+  "file": "syringe-1.jpg",
+  "credit": "Nadina Wiórkiewicz (Nadine90), CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "syringe-2.webp": {
+  "file": "syringe-2.jpg",
+  "credit": "Nadina Wiórkiewicz (Nadine90), CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "syringe-3.webp": {
+  "file": "syringe-3.jpg",
+  "credit": "Intropin, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "teclu-burner-1.webp": {
+  "file": "teclu-burner-3.jpg",
+  "credit": "Wirtualne Muzeum Gazonictwa, public domain, via Wikimedia Commons"
+ },
+ "test-tube-1.webp": {
+  "file": "test-tube-2.jpg",
+  "credit": "Nadina Wiórkiewicz, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "test-tube-2.webp": {
+  "file": "test-tube-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "test-tube-3.webp": {
+  "file": "test-tube-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "test-tube-4.webp": {
+  "file": "test-tube-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "test-tube-5.webp": {
+  "file": "test-tube-6.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "test-tube-rack-1.webp": {
+  "file": "test rube rack.avif",
+  "credit": "Unknown: added by the team"
+ },
+ "thermometer-1.webp": {
+  "file": "thermometer.jpg",
+  "credit": "Unknown: added by the team"
+ },
+ "thermometer-adapter-1.webp": {
+  "file": "thermometer-adapter-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "thermometer-adapter-2.webp": {
+  "file": "thermometer-adapter-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "thermometer-adapter-3.webp": {
+  "file": "thermometer-adapter-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "thermometer-adapter-4.webp": {
+  "file": "thermometer-adapter-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "thermowell-1.webp": {
+  "file": "thermowell-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "three-neck-adapter-1.webp": {
+  "file": "three-neck-adapter-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "three-neck-adapter-2.webp": {
+  "file": "three-neck-adapter-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "three-neck-flask-1.webp": {
+  "file": "three-neck-flask-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "three-neck-flask-2.webp": {
+  "file": "three-neck-flask-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "three-neck-flask-3.webp": {
+  "file": "three-neck-flask-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "three-neck-flask-4.webp": {
+  "file": "three-neck-flask-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "three-neck-flask-5.webp": {
+  "file": "three-neck-flask-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "three-neck-flask-6.webp": {
+  "file": "three-neck-flask-6.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "three-way-stopcock-1.webp": {
+  "file": "three-way-stopcock-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "tlc-plate-1.webp": {
+  "file": "tlc-plate.jpg",
+  "credit": "Unknown: added by the team"
+ },
+ "tlc-tank-1.webp": {
+  "file": "tlc-tank-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "tlc-tank-2.webp": {
+  "file": "tlc-tank-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "tripod-1.webp": {
+  "file": "tripod-2.jpg",
+  "credit": "MediaLab TH Köln, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "tweezers-1.webp": {
+  "file": "tweezers-1.jpg",
+  "credit": "Nadina Wiórkiewicz, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "two-neck-flask-1.webp": {
+  "file": "two-neck-flask-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "two-neck-flask-2.webp": {
+  "file": "two-neck-flask-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "two-neck-flask-3.webp": {
+  "file": "two-neck-flask-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "two-neck-flask-4.webp": {
+  "file": "two-neck-flask-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "two-neck-flask-5.webp": {
+  "file": "two-neck-flask-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "two-neck-flask-6.webp": {
+  "file": "two-neck-flask-6.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "ultrasonic-bath-1.webp": {
+  "file": "ultrasonic-bath-1.jpg",
+  "credit": "Hannes Grobe, CC BY 3.0, via Wikimedia Commons"
+ },
+ "ultrasonic-bath-2.webp": {
+  "file": "ultrasonic-bath-2.jpg",
+  "credit": "Karelj, public domain, via Wikimedia Commons"
+ },
+ "uv-lamp-1.webp": {
+  "file": "uv-lamp-1.jpg",
+  "credit": "Seawind60, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "uv-lamp-2.webp": {
+  "file": "uv-lamp-2.jpg",
+  "credit": "Hannes Grobe, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "vacuum-gas-adapter-1.webp": {
+  "file": "vacuum-gas-adapter-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vacuum-gas-adapter-2.webp": {
+  "file": "vacuum-gas-adapter-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vacuum-gas-adapter-3.webp": {
+  "file": "vacuum-gas-adapter-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vacuum-gas-adapter-4.webp": {
+  "file": "vacuum-gas-adapter-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vacuum-takeoff-adapter-1.webp": {
+  "file": "vacuum-takeoff-adapter-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vacuum-takeoff-adapter-2.webp": {
+  "file": "vacuum-takeoff-adapter-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vacuum-takeoff-adapter-3.webp": {
+  "file": "vacuum-takeoff-adapter-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vacuum-takeoff-adapter-4.webp": {
+  "file": "vacuum-takeoff-adapter-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vacuum-trap-1.webp": {
+  "file": "vacuum-trap-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vacuum-trap-2.webp": {
+  "file": "vacuum-trap-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vacuum-trap-3.webp": {
+  "file": "vacuum-trap-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vacuum-trap-4.webp": {
+  "file": "vacuum-trap-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vacuum-trap-5.webp": {
+  "file": "vacuum-trap-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vapor-duct-1.webp": {
+  "file": "vapor-duct-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vial-1.webp": {
+  "file": "vial-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vial-2.webp": {
+  "file": "vial-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vial-decapper-1.webp": {
+  "file": "vial-decapper-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vigreux-column-1.webp": {
+  "file": "vigreux-column-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vigreux-column-2.webp": {
+  "file": "vigreux-column-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vigreux-column-3.webp": {
+  "file": "vigreux-column-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vigreux-column-4.webp": {
+  "file": "vigreux-column-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "vigreux-column-5.webp": {
+  "file": "vigreux-column-5.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "volumetric-flask-1.webp": {
+  "file": "volumetric-flask-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "volumetric-flask-2.webp": {
+  "file": "volumetric-flask-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "volumetric-flask-3.webp": {
+  "file": "volumetric-flask-4.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "volumetric-flask-4.webp": {
+  "file": "volumetric-flask-6.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "volumetric-flask-5.webp": {
+  "file": "volumetric-flask-7.jpg",
+  "credit": "Lucasbosch, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "volumetric-pipette-1.webp": {
+  "file": "volumetric-pipette-2.jpg",
+  "credit": "MediaLab TH Köln, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "wash-bottle-1.webp": {
+  "file": "wash-bottle-1.jpg",
+  "credit": "Masur, public domain, via Wikimedia Commons"
+ },
+ "watch-glass-1.webp": {
+  "file": "watch-glass-1.jpg",
+  "credit": "MediaLab TH Köln, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "weighing-funnel-1.webp": {
+  "file": "weighing-funnel-1.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "weighing-funnel-2.webp": {
+  "file": "weighing-funnel-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "weighing-funnel-3.webp": {
+  "file": "weighing-funnel-3.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "wire-gauze-1.webp": {
+  "file": "wire-gauze.jfif",
+  "credit": "Unknown: added by the team"
+ },
+ "woulfe-bottle-1.webp": {
+  "file": "woulfe-bottle.jpg",
+  "credit": "Unknown: added by the team"
+ },
+ "bottom-outlet-flask-1.webp": {
+  "file": "bottom-outlet-flask.jfif",
+  "credit": "Unknown: added by the team",
+  "note": "enlarged 4x"
+ },
+ "chromatography-column-reservoir-1.webp": {
+  "file": "chromatography-column-reservoir-2.jpg",
+  "credit": "SYNTHWARE catalogue",
+  "note": "enlarged 4x"
+ },
+ "chromatography-column-reservoir-2.webp": {
+  "file": "chromatography-column-reservoir-3.jpg",
+  "credit": "SYNTHWARE catalogue",
+  "note": "enlarged 4x"
+ },
+ "cow-receiver-1.webp": {
+  "file": "cow-receiver-.webp",
+  "credit": "Unknown: added by the team",
+  "note": "enlarged 4x"
+ },
+ "dean-stark-trap-1.webp": {
+  "file": "dean-stark-trap-1.webp",
+  "credit": "Unknown: added by the team",
+  "note": "enlarged 4x"
+ },
+ "dewar-flask-1.webp": {
+  "file": "dewar-flask-1.jfif",
+  "credit": "Unknown: added by the team",
+  "note": "enlarged 4x"
+ },
+ "evaporating-flask-1.webp": {
+  "file": "evaporating-flask.jpg",
+  "credit": "Unknown: added by the team",
+  "note": "enlarged 4x"
+ },
+ "fraction-collector-1.webp": {
+  "file": "fraction-collector-1.jpg",
+  "credit": "LAMBDA CZ s.r.o, CC BY-SA 4.0, via Wikimedia Commons",
+  "note": "enlarged 4x"
+ },
+ "gas-washing-bottle-1.webp": {
+  "file": "gas-washing-bottle-4.jpg",
+  "credit": "SYNTHWARE catalogue",
+  "note": "enlarged 4x"
+ },
+ "heat-gun-1.webp": {
+  "file": "heatgun.jfif",
+  "credit": "Unknown: added by the team",
+  "note": "enlarged 4x"
+ },
+ "liebig-condenser-1.webp": {
+  "file": "liebig-condenser-5.jpg",
+  "credit": "SYNTHWARE catalogue",
+  "note": "enlarged 4x"
+ },
+ "micropipette-1.webp": {
+  "file": "micropipette-1.jfif",
+  "credit": "Unknown: added by the team",
+  "note": "enlarged 4x"
+ },
+ "ptfe-sleeve-1.webp": {
+  "file": "ptfe-sleeve-1.jpg",
+  "credit": "SYNTHWARE catalogue",
+  "note": "enlarged 4x"
+ },
+ "septum-1.webp": {
+  "file": "septum-1.jpg",
+  "credit": "SYNTHWARE catalogue",
+  "note": "enlarged 4x"
+ },
+ "short-path-apparatus-1.webp": {
+  "file": "short-path-apparatus-1.jpg",
+  "credit": "SYNTHWARE catalogue",
+  "note": "enlarged 4x"
+ },
+ "snyder-column-1.webp": {
+  "file": "snyder-column-2.jpg",
+  "credit": "SYNTHWARE catalogue"
+ },
+ "stir-bar-1.webp": {
+  "file": "stir-bar-.jfif",
+  "credit": "Unknown: added by the team",
+  "note": "enlarged 4x"
+ },
+ "thiele-tube-1.webp": {
+  "file": "thiele-tube.jfif",
+  "credit": "Unknown: added by the team",
+  "note": "enlarged 4x"
+ },
+ "uv-vis-spectrometer-1.webp": {
+  "file": "uv-vis-spectrometer-3.jfif",
+  "credit": "Unknown: added by the team",
+  "note": "enlarged 4x"
+ },
+ "vacuum-grease-1.webp": {
+  "file": "vacuum-grease-.jfif",
+  "credit": "Unknown: added by the team",
+  "note": "enlarged 4x"
+ },
+ "vacuum-manifold-1.webp": {
+  "file": "vacuum-manifold-5.jpg",
+  "credit": "SYNTHWARE catalogue",
+  "note": "enlarged 4x"
+ },
+ "water-aspirator-1.webp": {
+  "file": "water-aspirator.jpg",
+  "credit": "Unknown: added by the team"
+ },
+ "weighing-bottle-1.webp": {
+  "file": "weighing-bottle-.jfif",
+  "credit": "Unknown: added by the team",
+  "note": "enlarged 4x"
+ }
+}

@@ -1,0 +1,126 @@
+import type {DB} from './db.ts';
+import {LEARNED_DAYS, REVIEWS_PER_NEW, dayOf, grade, preview, recall} from './srs.ts';
+
+export interface User {
+  id: number; name: string; email: string; avatar: number; sound: number; tz: string;
+  new_per_day: number | null; new_next: number | null; new_next_from: number | null;
+}
+export interface Answer {id: string; cardId: string; rating: number; at: number; showMs?: number; extra?: boolean}
+
+interface Row {
+  id: string; deck_id: string; name: string; description: string; images: string; position: number;
+  state: string | null; due_day: number | null; interval: number | null; again_day: number | null;
+}
+
+export const newPerDay = (u: User, day: number) =>
+  (u.new_next !== null && u.new_next_from !== null && day >= u.new_next_from ? u.new_next : u.new_per_day) ?? 10;
+
+export const myDeckIds = (db: DB, userId: number) =>
+  (db.prepare(`SELECT id FROM decks WHERE owner_id = ? AND deleted = 0
+    UNION SELECT deck_id FROM saved WHERE user_id = ?`).all(userId, userId) as {id: string}[]).map((r) => r.id);
+
+function limits(db: DB, u: User, day: number) {
+  const n = newPerDay(u, day);
+  const intro = db.prepare('SELECT COUNT(*) c FROM progress WHERE user_id = ? AND intro_day = ?').get(u.id, day) as {c: number};
+  const done = db.prepare('SELECT COUNT(*) c FROM reviews WHERE user_id = ? AND day = ? AND counted = 1').get(u.id, day) as {c: number};
+  return {n, newLeft: Math.max(0, n - intro.c), reviewsLeft: Math.max(0, n * REVIEWS_PER_NEW - (done.c - intro.c))};
+}
+
+const rowsOf = (db: DB, userId: number, deckId: string) => db.prepare(`SELECT c.*, p.state, p.due_day, p.interval, p.again_day
+  FROM cards c LEFT JOIN progress p ON p.card_id = c.id AND p.user_id = ? WHERE c.deck_id = ? ORDER BY c.position`).all(userId, deckId) as Row[];
+
+/** Cards of one deck for today: the most urgent reviews, then new cards spread evenly between them. */
+function pick(rows: Row[], day: number, left: {newLeft: number; reviewsLeft: number}) {
+  const again = rows.filter((r) => r.state && r.again_day === day);
+  const due = rows.filter((r) => r.state && r.again_day !== day && r.due_day! <= day)
+    .map((r) => ({r, k: recall(r.state!, day)})).sort((a, b) => a.k - b.k).map((x) => x.r).slice(0, left.reviewsLeft);
+  const fresh = rows.filter((r) => !r.state).slice(0, left.newLeft);
+  const out = [...due];
+  fresh.forEach((r, i) => out.splice(Math.min(out.length, Math.round(((i + 1) * (due.length + fresh.length)) / (fresh.length + 1))), 0, r));
+  return {list: [...out, ...again], usedNew: fresh.length, usedReviews: due.length};
+}
+
+export function deckStats(db: DB, u: User, deckId: string, day = dayOf(Date.now(), u.tz)) {
+  const rows = rowsOf(db, u.id, deckId);
+  const learned = rows.filter((r) => r.state && r.interval! >= LEARNED_DAYS).length;
+  const seen = rows.filter((r) => r.state).length;
+  return {total: rows.length, learned, learning: seen - learned, due: pick(rows, day, limits(db, u, day)).list.length};
+}
+
+export function studyQueue(db: DB, u: User, deckIds: string[] | null, extra: boolean, only?: string[]) {
+  const day = dayOf(Date.now(), u.tz);
+  const all = myDeckIds(db, u.id);
+  const ids = deckIds ?? all;
+  const left = limits(db, u, day);
+  const decks = ids.map((id) => ({id, rows: rowsOf(db, u.id, id)})).filter((d) => d.rows.length)
+    .map((d) => ({...d, due: pick(d.rows, day, left).list.length})).sort((a, b) => b.due - a.due);
+  const groups = [];
+  for (const d of decks) {
+    let list: Row[];
+    if (only) list = d.rows.filter((r) => only.includes(r.id));
+    else if (extra) list = [...d.rows].sort((a, b) => (a.state ? recall(a.state, day) : 2) - (b.state ? recall(b.state, day) : 2)).slice(0, 20);
+    else {
+      const p = pick(d.rows, day, left);
+      list = p.list; left.newLeft -= p.usedNew; left.reviewsLeft -= p.usedReviews;
+    }
+    if (list.length) groups.push({deckId: d.id, cards: list.map((r) => ({id: r.id, name: r.name, description: r.description, images: JSON.parse(r.images), intervals: preview(r.state, day)}))});
+  }
+  return {groups, hasDecks: all.length > 0, next: nextDay(db, u, day)};
+}
+
+/** When there is something to study again, and how many cards. */
+function nextDay(db: DB, u: User, day: number) {
+  const ids = myDeckIds(db, u.id);
+  if (!ids.length) return null;
+  const q = ids.map(() => '?').join(',');
+  const fresh = (db.prepare(`SELECT COUNT(*) c FROM cards c LEFT JOIN progress p ON p.card_id = c.id AND p.user_id = ?
+    WHERE c.deck_id IN (${q}) AND p.card_id IS NULL`).get(u.id, ...ids) as {c: number}).c;
+  const due = db.prepare(`SELECT MAX(p.due_day, ?) d, COUNT(*) c FROM progress p JOIN cards c ON c.id = p.card_id
+    WHERE p.user_id = ? AND c.deck_id IN (${q}) GROUP BY d ORDER BY d LIMIT 1`).get(day + 1, u.id, ...ids) as {d: number; c: number} | undefined;
+  const n = newPerDay(u, day + 1);
+  if (fresh) return {inDays: 1, cards: Math.min(fresh, n) + (due?.d === day + 1 ? Math.min(due.c, n * REVIEWS_PER_NEW) : 0)};
+  return due ? {inDays: due.d - day, cards: due.c} : null;
+}
+
+export function saveAnswers(db: DB, u: User, answers: Answer[]) {
+  const card = db.prepare('SELECT 1 FROM cards WHERE id = ?');
+  const prog = db.prepare('SELECT state, again_day FROM progress WHERE user_id = ? AND card_id = ?');
+  const counted = db.prepare('SELECT 1 FROM reviews WHERE user_id = ? AND card_id = ? AND day = ? AND counted = 1');
+  const log = db.prepare('INSERT OR IGNORE INTO reviews (user_id, card_id, rating, at, day, show_ms, counted, client_id) VALUES (?,?,?,?,?,?,?,?)');
+  const put = db.prepare(`INSERT INTO progress (user_id, card_id, state, due_day, interval, again_day, intro_day, last_day) VALUES (?,?,?,?,?,?,?,?)
+    ON CONFLICT (user_id, card_id) DO UPDATE SET state = excluded.state, due_day = excluded.due_day, interval = excluded.interval,
+    again_day = excluded.again_day, last_day = excluded.last_day`);
+  const clear = db.prepare('UPDATE progress SET again_day = NULL WHERE user_id = ? AND card_id = ?');
+  db.transaction(() => {
+    for (const a of [...answers].sort((x, y) => x.at - y.at)) {
+      if (!card.get(a.cardId)) continue;
+      const at = Math.min(a.at, Date.now());
+      const day = dayOf(at, u.tz);
+      const first = !a.extra && !counted.get(u.id, a.cardId, day);
+      // client_id makes a repeated send (after a lost connection) harmless
+      if (!log.run(u.id, a.cardId, a.rating, at, day, a.showMs ?? null, first ? 1 : 0, a.id).changes) continue;
+      if (a.extra) continue;
+      const p = prog.get(u.id, a.cardId) as {state: string; again_day: number | null} | undefined;
+      if (first) {
+        const g = grade(p?.state ?? null, a.rating, day);
+        put.run(u.id, a.cardId, g.state, g.due, g.interval, a.rating === 1 ? day : null, day, day);
+      } else if (a.rating > 1) clear.run(u.id, a.cardId);
+    }
+  })();
+}
+
+/** A mistake in Play brings the card back to Study the next day. */
+export function playMistakes(db: DB, u: User, cardIds: string[]) {
+  const tomorrow = dayOf(Date.now(), u.tz) + 1;
+  const q = db.prepare('UPDATE progress SET due_day = MIN(due_day, ?) WHERE user_id = ? AND card_id = ?');
+  db.transaction(() => cardIds.forEach((id) => q.run(tomorrow, u.id, id)))();
+}
+
+export function profile(db: DB, u: User) {
+  const day = dayOf(Date.now(), u.tz);
+  const monday = day - ((day + 3) % 7); // day 0 is a Thursday
+  const days = new Set((db.prepare('SELECT DISTINCT day FROM reviews WHERE user_id = ? AND day >= ?').all(u.id, monday) as {day: number}[]).map((r) => r.day - monday));
+  const t = myDeckIds(db, u.id).map((id) => deckStats(db, u, id, day))
+    .reduce((a, s) => ({total: a.total + s.total, learned: a.learned + s.learned, learning: a.learning + s.learning}), {total: 0, learned: 0, learning: 0});
+  return {week: Array.from({length: 7}, (_, i) => days.has(i)), ...t};
+}

@@ -1,39 +1,50 @@
 {
   "name": "chemquiz",
-  "private": true,
-  "version": "0.0.0",
-  "type": "module",
+  "version": "0.1.0",
+  "description": "Flashcards, solo quizzes and class games",
   "scripts": {
-    "dev": "vite",
-    "dev:class": "vite --host",
-    "build": "vite build",
-    "build:demo": "vite build --mode demo --base ./ --outDir dist-demo && node -e \"require('fs').cpSync('backend/static', 'dist-demo/static', {recursive: true})\"",
-    "lint": "eslint .",
-    "preview": "vite preview",
+    "dev": "concurrently -k \"node --watch server/index.ts\" \"vite --host\"",
+    "build": "tsc && vite build",
+    "start": "node server/index.ts",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "build:pages": "vite build --mode demo --base ./ --outDir docs --emptyOutDir && node -e \"const fs=require('fs');fs.cpSync('backend/static','docs/static',{recursive:true});fs.writeFileSync('docs/.nojekyll','')\""
+    "typecheck": "tsc"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/static": "^11.0.0",
+    "@fastify/websocket": "^11.3.8",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@gravity-ui/icons": "^2.24.1",
+    "@gravity-ui/uikit": "^8.4.0",
+    "better-sqlite3": "^13.2.0",
+    "fastify": "^5.12.10",
+    "leo-profanity": "^1.9.0",
+    "obscenity": "^0.4.6",
+    "openid-client": "^6.9.1",
     "qrcode-generator": "^2.0.4",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.3"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "read-excel-file": "^9.3.28",
+    "ts-fsrs": "^5.4.2"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^7.0.1",
-    "@testing-library/react": "^16.3.3",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.4",
-    "@vitejs/plugin-react": "^6.1.0",
-    "eslint": "^10.9.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.4",
-    "globals": "^17.11.0",
-    "jsdom": "^30.0.1",
-    "vite": "^8.2.2",
-    "vitest": "^5.0.1"
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "jose": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "ws": "^8.23.2"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
   }
 }

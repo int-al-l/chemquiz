@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"  viewBox="172 150 1176 1176" width="68" height="68" class="ac-root" aria-hidden="true" style="display: block; clip-path: circle(50%)"><style>.ac-fur { fill:#fc8521 } .ac-cream { fill:#fff6ec } .ac-ink { fill:#080d22 } .ac-outline { stroke:#051331; stroke-width:14; stroke-linejoin:round } #ac-tail { transform-origin:573px 1230px; animation:ac-sway 1.4s ease-in-out infinite alternate } .ac-eye { transform-box:fill-box; transform-origin:50% 59%; animation:ac-blink 3.6s ease-in-out infinite alternate } .ac-bubble { animation:ac-rise 1.4s linear infinite; animation-delay:-.275s } #ac-bubbles > g:nth-child(2) .ac-bubble { animation-delay:-.65s } #ac-bubbles > g:nth-child(3) .ac-bubble { animation-delay:-1.05s } @keyframes ac-sway { from { transform:rotate(0) } to { transform:rotate(1.7deg) } } @keyframes ac-blink { 0%,47%,53%,100% { transform:scaleY(1) } 50% { transform:scaleY(.055) } } @keyframes ac-rise { 0% { opacity:0; transform:translate(0,12px) } 16%,60% { opacity:1 } 100% { opacity:0; transform:translate(4px,-26px) } } @media (prefers-reduced-motion:reduce) { #ac-tail,.ac-eye,.ac-bubble { animation:none } }</style>
+<defs>
+<clipPath id="ac-badge"><circle cx="760" cy="738" r="542"></circle></clipPath>
+<path id="ac-tail-shape" d="M578 1266C471 1226 350 1159 341 1026C331 922 398 873 421 804C438 748 415 700 375 701C344 700 324 725 324 755C322 793 365 805 390 765C402 817 365 853 317 849C263 846 231 789 234 713C237 596 328 488 455 485C584 481 693 564 714 696C740 848 639 933 664 1065L699 1175Z"></path>
+<clipPath id="ac-tail-edge"><use href="#ac-tail-shape"></use></clipPath>
+<linearGradient id="ac-glass" x2="1" y2="0" gradientUnits="objectBoundingBox"><stop stop-color="#f8ffff"></stop><stop offset=".35" stop-color="#a8d7ef"></stop><stop offset="1" stop-color="#e6f8ff"></stop></linearGradient>
+<linearGradient id="ac-liquid" x2="0" y2="1"><stop stop-color="#00cbf7"></stop><stop offset="1" stop-color="#16f4f4"></stop></linearGradient>
+<radialGradient id="ac-iris"><stop stop-color="#101012"></stop><stop offset=".72" stop-color="#100e10"></stop><stop offset="1" stop-color="#30201d"></stop></radialGradient>
+<filter id="ac-glow" x="-.8" y="-.8" width="2.6" height="2.6"><feGaussianBlur stdDeviation="7"></feGaussianBlur></filter>
+<g id="ac-pearl"><circle r="21" fill="#33ffff" opacity=".8" filter="url(#ac-glow)"></circle><circle r="16" fill="#85f3fa" fill-opacity=".72" stroke="#dcffff" stroke-width="3.3"></circle></g>
+</defs>
+<path fill="#70c4f4" d="M0 0h1536v1536H0z"></path>
+<circle cx="760" cy="738" r="576" fill="#fff" stroke="#051939" stroke-width="24"></circle>
+<g clip-path="url(#ac-badge)">
+<circle cx="760" cy="738" r="542" fill="#70c4f4"></circle>
+<g id="ac-tail">
+<use href="#ac-tail-shape" class="ac-fur"></use>
+<g clip-path="url(#ac-tail-edge)">
+<path fill="#df5b13" d="M504 486C594 515 653 652 586 734C502 834 483 1030 604 1124Q538 1139 474 1085Q501 1140 546 1177Q475 1207 420 1161L457 1277H749V485Z"></path>
+<path fill="#ed741d" d="M245 663C291 522 478 520 494 698C467 599 327 556 245 663Z"></path>
+<path class="ac-cream" d="M222 751C227 668 281 592 362 584C450 575 500 648 494 739C490 837 423 897 410 975C393 926 407 869 417 825L369 882L233 872Z"></path>
+</g>
+<use href="#ac-tail-shape" fill="none" class="ac-outline"></use>
+</g>
+<g id="ac-body">
+<path class="ac-fur ac-outline" d="M797 891Q746 909 718 977C690 1043 685 1070 645 1110C599 1159 575 1196 568 1269L765 1330L982 1268C1014 1210 1021 1137 999 1062L1066 1006Q1041 941 973 905Z"></path>
+<path fill="#e76a16" d="M729 1000Q755 909 812 908L851 930Q778 924 729 1000Z"></path>
+<path class="ac-cream" d="M803 911Q852 922 869 1004L810 1111Q808 1227 775 1282L972 1267Q1010 1209 1000 1123C1007 1021 1019 966 966 909Z"></path>
+<path fill="#f3dfc7" d="M867 910Q966 953 992 1018L1008 1028Q1012 956 963 909ZM799 1144Q812 1184 800 1186Q862 1225 906 1269L977 1252Q1006 1192 1001 1118Z"></path>
+</g>
+<g id="ac-head">
+<path class="ac-fur ac-outline" d="M654 592C584 549 556 471 579 371C594 301 625 311 662 331Q741 376 766 456Q781 448 802 445Q846 379 909 368C925 284 934 265 971 294C1016 331 1058 416 1023 490Q1089 550 1089 665C1140 677 1163 707 1143 762C1125 809 1053 866 979 906C941 928 881 909 819 914C739 914 674 894 638 854L630 866Q602 847 615 794L587 804Q610 746 643 717Q625 657 654 592Z"></path>
+<path fill="#a6400f" d="M630 376C659 392 699 448 711 516L682 558C622 523 598 442 630 376Z"></path>
+<path class="ac-ink" d="M630 376Q693 403 715 516L698 535Q708 460 630 376Z"></path>
+<path fill="#b35112" d="M976 334Q1033 395 1008 475L959 451Q979 391 976 334Z"></path>
+<path class="ac-ink" d="M904 362L918 361Q918 387 901 415Q926 407 955 417L936 442Q996 452 1032 489L1023 500Q970 455 929 454L905 463L937 424Q908 420 867 442Q898 401 904 362Z"></path>
+<path class="ac-ink" d="M773 561Q782 520 811 516Q836 512 846 535Q811 528 773 561ZM1011 528Q1013 501 1035 503L1052 522Q1028 515 1011 528Z"></path>
+<g id="ac-eyes">
+<g class="ac-eye">
+<path class="ac-ink" d="M766 750C739 709 739 650 766 611C790 575 831 575 859 598C898 629 907 696 888 738L849 766Z"></path>
+<path fill="#fff" d="M758 668C769 610 803 590 833 599C883 613 903 674 888 731Q872 760 840 762Z"></path>
+<path fill="url(#ac-iris)" d="M756 677C757 643 779 622 803 628C846 636 870 711 836 753L821 759L767 747Q753 717 756 677Z"></path>
+<ellipse cx="810" cy="657" rx="15" ry="17" fill="#fff"></ellipse>
+</g>
+<g class="ac-eye">
+<path class="ac-ink" d="M1011 687C997 644 1000 589 1020 566C1053 535 1089 590 1090 665L1069 708L1047 723Z"></path>
+<path fill="#fff" d="M1012 614C1018 573 1034 564 1049 576Q1079 592 1083 668L1059 709L1045 714Z"></path>
+<path fill="url(#ac-iris)" d="M1009 630C1010 608 1020 593 1033 598C1066 607 1077 681 1046 717Q1005 696 1009 630Z"></path>
+<ellipse cx="1025" cy="624" rx="12" ry="16" fill="#fff"></ellipse>
+</g>
+</g>
+<path class="ac-cream" d="M645 837C634 770 704 730 778 744Q819 746 851 765Q869 754 881 755Q926 718 958 727L1014 729L1046 722Q1070 685 1105 678Q1135 689 1146 709C1151 765 1097 823 1025 871Q963 916 880 913Q900 922 936 919Q879 933 817 913C730 902 668 890 657 837L660 831Z"></path>
+<path fill="#fff" stroke="#090d1d" stroke-width="5.5" stroke-linejoin="round" d="M954 798Q975 794 992 778Q1002 784 1013 785L1007 809Q1005 818 997 820L989 821L987 813L984 822Q977 825 969 824Q962 824 960 817Z"></path>
+<path fill="none" stroke="#090d1d" stroke-width="6.5" d="M997 747L992 778Q949 820 878 778M991 778Q1029 800 1047 758"></path>
+<path class="ac-ink" d="M858 786Q869 763 888 770L878 778ZM1029 780Q1044 764 1050 750Q1048 768 1039 778Z"></path>
+<path fill="#48251c" stroke="#090c1e" stroke-width="8" d="M954 724C954 706 993 696 1012 705Q1032 713 1016 735Q1004 755 992 754Q958 745 954 724Z"></path>
+<path fill="#fff1e9" d="M965 718Q981 705 1009 709Q995 722 967 721Z"></path>
+<path class="ac-ink" d="M687 790Q748 745 818 774Q751 766 687 790ZM705 835Q751 781 816 791Q758 801 705 835ZM1081 724Q1120 684 1192 705Q1122 705 1081 724ZM1090 740Q1127 727 1172 759Q1120 742 1090 740Z"></path>
+</g>
+<g id="ac-hand-tube">
+<path class="ac-fur ac-outline" d="M1041 1019C1045 989 1050 951 1070 940Q1091 926 1110 946L1180 1018C1182 1080 1142 1142 1068 1167Q1039 1178 1008 1163L999 1099Z"></path>
+<g transform="rotate(21 1200 808)">
+<path fill="url(#ac-glass)" stroke="#071a33" stroke-width="10" d="M1159 793H1240Q1254 793 1254 805Q1254 816 1243 818H1240V1102C1240 1153 1167 1154 1167 1102V818Q1153 818 1153 806Q1153 797 1159 793Z"></path>
+<path fill="#fff" d="M1161 799H1243Q1248 802 1246 807H1160Q1157 803 1161 799Z"></path>
+<path fill="url(#ac-liquid)" d="M1175 886Q1190 870 1229 869V1103C1229 1140 1176 1140 1175 1102Z"></path>
+<path fill="#96eaff" d="M1173 820H1232V827H1173Z"></path>
+<path d="M1183 837V903" fill="none" stroke="white" stroke-width="10" stroke-linecap="round"></path>
+<g fill="#b2ffff"><circle cx="1211" cy="913" r="7"></circle><circle cx="1192" cy="965" r="5"></circle><circle cx="1214" cy="1056" r="4"></circle></g>
+</g>
+<path class="ac-fur" stroke="#06132c" stroke-width="12" stroke-linejoin="round" d="M1157 979C1147 953 1167 928 1191 931C1215 932 1224 957 1219 982C1214 1013 1196 1053 1153 1058L1161 1041C1129 1037 1127 995 1150 983Z"></path>
+<path class="ac-ink" d="M1149 984Q1163 970 1187 986Q1168 980 1149 991Z"></path>
+<path class="ac-fur" d="M814 945Q850 957 902 1042L973 1034C989 1000 1016 982 1054 988C1091 991 1118 1024 1097 1052Q1108 1075 1088 1093Q1089 1111 1066 1123Q1037 1134 1000 1118C947 1145 892 1184 838 1175C788 1169 759 1134 744 1080Q724 1005 767 965Z"></path>
+<path fill="#06132c" d="M814 945Q855 959 902 1039L970 1029C988 995 1018 977 1055 983C1094 987 1123 1023 1101 1055Q1108 1075 1092 1095Q1092 1114 1070 1126Q1042 1139 1000 1126C943 1157 891 1189 838 1180C787 1173 755 1137 744 1079C767 1131 791 1159 838 1167C888 1175 948 1137 993 1113L990 1105Q1023 1126 1056 1118C1080 1113 1078 1093 1053 1080Q1071 1080 1082 1089C1098 1069 1085 1048 1060 1037Q1079 1037 1091 1046C1106 1023 1080 996 1054 994C1014 988 988 1011 972 1051L971 1041Q907 1048 864 1057L888 1044Q847 978 814 945Z"></path>
+</g>
+<g id="ac-bubbles">
+<g transform="translate(1212 758) scale(.66)"><g class="ac-bubble"><use href="#ac-pearl"></use></g></g>
+<g transform="translate(1231 706)"><g class="ac-bubble"><use href="#ac-pearl"></use></g></g>
+<g transform="translate(1209 648) scale(.55)"><g class="ac-bubble"><use href="#ac-pearl"></use></g></g>
+</g>
+</g>
+</svg>
