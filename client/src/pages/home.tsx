@@ -48,8 +48,13 @@ const LevelInfo = ({open, onClose}: {open: boolean; onClose: () => void}) => <Pa
 
 function AccountSettingsLink({className}: {className: string}) {
   const {profileUrl} = useSession();
+  const label = tr("OdanChem account settings", "Настройки аккаунта в OdanChem");
+  const arrow = <Icon data={ArrowUpRight} size={20} />;
+  const lastWord = label.lastIndexOf(' ') + 1;
   return <a className={className} href={profileUrl} target="_blank" rel="noreferrer">
-    {tr("OdanChem account settings", "Настройки аккаунта в OdanChem")}<Icon data={ArrowUpRight} size={20} />
+    {className === 'line' ? <>{label}{arrow}</> : <span>
+      {label.slice(0, lastWord)}<span className="account-link-end">{label.slice(lastWord)}{arrow}</span>
+    </span>}
   </a>;
 }
 
