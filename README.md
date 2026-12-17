@@ -51,7 +51,7 @@ npm start
 - `server/app.ts`: все адреса сервера; `server/auth.ts`: вход
 - `shared/quiz.ts`: как составляются вопросы
 - `client/src/pages`: страницы; `client/src/ui.tsx`: общие элементы; `client/src/style.css`: цвета и размеры
-- `data/decks.json`, `data/img`: стартовые колоды; `data/photos.json`: источник каждого фото
+- `data/decks.json`, `data/img`: стартовые колоды и папки; `data/photos.json`: источник каждого фото
 
 ## Перед публикацией
 

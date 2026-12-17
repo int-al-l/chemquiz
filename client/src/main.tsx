@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {BrowserRouter, Route, Routes} from 'react-router-dom';
+import {BrowserRouter, Navigate, Route, Routes} from 'react-router-dom';
 import {ThemeProvider, configure} from '@gravity-ui/uikit';
 import '@fontsource-variable/inter/index.css'; // served by the site itself, no requests to Google
 import '@gravity-ui/uikit/styles/styles.css';
@@ -9,7 +9,8 @@ import {api, flush} from './api.ts';
 import type {Me} from './api.ts';
 import {Failed, SessionCtx} from './ui.tsx';
 import {Home, NotFound, Profile, Settings, SignInError, Welcome} from './pages/home.tsx';
-import {Browse, Deck, Decks} from './pages/decks.tsx';
+import {Browse, Deck, Decks, DecksFrame} from './pages/decks.tsx';
+import {Changes, Folder} from './pages/folders.tsx';
 import {Editor} from './pages/editor.tsx';
 import {Study} from './pages/study.tsx';
 import {Play} from './pages/play.tsx';
@@ -39,8 +40,9 @@ function App() {
     <Routes>
       <Route path="/" element={<Home />} /><Route path="/welcome" element={<Welcome />} /><Route path="/sign-in-error" element={<SignInError />} />
       <Route path="/profile" element={<Profile />} /><Route path="/settings" element={<Settings />} />
-      <Route path="/decks" element={<Decks />} /><Route path="/decks/mine" element={<Decks only="mine" />} /><Route path="/decks/explore" element={<Decks only="explore" />} />
-      <Route path="/d/:id" element={<Deck />} /><Route path="/d/:id/cards/:n" element={<Browse />} /><Route path="/d/:id/edit" element={<Editor />} /><Route path="/new" element={<Editor />} />
+      <Route element={<DecksFrame />}><Route path="/decks" element={<Decks />} /><Route path="/decks/mine" element={<Decks only="mine" />} /><Route path="/decks/explore" element={<Decks only="explore" />} />
+      <Route path="/d/:id" element={<Deck />} /><Route path="/d/:id/cards/:n" element={<Browse />} /><Route path="/f/:id" element={<Folder />} /><Route path="/f/:id/changes" element={<Changes />} /></Route>
+      <Route path="/d/lab-glassware" element={<Navigate to="/f/lab-glassware" replace />} /><Route path="/d/:id/edit" element={<Editor />} /><Route path="/new" element={<Editor />} />
       <Route path="/study" element={<Study />} /><Route path="/play" element={<Play />} />
       <Route path="/multiplayer" element={<Multiplayer />} /><Route path="/join" element={<Multiplayer />} /><Route path="/join/:pin" element={<Join />} />
       <Route path="/host" element={<Host />} /><Route path="/host/:pin" element={<Board />} /><Route path="*" element={<NotFound />} />

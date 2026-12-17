@@ -1,1570 +1,1688 @@
-[
- {
-  "id": "lab-glassware",
-  "name": "Lab glassware",
-  "icon": 0,
-  "cards": [
-   {
-    "id": "lab-round-bottom-flask",
-    "name": "Round-bottom flask",
-    "description": "The standard vessel for running a reaction. Its curved bottom spreads heat evenly and lets the liquid swirl without corners where solid can settle, and the ground-glass neck takes a condenser or a stopper. Almost anything that is heated, stirred or distilled starts here. Under vacuum only round-bottom flasks are used, because a flat base can be crushed by the air outside. For a distillation fill it no more than half full under vacuum and two-thirds at normal pressure.",
-    "images": [
-     "/img/round-bottom-flask-1.webp",
-     "/img/round-bottom-flask-2.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-two-neck-flask",
-    "name": "Two-neck round-bottom flask",
-    "description": "A round-bottom flask with a second opening, so something can be added or measured while the first neck is occupied. Usually the middle neck carries a condenser and the side neck a thermometer, a gas line or a dropping funnel. On small flasks angled side necks are easier to work with than parallel ones, leaving room for a stirrer and a condenser side by side.",
-    "images": [
-     "/img/two-neck-flask-1.webp",
-     "/img/two-neck-flask-2.webp",
-     "/img/two-neck-flask-3.webp",
-     "/img/two-neck-flask-4.webp",
-     "/img/two-neck-flask-5.webp",
-     "/img/two-neck-flask-6.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-three-neck-flask",
-    "name": "Three-neck round-bottom flask",
-    "description": "Three openings on one flask: typically a condenser in the middle, a thermometer or inert-gas line on one side and an addition funnel on the other. It is the workhorse for reactions that have to be stirred, heated and fed at the same time. An Anschütz adapter on one neck adds a fourth opening when a thermometer is needed as well.",
-    "images": [
-     "/img/three-neck-flask-1.webp",
-     "/img/three-neck-flask-2.webp",
-     "/img/three-neck-flask-3.webp",
-     "/img/three-neck-flask-4.webp",
-     "/img/three-neck-flask-5.webp",
-     "/img/three-neck-flask-6.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-filtering-flask",
-    "name": "Filter flask",
-    "description": "A thick-walled conical flask with a side arm for a vacuum hose. A Büchner funnel sits in the neck, the pump pulls the liquid through the filter paper, and the filtrate collects below. The heavy wall matters: a thin flask under vacuum can implode. It is connected to a water-jet pump only through a safety bottle (a Woulfe bottle), so that water cannot be sucked back into the filtrate.",
-    "images": [
-     "/img/filtering-flask-1.webp",
-     "/img/filtering-flask-2.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-bottom-outlet-flask",
-    "name": "Bottom-outlet reaction flask",
-    "description": "A reaction flask with a valve at its lowest point, so the contents are drained from below instead of poured out over the neck. Useful for slurries and for large volumes, where tipping a full flask would be awkward or unsafe.",
-    "images": [
-     "/img/bottom-outlet-flask-1.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-dewar-flask",
-    "name": "Dewar flask",
-    "description": "A double-walled vessel with a vacuum between the walls, which blocks almost all heat flow. It holds liquid nitrogen and dry-ice baths for hours. A domestic thermos works on exactly the same principle. The gap is pumped down to below 10⁻⁵ mm Hg and the walls are silvered. Thin evacuated glass can implode, so a Dewar is wrapped in tape or cloth or kept in a wire or wooden case, and it must be completely dry before liquid nitrogen goes in.",
-    "images": [
-     "/img/dewar-flask-1.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-beaker",
-    "name": "Beaker",
-    "description": "The plain, straight-sided cup of the laboratory. Its graduations are rough, so it is for mixing, dissolving, heating and holding liquids — never for measuring a volume you intend to trust. Low-boiling and flammable solvents are not kept in a beaker: from its wide open top they evaporate quickly.",
-    "images": [
-     "/img/beaker-1.webp",
-     "/img/beaker-2.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-kuderna-danish-flask",
-    "name": "Kuderna-Danish flask",
-    "description": "A large flask narrowing into a graduated tube, used to boil a big volume of solvent down to a millilitre or two without losing the trace material dissolved in it. Standard equipment in environmental analysis, where a litre of extract has to become one small sample.",
-    "images": [
-     "/img/kuderna-danish-flask-1.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-conical-reaction-vial",
-    "name": "Conical reaction vial",
-    "description": "A tiny conical vessel for milligram-scale work. The V-shaped bottom keeps a very small volume in a deep, narrow column, where it can still be stirred and drawn up with a syringe.",
-    "images": [
-     "/img/conical-reaction-vial-1.webp",
-     "/img/conical-reaction-vial-2.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-pressure-vessel",
-    "name": "Pressure tube",
-    "description": "A heavy-walled tube that can be sealed and heated well above the boiling point of its contents. Holding the solvent liquid under its own pressure lets a reaction run far hotter than open glassware allows; the thick wall and the screw seal are what make that safe. The classic form is a thick-walled Duran ampoule sealed in a flame, good for 20–30 atm and 400 °C; it is heated inside an iron jacket in a special furnace and opened only after cooling.",
-    "images": [
-     "/img/pressure-vessel-1.webp",
-     "/img/pressure-vessel-2.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-peptide-synthesis-vessel",
-    "name": "Peptide synthesis vessel",
-    "description": "A vessel with a glass frit in its floor, for chemistry done on solid beads. Reagents are shaken with the beads and then drained away through the frit while the beads stay behind — repeated cycle by cycle to build up a peptide chain.",
-    "images": [
-     "/img/peptide-synthesis-vessel-1.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-flat-bottom-flask",
-    "name": "Flat-bottom flask",
-    "description": "A round flask with a flattened base, so it stands on the bench on its own. Handy for making up and storing solutions. For heating hard or for vacuum, chemists prefer a round-bottom flask: the flat base is where stress gathers and where the glass cracks first.",
-    "images": [
-     "/img/flat-bottom-flask-1.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-reagent-bottle",
-    "name": "Reagent bottle",
-    "description": "A sturdy glass bottle with a screw cap, for storing solutions and solvents. The cap seals tightly and the rough scale on the side shows about how much is left. Brown-glass versions protect chemicals that are broken down by light.",
-    "images": [
-     "/img/reagent-bottle-1.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-volumetric-flask",
-    "name": "Volumetric flask",
-    "description": "A flask calibrated to contain one exact volume, marked by a single ring on the narrow neck. Dissolve a weighed sample, then add solvent until the meniscus sits on the line: this is the standard way to make a solution of known concentration.",
-    "images": [
-     "/img/volumetric-flask-1.webp",
-     "/img/volumetric-flask-2.webp",
-     "/img/volumetric-flask-3.webp",
-     "/img/volumetric-flask-4.webp",
-     "/img/volumetric-flask-5.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-evaporating-flask",
-    "name": "Evaporating flask",
-    "description": "A round flask with one wide ground joint, made to hang on a rotary evaporator. It spins in a warm bath under vacuum, and the solvent boils off from a thin film spread over the inside wall. Never fill it more than half full, or the solution bumps up into the machine.",
-    "images": [
-     "/img/evaporating-flask-1.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-stoppered-bottle",
-    "name": "Glass-stoppered bottle",
-    "description": "The traditional bottle for keeping reagents, closed with a ground-glass stopper. Wide-mouthed ones take solids and thick liquids, narrow-mouthed ones liquids; brown glass protects substances that light decomposes. Every bottle must carry a clear label.",
-    "images": [
-     "/img/stoppered-bottle-1.webp"
-    ],
-    "topic": "Flasks & vessels"
-   },
-   {
-    "id": "lab-liebig-condenser",
-    "name": "Liebig condenser",
-    "description": "A straight inner tube inside a water jacket: the classic condenser. Vapour passes down the middle, cooling water flows around it, and the vapour turns back into liquid. This is the standard condenser for a simple distillation. It is used mainly as a downward condenser up to about 160 °C — with running water for liquids boiling below 120 °C and standing water between 120 and 160 °C. As a reflux condenser it is weak.",
-    "images": [
-     "/img/liebig-condenser-1.webp"
-    ],
-    "topic": "Condensers"
-   },
-   {
-    "id": "lab-coil-condenser",
-    "name": "Graham condenser",
-    "description": "A glass spiral runs down the middle of a water jacket, and the vapour travels through the spiral itself, so it meets a long cooled path in a short piece of glass. It is a condenser for distillation: stood upright for reflux, the returning liquid gathers in the narrow coils and can block them. Stood strictly upright it is the most efficient downward condenser, especially for low-boiling liquids; it must never be tilted.",
-    "images": [
-     "/img/coil-condenser-1.webp"
-    ],
-    "topic": "Condensers"
-   },
-   {
-    "id": "lab-rotary-evaporator-condenser",
-    "name": "Rotary evaporator condenser",
-    "description": "The coiled glass condenser of a rotary evaporator. Solvent evaporated from the spinning flask condenses here and runs down into the receiving flask — how a solution is concentrated quickly and at low temperature.",
-    "images": [
-     "/img/rotary-evaporator-condenser-1.webp"
-    ],
-    "topic": "Condensers"
-   },
-   {
-    "id": "lab-air-condenser",
-    "name": "Air condenser",
-    "description": "A plain tube with no water jacket, cooled by the air around it. For solvents that boil high enough that is cooling enough, and with no hoses it is simpler and safer, especially for a reaction left running overnight. Air cooling is enough only for liquids boiling above about 150 °C.",
-    "images": [
-     "/img/air-condenser-1.webp",
-     "/img/air-condenser-2.webp"
-    ],
-    "topic": "Condensers"
-   },
-   {
-    "id": "lab-dimroth-condenser",
-    "name": "Dimroth condenser",
-    "description": "A condenser turned inside out: cooling water runs through a glass coil in the middle, and the vapour rises around the coil inside the outer tube. Both water connections are at the top. The coil packs in a large cold surface while the returning liquid runs freely down past it, which makes the Dimroth one of the most efficient reflux condensers. Its outside stays at room temperature, so no dew forms on it; but very low boilers such as ether can creep up the outer wall past the coil.",
-    "images": [
-     "/img/dimroth-condenser-1.webp",
-     "/img/dimroth-condenser-2.webp"
-    ],
-    "topic": "Condensers"
-   },
-   {
-    "id": "lab-buchner-funnel",
-    "name": "Büchner funnel",
-    "description": "A porcelain funnel with a flat, perforated plate across its wide top. A disc of filter paper lies on the plate, the funnel sits in a filter flask on a rubber collar, and suction pulls the liquid through. It is the fast way to collect a solid and the usual last step of a precipitation. Glass funnels with a sintered disc in place of the plate and paper are fritted filter funnels. The filter flask is evacuated through a safety bottle; the cake is pressed down with a flat glass stopper and washed with small portions of cold solvent while the vacuum is off.",
-    "images": [
-     "/img/buchner-funnel-1.webp",
-     "/img/buchner-funnel-2.webp"
-    ],
-    "topic": "Funnels & filtration"
-   },
-   {
-    "id": "lab-fritted-filter-funnel",
-    "name": "Fritted filter funnel",
-    "description": "A funnel with a disc of fused glass instead of paper. The frit comes in graded porosities, does not tear or react, and can be washed and used again — which matters when the liquid would attack paper or must not pick up fibres. Porosities No. 2 and 3 are the usual ones. A frit is required when strong acids, alkalis or oxidants would destroy paper, and for samples meant for analysis.",
-    "images": [
-     "/img/fritted-filter-funnel-1.webp"
-    ],
-    "topic": "Funnels & filtration"
-   },
-   {
-    "id": "lab-powder-funnel",
-    "name": "Powder funnel",
-    "description": "A funnel with a short, very wide stem, so a dry solid can be tipped into a narrow flask neck without bridging in the stem and without dusting over the bench. Most end in a ground-glass joint, so they sit firmly in the neck instead of wobbling.",
-    "images": [
-     "/img/powder-funnel-1.webp"
-    ],
-    "topic": "Funnels & filtration"
-   },
-   {
-    "id": "lab-separatory-funnel",
-    "name": "Separatory funnel",
-    "description": "A pear-shaped funnel with a stopcock, for separating two liquids that do not mix. Shaking moves a compound into whichever solvent dissolves it better; the layers settle and the lower one is run off through the tap. This extraction is one of the most-used operations in organic chemistry. Fill it no more than two-thirds, turn it tap-up and open the tap to let the vapour out before shaking hard. The lower layer leaves through the tap, the upper one through the top.",
-    "images": [
-     "/img/separatory-funnel-1.webp",
-     "/img/separatory-funnel-2.webp",
-     "/img/separatory-funnel-3.webp",
-     "/img/separatory-funnel-4.webp",
-     "/img/separatory-funnel-5.webp"
-    ],
-    "topic": "Funnels & filtration"
-   },
-   {
-    "id": "lab-fritted-filter-tube",
-    "name": "Fritted filter tube",
-    "description": "A glass frit sealed inside a tube with a joint at each end, so filtering can happen inside a closed line rather than in the open air. Used for air-sensitive material and for filtering under inert gas.",
-    "images": [
-     "/img/fritted-filter-tube-1.webp"
-    ],
-    "topic": "Funnels & filtration"
-   },
-   {
-    "id": "lab-hirsch-funnel",
-    "name": "Hirsch funnel",
-    "description": "The small version of a Büchner funnel, with sloping sides and a filter plate only a centimetre or two across. It is for collecting a few milligrams of crystals by suction filtration without losing them on a large filter. It is used with a suction test tube rather than a filter flask.",
-    "images": [
-     "/img/hirsch-funnel-1.webp"
-    ],
-    "topic": "Funnels & filtration"
-   },
-   {
-    "id": "lab-weighing-funnel",
-    "name": "Weighing funnel",
-    "description": "A small glass scoop with a spout. The solid is weighed straight into it, then poured through the spout into a narrow flask neck, and a rinse of solvent carries the last grains in, so nothing is lost between the balance and the flask.",
-    "images": [
-     "/img/weighing-funnel-1.webp",
-     "/img/weighing-funnel-2.webp",
-     "/img/weighing-funnel-3.webp"
-    ],
-    "topic": "Funnels & filtration"
-   },
-   {
-    "id": "lab-reducing-adapter",
-    "name": "Reducing adapter",
-    "description": "A short adapter with a large joint at one end and a small one at the other, so pieces with different joint sizes can be connected. Read from the other end it is an enlarging adapter — the same piece, the opposite direction.",
-    "images": [
-     "/img/reducing-adapter-1.webp",
-     "/img/reducing-adapter-2.webp",
-     "/img/reducing-adapter-3.webp",
-     "/img/reducing-adapter-4.webp",
-     "/img/reducing-adapter-5.webp"
-    ],
-    "topic": "Adapters"
-   },
-   {
-    "id": "lab-inlet-adapter",
-    "name": "Straight inlet adapter",
-    "description": "A ground-glass joint that ends in a straight hose barb. Pushed into the top of a condenser or a flask neck, it connects the apparatus to a gas line, a bubbler or a vacuum hose: the simplest way to keep a set-up under nitrogen or argon, or to lead fumes away from it.",
-    "images": [
-     "/img/inlet-adapter-1.webp"
-    ],
-    "topic": "Adapters"
-   },
-   {
-    "id": "lab-thermometer-adapter",
-    "name": "Thermometer adapter",
-    "description": "A small adapter that holds a thermometer or a probe in a joint with a seal around it, so the tip sits in the liquid or the vapour while the flask stays closed.",
-    "images": [
-     "/img/thermometer-adapter-1.webp",
-     "/img/thermometer-adapter-2.webp",
-     "/img/thermometer-adapter-3.webp",
-     "/img/thermometer-adapter-4.webp"
-    ],
-    "topic": "Adapters"
-   },
-   {
-    "id": "lab-vacuum-gas-adapter",
-    "name": "Bent inlet adapter",
-    "description": "A ground-glass joint with a hose barb bent through a right angle, so the tubing leaves sideways instead of straight up. On a flask neck that keeps the hose out of the way and stops its weight levering on the joint. Pumping a flask down and refilling it with nitrogen or argon through one of these is the usual way to get the air out before a sensitive reaction.",
-    "images": [
-     "/img/vacuum-gas-adapter-1.webp",
-     "/img/vacuum-gas-adapter-2.webp",
-     "/img/vacuum-gas-adapter-3.webp",
-     "/img/vacuum-gas-adapter-4.webp"
-    ],
-    "topic": "Adapters"
-   },
-   {
-    "id": "lab-stopcock-vacuum-adapter",
-    "name": "Vacuum adapter with stopcock",
-    "description": "An adapter with a hose connection and a tap, for joining a flask to a vacuum or inert-gas line. With the tap closed the flask stays sealed, so it can be taken off the line and carried away, or pumped out and refilled again and again without disconnecting anything.",
-    "images": [
-     "/img/stopcock-vacuum-adapter-1.webp",
-     "/img/stopcock-vacuum-adapter-2.webp",
-     "/img/stopcock-vacuum-adapter-3.webp",
-     "/img/stopcock-vacuum-adapter-4.webp",
-     "/img/stopcock-vacuum-adapter-5.webp",
-     "/img/stopcock-vacuum-adapter-6.webp",
-     "/img/stopcock-vacuum-adapter-7.webp"
-    ],
-    "topic": "Adapters"
-   },
-   {
-    "id": "lab-vacuum-takeoff-adapter",
-    "name": "Vacuum take-off adapter",
-    "description": "The bend that carries the distillate from the condenser down into the receiving flask, with a side port for the vacuum line. Its bore should be at least 5–6 mm wide, or a vacuum distillation is held back.",
-    "images": [
-     "/img/vacuum-takeoff-adapter-1.webp",
-     "/img/vacuum-takeoff-adapter-2.webp",
-     "/img/vacuum-takeoff-adapter-3.webp",
-     "/img/vacuum-takeoff-adapter-4.webp"
-    ],
-    "topic": "Adapters"
-   },
-   {
-    "id": "lab-drying-tube-adapter",
-    "name": "Drying tube",
-    "description": "A small tube of drying agent fitted to the top of an apparatus. Air can move in and out as things heat and cool, but the moisture in it is caught on the way — the simple protection for a reaction that water would spoil. It is filled with calcium chloride or soda lime between plugs of glass wool. Blow through a filled tube before use to check that gas still passes.",
-    "images": [
-     "/img/drying-tube-adapter-1.webp"
-    ],
-    "topic": "Adapters"
-   },
-   {
-    "id": "lab-vapor-duct",
-    "name": "Vapour duct",
-    "description": "The rotating tube at the heart of a rotary evaporator. It holds the flask, turns it, and carries the vapour out through a seal to the condenser while the whole apparatus is under vacuum.",
-    "images": [
-     "/img/vapor-duct-1.webp"
-    ],
-    "topic": "Adapters"
-   },
-   {
-    "id": "lab-thermowell",
-    "name": "Thermowell",
-    "description": "A glass tube closed at the bottom that reaches through a joint into the flask. A thermometer or temperature probe slides inside it, so the reaction's own temperature is measured without the probe touching the chemicals and without letting air in.",
-    "images": [
-     "/img/thermowell-1.webp"
-    ],
-    "topic": "Adapters"
-   },
-   {
-    "id": "lab-anschutz-adapter",
-    "name": "Anschütz adapter",
-    "description": "An adapter with two parallel joints on top, fitted into one neck of a flask. On a three-neck flask it gives a fourth opening, so a liquid can be added to a stirred, refluxing mixture while its temperature is measured.",
-    "images": [
-     "/img/anschutz-adapter-1.webp"
-    ],
-    "topic": "Adapters"
-   },
-   {
-    "id": "lab-three-neck-adapter",
-    "name": "Three-neck adapter",
-    "description": "An adapter that turns a single neck into three parallel openings. For small flasks it replaces a three-neck flask: reagents are added through the condenser and the temperature is followed in the outer bath.",
-    "images": [
-     "/img/three-neck-adapter-1.webp",
-     "/img/three-neck-adapter-2.webp"
-    ],
-    "topic": "Adapters"
-   },
-   {
-    "id": "lab-vigreux-column",
-    "name": "Vigreux column",
-    "description": "A tube with rows of indentations pointing inwards, fitted between the flask and the still head. Vapour condenses on them and re-evaporates over and over, and each of those cycles enriches it in the lower-boiling component. That is what separates two liquids whose boiling points are close. Its hold-up and pressure drop are small, so it suits vacuum and semimicro distillations, though its efficiency is modest.",
-    "images": [
-     "/img/vigreux-column-1.webp",
-     "/img/vigreux-column-2.webp",
-     "/img/vigreux-column-3.webp",
-     "/img/vigreux-column-4.webp",
-     "/img/vigreux-column-5.webp"
-    ],
-    "topic": "Distillation"
-   },
-   {
-    "id": "lab-short-path-apparatus",
-    "name": "Short-path distillation apparatus",
-    "description": "Boiling flask, condenser and receiver joined over the shortest possible distance. Little surface means little material lost on the way, so it is used for small or precious samples, and under vacuum for compounds that would decompose at their normal boiling point. Because the evaporating and condensing surfaces are so close, the distillate runs as a thin film; it is the method for heat-sensitive, high-boiling substances.",
-    "images": [
-     "/img/short-path-apparatus-1.webp"
-    ],
-    "topic": "Distillation"
-   },
-   {
-    "id": "lab-cow-receiver",
-    "name": "Cow receiver",
-    "description": "A rotating receiver with several flasks hanging from it. Turning the cow brings a fresh flask under the outlet, so one fraction after another can be collected without breaking the vacuum. It is cheaper and more vacuum-tight than a receiver with taps, but it can collect only as many fractions as it has flasks.",
-    "images": [
-     "/img/cow-receiver-1.webp"
-    ],
-    "topic": "Distillation"
-   },
-   {
-    "id": "lab-kugelrohr-bulb",
-    "name": "Kugelrohr distilling bulb",
-    "description": "One of a chain of bulbs used to distil small amounts over a very short path. The sample is heated in an oven while the chain rotates, and each fraction condenses in the next, cooler bulb — with almost no glassware for it to be lost on. It is excellent for separating liquids and low-melting solids from polymeric and tarry residues.",
-    "images": [
-     "/img/kugelrohr-bulb-1.webp"
-    ],
-    "topic": "Distillation"
-   },
-   {
-    "id": "lab-snyder-column",
-    "name": "Snyder column",
-    "description": "A column of bulbs with loose glass floats inside. Rising vapour lifts each float and slips past; falling liquid closes it again. On a concentrator it lets the solvent boil away while holding back the material dissolved in it.",
-    "images": [
-     "/img/snyder-column-1.webp"
-    ],
-    "topic": "Distillation"
-   },
-   {
-    "id": "lab-soxhlet-extractor",
-    "name": "Soxhlet extractor",
-    "description": "An extractor that washes a solid with fresh, clean solvent over and over by itself. Solvent boils below, condenses above, fills the chamber holding the sample and siphons back when full — leaving the extracted material in the flask and running unattended for hours. The solid in the thimble must be heavier than the solvent. Unlike a simple flow-through extractor, the siphon empties the chamber in pulses.",
-    "images": [
-     "/img/soxhlet-extractor-1.webp"
-    ],
-    "topic": "Distillation"
-   },
-   {
-    "id": "lab-dean-stark-trap",
-    "name": "Dean–Stark trap",
-    "description": "A graduated side tube with a tap, fitted between a reaction flask and a reflux condenser. The solvent — usually toluene — boils off together with the water the reaction makes; both condense and drip into the tube, where the heavier water sinks and the solvent overflows back into the flask. Taking the water out drives the reaction to completion, and the scale shows how far it has got. For solvents heavier than water, such as chloroform or carbon tetrachloride, a different trap is used, in which the solvent collects at the bottom.",
-    "images": [
-     "/img/dean-stark-trap-1.webp"
-    ],
-    "topic": "Distillation"
-   },
-   {
-    "id": "lab-rotary-evaporator",
-    "name": "Rotary evaporator",
-    "description": "An instrument for removing solvent from a solution quickly and gently. The flask spins, half dipped in a warm water bath, so the liquid spreads into a thin film; under vacuum the solvent boils far below its normal boiling point, condenses on a cooled coil and runs into a receiving flask. Almost every organic product is concentrated on one. Start the rotation first, then the vacuum, and only then warm the bath, or the solution foams. Low-boiling solvents are not fully caught by a water-cooled condenser, so the receiver is chilled as well.",
-    "images": [
-     "/img/rotary-evaporator-1.webp",
-     "/img/rotary-evaporator-2.webp",
-     "/img/rotary-evaporator-3.webp"
-    ],
-    "topic": "Distillation"
-   },
-   {
-    "id": "lab-spinning-band-column",
-    "name": "Spinning band column",
-    "description": "A narrow column with a PTFE or metal band spinning inside it at a few thousand rpm. The band throws the returning liquid onto the wall and mixes it with the vapour, giving many theoretical plates with a tiny hold-up — for fine separations of small amounts.",
-    "images": [
-     "/img/spinning-band-column-1.webp"
-    ],
-    "topic": "Distillation"
-   },
-   {
-    "id": "lab-jacketed-column",
-    "name": "Vacuum-jacketed column",
-    "description": "A fractionating column inside a silvered, evacuated glass jacket, like a Dewar flask. The jacket stops the column losing heat, so it works close to the ideal adiabatic conditions and separates as well as it can.",
-    "images": [
-     "/img/jacketed-column-1.webp"
-    ],
-    "topic": "Distillation"
-   },
-   {
-    "id": "lab-schlenk-flask",
-    "name": "Schlenk flask",
-    "description": "A flask with a side arm and a stopcock, made for work under vacuum or inert gas. On a vacuum line it can be pumped out and refilled with argon several times before anything is added, so a reaction sensitive to air or moisture never meets either.",
-    "images": [
-     "/img/schlenk-flask-1.webp",
-     "/img/schlenk-flask-2.webp",
-     "/img/schlenk-flask-3.webp",
-     "/img/schlenk-flask-4.webp",
-     "/img/schlenk-flask-5.webp",
-     "/img/schlenk-flask-6.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-schlenk-tube",
-    "name": "Schlenk tube",
-    "description": "A narrow tube with a side arm and a stopcock or PTFE valve: the tube-shaped relative of the Schlenk flask. Small amounts of air-sensitive material are made or stored in it under inert gas, and like the flask it can be pumped out and refilled on a Schlenk line.",
-    "images": [
-     "/img/schlenk-tube-1.webp",
-     "/img/schlenk-tube-2.webp",
-     "/img/schlenk-tube-3.webp",
-     "/img/schlenk-tube-4.webp",
-     "/img/schlenk-tube-5.webp",
-     "/img/schlenk-tube-6.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-vacuum-manifold",
-    "name": "Vacuum / inert gas manifold",
-    "description": "The double manifold of a Schlenk line — one tube to the vacuum pump, one to inert gas, and a row of taps between them. Each port can be switched from pump to gas and back, which is what makes air-free work routine.",
-    "images": [
-     "/img/vacuum-manifold-1.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-vacuum-trap",
-    "name": "Vacuum trap",
-    "description": "A cold trap in the line ahead of a vacuum pump. Solvent vapour freezes on its cold wall instead of reaching the pump oil, which protects the pump and keeps the vacuum deep. It is cooled in a Dewar with dry ice and ethanol or with liquid nitrogen. Liquid air, which grows richer in oxygen as it stands, must never be used to cool organic substances.",
-    "images": [
-     "/img/vacuum-trap-1.webp",
-     "/img/vacuum-trap-2.webp",
-     "/img/vacuum-trap-3.webp",
-     "/img/vacuum-trap-4.webp",
-     "/img/vacuum-trap-5.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-gas-washing-bottle",
-    "name": "Gas washing bottle",
-    "description": "A bottle in which gas is bubbled through a liquid on its way past — to dry it, to wash out an impurity, or to trap something harmful before it reaches the room. The head is held on with metal springs, an empty safety bottle is put before and after it, and a bottle of acid is never placed directly next to one of alkali.",
-    "images": [
-     "/img/gas-washing-bottle-1.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-sublimator",
-    "name": "Sublimation apparatus",
-    "description": "A vessel with a cold finger above the sample. Under vacuum a solid that sublimes passes straight to vapour and re-forms as crystals on the cold surface — a purification that never involves a solvent. The cold finger should be as close to the sample as possible, and the apparatus is opened gently, after warming the joint, so the crystals do not fall off.",
-    "images": [
-     "/img/sublimator-1.webp",
-     "/img/sublimator-2.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-solvent-still-head",
-    "name": "Solvent still head",
-    "description": "The head of a solvent still. Solvent is refluxed over a drying agent until it is dry, then the tap is turned and the dry solvent collects in the side chamber, to be drawn off under inert gas.",
-    "images": [
-     "/img/solvent-still-head-1.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-strauss-flask",
-    "name": "Strauss flask",
-    "description": "A round flask with a sealed Teflon screw valve on a side arm, for keeping dry, degassed solvents or air-sensitive solutions. The valve closes tight enough to hold a vacuum or argon for weeks, and the flask is filled and emptied through a vacuum line.",
-    "images": [
-     "/img/strauss-flask-1.webp",
-     "/img/strauss-flask-2.webp",
-     "/img/strauss-flask-3.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-vacuum-grease",
-    "name": "Vacuum grease",
-    "description": "A thick silicone paste smeared thinly on ground-glass joints and stopcocks. It makes them airtight under vacuum and keeps them turning freely. Use a thin band at the top of the joint only, because excess grease creeps into the reaction. A correctly greased joint looks clear all the way round. Petroleum jelly is enough at normal pressure; for vacuum, silicone or Apiezon greases are used, and water-soluble greases wash off easily.",
-    "images": [
-     "/img/vacuum-grease-1.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-woulfe-bottle",
-    "name": "Woulfe bottle",
-    "description": "A thick-walled bottle with two or three necks, used as a safety trap between a water-jet pump and the apparatus. If the water pressure drops, water sucked back from the pump is caught here instead of in the flask or manometer, and a tap on it lets air in before the pump is turned off.",
-    "images": [
-     "/img/woulfe-bottle-1.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-gas-cylinder",
-    "name": "Gas cylinder",
-    "description": "A steel bottle of compressed or liquefied gas. The colour of the body and the thread of the valve show the gas — hydrogen and other flammable gases have left-hand threads. Cylinders are chained upright to a wall, kept away from heat, and the gas is taken off only through a pressure regulator.",
-    "images": [
-     "/img/gas-cylinder-1.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-water-aspirator",
-    "name": "Water aspirator",
-    "description": "A glass or plastic jet on a water tap: water rushing through a narrow nozzle drags air with it and sucks out the apparatus. Its vacuum is limited by the vapour pressure of water, 8–15 mm Hg, and it uses a lot of water. It is always connected through a safety bottle, and air is let in before the tap is turned off.",
-    "images": [
-     "/img/water-aspirator-1.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-rotary-vane-pump",
-    "name": "Rotary vane pump",
-    "description": "An oil-sealed pump in which an off-centre rotor compresses the gas and pushes it out, giving a vacuum of 0.01–1 mm Hg. Corrosive and easily condensed vapours ruin the oil, so a cold trap or a gas-ballast valve is fitted in front of it.",
-    "images": [
-     "/img/rotary-vane-pump-1.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-drying-column",
-    "name": "Drying column",
-    "description": "A wide upright tube packed with a solid drying agent through which a gas is passed. Phosphorus pentoxide is mixed with glass wool or pumice so it does not cake; several columns in a row, each with a different drying agent, make a drying train.",
-    "images": [
-     "/img/drying-column-1.webp"
-    ],
-    "topic": "Vacuum & Schlenk"
-   },
-   {
-    "id": "lab-chromatography-column-reservoir",
-    "name": "Chromatography column with reservoir",
-    "description": "A column and its solvent reservoir blown as a single piece. Fewer joints means less to leak and one less thing to clamp during a long separation.",
-    "images": [
-     "/img/chromatography-column-reservoir-1.webp",
-     "/img/chromatography-column-reservoir-2.webp"
-    ],
-    "topic": "Chromatography"
-   },
-   {
-    "id": "lab-tlc-tank",
-    "name": "TLC developing tank",
-    "description": "A flat glass chamber with a lid, for thin-layer chromatography. A little solvent lies in the bottom, the plate stands in it, and the solvent climbs the plate by capillary action and separates the spots as it goes. It is the quickest way to see whether a reaction has finished. Its walls are lined with filter paper, so the air inside is saturated with solvent vapour before the plate goes in.",
-    "images": [
-     "/img/tlc-tank-1.webp",
-     "/img/tlc-tank-2.webp"
-    ],
-    "topic": "Chromatography"
-   },
-   {
-    "id": "lab-tlc-plate",
-    "name": "TLC plate",
-    "description": "A sheet of glass, aluminium or plastic coated with a thin layer of silica gel. Spots of the mixtures go on a pencil line near the bottom; after the plate has stood in solvent in a developing tank, the compounds sit at different heights and are seen under a UV lamp or with a stain.",
-    "images": [
-     "/img/tlc-plate-1.webp"
-    ],
-    "topic": "Chromatography"
-   },
-   {
-    "id": "lab-uv-lamp",
-    "name": "UV lamp",
-    "description": "A lamp giving ultraviolet light at 254 and 365 nm, for looking at TLC plates. On a plate with a fluorescent indicator, compounds that absorb UV show as dark spots on a glowing background; others glow themselves. Never look into the lamp.",
-    "images": [
-     "/img/uv-lamp-1.webp",
-     "/img/uv-lamp-2.webp"
-    ],
-    "topic": "Chromatography"
-   },
-   {
-    "id": "lab-fraction-collector",
-    "name": "Fraction collector",
-    "description": "A machine that collects the liquid coming out of a column in a row of tubes, moving on to the next tube after a set number of drops or a set time.",
-    "images": [
-     "/img/fraction-collector-1.webp"
-    ],
-    "topic": "Chromatography"
-   },
-   {
-    "id": "lab-glass-stopper",
-    "name": "Glass stopper",
-    "description": "A ground-glass plug that closes a joint. Glass on glass seals tightly with no plastic or rubber for a solvent to attack, which is why stoppered flasks are used for storing reactive solutions. A stuck stopper can often be freed by rocking it, by warming the outer joint briefly in a smoky flame while the stopper stays cool, or by tapping it with a small wooden mallet.",
-    "images": [
-     "/img/glass-stopper-1.webp"
-    ],
-    "topic": "Stoppers & stopcocks"
-   },
-   {
-    "id": "lab-ptfe-stopcock",
-    "name": "PTFE stopcock",
-    "description": "A tap whose plug is PTFE, sealed with O-rings. It needs no grease, so nothing leaches into what flows past, and it is the usual stopcock on modern separatory funnels and columns. The plug — the white part with the handles and a hole bored through it — pulls out whole, and a worn one is simply swapped for a new one.",
-    "images": [
-     "/img/ptfe-stopcock-1.webp"
-    ],
-    "topic": "Stoppers & stopcocks"
-   },
-   {
-    "id": "lab-septum",
-    "name": "Rubber septum",
-    "description": "A rubber cap over a joint or a vial, pierced by a syringe needle. The rubber closes behind the needle, so liquids and gases can be added to or taken out of a sealed flask without ever opening it to the air.",
-    "images": [
-     "/img/septum-1.webp"
-    ],
-    "topic": "Stoppers & stopcocks"
-   },
-   {
-    "id": "lab-joint-clip",
-    "name": "Joint clip",
-    "description": "A small plastic clip that grips the rims of a taper joint and holds two pieces of glassware together. Clipped joints are what stop an apparatus coming apart under vacuum, on a rotary evaporator, or when someone knocks the bench.",
-    "images": [
-     "/img/joint-clip-1.webp"
-    ],
-    "topic": "Stoppers & stopcocks"
-   },
-   {
-    "id": "lab-ptfe-sleeve",
-    "name": "PTFE joint sleeve",
-    "description": "A thin Teflon liner slipped over a ground-glass joint before it is assembled. It seals without grease and stops the joint from seizing, so nothing sticks and no grease gets into the product.",
-    "images": [
-     "/img/ptfe-sleeve-1.webp"
-    ],
-    "topic": "Stoppers & stopcocks"
-   },
-   {
-    "id": "lab-rubber-stopper",
-    "name": "Rubber stopper",
-    "description": "A tapered plug of rubber for a flask or a test tube without a ground-glass joint. Bored through, it holds a thermometer, a glass tube or a funnel stem. Rubber swells in many organic solvents, so it belongs to aqueous work and to teaching labs. Halogens and strong acids attack rubber as well. In modern set-ups a screw connection with a PTFE seal often takes its place.",
-    "images": [
-     "/img/rubber-stopper-1.webp"
-    ],
-    "topic": "Stoppers & stopcocks"
-   },
-   {
-    "id": "lab-three-way-stopcock",
-    "name": "Three-way stopcock",
-    "description": "A stopcock with a T-shaped bore and three outlets. Turning it connects any two of them, so one tap can switch an apparatus between a pump and air, or between vacuum and inert gas.",
-    "images": [
-     "/img/three-way-stopcock-1.webp"
-    ],
-    "topic": "Stoppers & stopcocks"
-   },
-   {
-    "id": "lab-test-tube",
-    "name": "Test tube",
-    "description": "A narrow glass tube, closed and rounded at one end. The quickest place to try a small reaction, warm a sample or watch for a colour change; a rack holds a row of them upright. Screw-cap versions store samples. For semimicro work short, wide tubes (about 15 mm across and 60–80 mm long) are used.",
-    "images": [
-     "/img/test-tube-1.webp",
-     "/img/test-tube-2.webp",
-     "/img/test-tube-3.webp",
-     "/img/test-tube-4.webp",
-     "/img/test-tube-5.webp"
-    ],
-    "topic": "Tubes, vials & dishes"
-   },
-   {
-    "id": "lab-vial",
-    "name": "Vial",
-    "description": "A small flat-bottomed glass bottle with a screw cap, for storing a few millilitres of a sample. The tiny vials that go into GC and HPLC autosamplers are the same idea, with a septum in the cap for the instrument's needle.",
-    "images": [
-     "/img/vial-1.webp",
-     "/img/vial-2.webp"
-    ],
-    "topic": "Tubes, vials & dishes"
-   },
-   {
-    "id": "lab-nmr-tube",
-    "name": "NMR tube",
-    "description": "A long, very thin, perfectly straight tube (usually 5 mm across) with a plastic cap. A solution of the sample in a deuterated solvent goes in it, and it is lowered into the magnet of the NMR spectrometer — the walls are made uniform so they don't distort the spectrum.",
-    "images": [
-     "/img/nmr-tube-1.webp"
-    ],
-    "topic": "Tubes, vials & dishes"
-   },
-   {
-    "id": "lab-weighing-bottle",
-    "name": "Weighing bottle",
-    "description": "A short glass jar with a ground-glass lid. A solid is weighed in it with the lid on, so it cannot take up water from the air or lose solvent while it sits on the balance; it is also used to dry samples in an oven or desiccator.",
-    "images": [
-     "/img/weighing-bottle-1.webp"
-    ],
-    "topic": "Tubes, vials & dishes"
-   },
-   {
-    "id": "lab-petri-dish",
-    "name": "Petri dish",
-    "description": "A shallow, flat, round dish with a lid that fits loosely over it. Biologists grow bacteria on a layer of agar in it; chemists use it to hold, dry or look at a small amount of a solid.",
-    "images": [
-     "/img/petri-dish-1.webp"
-    ],
-    "topic": "Tubes, vials & dishes"
-   },
-   {
-    "id": "lab-watch-glass",
-    "name": "Watch glass",
-    "description": "A round, slightly curved disc of glass, like the glass of an old pocket watch. It covers a beaker to keep dust out while vapour escapes, holds a little solid for weighing or drying, and lets a drop of solution evaporate where the residue can be seen. Rubbing a drop of an oily product on it with a little volatile solvent is one way to make it crystallise.",
-    "images": [
-     "/img/watch-glass-1.webp"
-    ],
-    "topic": "Tubes, vials & dishes"
-   },
-   {
-    "id": "lab-test-tube-rack",
-    "name": "Test tube rack",
-    "description": "A stand with rows of holes that holds test tubes upright, so several small reactions can be set up and watched side by side.",
-    "images": [
-     "/img/test-tube-rack-1.webp"
-    ],
-    "topic": "Tubes, vials & dishes"
-   },
-   {
-    "id": "lab-volumetric-pipette",
-    "name": "Volumetric pipette",
-    "description": "A long glass tube with a bulb in the middle and one ring on the upper stem. Filled to the ring, it delivers one exact volume — 10.00 mL, say — and is the most accurate way to transfer a measured amount of a solution.",
-    "images": [
-     "/img/volumetric-pipette-1.webp"
-    ],
-    "topic": "Measuring"
-   },
-   {
-    "id": "lab-graduated-pipette",
-    "name": "Graduated pipette",
-    "description": "A straight glass tube marked with a scale along its length, so it can deliver any volume up to its capacity. Less accurate than a volumetric pipette, but one pipette covers many volumes. Filled with a pipette bulb or filler, never by mouth.",
-    "images": [
-     "/img/graduated-pipette-1.webp"
-    ],
-    "topic": "Measuring"
-   },
-   {
-    "id": "lab-pasteur-pipette",
-    "name": "Pasteur pipette",
-    "description": "A short glass tube drawn out to a long thin tip, used with a rubber bulb to move small amounts of liquid drop by drop. It has no scale — it is for transferring, not measuring — and is usually thrown away after use. It is easily drawn out from a 12–15 cm glass tube, and it is worth calibrating at 0.5, 1, 1.5 and 2 mL.",
-    "images": [
-     "/img/pasteur-pipette-1.webp"
-    ],
-    "topic": "Measuring"
-   },
-   {
-    "id": "lab-micropipette",
-    "name": "Micropipette",
-    "description": "A hand-held piston pipette with a dial for the volume and a plastic tip on the end. Press the plunger, draw up, press again to dispense: microlitre volumes, quickly and repeatably, with a fresh tip for every sample.",
-    "images": [
-     "/img/micropipette-1.webp"
-    ],
-    "topic": "Measuring"
-   },
-   {
-    "id": "lab-thermometer",
-    "name": "Thermometer",
-    "description": "A sealed glass tube with a bulb of liquid at the bottom and a temperature scale up the stem. The liquid expands as it warms and climbs the scale; in the lab it measures baths, reactions and the vapour in a distillation head. When part of the mercury column sticks out of the heated liquid, the reading needs an emergent-stem correction.",
-    "images": [
-     "/img/thermometer-1.webp"
-    ],
-    "topic": "Measuring"
-   },
-   {
-    "id": "lab-balance",
-    "name": "Electronic balance",
-    "description": "An electronic scale for weighing chemicals. Analytical balances read to 0.1 mg and sit inside a glass draught shield, because even air moving across the pan would change the reading.",
-    "images": [
-     "/img/balance-1.webp"
-    ],
-    "topic": "Measuring"
-   },
-   {
-    "id": "lab-pressure-gauge",
-    "name": "Pressure gauge",
-    "description": "A dial that shows the pressure in a gas line, a cylinder regulator or a vacuum system. Inside, a curved metal tube straightens as the pressure rises and turns the needle.",
-    "images": [
-     "/img/pressure-gauge-1.webp"
-    ],
-    "topic": "Measuring"
-   },
-   {
-    "id": "lab-syringe",
-    "name": "Syringe",
-    "description": "A plastic or glass barrel with a plunger and, usually, a steel needle on a Luer fitting. In the lab it measures out a liquid and moves it through a septum without opening the flask, so air- and moisture-sensitive reagents go straight from their bottle into the reaction.",
-    "images": [
-     "/img/syringe-1.webp",
-     "/img/syringe-2.webp",
-     "/img/syringe-3.webp"
-    ],
-    "topic": "Measuring"
-   },
-   {
-    "id": "lab-rotameter",
-    "name": "Rotameter",
-    "description": "A vertical glass tube that widens towards the top, with a small float inside. Gas flowing up lifts the float until it balances; the height on the scale shows the flow rate.",
-    "images": [
-     "/img/rotameter-1.webp"
-    ],
-    "topic": "Measuring"
-   },
-   {
-    "id": "lab-centrifuge",
-    "name": "Centrifuge",
-    "description": "A machine that spins tubes or cups at a few thousand rpm, so a solid settles firmly at the bottom and the liquid can be poured off. It separates small amounts of solid without loss and helps where a precipitate would clog a filter. Opposite cups must be balanced to the same weight.",
-    "images": [
-     "/img/centrifuge-1.webp"
-    ],
-    "topic": "Measuring"
-   },
-   {
-    "id": "lab-tripod",
-    "name": "Tripod",
-    "description": "A three-legged iron stand that holds a beaker, a dish or a crucible above a Bunsen burner. A wire gauze or a clay triangle goes on top to support what is being heated.",
-    "images": [
-     "/img/tripod-1.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-support-stand",
-    "name": "Support stand",
-    "description": "A heavy metal base with an upright rod. Clamps and rings fixed to the rod hold flasks, condensers, funnels and burettes, and whole apparatus is built up around it. A reaction apparatus is best clamped to a single stand; the bosses are fixed with the open side facing up.",
-    "images": [
-     "/img/support-stand-1.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-clamp",
-    "name": "Clamp",
-    "description": "Adjustable jaws on an arm, fixed to a stand with a boss head. It grips the neck of a flask or the body of a condenser and holds it in place — almost every set-up on the bench hangs from clamps. Its jaws are lined with cork or rubber and tightened only enough to hold the glass without straining it.",
-    "images": [
-     "/img/clamp-1.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-stir-bar",
-    "name": "Magnetic stir bar",
-    "description": "A small magnet sealed in white PTFE. Dropped into a flask on a magnetic stirrer, it spins and stirs the contents — which is why nearly every reaction flask has one.",
-    "images": [
-     "/img/stir-bar-1.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-ball-joint-clamp",
-    "name": "Ball joint clamp",
-    "description": "A spring clamp with two jaws shaped to grip a ball-and-socket joint. It holds the ball tight in its socket while still letting the joint swivel, which makes vacuum lines and traps easier to connect.",
-    "images": [
-     "/img/ball-joint-clamp-1.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-heating-mantle",
-    "name": "Heating mantle",
-    "description": "A bowl of woven glass fabric with a heating wire inside, shaped to cradle a round-bottom flask. It heats the whole lower half of the flask evenly, with no open flame and no bath of hot oil, which makes it the usual way to heat a flask for a distillation or a reflux.",
-    "images": [
-     "/img/heating-mantle-1.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-screw-clamp",
-    "name": "Screw clamp",
-    "description": "A small metal frame with a screw that squeezes a piece of rubber tubing. Tightened fully it closes the tube; opened a little it lets through a controlled trickle of gas or air — for example to set the pressure of a water-pump vacuum by letting in a tiny leak.",
-    "images": [
-     "/img/screw-clamp-1.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-stirrer-motor",
-    "name": "Overhead stirrer",
-    "description": "An electric motor clamped above the flask that turns a stirrer shaft. The speed is set with a knob; the motor must line up exactly with the shaft, which is coupled to it with a flexible joint. Before switching on, turn the stirrer by hand to check that it runs freely. Ordinary motors spark, so near flammable vapours a water or air turbine is used instead.",
-    "images": [
-     "/img/stirrer-motor-1.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-stirrer-bearing",
-    "name": "Stirrer bearing",
-    "description": "The seal through which a stirrer shaft enters a flask neck. A precision-ground glass sleeve (a KPG stirrer) runs with a little special grease and should not turn faster than about 600 rpm; a screw-cap bearing with a PTFE seal holds a vacuum even while the shaft turns.",
-    "images": [
-     "/img/stirrer-bearing-1.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-ultrasonic-bath",
-    "name": "Ultrasonic bath",
-    "description": "A steel tank of water shaken by ultrasound. A flask stood in it is sonicated: solids break up, dissolve faster and react more readily — it helps, for example, to start a Grignard reaction or a reduction with an alkali metal. It also cleans glassware.",
-    "images": [
-     "/img/ultrasonic-bath-1.webp",
-     "/img/ultrasonic-bath-2.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-shaker",
-    "name": "Laboratory shaker",
-    "description": "A machine that shakes flasks or bottles for hours. It keeps heavy solids such as zinc dust or sodium amalgam moving through a liquid and is used for reactions in shaken autoclaves; the vessels must be clamped very firmly.",
-    "images": [
-     "/img/shaker-1.webp",
-     "/img/shaker-2.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-wire-gauze",
-    "name": "Wire gauze",
-    "description": "A square of wire mesh with a heat-resistant centre, laid on a tripod between the flame and the vessel. It spreads the heat so the glass is not heated at one spot, and with it a burner becomes the simplest air bath.",
-    "images": [
-     "/img/wire-gauze-1.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-teclu-burner",
-    "name": "Teclu burner",
-    "description": "A gas burner with a conical tube that widens towards the bottom and a screw disc underneath for setting the air intake. It mixes gas and air better than a Bunsen burner and gives a hotter flame, but it is used in just the same way — and never for heating flammable liquids.",
-    "images": [
-     "/img/teclu-burner-1.webp"
-    ],
-    "topic": "Heating, stirring & support"
-   },
-   {
-    "id": "lab-spatula",
-    "name": "Spatula",
-    "description": "A small metal blade or scoop for moving solid chemicals: from the bottle to the balance, or out of a flask. Often flat at one end and spoon-shaped at the other.",
-    "images": [
-     "/img/spatula-1.webp"
-    ],
-    "topic": "Bench tools & safety"
-   },
-   {
-    "id": "lab-tweezers",
-    "name": "Tweezers",
-    "description": "Steel tweezers for picking up small objects the fingers shouldn't touch: a stir bar, a weighing paper, a TLC plate, a crystal.",
-    "images": [
-     "/img/tweezers-1.webp"
-    ],
-    "topic": "Bench tools & safety"
-   },
-   {
-    "id": "lab-safety-goggles",
-    "name": "Safety goggles",
-    "description": "Close-fitting protective glasses worn at all times in the lab. They keep splashes, flying glass and dust out of the eyes — the one piece of equipment that is never optional. They are mandatory for any work under vacuum or pressure and when a melting point is measured.",
-    "images": [
-     "/img/safety-goggles-1.webp"
-    ],
-    "topic": "Bench tools & safety"
-   },
-   {
-    "id": "lab-brush",
-    "name": "Test tube brush",
-    "description": "A twisted-wire brush with bristles, for scrubbing the inside of test tubes, flasks and burettes with soapy water. Brushes come in many sizes. Choose one that fits, because the wire tip can scratch or crack glass.",
-    "images": [
-     "/img/brush-1.webp"
-    ],
-    "topic": "Bench tools & safety"
-   },
-   {
-    "id": "lab-vial-decapper",
-    "name": "Vial decapper",
-    "description": "Pliers that open the metal crimp caps sealed onto GC and sample vials. They tear the aluminium collar off in one squeeze, so nobody has to pry at a sharp edge with a spatula.",
-    "images": [
-     "/img/vial-decapper-1.webp"
-    ],
-    "topic": "Bench tools & safety"
-   },
-   {
-    "id": "lab-wash-bottle",
-    "name": "Wash bottle",
-    "description": "A soft plastic bottle with a bent nozzle. Squeezing it sends out a thin, aimed stream of water or solvent — for rinsing glassware, washing a solid on a filter, or bringing a volumetric flask up to the mark.",
-    "images": [
-     "/img/wash-bottle-1.webp"
-    ],
-    "topic": "Bench tools & safety"
-   },
-   {
-    "id": "lab-stirring-rod",
-    "name": "Glass rod",
-    "description": "A plain rod of solid glass. It stirs a solution in a beaker, guides a liquid down into a funnel without splashing, scratches the inside of a flask to start crystals forming, and carries a drop of solution onto indicator paper.",
-    "images": [
-     "/img/stirring-rod-1.webp"
-    ],
-    "topic": "Bench tools & safety"
-   },
-   {
-    "id": "lab-heat-gun",
-    "name": "Heat gun",
-    "description": "A hand-held blower of hot air. It dries glassware, melts a solid that has set in a condenser, and chases the last drops of a fore-run out of a microscale distillation head.",
-    "images": [
-     "/img/heat-gun-1.webp"
-    ],
-    "topic": "Bench tools & safety"
-   },
-   {
-    "id": "lab-gas-chromatograph",
-    "name": "Gas chromatograph",
-    "description": "An instrument in which a carrier gas sweeps a vaporised sample through a long column in a heated oven. The components leave at different times and are recorded by a detector — a flame-ionisation or thermal-conductivity detector, or a mass spectrometer.",
-    "images": [
-     "/img/gas-chromatograph-1.webp"
-    ],
-    "topic": "Instruments"
-   },
-   {
-    "id": "lab-thiele-tube",
-    "name": "Thiele tube",
-    "description": "A glass tube with a looped side arm, filled with oil, for measuring a melting point. A thermometer with the sample capillary attached hangs in it, and heating the side arm makes the oil circulate by itself, so the sample warms evenly.",
-    "images": [
-     "/img/thiele-tube-1.webp"
-    ],
-    "topic": "Instruments"
-   },
-   {
-    "id": "lab-melting-point-apparatus",
-    "name": "Melting point apparatus",
-    "description": "An electrically heated metal block with holes for capillaries and a thermometer and a magnifier to watch through. It measures melting points above 250 °C that an oil bath cannot reach, and several samples at once.",
-    "images": [
-     "/img/melting-point-apparatus-1.webp"
-    ],
-    "topic": "Instruments"
-   },
-   {
-    "id": "lab-ebulliometer",
-    "name": "Ebulliometer",
-    "description": "An apparatus for measuring a boiling point exactly: the liquid is boiled under reflux and the vapour–liquid mixture is pumped over the thermometer bulb, without heat loss or superheating. It needs several millilitres of liquid.",
-    "images": [
-     "/img/ebulliometer-1.webp"
-    ],
-    "topic": "Instruments"
-   },
-   {
-    "id": "lab-saccharimeter",
-    "name": "Saccharimeter",
-    "description": "A polarimeter made to measure the sugar content of solutions, with a scale in sugar degrees instead of angles.",
-    "images": [
-     "/img/saccharimeter-1.webp"
-    ],
-    "topic": "Instruments"
-   },
-   {
-    "id": "lab-cuvette",
-    "name": "Cuvette",
-    "description": "A small square tube of glass, quartz or plastic with flat, clear sides, usually 1 cm across, that holds a solution in the beam of a spectrometer. Quartz is needed for ultraviolet light, which glass absorbs.",
-    "images": [
-     "/img/cuvette-1.webp"
-    ],
-    "topic": "Instruments"
-   },
-   {
-    "id": "lab-uv-vis-spectrometer",
-    "name": "UV–Vis spectrophotometer",
-    "description": "An instrument that shines ultraviolet and visible light through a solution in a cuvette and records how much is absorbed at each wavelength. Double-beam models compare the sample with a reference cell of pure solvent.",
-    "images": [
-     "/img/uv-vis-spectrometer-1.webp"
-    ],
-    "topic": "Instruments"
-   }
-  ]
- },
- {
-  "id": "irregular-verbs",
-  "name": "Irregular verbs",
-  "icon": 1,
-  "cards": [
-   {
-    "id": "verb-be",
-    "name": "be",
-    "description": "was, were; been",
-    "topic": ""
-   },
-   {
-    "id": "verb-become",
-    "name": "become",
-    "description": "became, become",
-    "topic": ""
-   },
-   {
-    "id": "verb-begin",
-    "name": "begin",
-    "description": "began, begun",
-    "topic": ""
-   },
-   {
-    "id": "verb-break",
-    "name": "break",
-    "description": "broke, broken",
-    "topic": ""
-   },
-   {
-    "id": "verb-bring",
-    "name": "bring",
-    "description": "brought, brought",
-    "topic": ""
-   },
-   {
-    "id": "verb-build",
-    "name": "build",
-    "description": "built, built",
-    "topic": ""
-   },
-   {
-    "id": "verb-buy",
-    "name": "buy",
-    "description": "bought, bought",
-    "topic": ""
-   },
-   {
-    "id": "verb-catch",
-    "name": "catch",
-    "description": "caught, caught",
-    "topic": ""
-   },
-   {
-    "id": "verb-choose",
-    "name": "choose",
-    "description": "chose, chosen",
-    "topic": ""
-   },
-   {
-    "id": "verb-come",
-    "name": "come",
-    "description": "came, come",
-    "topic": ""
-   },
-   {
-    "id": "verb-cut",
-    "name": "cut",
-    "description": "cut, cut",
-    "topic": ""
-   },
-   {
-    "id": "verb-do",
-    "name": "do",
-    "description": "did, done",
-    "topic": ""
-   },
-   {
-    "id": "verb-draw",
-    "name": "draw",
-    "description": "drew, drawn",
-    "topic": ""
-   },
-   {
-    "id": "verb-drink",
-    "name": "drink",
-    "description": "drank, drunk",
-    "topic": ""
-   },
-   {
-    "id": "verb-drive",
-    "name": "drive",
-    "description": "drove, driven",
-    "topic": ""
-   },
-   {
-    "id": "verb-eat",
-    "name": "eat",
-    "description": "ate, eaten",
-    "topic": ""
-   },
-   {
-    "id": "verb-fall",
-    "name": "fall",
-    "description": "fell, fallen",
-    "topic": ""
-   },
-   {
-    "id": "verb-feel",
-    "name": "feel",
-    "description": "felt, felt",
-    "topic": ""
-   },
-   {
-    "id": "verb-find",
-    "name": "find",
-    "description": "found, found",
-    "topic": ""
-   },
-   {
-    "id": "verb-fly",
-    "name": "fly",
-    "description": "flew, flown",
-    "topic": ""
-   },
-   {
-    "id": "verb-forget",
-    "name": "forget",
-    "description": "forgot, forgotten",
-    "topic": ""
-   },
-   {
-    "id": "verb-get",
-    "name": "get",
-    "description": "got, got (US gotten)",
-    "topic": ""
-   },
-   {
-    "id": "verb-give",
-    "name": "give",
-    "description": "gave, given",
-    "topic": ""
-   },
-   {
-    "id": "verb-go",
-    "name": "go",
-    "description": "went, gone",
-    "topic": ""
-   },
-   {
-    "id": "verb-grow",
-    "name": "grow",
-    "description": "grew, grown",
-    "topic": ""
-   },
-   {
-    "id": "verb-keep",
-    "name": "keep",
-    "description": "kept, kept",
-    "topic": ""
-   },
-   {
-    "id": "verb-know",
-    "name": "know",
-    "description": "knew, known",
-    "topic": ""
-   },
-   {
-    "id": "verb-leave",
-    "name": "leave",
-    "description": "left, left",
-    "topic": ""
-   },
-   {
-    "id": "verb-make",
-    "name": "make",
-    "description": "made, made",
-    "topic": ""
-   },
-   {
-    "id": "verb-meet",
-    "name": "meet",
-    "description": "met, met",
-    "topic": ""
-   },
-   {
-    "id": "verb-put",
-    "name": "put",
-    "description": "put, put",
-    "topic": ""
-   },
-   {
-    "id": "verb-read",
-    "name": "read",
-    "description": "read, read",
-    "topic": ""
-   },
-   {
-    "id": "verb-run",
-    "name": "run",
-    "description": "ran, run",
-    "topic": ""
-   },
-   {
-    "id": "verb-see",
-    "name": "see",
-    "description": "saw, seen",
-    "topic": ""
-   },
-   {
-    "id": "verb-speak",
-    "name": "speak",
-    "description": "spoke, spoken",
-    "topic": ""
-   },
-   {
-    "id": "verb-swim",
-    "name": "swim",
-    "description": "swam, swum",
-    "topic": ""
-   },
-   {
-    "id": "verb-take",
-    "name": "take",
-    "description": "took, taken",
-    "topic": ""
-   },
-   {
-    "id": "verb-teach",
-    "name": "teach",
-    "description": "taught, taught",
-    "topic": ""
-   },
-   {
-    "id": "verb-think",
-    "name": "think",
-    "description": "thought, thought",
-    "topic": ""
-   },
-   {
-    "id": "verb-write",
-    "name": "write",
-    "description": "wrote, written",
-    "topic": ""
-   }
-  ]
- },
- {
-  "id": "world-capitals",
-  "name": "World capitals",
-  "icon": 2,
-  "cards": [
-   {
-    "id": "capital-argentina",
-    "name": "Argentina",
-    "description": "Buenos Aires",
-    "topic": ""
-   },
-   {
-    "id": "capital-australia",
-    "name": "Australia",
-    "description": "Canberra",
-    "topic": ""
-   },
-   {
-    "id": "capital-austria",
-    "name": "Austria",
-    "description": "Vienna",
-    "topic": ""
-   },
-   {
-    "id": "capital-brazil",
-    "name": "Brazil",
-    "description": "Brasília",
-    "topic": ""
-   },
-   {
-    "id": "capital-canada",
-    "name": "Canada",
-    "description": "Ottawa",
-    "topic": ""
-   },
-   {
-    "id": "capital-china",
-    "name": "China",
-    "description": "Beijing",
-    "topic": ""
-   },
-   {
-    "id": "capital-czechia",
-    "name": "Czechia",
-    "description": "Prague",
-    "topic": ""
-   },
-   {
-    "id": "capital-egypt",
-    "name": "Egypt",
-    "description": "Cairo",
-    "topic": ""
-   },
-   {
-    "id": "capital-finland",
-    "name": "Finland",
-    "description": "Helsinki",
-    "topic": ""
-   },
-   {
-    "id": "capital-france",
-    "name": "France",
-    "description": "Paris",
-    "topic": ""
-   },
-   {
-    "id": "capital-germany",
-    "name": "Germany",
-    "description": "Berlin",
-    "topic": ""
-   },
-   {
-    "id": "capital-greece",
-    "name": "Greece",
-    "description": "Athens",
-    "topic": ""
-   },
-   {
-    "id": "capital-hungary",
-    "name": "Hungary",
-    "description": "Budapest",
-    "topic": ""
-   },
-   {
-    "id": "capital-india",
-    "name": "India",
-    "description": "New Delhi",
-    "topic": ""
-   },
-   {
-    "id": "capital-italy",
-    "name": "Italy",
-    "description": "Rome",
-    "topic": ""
-   },
-   {
-    "id": "capital-japan",
-    "name": "Japan",
-    "description": "Tokyo",
-    "topic": ""
-   },
-   {
-    "id": "capital-kenya",
-    "name": "Kenya",
-    "description": "Nairobi",
-    "topic": ""
-   },
-   {
-    "id": "capital-mexico",
-    "name": "Mexico",
-    "description": "Mexico City",
-    "topic": ""
-   },
-   {
-    "id": "capital-norway",
-    "name": "Norway",
-    "description": "Oslo",
-    "topic": ""
-   },
-   {
-    "id": "capital-poland",
-    "name": "Poland",
-    "description": "Warsaw",
-    "topic": ""
-   },
-   {
-    "id": "capital-portugal",
-    "name": "Portugal",
-    "description": "Lisbon",
-    "topic": ""
-   },
-   {
-    "id": "capital-spain",
-    "name": "Spain",
-    "description": "Madrid",
-    "topic": ""
-   },
-   {
-    "id": "capital-sweden",
-    "name": "Sweden",
-    "description": "Stockholm",
-    "topic": ""
-   },
-   {
-    "id": "capital-turkey",
-    "name": "Turkey",
-    "description": "Ankara",
-    "topic": ""
-   }
-  ]
- }
-]
+{
+ "folders": [
+  {
+   "id": "lab-glassware",
+   "name": "Lab glassware"
+  }
+ ],
+ "decks": [
+  {
+   "id": "flasks",
+   "name": "Flasks & vessels",
+   "icon": 8,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-round-bottom-flask",
+     "name": "Round-bottom flask",
+     "description": "The standard vessel for running a reaction. Its curved bottom spreads heat evenly and lets the liquid swirl without corners where solid can settle, and the ground-glass neck takes a condenser or a stopper. Almost anything that is heated, stirred or distilled starts here. Under vacuum only round-bottom flasks are used, because a flat base can be crushed by the air outside. For a distillation fill it no more than half full under vacuum and two-thirds at normal pressure.",
+     "images": [
+      "/img/round-bottom-flask-1.webp",
+      "/img/round-bottom-flask-2.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-two-neck-flask",
+     "name": "Two-neck round-bottom flask",
+     "description": "A round-bottom flask with a second opening, so something can be added or measured while the first neck is occupied. Usually the middle neck carries a condenser and the side neck a thermometer, a gas line or a dropping funnel. On small flasks angled side necks are easier to work with than parallel ones, leaving room for a stirrer and a condenser side by side.",
+     "images": [
+      "/img/two-neck-flask-1.webp",
+      "/img/two-neck-flask-2.webp",
+      "/img/two-neck-flask-3.webp",
+      "/img/two-neck-flask-4.webp",
+      "/img/two-neck-flask-5.webp",
+      "/img/two-neck-flask-6.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-three-neck-flask",
+     "name": "Three-neck round-bottom flask",
+     "description": "Three openings on one flask: typically a condenser in the middle, a thermometer or inert-gas line on one side and an addition funnel on the other. It is the workhorse for reactions that have to be stirred, heated and fed at the same time. An Anschütz adapter on one neck adds a fourth opening when a thermometer is needed as well.",
+     "images": [
+      "/img/three-neck-flask-1.webp",
+      "/img/three-neck-flask-2.webp",
+      "/img/three-neck-flask-3.webp",
+      "/img/three-neck-flask-4.webp",
+      "/img/three-neck-flask-5.webp",
+      "/img/three-neck-flask-6.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-filtering-flask",
+     "name": "Filter flask",
+     "description": "A thick-walled conical flask with a side arm for a vacuum hose. A Büchner funnel sits in the neck, the pump pulls the liquid through the filter paper, and the filtrate collects below. The heavy wall matters: a thin flask under vacuum can implode. It is connected to a water-jet pump only through a safety bottle (a Woulfe bottle), so that water cannot be sucked back into the filtrate.",
+     "images": [
+      "/img/filtering-flask-1.webp",
+      "/img/filtering-flask-2.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-bottom-outlet-flask",
+     "name": "Bottom-outlet reaction flask",
+     "description": "A reaction flask with a valve at its lowest point, so the contents are drained from below instead of poured out over the neck. Useful for slurries and for large volumes, where tipping a full flask would be awkward or unsafe.",
+     "images": [
+      "/img/bottom-outlet-flask-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-dewar-flask",
+     "name": "Dewar flask",
+     "description": "A double-walled vessel with a vacuum between the walls, which blocks almost all heat flow. It holds liquid nitrogen and dry-ice baths for hours. A domestic thermos works on exactly the same principle. The gap is pumped down to below 10⁻⁵ mm Hg and the walls are silvered. Thin evacuated glass can implode, so a Dewar is wrapped in tape or cloth or kept in a wire or wooden case, and it must be completely dry before liquid nitrogen goes in.",
+     "images": [
+      "/img/dewar-flask-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-beaker",
+     "name": "Beaker",
+     "description": "The plain, straight-sided cup of the laboratory. Its graduations are rough, so it is for mixing, dissolving, heating and holding liquids — never for measuring a volume you intend to trust. Low-boiling and flammable solvents are not kept in a beaker: from its wide open top they evaporate quickly.",
+     "images": [
+      "/img/beaker-1.webp",
+      "/img/beaker-2.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-kuderna-danish-flask",
+     "name": "Kuderna-Danish flask",
+     "description": "A large flask narrowing into a graduated tube, used to boil a big volume of solvent down to a millilitre or two without losing the trace material dissolved in it. Standard equipment in environmental analysis, where a litre of extract has to become one small sample.",
+     "images": [
+      "/img/kuderna-danish-flask-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-conical-reaction-vial",
+     "name": "Conical reaction vial",
+     "description": "A tiny conical vessel for milligram-scale work. The V-shaped bottom keeps a very small volume in a deep, narrow column, where it can still be stirred and drawn up with a syringe.",
+     "images": [
+      "/img/conical-reaction-vial-1.webp",
+      "/img/conical-reaction-vial-2.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-pressure-vessel",
+     "name": "Pressure tube",
+     "description": "A heavy-walled tube that can be sealed and heated well above the boiling point of its contents. Holding the solvent liquid under its own pressure lets a reaction run far hotter than open glassware allows; the thick wall and the screw seal are what make that safe. The classic form is a thick-walled Duran ampoule sealed in a flame, good for 20–30 atm and 400 °C; it is heated inside an iron jacket in a special furnace and opened only after cooling.",
+     "images": [
+      "/img/pressure-vessel-1.webp",
+      "/img/pressure-vessel-2.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-peptide-synthesis-vessel",
+     "name": "Peptide synthesis vessel",
+     "description": "A vessel with a glass frit in its floor, for chemistry done on solid beads. Reagents are shaken with the beads and then drained away through the frit while the beads stay behind — repeated cycle by cycle to build up a peptide chain.",
+     "images": [
+      "/img/peptide-synthesis-vessel-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-flat-bottom-flask",
+     "name": "Flat-bottom flask",
+     "description": "A round flask with a flattened base, so it stands on the bench on its own. Handy for making up and storing solutions. For heating hard or for vacuum, chemists prefer a round-bottom flask: the flat base is where stress gathers and where the glass cracks first.",
+     "images": [
+      "/img/flat-bottom-flask-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-reagent-bottle",
+     "name": "Reagent bottle",
+     "description": "A sturdy glass bottle with a screw cap, for storing solutions and solvents. The cap seals tightly and the rough scale on the side shows about how much is left. Brown-glass versions protect chemicals that are broken down by light.",
+     "images": [
+      "/img/reagent-bottle-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-volumetric-flask",
+     "name": "Volumetric flask",
+     "description": "A flask calibrated to contain one exact volume, marked by a single ring on the narrow neck. Dissolve a weighed sample, then add solvent until the meniscus sits on the line: this is the standard way to make a solution of known concentration.",
+     "images": [
+      "/img/volumetric-flask-1.webp",
+      "/img/volumetric-flask-2.webp",
+      "/img/volumetric-flask-3.webp",
+      "/img/volumetric-flask-4.webp",
+      "/img/volumetric-flask-5.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-evaporating-flask",
+     "name": "Evaporating flask",
+     "description": "A round flask with one wide ground joint, made to hang on a rotary evaporator. It spins in a warm bath under vacuum, and the solvent boils off from a thin film spread over the inside wall. Never fill it more than half full, or the solution bumps up into the machine.",
+     "images": [
+      "/img/evaporating-flask-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-stoppered-bottle",
+     "name": "Glass-stoppered bottle",
+     "description": "The traditional bottle for keeping reagents, closed with a ground-glass stopper. Wide-mouthed ones take solids and thick liquids, narrow-mouthed ones liquids; brown glass protects substances that light decomposes. Every bottle must carry a clear label.",
+     "images": [
+      "/img/stoppered-bottle-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    }
+   ]
+  },
+  {
+   "id": "condensers",
+   "name": "Condensers",
+   "icon": 9,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-liebig-condenser",
+     "name": "Liebig condenser",
+     "description": "A straight inner tube inside a water jacket: the classic condenser. Vapour passes down the middle, cooling water flows around it, and the vapour turns back into liquid. This is the standard condenser for a simple distillation. It is used mainly as a downward condenser up to about 160 °C — with running water for liquids boiling below 120 °C and standing water between 120 and 160 °C. As a reflux condenser it is weak.",
+     "images": [
+      "/img/liebig-condenser-1.webp"
+     ],
+     "topic": "Condensers"
+    },
+    {
+     "id": "lab-coil-condenser",
+     "name": "Graham condenser",
+     "description": "A glass spiral runs down the middle of a water jacket, and the vapour travels through the spiral itself, so it meets a long cooled path in a short piece of glass. It is a condenser for distillation: stood upright for reflux, the returning liquid gathers in the narrow coils and can block them. Stood strictly upright it is the most efficient downward condenser, especially for low-boiling liquids; it must never be tilted.",
+     "images": [
+      "/img/coil-condenser-1.webp"
+     ],
+     "topic": "Condensers"
+    },
+    {
+     "id": "lab-rotary-evaporator-condenser",
+     "name": "Rotary evaporator condenser",
+     "description": "The coiled glass condenser of a rotary evaporator. Solvent evaporated from the spinning flask condenses here and runs down into the receiving flask — how a solution is concentrated quickly and at low temperature.",
+     "images": [
+      "/img/rotary-evaporator-condenser-1.webp"
+     ],
+     "topic": "Condensers"
+    },
+    {
+     "id": "lab-air-condenser",
+     "name": "Air condenser",
+     "description": "A plain tube with no water jacket, cooled by the air around it. For solvents that boil high enough that is cooling enough, and with no hoses it is simpler and safer, especially for a reaction left running overnight. Air cooling is enough only for liquids boiling above about 150 °C.",
+     "images": [
+      "/img/air-condenser-1.webp",
+      "/img/air-condenser-2.webp"
+     ],
+     "topic": "Condensers"
+    },
+    {
+     "id": "lab-dimroth-condenser",
+     "name": "Dimroth condenser",
+     "description": "A condenser turned inside out: cooling water runs through a glass coil in the middle, and the vapour rises around the coil inside the outer tube. Both water connections are at the top. The coil packs in a large cold surface while the returning liquid runs freely down past it, which makes the Dimroth one of the most efficient reflux condensers. Its outside stays at room temperature, so no dew forms on it; but very low boilers such as ether can creep up the outer wall past the coil.",
+     "images": [
+      "/img/dimroth-condenser-1.webp",
+      "/img/dimroth-condenser-2.webp"
+     ],
+     "topic": "Condensers"
+    }
+   ]
+  },
+  {
+   "id": "funnels",
+   "name": "Funnels & filtration",
+   "icon": 10,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-buchner-funnel",
+     "name": "Büchner funnel",
+     "description": "A porcelain funnel with a flat, perforated plate across its wide top. A disc of filter paper lies on the plate, the funnel sits in a filter flask on a rubber collar, and suction pulls the liquid through. It is the fast way to collect a solid and the usual last step of a precipitation. Glass funnels with a sintered disc in place of the plate and paper are fritted filter funnels. The filter flask is evacuated through a safety bottle; the cake is pressed down with a flat glass stopper and washed with small portions of cold solvent while the vacuum is off.",
+     "images": [
+      "/img/buchner-funnel-1.webp",
+      "/img/buchner-funnel-2.webp"
+     ],
+     "topic": "Funnels & filtration"
+    },
+    {
+     "id": "lab-fritted-filter-funnel",
+     "name": "Fritted filter funnel",
+     "description": "A funnel with a disc of fused glass instead of paper. The frit comes in graded porosities, does not tear or react, and can be washed and used again — which matters when the liquid would attack paper or must not pick up fibres. Porosities No. 2 and 3 are the usual ones. A frit is required when strong acids, alkalis or oxidants would destroy paper, and for samples meant for analysis.",
+     "images": [
+      "/img/fritted-filter-funnel-1.webp"
+     ],
+     "topic": "Funnels & filtration"
+    },
+    {
+     "id": "lab-powder-funnel",
+     "name": "Powder funnel",
+     "description": "A funnel with a short, very wide stem, so a dry solid can be tipped into a narrow flask neck without bridging in the stem and without dusting over the bench. Most end in a ground-glass joint, so they sit firmly in the neck instead of wobbling.",
+     "images": [
+      "/img/powder-funnel-1.webp"
+     ],
+     "topic": "Funnels & filtration"
+    },
+    {
+     "id": "lab-separatory-funnel",
+     "name": "Separatory funnel",
+     "description": "A pear-shaped funnel with a stopcock, for separating two liquids that do not mix. Shaking moves a compound into whichever solvent dissolves it better; the layers settle and the lower one is run off through the tap. This extraction is one of the most-used operations in organic chemistry. Fill it no more than two-thirds, turn it tap-up and open the tap to let the vapour out before shaking hard. The lower layer leaves through the tap, the upper one through the top.",
+     "images": [
+      "/img/separatory-funnel-1.webp",
+      "/img/separatory-funnel-2.webp",
+      "/img/separatory-funnel-3.webp",
+      "/img/separatory-funnel-4.webp",
+      "/img/separatory-funnel-5.webp"
+     ],
+     "topic": "Funnels & filtration"
+    },
+    {
+     "id": "lab-fritted-filter-tube",
+     "name": "Fritted filter tube",
+     "description": "A glass frit sealed inside a tube with a joint at each end, so filtering can happen inside a closed line rather than in the open air. Used for air-sensitive material and for filtering under inert gas.",
+     "images": [
+      "/img/fritted-filter-tube-1.webp"
+     ],
+     "topic": "Funnels & filtration"
+    },
+    {
+     "id": "lab-hirsch-funnel",
+     "name": "Hirsch funnel",
+     "description": "The small version of a Büchner funnel, with sloping sides and a filter plate only a centimetre or two across. It is for collecting a few milligrams of crystals by suction filtration without losing them on a large filter. It is used with a suction test tube rather than a filter flask.",
+     "images": [
+      "/img/hirsch-funnel-1.webp"
+     ],
+     "topic": "Funnels & filtration"
+    },
+    {
+     "id": "lab-weighing-funnel",
+     "name": "Weighing funnel",
+     "description": "A small glass scoop with a spout. The solid is weighed straight into it, then poured through the spout into a narrow flask neck, and a rinse of solvent carries the last grains in, so nothing is lost between the balance and the flask.",
+     "images": [
+      "/img/weighing-funnel-1.webp",
+      "/img/weighing-funnel-2.webp",
+      "/img/weighing-funnel-3.webp"
+     ],
+     "topic": "Funnels & filtration"
+    }
+   ]
+  },
+  {
+   "id": "adapters",
+   "name": "Adapters",
+   "icon": 11,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-reducing-adapter",
+     "name": "Reducing adapter",
+     "description": "A short adapter with a large joint at one end and a small one at the other, so pieces with different joint sizes can be connected. Read from the other end it is an enlarging adapter — the same piece, the opposite direction.",
+     "images": [
+      "/img/reducing-adapter-1.webp",
+      "/img/reducing-adapter-2.webp",
+      "/img/reducing-adapter-3.webp",
+      "/img/reducing-adapter-4.webp",
+      "/img/reducing-adapter-5.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-inlet-adapter",
+     "name": "Straight inlet adapter",
+     "description": "A ground-glass joint that ends in a straight hose barb. Pushed into the top of a condenser or a flask neck, it connects the apparatus to a gas line, a bubbler or a vacuum hose: the simplest way to keep a set-up under nitrogen or argon, or to lead fumes away from it.",
+     "images": [
+      "/img/inlet-adapter-1.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-thermometer-adapter",
+     "name": "Thermometer adapter",
+     "description": "A small adapter that holds a thermometer or a probe in a joint with a seal around it, so the tip sits in the liquid or the vapour while the flask stays closed.",
+     "images": [
+      "/img/thermometer-adapter-1.webp",
+      "/img/thermometer-adapter-2.webp",
+      "/img/thermometer-adapter-3.webp",
+      "/img/thermometer-adapter-4.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-vacuum-gas-adapter",
+     "name": "Bent inlet adapter",
+     "description": "A ground-glass joint with a hose barb bent through a right angle, so the tubing leaves sideways instead of straight up. On a flask neck that keeps the hose out of the way and stops its weight levering on the joint. Pumping a flask down and refilling it with nitrogen or argon through one of these is the usual way to get the air out before a sensitive reaction.",
+     "images": [
+      "/img/vacuum-gas-adapter-1.webp",
+      "/img/vacuum-gas-adapter-2.webp",
+      "/img/vacuum-gas-adapter-3.webp",
+      "/img/vacuum-gas-adapter-4.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-stopcock-vacuum-adapter",
+     "name": "Vacuum adapter with stopcock",
+     "description": "An adapter with a hose connection and a tap, for joining a flask to a vacuum or inert-gas line. With the tap closed the flask stays sealed, so it can be taken off the line and carried away, or pumped out and refilled again and again without disconnecting anything.",
+     "images": [
+      "/img/stopcock-vacuum-adapter-1.webp",
+      "/img/stopcock-vacuum-adapter-2.webp",
+      "/img/stopcock-vacuum-adapter-3.webp",
+      "/img/stopcock-vacuum-adapter-4.webp",
+      "/img/stopcock-vacuum-adapter-5.webp",
+      "/img/stopcock-vacuum-adapter-6.webp",
+      "/img/stopcock-vacuum-adapter-7.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-vacuum-takeoff-adapter",
+     "name": "Vacuum take-off adapter",
+     "description": "The bend that carries the distillate from the condenser down into the receiving flask, with a side port for the vacuum line. Its bore should be at least 5–6 mm wide, or a vacuum distillation is held back.",
+     "images": [
+      "/img/vacuum-takeoff-adapter-1.webp",
+      "/img/vacuum-takeoff-adapter-2.webp",
+      "/img/vacuum-takeoff-adapter-3.webp",
+      "/img/vacuum-takeoff-adapter-4.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-drying-tube-adapter",
+     "name": "Drying tube",
+     "description": "A small tube of drying agent fitted to the top of an apparatus. Air can move in and out as things heat and cool, but the moisture in it is caught on the way — the simple protection for a reaction that water would spoil. It is filled with calcium chloride or soda lime between plugs of glass wool. Blow through a filled tube before use to check that gas still passes.",
+     "images": [
+      "/img/drying-tube-adapter-1.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-vapor-duct",
+     "name": "Vapour duct",
+     "description": "The rotating tube at the heart of a rotary evaporator. It holds the flask, turns it, and carries the vapour out through a seal to the condenser while the whole apparatus is under vacuum.",
+     "images": [
+      "/img/vapor-duct-1.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-thermowell",
+     "name": "Thermowell",
+     "description": "A glass tube closed at the bottom that reaches through a joint into the flask. A thermometer or temperature probe slides inside it, so the reaction's own temperature is measured without the probe touching the chemicals and without letting air in.",
+     "images": [
+      "/img/thermowell-1.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-anschutz-adapter",
+     "name": "Anschütz adapter",
+     "description": "An adapter with two parallel joints on top, fitted into one neck of a flask. On a three-neck flask it gives a fourth opening, so a liquid can be added to a stirred, refluxing mixture while its temperature is measured.",
+     "images": [
+      "/img/anschutz-adapter-1.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-three-neck-adapter",
+     "name": "Three-neck adapter",
+     "description": "An adapter that turns a single neck into three parallel openings. For small flasks it replaces a three-neck flask: reagents are added through the condenser and the temperature is followed in the outer bath.",
+     "images": [
+      "/img/three-neck-adapter-1.webp",
+      "/img/three-neck-adapter-2.webp"
+     ],
+     "topic": "Adapters"
+    }
+   ]
+  },
+  {
+   "id": "distillation",
+   "name": "Distillation",
+   "icon": 12,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-vigreux-column",
+     "name": "Vigreux column",
+     "description": "A tube with rows of indentations pointing inwards, fitted between the flask and the still head. Vapour condenses on them and re-evaporates over and over, and each of those cycles enriches it in the lower-boiling component. That is what separates two liquids whose boiling points are close. Its hold-up and pressure drop are small, so it suits vacuum and semimicro distillations, though its efficiency is modest.",
+     "images": [
+      "/img/vigreux-column-1.webp",
+      "/img/vigreux-column-2.webp",
+      "/img/vigreux-column-3.webp",
+      "/img/vigreux-column-4.webp",
+      "/img/vigreux-column-5.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-short-path-apparatus",
+     "name": "Short-path distillation apparatus",
+     "description": "Boiling flask, condenser and receiver joined over the shortest possible distance. Little surface means little material lost on the way, so it is used for small or precious samples, and under vacuum for compounds that would decompose at their normal boiling point. Because the evaporating and condensing surfaces are so close, the distillate runs as a thin film; it is the method for heat-sensitive, high-boiling substances.",
+     "images": [
+      "/img/short-path-apparatus-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-cow-receiver",
+     "name": "Cow receiver",
+     "description": "A rotating receiver with several flasks hanging from it. Turning the cow brings a fresh flask under the outlet, so one fraction after another can be collected without breaking the vacuum. It is cheaper and more vacuum-tight than a receiver with taps, but it can collect only as many fractions as it has flasks.",
+     "images": [
+      "/img/cow-receiver-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-kugelrohr-bulb",
+     "name": "Kugelrohr distilling bulb",
+     "description": "One of a chain of bulbs used to distil small amounts over a very short path. The sample is heated in an oven while the chain rotates, and each fraction condenses in the next, cooler bulb — with almost no glassware for it to be lost on. It is excellent for separating liquids and low-melting solids from polymeric and tarry residues.",
+     "images": [
+      "/img/kugelrohr-bulb-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-snyder-column",
+     "name": "Snyder column",
+     "description": "A column of bulbs with loose glass floats inside. Rising vapour lifts each float and slips past; falling liquid closes it again. On a concentrator it lets the solvent boil away while holding back the material dissolved in it.",
+     "images": [
+      "/img/snyder-column-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-soxhlet-extractor",
+     "name": "Soxhlet extractor",
+     "description": "An extractor that washes a solid with fresh, clean solvent over and over by itself. Solvent boils below, condenses above, fills the chamber holding the sample and siphons back when full — leaving the extracted material in the flask and running unattended for hours. The solid in the thimble must be heavier than the solvent. Unlike a simple flow-through extractor, the siphon empties the chamber in pulses.",
+     "images": [
+      "/img/soxhlet-extractor-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-dean-stark-trap",
+     "name": "Dean–Stark trap",
+     "description": "A graduated side tube with a tap, fitted between a reaction flask and a reflux condenser. The solvent — usually toluene — boils off together with the water the reaction makes; both condense and drip into the tube, where the heavier water sinks and the solvent overflows back into the flask. Taking the water out drives the reaction to completion, and the scale shows how far it has got. For solvents heavier than water, such as chloroform or carbon tetrachloride, a different trap is used, in which the solvent collects at the bottom.",
+     "images": [
+      "/img/dean-stark-trap-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-rotary-evaporator",
+     "name": "Rotary evaporator",
+     "description": "An instrument for removing solvent from a solution quickly and gently. The flask spins, half dipped in a warm water bath, so the liquid spreads into a thin film; under vacuum the solvent boils far below its normal boiling point, condenses on a cooled coil and runs into a receiving flask. Almost every organic product is concentrated on one. Start the rotation first, then the vacuum, and only then warm the bath, or the solution foams. Low-boiling solvents are not fully caught by a water-cooled condenser, so the receiver is chilled as well.",
+     "images": [
+      "/img/rotary-evaporator-1.webp",
+      "/img/rotary-evaporator-2.webp",
+      "/img/rotary-evaporator-3.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-spinning-band-column",
+     "name": "Spinning band column",
+     "description": "A narrow column with a PTFE or metal band spinning inside it at a few thousand rpm. The band throws the returning liquid onto the wall and mixes it with the vapour, giving many theoretical plates with a tiny hold-up — for fine separations of small amounts.",
+     "images": [
+      "/img/spinning-band-column-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-jacketed-column",
+     "name": "Vacuum-jacketed column",
+     "description": "A fractionating column inside a silvered, evacuated glass jacket, like a Dewar flask. The jacket stops the column losing heat, so it works close to the ideal adiabatic conditions and separates as well as it can.",
+     "images": [
+      "/img/jacketed-column-1.webp"
+     ],
+     "topic": "Distillation"
+    }
+   ]
+  },
+  {
+   "id": "vacuum",
+   "name": "Vacuum & Schlenk",
+   "icon": 13,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-schlenk-flask",
+     "name": "Schlenk flask",
+     "description": "A flask with a side arm and a stopcock, made for work under vacuum or inert gas. On a vacuum line it can be pumped out and refilled with argon several times before anything is added, so a reaction sensitive to air or moisture never meets either.",
+     "images": [
+      "/img/schlenk-flask-1.webp",
+      "/img/schlenk-flask-2.webp",
+      "/img/schlenk-flask-3.webp",
+      "/img/schlenk-flask-4.webp",
+      "/img/schlenk-flask-5.webp",
+      "/img/schlenk-flask-6.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-schlenk-tube",
+     "name": "Schlenk tube",
+     "description": "A narrow tube with a side arm and a stopcock or PTFE valve: the tube-shaped relative of the Schlenk flask. Small amounts of air-sensitive material are made or stored in it under inert gas, and like the flask it can be pumped out and refilled on a Schlenk line.",
+     "images": [
+      "/img/schlenk-tube-1.webp",
+      "/img/schlenk-tube-2.webp",
+      "/img/schlenk-tube-3.webp",
+      "/img/schlenk-tube-4.webp",
+      "/img/schlenk-tube-5.webp",
+      "/img/schlenk-tube-6.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-vacuum-manifold",
+     "name": "Vacuum / inert gas manifold",
+     "description": "The double manifold of a Schlenk line — one tube to the vacuum pump, one to inert gas, and a row of taps between them. Each port can be switched from pump to gas and back, which is what makes air-free work routine.",
+     "images": [
+      "/img/vacuum-manifold-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-vacuum-trap",
+     "name": "Vacuum trap",
+     "description": "A cold trap in the line ahead of a vacuum pump. Solvent vapour freezes on its cold wall instead of reaching the pump oil, which protects the pump and keeps the vacuum deep. It is cooled in a Dewar with dry ice and ethanol or with liquid nitrogen. Liquid air, which grows richer in oxygen as it stands, must never be used to cool organic substances.",
+     "images": [
+      "/img/vacuum-trap-1.webp",
+      "/img/vacuum-trap-2.webp",
+      "/img/vacuum-trap-3.webp",
+      "/img/vacuum-trap-4.webp",
+      "/img/vacuum-trap-5.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-gas-washing-bottle",
+     "name": "Gas washing bottle",
+     "description": "A bottle in which gas is bubbled through a liquid on its way past — to dry it, to wash out an impurity, or to trap something harmful before it reaches the room. The head is held on with metal springs, an empty safety bottle is put before and after it, and a bottle of acid is never placed directly next to one of alkali.",
+     "images": [
+      "/img/gas-washing-bottle-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-sublimator",
+     "name": "Sublimation apparatus",
+     "description": "A vessel with a cold finger above the sample. Under vacuum a solid that sublimes passes straight to vapour and re-forms as crystals on the cold surface — a purification that never involves a solvent. The cold finger should be as close to the sample as possible, and the apparatus is opened gently, after warming the joint, so the crystals do not fall off.",
+     "images": [
+      "/img/sublimator-1.webp",
+      "/img/sublimator-2.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-solvent-still-head",
+     "name": "Solvent still head",
+     "description": "The head of a solvent still. Solvent is refluxed over a drying agent until it is dry, then the tap is turned and the dry solvent collects in the side chamber, to be drawn off under inert gas.",
+     "images": [
+      "/img/solvent-still-head-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-strauss-flask",
+     "name": "Strauss flask",
+     "description": "A round flask with a sealed Teflon screw valve on a side arm, for keeping dry, degassed solvents or air-sensitive solutions. The valve closes tight enough to hold a vacuum or argon for weeks, and the flask is filled and emptied through a vacuum line.",
+     "images": [
+      "/img/strauss-flask-1.webp",
+      "/img/strauss-flask-2.webp",
+      "/img/strauss-flask-3.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-vacuum-grease",
+     "name": "Vacuum grease",
+     "description": "A thick silicone paste smeared thinly on ground-glass joints and stopcocks. It makes them airtight under vacuum and keeps them turning freely. Use a thin band at the top of the joint only, because excess grease creeps into the reaction. A correctly greased joint looks clear all the way round. Petroleum jelly is enough at normal pressure; for vacuum, silicone or Apiezon greases are used, and water-soluble greases wash off easily.",
+     "images": [
+      "/img/vacuum-grease-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-woulfe-bottle",
+     "name": "Woulfe bottle",
+     "description": "A thick-walled bottle with two or three necks, used as a safety trap between a water-jet pump and the apparatus. If the water pressure drops, water sucked back from the pump is caught here instead of in the flask or manometer, and a tap on it lets air in before the pump is turned off.",
+     "images": [
+      "/img/woulfe-bottle-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-gas-cylinder",
+     "name": "Gas cylinder",
+     "description": "A steel bottle of compressed or liquefied gas. The colour of the body and the thread of the valve show the gas — hydrogen and other flammable gases have left-hand threads. Cylinders are chained upright to a wall, kept away from heat, and the gas is taken off only through a pressure regulator.",
+     "images": [
+      "/img/gas-cylinder-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-water-aspirator",
+     "name": "Water aspirator",
+     "description": "A glass or plastic jet on a water tap: water rushing through a narrow nozzle drags air with it and sucks out the apparatus. Its vacuum is limited by the vapour pressure of water, 8–15 mm Hg, and it uses a lot of water. It is always connected through a safety bottle, and air is let in before the tap is turned off.",
+     "images": [
+      "/img/water-aspirator-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-rotary-vane-pump",
+     "name": "Rotary vane pump",
+     "description": "An oil-sealed pump in which an off-centre rotor compresses the gas and pushes it out, giving a vacuum of 0.01–1 mm Hg. Corrosive and easily condensed vapours ruin the oil, so a cold trap or a gas-ballast valve is fitted in front of it.",
+     "images": [
+      "/img/rotary-vane-pump-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-drying-column",
+     "name": "Drying column",
+     "description": "A wide upright tube packed with a solid drying agent through which a gas is passed. Phosphorus pentoxide is mixed with glass wool or pumice so it does not cake; several columns in a row, each with a different drying agent, make a drying train.",
+     "images": [
+      "/img/drying-column-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    }
+   ]
+  },
+  {
+   "id": "chromatography",
+   "name": "Chromatography",
+   "icon": 14,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-chromatography-column-reservoir",
+     "name": "Chromatography column with reservoir",
+     "description": "A column and its solvent reservoir blown as a single piece. Fewer joints means less to leak and one less thing to clamp during a long separation.",
+     "images": [
+      "/img/chromatography-column-reservoir-1.webp",
+      "/img/chromatography-column-reservoir-2.webp"
+     ],
+     "topic": "Chromatography"
+    },
+    {
+     "id": "lab-tlc-tank",
+     "name": "TLC developing tank",
+     "description": "A flat glass chamber with a lid, for thin-layer chromatography. A little solvent lies in the bottom, the plate stands in it, and the solvent climbs the plate by capillary action and separates the spots as it goes. It is the quickest way to see whether a reaction has finished. Its walls are lined with filter paper, so the air inside is saturated with solvent vapour before the plate goes in.",
+     "images": [
+      "/img/tlc-tank-1.webp",
+      "/img/tlc-tank-2.webp"
+     ],
+     "topic": "Chromatography"
+    },
+    {
+     "id": "lab-tlc-plate",
+     "name": "TLC plate",
+     "description": "A sheet of glass, aluminium or plastic coated with a thin layer of silica gel. Spots of the mixtures go on a pencil line near the bottom; after the plate has stood in solvent in a developing tank, the compounds sit at different heights and are seen under a UV lamp or with a stain.",
+     "images": [
+      "/img/tlc-plate-1.webp"
+     ],
+     "topic": "Chromatography"
+    },
+    {
+     "id": "lab-uv-lamp",
+     "name": "UV lamp",
+     "description": "A lamp giving ultraviolet light at 254 and 365 nm, for looking at TLC plates. On a plate with a fluorescent indicator, compounds that absorb UV show as dark spots on a glowing background; others glow themselves. Never look into the lamp.",
+     "images": [
+      "/img/uv-lamp-1.webp",
+      "/img/uv-lamp-2.webp"
+     ],
+     "topic": "Chromatography"
+    },
+    {
+     "id": "lab-fraction-collector",
+     "name": "Fraction collector",
+     "description": "A machine that collects the liquid coming out of a column in a row of tubes, moving on to the next tube after a set number of drops or a set time.",
+     "images": [
+      "/img/fraction-collector-1.webp"
+     ],
+     "topic": "Chromatography"
+    }
+   ]
+  },
+  {
+   "id": "stoppers",
+   "name": "Stoppers & stopcocks",
+   "icon": 15,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-glass-stopper",
+     "name": "Glass stopper",
+     "description": "A ground-glass plug that closes a joint. Glass on glass seals tightly with no plastic or rubber for a solvent to attack, which is why stoppered flasks are used for storing reactive solutions. A stuck stopper can often be freed by rocking it, by warming the outer joint briefly in a smoky flame while the stopper stays cool, or by tapping it with a small wooden mallet.",
+     "images": [
+      "/img/glass-stopper-1.webp"
+     ],
+     "topic": "Stoppers & stopcocks"
+    },
+    {
+     "id": "lab-ptfe-stopcock",
+     "name": "PTFE stopcock",
+     "description": "A tap whose plug is PTFE, sealed with O-rings. It needs no grease, so nothing leaches into what flows past, and it is the usual stopcock on modern separatory funnels and columns. The plug — the white part with the handles and a hole bored through it — pulls out whole, and a worn one is simply swapped for a new one.",
+     "images": [
+      "/img/ptfe-stopcock-1.webp"
+     ],
+     "topic": "Stoppers & stopcocks"
+    },
+    {
+     "id": "lab-septum",
+     "name": "Rubber septum",
+     "description": "A rubber cap over a joint or a vial, pierced by a syringe needle. The rubber closes behind the needle, so liquids and gases can be added to or taken out of a sealed flask without ever opening it to the air.",
+     "images": [
+      "/img/septum-1.webp"
+     ],
+     "topic": "Stoppers & stopcocks"
+    },
+    {
+     "id": "lab-joint-clip",
+     "name": "Joint clip",
+     "description": "A small plastic clip that grips the rims of a taper joint and holds two pieces of glassware together. Clipped joints are what stop an apparatus coming apart under vacuum, on a rotary evaporator, or when someone knocks the bench.",
+     "images": [
+      "/img/joint-clip-1.webp"
+     ],
+     "topic": "Stoppers & stopcocks"
+    },
+    {
+     "id": "lab-ptfe-sleeve",
+     "name": "PTFE joint sleeve",
+     "description": "A thin Teflon liner slipped over a ground-glass joint before it is assembled. It seals without grease and stops the joint from seizing, so nothing sticks and no grease gets into the product.",
+     "images": [
+      "/img/ptfe-sleeve-1.webp"
+     ],
+     "topic": "Stoppers & stopcocks"
+    },
+    {
+     "id": "lab-rubber-stopper",
+     "name": "Rubber stopper",
+     "description": "A tapered plug of rubber for a flask or a test tube without a ground-glass joint. Bored through, it holds a thermometer, a glass tube or a funnel stem. Rubber swells in many organic solvents, so it belongs to aqueous work and to teaching labs. Halogens and strong acids attack rubber as well. In modern set-ups a screw connection with a PTFE seal often takes its place.",
+     "images": [
+      "/img/rubber-stopper-1.webp"
+     ],
+     "topic": "Stoppers & stopcocks"
+    },
+    {
+     "id": "lab-three-way-stopcock",
+     "name": "Three-way stopcock",
+     "description": "A stopcock with a T-shaped bore and three outlets. Turning it connects any two of them, so one tap can switch an apparatus between a pump and air, or between vacuum and inert gas.",
+     "images": [
+      "/img/three-way-stopcock-1.webp"
+     ],
+     "topic": "Stoppers & stopcocks"
+    }
+   ]
+  },
+  {
+   "id": "tubes",
+   "name": "Tubes, vials & dishes",
+   "icon": 16,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-test-tube",
+     "name": "Test tube",
+     "description": "A narrow glass tube, closed and rounded at one end. The quickest place to try a small reaction, warm a sample or watch for a colour change; a rack holds a row of them upright. Screw-cap versions store samples. For semimicro work short, wide tubes (about 15 mm across and 60–80 mm long) are used.",
+     "images": [
+      "/img/test-tube-1.webp",
+      "/img/test-tube-2.webp",
+      "/img/test-tube-3.webp",
+      "/img/test-tube-4.webp",
+      "/img/test-tube-5.webp"
+     ],
+     "topic": "Tubes, vials & dishes"
+    },
+    {
+     "id": "lab-vial",
+     "name": "Vial",
+     "description": "A small flat-bottomed glass bottle with a screw cap, for storing a few millilitres of a sample. The tiny vials that go into GC and HPLC autosamplers are the same idea, with a septum in the cap for the instrument's needle.",
+     "images": [
+      "/img/vial-1.webp",
+      "/img/vial-2.webp"
+     ],
+     "topic": "Tubes, vials & dishes"
+    },
+    {
+     "id": "lab-nmr-tube",
+     "name": "NMR tube",
+     "description": "A long, very thin, perfectly straight tube (usually 5 mm across) with a plastic cap. A solution of the sample in a deuterated solvent goes in it, and it is lowered into the magnet of the NMR spectrometer — the walls are made uniform so they don't distort the spectrum.",
+     "images": [
+      "/img/nmr-tube-1.webp"
+     ],
+     "topic": "Tubes, vials & dishes"
+    },
+    {
+     "id": "lab-weighing-bottle",
+     "name": "Weighing bottle",
+     "description": "A short glass jar with a ground-glass lid. A solid is weighed in it with the lid on, so it cannot take up water from the air or lose solvent while it sits on the balance; it is also used to dry samples in an oven or desiccator.",
+     "images": [
+      "/img/weighing-bottle-1.webp"
+     ],
+     "topic": "Tubes, vials & dishes"
+    },
+    {
+     "id": "lab-petri-dish",
+     "name": "Petri dish",
+     "description": "A shallow, flat, round dish with a lid that fits loosely over it. Biologists grow bacteria on a layer of agar in it; chemists use it to hold, dry or look at a small amount of a solid.",
+     "images": [
+      "/img/petri-dish-1.webp"
+     ],
+     "topic": "Tubes, vials & dishes"
+    },
+    {
+     "id": "lab-watch-glass",
+     "name": "Watch glass",
+     "description": "A round, slightly curved disc of glass, like the glass of an old pocket watch. It covers a beaker to keep dust out while vapour escapes, holds a little solid for weighing or drying, and lets a drop of solution evaporate where the residue can be seen. Rubbing a drop of an oily product on it with a little volatile solvent is one way to make it crystallise.",
+     "images": [
+      "/img/watch-glass-1.webp"
+     ],
+     "topic": "Tubes, vials & dishes"
+    },
+    {
+     "id": "lab-test-tube-rack",
+     "name": "Test tube rack",
+     "description": "A stand with rows of holes that holds test tubes upright, so several small reactions can be set up and watched side by side.",
+     "images": [
+      "/img/test-tube-rack-1.webp"
+     ],
+     "topic": "Tubes, vials & dishes"
+    }
+   ]
+  },
+  {
+   "id": "measuring",
+   "name": "Measuring",
+   "icon": 17,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-volumetric-pipette",
+     "name": "Volumetric pipette",
+     "description": "A long glass tube with a bulb in the middle and one ring on the upper stem. Filled to the ring, it delivers one exact volume — 10.00 mL, say — and is the most accurate way to transfer a measured amount of a solution.",
+     "images": [
+      "/img/volumetric-pipette-1.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-graduated-pipette",
+     "name": "Graduated pipette",
+     "description": "A straight glass tube marked with a scale along its length, so it can deliver any volume up to its capacity. Less accurate than a volumetric pipette, but one pipette covers many volumes. Filled with a pipette bulb or filler, never by mouth.",
+     "images": [
+      "/img/graduated-pipette-1.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-pasteur-pipette",
+     "name": "Pasteur pipette",
+     "description": "A short glass tube drawn out to a long thin tip, used with a rubber bulb to move small amounts of liquid drop by drop. It has no scale — it is for transferring, not measuring — and is usually thrown away after use. It is easily drawn out from a 12–15 cm glass tube, and it is worth calibrating at 0.5, 1, 1.5 and 2 mL.",
+     "images": [
+      "/img/pasteur-pipette-1.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-micropipette",
+     "name": "Micropipette",
+     "description": "A hand-held piston pipette with a dial for the volume and a plastic tip on the end. Press the plunger, draw up, press again to dispense: microlitre volumes, quickly and repeatably, with a fresh tip for every sample.",
+     "images": [
+      "/img/micropipette-1.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-thermometer",
+     "name": "Thermometer",
+     "description": "A sealed glass tube with a bulb of liquid at the bottom and a temperature scale up the stem. The liquid expands as it warms and climbs the scale; in the lab it measures baths, reactions and the vapour in a distillation head. When part of the mercury column sticks out of the heated liquid, the reading needs an emergent-stem correction.",
+     "images": [
+      "/img/thermometer-1.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-balance",
+     "name": "Electronic balance",
+     "description": "An electronic scale for weighing chemicals. Analytical balances read to 0.1 mg and sit inside a glass draught shield, because even air moving across the pan would change the reading.",
+     "images": [
+      "/img/balance-1.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-pressure-gauge",
+     "name": "Pressure gauge",
+     "description": "A dial that shows the pressure in a gas line, a cylinder regulator or a vacuum system. Inside, a curved metal tube straightens as the pressure rises and turns the needle.",
+     "images": [
+      "/img/pressure-gauge-1.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-syringe",
+     "name": "Syringe",
+     "description": "A plastic or glass barrel with a plunger and, usually, a steel needle on a Luer fitting. In the lab it measures out a liquid and moves it through a septum without opening the flask, so air- and moisture-sensitive reagents go straight from their bottle into the reaction.",
+     "images": [
+      "/img/syringe-1.webp",
+      "/img/syringe-2.webp",
+      "/img/syringe-3.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-rotameter",
+     "name": "Rotameter",
+     "description": "A vertical glass tube that widens towards the top, with a small float inside. Gas flowing up lifts the float until it balances; the height on the scale shows the flow rate.",
+     "images": [
+      "/img/rotameter-1.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-centrifuge",
+     "name": "Centrifuge",
+     "description": "A machine that spins tubes or cups at a few thousand rpm, so a solid settles firmly at the bottom and the liquid can be poured off. It separates small amounts of solid without loss and helps where a precipitate would clog a filter. Opposite cups must be balanced to the same weight.",
+     "images": [
+      "/img/centrifuge-1.webp"
+     ],
+     "topic": "Measuring"
+    }
+   ]
+  },
+  {
+   "id": "heating",
+   "name": "Heating, stirring & support",
+   "icon": 18,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-tripod",
+     "name": "Tripod",
+     "description": "A three-legged iron stand that holds a beaker, a dish or a crucible above a Bunsen burner. A wire gauze or a clay triangle goes on top to support what is being heated.",
+     "images": [
+      "/img/tripod-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-support-stand",
+     "name": "Support stand",
+     "description": "A heavy metal base with an upright rod. Clamps and rings fixed to the rod hold flasks, condensers, funnels and burettes, and whole apparatus is built up around it. A reaction apparatus is best clamped to a single stand; the bosses are fixed with the open side facing up.",
+     "images": [
+      "/img/support-stand-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-clamp",
+     "name": "Clamp",
+     "description": "Adjustable jaws on an arm, fixed to a stand with a boss head. It grips the neck of a flask or the body of a condenser and holds it in place — almost every set-up on the bench hangs from clamps. Its jaws are lined with cork or rubber and tightened only enough to hold the glass without straining it.",
+     "images": [
+      "/img/clamp-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-stir-bar",
+     "name": "Magnetic stir bar",
+     "description": "A small magnet sealed in white PTFE. Dropped into a flask on a magnetic stirrer, it spins and stirs the contents — which is why nearly every reaction flask has one.",
+     "images": [
+      "/img/stir-bar-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-ball-joint-clamp",
+     "name": "Ball joint clamp",
+     "description": "A spring clamp with two jaws shaped to grip a ball-and-socket joint. It holds the ball tight in its socket while still letting the joint swivel, which makes vacuum lines and traps easier to connect.",
+     "images": [
+      "/img/ball-joint-clamp-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-heating-mantle",
+     "name": "Heating mantle",
+     "description": "A bowl of woven glass fabric with a heating wire inside, shaped to cradle a round-bottom flask. It heats the whole lower half of the flask evenly, with no open flame and no bath of hot oil, which makes it the usual way to heat a flask for a distillation or a reflux.",
+     "images": [
+      "/img/heating-mantle-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-screw-clamp",
+     "name": "Screw clamp",
+     "description": "A small metal frame with a screw that squeezes a piece of rubber tubing. Tightened fully it closes the tube; opened a little it lets through a controlled trickle of gas or air — for example to set the pressure of a water-pump vacuum by letting in a tiny leak.",
+     "images": [
+      "/img/screw-clamp-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-stirrer-motor",
+     "name": "Overhead stirrer",
+     "description": "An electric motor clamped above the flask that turns a stirrer shaft. The speed is set with a knob; the motor must line up exactly with the shaft, which is coupled to it with a flexible joint. Before switching on, turn the stirrer by hand to check that it runs freely. Ordinary motors spark, so near flammable vapours a water or air turbine is used instead.",
+     "images": [
+      "/img/stirrer-motor-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-stirrer-bearing",
+     "name": "Stirrer bearing",
+     "description": "The seal through which a stirrer shaft enters a flask neck. A precision-ground glass sleeve (a KPG stirrer) runs with a little special grease and should not turn faster than about 600 rpm; a screw-cap bearing with a PTFE seal holds a vacuum even while the shaft turns.",
+     "images": [
+      "/img/stirrer-bearing-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-ultrasonic-bath",
+     "name": "Ultrasonic bath",
+     "description": "A steel tank of water shaken by ultrasound. A flask stood in it is sonicated: solids break up, dissolve faster and react more readily — it helps, for example, to start a Grignard reaction or a reduction with an alkali metal. It also cleans glassware.",
+     "images": [
+      "/img/ultrasonic-bath-1.webp",
+      "/img/ultrasonic-bath-2.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-shaker",
+     "name": "Laboratory shaker",
+     "description": "A machine that shakes flasks or bottles for hours. It keeps heavy solids such as zinc dust or sodium amalgam moving through a liquid and is used for reactions in shaken autoclaves; the vessels must be clamped very firmly.",
+     "images": [
+      "/img/shaker-1.webp",
+      "/img/shaker-2.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-wire-gauze",
+     "name": "Wire gauze",
+     "description": "A square of wire mesh with a heat-resistant centre, laid on a tripod between the flame and the vessel. It spreads the heat so the glass is not heated at one spot, and with it a burner becomes the simplest air bath.",
+     "images": [
+      "/img/wire-gauze-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-teclu-burner",
+     "name": "Teclu burner",
+     "description": "A gas burner with a conical tube that widens towards the bottom and a screw disc underneath for setting the air intake. It mixes gas and air better than a Bunsen burner and gives a hotter flame, but it is used in just the same way — and never for heating flammable liquids.",
+     "images": [
+      "/img/teclu-burner-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    }
+   ]
+  },
+  {
+   "id": "bench-tools",
+   "name": "Bench tools & safety",
+   "icon": 19,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-spatula",
+     "name": "Spatula",
+     "description": "A small metal blade or scoop for moving solid chemicals: from the bottle to the balance, or out of a flask. Often flat at one end and spoon-shaped at the other.",
+     "images": [
+      "/img/spatula-1.webp"
+     ],
+     "topic": "Bench tools & safety"
+    },
+    {
+     "id": "lab-tweezers",
+     "name": "Tweezers",
+     "description": "Steel tweezers for picking up small objects the fingers shouldn't touch: a stir bar, a weighing paper, a TLC plate, a crystal.",
+     "images": [
+      "/img/tweezers-1.webp"
+     ],
+     "topic": "Bench tools & safety"
+    },
+    {
+     "id": "lab-safety-goggles",
+     "name": "Safety goggles",
+     "description": "Close-fitting protective glasses worn at all times in the lab. They keep splashes, flying glass and dust out of the eyes — the one piece of equipment that is never optional. They are mandatory for any work under vacuum or pressure and when a melting point is measured.",
+     "images": [
+      "/img/safety-goggles-1.webp"
+     ],
+     "topic": "Bench tools & safety"
+    },
+    {
+     "id": "lab-brush",
+     "name": "Test tube brush",
+     "description": "A twisted-wire brush with bristles, for scrubbing the inside of test tubes, flasks and burettes with soapy water. Brushes come in many sizes. Choose one that fits, because the wire tip can scratch or crack glass.",
+     "images": [
+      "/img/brush-1.webp"
+     ],
+     "topic": "Bench tools & safety"
+    },
+    {
+     "id": "lab-vial-decapper",
+     "name": "Vial decapper",
+     "description": "Pliers that open the metal crimp caps sealed onto GC and sample vials. They tear the aluminium collar off in one squeeze, so nobody has to pry at a sharp edge with a spatula.",
+     "images": [
+      "/img/vial-decapper-1.webp"
+     ],
+     "topic": "Bench tools & safety"
+    },
+    {
+     "id": "lab-wash-bottle",
+     "name": "Wash bottle",
+     "description": "A soft plastic bottle with a bent nozzle. Squeezing it sends out a thin, aimed stream of water or solvent — for rinsing glassware, washing a solid on a filter, or bringing a volumetric flask up to the mark.",
+     "images": [
+      "/img/wash-bottle-1.webp"
+     ],
+     "topic": "Bench tools & safety"
+    },
+    {
+     "id": "lab-stirring-rod",
+     "name": "Glass rod",
+     "description": "A plain rod of solid glass. It stirs a solution in a beaker, guides a liquid down into a funnel without splashing, scratches the inside of a flask to start crystals forming, and carries a drop of solution onto indicator paper.",
+     "images": [
+      "/img/stirring-rod-1.webp"
+     ],
+     "topic": "Bench tools & safety"
+    },
+    {
+     "id": "lab-heat-gun",
+     "name": "Heat gun",
+     "description": "A hand-held blower of hot air. It dries glassware, melts a solid that has set in a condenser, and chases the last drops of a fore-run out of a microscale distillation head.",
+     "images": [
+      "/img/heat-gun-1.webp"
+     ],
+     "topic": "Bench tools & safety"
+    }
+   ]
+  },
+  {
+   "id": "instruments",
+   "name": "Instruments",
+   "icon": 20,
+   "was": "lab-glassware",
+   "folder": "lab-glassware",
+   "cards": [
+    {
+     "id": "lab-gas-chromatograph",
+     "name": "Gas chromatograph",
+     "description": "An instrument in which a carrier gas sweeps a vaporised sample through a long column in a heated oven. The components leave at different times and are recorded by a detector — a flame-ionisation or thermal-conductivity detector, or a mass spectrometer.",
+     "images": [
+      "/img/gas-chromatograph-1.webp"
+     ],
+     "topic": "Instruments"
+    },
+    {
+     "id": "lab-thiele-tube",
+     "name": "Thiele tube",
+     "description": "A glass tube with a looped side arm, filled with oil, for measuring a melting point. A thermometer with the sample capillary attached hangs in it, and heating the side arm makes the oil circulate by itself, so the sample warms evenly.",
+     "images": [
+      "/img/thiele-tube-1.webp"
+     ],
+     "topic": "Instruments"
+    },
+    {
+     "id": "lab-melting-point-apparatus",
+     "name": "Melting point apparatus",
+     "description": "An electrically heated metal block with holes for capillaries and a thermometer and a magnifier to watch through. It measures melting points above 250 °C that an oil bath cannot reach, and several samples at once.",
+     "images": [
+      "/img/melting-point-apparatus-1.webp"
+     ],
+     "topic": "Instruments"
+    },
+    {
+     "id": "lab-ebulliometer",
+     "name": "Ebulliometer",
+     "description": "An apparatus for measuring a boiling point exactly: the liquid is boiled under reflux and the vapour–liquid mixture is pumped over the thermometer bulb, without heat loss or superheating. It needs several millilitres of liquid.",
+     "images": [
+      "/img/ebulliometer-1.webp"
+     ],
+     "topic": "Instruments"
+    },
+    {
+     "id": "lab-saccharimeter",
+     "name": "Saccharimeter",
+     "description": "A polarimeter made to measure the sugar content of solutions, with a scale in sugar degrees instead of angles.",
+     "images": [
+      "/img/saccharimeter-1.webp"
+     ],
+     "topic": "Instruments"
+    },
+    {
+     "id": "lab-cuvette",
+     "name": "Cuvette",
+     "description": "A small square tube of glass, quartz or plastic with flat, clear sides, usually 1 cm across, that holds a solution in the beam of a spectrometer. Quartz is needed for ultraviolet light, which glass absorbs.",
+     "images": [
+      "/img/cuvette-1.webp"
+     ],
+     "topic": "Instruments"
+    },
+    {
+     "id": "lab-uv-vis-spectrometer",
+     "name": "UV–Vis spectrophotometer",
+     "description": "An instrument that shines ultraviolet and visible light through a solution in a cuvette and records how much is absorbed at each wavelength. Double-beam models compare the sample with a reference cell of pure solvent.",
+     "images": [
+      "/img/uv-vis-spectrometer-1.webp"
+     ],
+     "topic": "Instruments"
+    }
+   ]
+  },
+  {
+   "id": "irregular-verbs",
+   "name": "Irregular verbs",
+   "icon": 1,
+   "cards": [
+    {
+     "id": "verb-be",
+     "name": "be",
+     "description": "was, were; been",
+     "topic": ""
+    },
+    {
+     "id": "verb-become",
+     "name": "become",
+     "description": "became, become",
+     "topic": ""
+    },
+    {
+     "id": "verb-begin",
+     "name": "begin",
+     "description": "began, begun",
+     "topic": ""
+    },
+    {
+     "id": "verb-break",
+     "name": "break",
+     "description": "broke, broken",
+     "topic": ""
+    },
+    {
+     "id": "verb-bring",
+     "name": "bring",
+     "description": "brought, brought",
+     "topic": ""
+    },
+    {
+     "id": "verb-build",
+     "name": "build",
+     "description": "built, built",
+     "topic": ""
+    },
+    {
+     "id": "verb-buy",
+     "name": "buy",
+     "description": "bought, bought",
+     "topic": ""
+    },
+    {
+     "id": "verb-catch",
+     "name": "catch",
+     "description": "caught, caught",
+     "topic": ""
+    },
+    {
+     "id": "verb-choose",
+     "name": "choose",
+     "description": "chose, chosen",
+     "topic": ""
+    },
+    {
+     "id": "verb-come",
+     "name": "come",
+     "description": "came, come",
+     "topic": ""
+    },
+    {
+     "id": "verb-cut",
+     "name": "cut",
+     "description": "cut, cut",
+     "topic": ""
+    },
+    {
+     "id": "verb-do",
+     "name": "do",
+     "description": "did, done",
+     "topic": ""
+    },
+    {
+     "id": "verb-draw",
+     "name": "draw",
+     "description": "drew, drawn",
+     "topic": ""
+    },
+    {
+     "id": "verb-drink",
+     "name": "drink",
+     "description": "drank, drunk",
+     "topic": ""
+    },
+    {
+     "id": "verb-drive",
+     "name": "drive",
+     "description": "drove, driven",
+     "topic": ""
+    },
+    {
+     "id": "verb-eat",
+     "name": "eat",
+     "description": "ate, eaten",
+     "topic": ""
+    },
+    {
+     "id": "verb-fall",
+     "name": "fall",
+     "description": "fell, fallen",
+     "topic": ""
+    },
+    {
+     "id": "verb-feel",
+     "name": "feel",
+     "description": "felt, felt",
+     "topic": ""
+    },
+    {
+     "id": "verb-find",
+     "name": "find",
+     "description": "found, found",
+     "topic": ""
+    },
+    {
+     "id": "verb-fly",
+     "name": "fly",
+     "description": "flew, flown",
+     "topic": ""
+    },
+    {
+     "id": "verb-forget",
+     "name": "forget",
+     "description": "forgot, forgotten",
+     "topic": ""
+    },
+    {
+     "id": "verb-get",
+     "name": "get",
+     "description": "got, got (US gotten)",
+     "topic": ""
+    },
+    {
+     "id": "verb-give",
+     "name": "give",
+     "description": "gave, given",
+     "topic": ""
+    },
+    {
+     "id": "verb-go",
+     "name": "go",
+     "description": "went, gone",
+     "topic": ""
+    },
+    {
+     "id": "verb-grow",
+     "name": "grow",
+     "description": "grew, grown",
+     "topic": ""
+    },
+    {
+     "id": "verb-keep",
+     "name": "keep",
+     "description": "kept, kept",
+     "topic": ""
+    },
+    {
+     "id": "verb-know",
+     "name": "know",
+     "description": "knew, known",
+     "topic": ""
+    },
+    {
+     "id": "verb-leave",
+     "name": "leave",
+     "description": "left, left",
+     "topic": ""
+    },
+    {
+     "id": "verb-make",
+     "name": "make",
+     "description": "made, made",
+     "topic": ""
+    },
+    {
+     "id": "verb-meet",
+     "name": "meet",
+     "description": "met, met",
+     "topic": ""
+    },
+    {
+     "id": "verb-put",
+     "name": "put",
+     "description": "put, put",
+     "topic": ""
+    },
+    {
+     "id": "verb-read",
+     "name": "read",
+     "description": "read, read",
+     "topic": ""
+    },
+    {
+     "id": "verb-run",
+     "name": "run",
+     "description": "ran, run",
+     "topic": ""
+    },
+    {
+     "id": "verb-see",
+     "name": "see",
+     "description": "saw, seen",
+     "topic": ""
+    },
+    {
+     "id": "verb-speak",
+     "name": "speak",
+     "description": "spoke, spoken",
+     "topic": ""
+    },
+    {
+     "id": "verb-swim",
+     "name": "swim",
+     "description": "swam, swum",
+     "topic": ""
+    },
+    {
+     "id": "verb-take",
+     "name": "take",
+     "description": "took, taken",
+     "topic": ""
+    },
+    {
+     "id": "verb-teach",
+     "name": "teach",
+     "description": "taught, taught",
+     "topic": ""
+    },
+    {
+     "id": "verb-think",
+     "name": "think",
+     "description": "thought, thought",
+     "topic": ""
+    },
+    {
+     "id": "verb-write",
+     "name": "write",
+     "description": "wrote, written",
+     "topic": ""
+    }
+   ]
+  },
+  {
+   "id": "world-capitals",
+   "name": "World capitals",
+   "icon": 2,
+   "cards": [
+    {
+     "id": "capital-argentina",
+     "name": "Argentina",
+     "description": "Buenos Aires",
+     "topic": ""
+    },
+    {
+     "id": "capital-australia",
+     "name": "Australia",
+     "description": "Canberra",
+     "topic": ""
+    },
+    {
+     "id": "capital-austria",
+     "name": "Austria",
+     "description": "Vienna",
+     "topic": ""
+    },
+    {
+     "id": "capital-brazil",
+     "name": "Brazil",
+     "description": "Brasília",
+     "topic": ""
+    },
+    {
+     "id": "capital-canada",
+     "name": "Canada",
+     "description": "Ottawa",
+     "topic": ""
+    },
+    {
+     "id": "capital-china",
+     "name": "China",
+     "description": "Beijing",
+     "topic": ""
+    },
+    {
+     "id": "capital-czechia",
+     "name": "Czechia",
+     "description": "Prague",
+     "topic": ""
+    },
+    {
+     "id": "capital-egypt",
+     "name": "Egypt",
+     "description": "Cairo",
+     "topic": ""
+    },
+    {
+     "id": "capital-finland",
+     "name": "Finland",
+     "description": "Helsinki",
+     "topic": ""
+    },
+    {
+     "id": "capital-france",
+     "name": "France",
+     "description": "Paris",
+     "topic": ""
+    },
+    {
+     "id": "capital-germany",
+     "name": "Germany",
+     "description": "Berlin",
+     "topic": ""
+    },
+    {
+     "id": "capital-greece",
+     "name": "Greece",
+     "description": "Athens",
+     "topic": ""
+    },
+    {
+     "id": "capital-hungary",
+     "name": "Hungary",
+     "description": "Budapest",
+     "topic": ""
+    },
+    {
+     "id": "capital-india",
+     "name": "India",
+     "description": "New Delhi",
+     "topic": ""
+    },
+    {
+     "id": "capital-italy",
+     "name": "Italy",
+     "description": "Rome",
+     "topic": ""
+    },
+    {
+     "id": "capital-japan",
+     "name": "Japan",
+     "description": "Tokyo",
+     "topic": ""
+    },
+    {
+     "id": "capital-kenya",
+     "name": "Kenya",
+     "description": "Nairobi",
+     "topic": ""
+    },
+    {
+     "id": "capital-mexico",
+     "name": "Mexico",
+     "description": "Mexico City",
+     "topic": ""
+    },
+    {
+     "id": "capital-norway",
+     "name": "Norway",
+     "description": "Oslo",
+     "topic": ""
+    },
+    {
+     "id": "capital-poland",
+     "name": "Poland",
+     "description": "Warsaw",
+     "topic": ""
+    },
+    {
+     "id": "capital-portugal",
+     "name": "Portugal",
+     "description": "Lisbon",
+     "topic": ""
+    },
+    {
+     "id": "capital-spain",
+     "name": "Spain",
+     "description": "Madrid",
+     "topic": ""
+    },
+    {
+     "id": "capital-sweden",
+     "name": "Sweden",
+     "description": "Stockholm",
+     "topic": ""
+    },
+    {
+     "id": "capital-turkey",
+     "name": "Turkey",
+     "description": "Ankara",
+     "topic": ""
+    }
+   ]
+  }
+ ]
+}

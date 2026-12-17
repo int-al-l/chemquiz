@@ -1,0 +1,161 @@
+// Folders: one level, a deck is in one own folder or in none. Those who save someone's folder keep the list
+// of decks they have accepted; when the author changes it, they are offered the update.
+import {randomBytes} from 'node:crypto';
+import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
+import type {DB} from './db.ts';
+import {deckStats} from './study.ts';
+import type {User} from './study.ts';
+
+export interface Folder {id: string; owner_id: number | null; author: string; name: string; public: number; deleted: number}
+export interface Brief {id: string; name: string; icon: number; total: number}
+interface Tools {
+  need: (req: FastifyRequest, reply: FastifyReply) => User | null;
+  /** The person, if there is one: pages of folders open for guests too. */
+  who: (req: FastifyRequest, reply: FastifyReply) => User | null;
+  brief: (id: string) => Brief | undefined;
+}
+const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+
+export function folderStore(db: DB) {
+  const ids = (sql: string) => { const q = db.prepare(sql); return (...p: unknown[]) => (q.all(...p) as {id: string}[]).map((r) => r.id); };
+  const row = (id: string) => db.prepare('SELECT * FROM folders WHERE id = ?').get(id) as Folder | undefined;
+  const saved = (u: User | null, id: string) => !!u && !!db.prepare('SELECT 1 FROM saved_folders WHERE user_id = ? AND folder_id = ?').get(u.id, id);
+  /** Decks in the folder now. A deleted deck is there only for those who have it. */
+  const now = ids(`SELECT f.deck_id id FROM folder_decks f JOIN decks d ON d.id = f.deck_id WHERE f.folder_id = @folder AND (d.deleted = 0
+    OR EXISTS (SELECT 1 FROM saved s WHERE s.user_id = @user AND s.deck_id = d.id) OR EXISTS (SELECT 1 FROM saved_folder_decks s WHERE s.user_id = @user AND s.deck_id = d.id)) ORDER BY f.position, f.rowid`);
+  const current = (id: string, u: User | null) => now({folder: id, user: u?.id ?? 0});
+  const accepted = ids('SELECT deck_id id FROM saved_folder_decks WHERE user_id = ? AND folder_id = ? ORDER BY position, rowid');
+  /** What this person has in the folder. */
+  const decks = (f: Folder, u: User | null) => (u && saved(u, f.id) ? accepted(u.id, f.id) : current(f.id, u));
+  const update = (f: Folder, u: User) => !f.deleted && !same(accepted(u.id, f.id), current(f.id, u));
+  const accept = (userId: number, id: string, list: string[]) => {
+    db.prepare('DELETE FROM saved_folder_decks WHERE user_id = ? AND folder_id = ?').run(userId, id);
+    const ins = db.prepare('INSERT INTO saved_folder_decks (user_id, folder_id, deck_id, position) VALUES (?,?,?,?)');
+    list.forEach((d, i) => ins.run(userId, id, d, i));
+  };
+  const mine = (u: User) => (db.prepare(`SELECT * FROM folders WHERE (owner_id = @u AND deleted = 0) OR id IN (SELECT folder_id FROM saved_folders WHERE user_id = @u)
+    ORDER BY name COLLATE NOCASE, id`).all({u: u.id}) as Folder[]).map((f) => {
+    const own = f.owner_id === u.id;
+    return {id: f.id, name: f.name, author: f.author, own, update: !own && update(f, u), decks: decks(f, u)};
+  });
+  /** Folders of Explore, the most saved first; empty ones are not shown. */
+  const explore = (u: User | null) => (db.prepare(`SELECT f.*, (SELECT COUNT(*) FROM saved_folders s WHERE s.folder_id = f.id) n FROM folders f
+    WHERE f.public = 1 AND f.deleted = 0 ORDER BY n DESC, f.created_at`).all() as Folder[]).filter((f) => !u || (f.owner_id !== u.id && !saved(u, f.id)))
+    .map((f) => ({id: f.id, name: f.name, author: f.author, own: false, update: false, decks: current(f.id, u)})).filter((f) => f.decks.length);
+  /** Is the deck shown to everybody inside a folder of Explore? */
+  const inPublic = (deck: string) => !!db.prepare('SELECT 1 FROM folder_decks x JOIN folders f ON f.id = x.folder_id WHERE x.deck_id = ? AND f.public = 1 AND f.deleted = 0').get(deck);
+  /** Only own decks and decks saved one by one can be put into own folders. */
+  const movable = (u: User, deck: string) => !!db.prepare('SELECT 1 FROM decks WHERE id = @d AND owner_id = @u AND deleted = 0 UNION SELECT 1 FROM saved WHERE user_id = @u AND deck_id = @d').get({d: deck, u: u.id});
+  const takeOut = (userId: number, deck: string) => db.prepare('DELETE FROM folder_decks WHERE deck_id = ? AND folder_id IN (SELECT id FROM folders WHERE owner_id = ?)').run(deck, userId);
+  const put = (u: User, folder: string, deck: string) => {
+    if (db.prepare('SELECT 1 FROM folder_decks WHERE folder_id = ? AND deck_id = ?').get(folder, deck)) return;
+    takeOut(u.id, deck);
+    db.prepare('INSERT INTO folder_decks (folder_id, deck_id, position) VALUES (?,?,(SELECT COALESCE(MAX(position), -1) + 1 FROM folder_decks WHERE folder_id = ?))').run(folder, deck, folder);
+  };
+  /** The folder to go back to from a deck: an own one, a saved one or one of Explore. */
+  const holding = (deck: string, u: User | null) => {
+    const r = db.prepare(`SELECT f.id, 0 k FROM folder_decks x JOIN folders f ON f.id = x.folder_id WHERE x.deck_id = @d AND f.owner_id = @u AND f.deleted = 0
+      UNION SELECT folder_id, 1 FROM saved_folder_decks WHERE deck_id = @d AND user_id = @u
+      UNION SELECT f.id, 2 FROM folder_decks x JOIN folders f ON f.id = x.folder_id WHERE x.deck_id = @d AND f.public = 1 AND f.deleted = 0 ORDER BY k LIMIT 1`).get({d: deck, u: u?.id ?? 0}) as {id: string; k: number} | undefined;
+    return r ? {id: r.id, own: r.k === 0} : null;
+  };
+  const visible = (id: string, u: User | null) => { const f = row(id); return f && (!f.deleted || saved(u, id)) ? f : undefined; };
+  return {row, saved, current, accepted, decks, accept, mine, explore, inPublic, movable, takeOut, put, visible, holding};
+}
+
+export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof folderStore>, {need, who, brief}: Tools) {
+  const idOf = (req: FastifyRequest) => (req.params as {id: string}).id;
+  const body = (properties: Record<string, object>, required = Object.keys(properties)) => ({schema: {body: {type: 'object', required, properties}}});
+  const name = {type: 'string', minLength: 1, maxLength: 80}, list = {type: 'array', maxItems: 500, items: {type: 'string'}};
+  const own = (req: FastifyRequest, reply: FastifyReply) => {
+    const u = need(req, reply); if (!u) return null;
+    const x = f.row(idOf(req));
+    if (!x || x.deleted) { reply.code(404).send({error: 'Folder not found'}); return null; }
+    if (x.owner_id !== u.id) { reply.code(403).send({error: 'Not your folder'}); return null; }
+    return {u, x};
+  };
+  app.get('/api/folders/:id', (req, reply) => {
+    const u = who(req, reply);
+    const x = f.visible(idOf(req), u);
+    if (!x) return reply.code(404).send({error: 'Folder not found'});
+    const isOwn = !!u && x.owner_id === u.id, saved = f.saved(u, x.id);
+    const full = (id: string) => ({...brief(id)!, stats: u && (isOwn || saved) ? deckStats(db, u, id) : null});
+    const has = f.decks(x, u), cur = f.current(x.id, u);
+    const changes = saved && !x.deleted && !same(has, cur) ? {added: cur.filter((d) => !has.includes(d)).map((d) => brief(d)), removed: has.filter((d) => !cur.includes(d)), decks: cur} : null;
+    reply.send({id: x.id, name: x.name, author: x.author, own: isOwn, saved, public: !!x.public, decks: has.map(full), changes});
+  });
+  app.post('/api/folders', body({name, deck: {type: 'string'}}, ['name']), (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const b = req.body as {name: string; deck?: string};
+    if (!b.name.trim()) return reply.code(400).send({error: 'Enter a name'});
+    const id = randomBytes(8).toString('base64url'), t = Date.now();
+    db.transaction(() => {
+      db.prepare('INSERT INTO folders (id, owner_id, author, name, created_at) VALUES (?,?,?,?,?)').run(id, u.id, u.name, b.name.trim(), t);
+      if (b.deck && f.movable(u, b.deck)) f.put(u, id, b.deck);
+    })();
+    reply.code(201).send({id});
+  });
+  app.put('/api/folders/:id', body({name}), (req, reply) => {
+    const o = own(req, reply); if (!o) return;
+    const n = (req.body as {name: string}).name.trim();
+    if (!n) return reply.code(400).send({error: 'Enter a name'});
+    db.prepare('UPDATE folders SET name = ? WHERE id = ?').run(n, o.x.id);
+    reply.send({ok: true});
+  });
+  /** The whole list at once: the window shows all decks with ticks. */
+  app.put('/api/folders/:id/decks', body({decks: list}), (req, reply) => {
+    const o = own(req, reply); if (!o) return;
+    const want = [...new Set((req.body as {decks: string[]}).decks)].filter((d) => f.movable(o.u, d));
+    db.transaction(() => {
+      for (const d of f.current(o.x.id, o.u)) if (!want.includes(d)) f.takeOut(o.u.id, d);
+      for (const d of want) f.put(o.u, o.x.id, d);
+    })();
+    reply.send({ok: true});
+  });
+  app.delete('/api/folders/:id', (req, reply) => {
+    const o = own(req, reply); if (!o) return;
+    const kept = db.prepare('SELECT 1 FROM saved_folders WHERE folder_id = ?').get(o.x.id);
+    if (kept) db.transaction(() => { db.prepare('UPDATE folders SET deleted = 1, public = 0 WHERE id = ?').run(o.x.id); db.prepare('DELETE FROM folder_decks WHERE folder_id = ?').run(o.x.id); })();
+    else db.prepare('DELETE FROM folders WHERE id = ?').run(o.x.id);
+    reply.send({ok: true});
+  });
+  app.put('/api/folders/:id/public', body({public: {type: 'boolean'}}), (req, reply) => {
+    const o = own(req, reply); if (!o) return;
+    db.prepare('UPDATE folders SET public = ? WHERE id = ?').run((req.body as {public: boolean}).public ? 1 : 0, o.x.id);
+    reply.send({ok: true});
+  });
+  app.put('/api/folders/:id/saved', (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const x = f.visible(idOf(req), u);
+    if (!x) return reply.code(404).send({error: 'Folder not found'});
+    if (x.owner_id !== u.id && !f.saved(u, x.id)) db.transaction(() => {
+      const cur = f.current(x.id, u);
+      db.prepare('INSERT INTO saved_folders VALUES (?,?,?)').run(u.id, x.id, Date.now());
+      f.accept(u.id, x.id, cur);
+    })();
+    reply.send({ok: true});
+  });
+  app.delete('/api/folders/:id/saved', (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    db.transaction(() => { f.accept(u.id, idOf(req), []); db.prepare('DELETE FROM saved_folders WHERE user_id = ? AND folder_id = ?').run(u.id, idOf(req)); })();
+    reply.send({ok: true});
+  });
+  /** The person agrees to the list they have seen. If the author has changed it since, they look again. */
+  app.post('/api/folders/:id/update', body({decks: list}), (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const x = f.visible(idOf(req), u);
+    if (!x || x.deleted || !f.saved(u, x.id)) return reply.code(404).send({error: 'Folder not found'});
+    const cur = f.current(x.id, u);
+    if (!same(cur, (req.body as {decks: string[]}).decks)) return reply.code(409).send({error: 'The folder has changed again'});
+    db.transaction(() => f.accept(u.id, x.id, cur))();
+    reply.send({ok: true});
+  });
+  app.put('/api/decks/:id/folder', body({folder: {type: ['string', 'null']}}), (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const deck = idOf(req), to = (req.body as {folder: string | null}).folder;
+    if (!f.movable(u, deck)) return reply.code(404).send({error: 'Deck not found'});
+    if (to !== null) { const x = f.row(to); if (!x || x.deleted || x.owner_id !== u.id) return reply.code(404).send({error: 'Folder not found'}); }
+    db.transaction(() => (to === null ? void f.takeOut(u.id, deck) : f.put(u, to, deck)))();
+    reply.send({ok: true});
+  });
+}

@@ -1,11 +1,11 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Navigate, useNavigate, useParams} from 'react-router-dom';
 import {Checkbox, Icon} from '@gravity-ui/uikit';
-import {Camera, Check, FileArrowDown, Funnel, Layers, Picture, Plus, Xmark} from '@gravity-ui/icons';
+import {Camera, Check, FileArrowDown, Funnel, Layers, Picture, PicturePlus, Plus, Xmark} from '../icons.ts';
 import {api, matches, newId, uploadPhoto} from '../api.ts';
 import type {Card, DeckFull} from '../api.ts';
 import {parseRows, sheetRows} from '../import.ts';
-import {Ask, Failed, IconButton, Main, Page, Panel, Pic, Search, Waiting, cards as nCards, fmt, useLoad, useSession} from '../ui.tsx';
+import {Ask, Failed, IconButton, Main, Page, Panel, Pic, Search, Waiting, cards as nCards, fmt, useLoad, useSession, useWide} from '../ui.tsx';
 
 interface Draft extends Card {wide?: boolean}
 const LIMIT = 1000;
@@ -68,7 +68,7 @@ function Form({deck}: {deck: DeckFull | null}) {
     <input ref={photos} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} />
     {error && <p className="error" role="alert">{error}</p>}
     <div className="edit-list">{list.map((c) => <div className="edit-row" key={c.id}>
-      <button type="button" className={c.images.length ? 'slot' : 'slot empty'} aria-label={c.images.length ? `Open card ${c.name}` : 'Add a picture'} onClick={() => setEdit(c)}>{c.images.length ? <Pic src={c.images[0]} /> : <><Icon data={Picture} size={24} /><i>+</i></>}</button>
+      <button type="button" className={c.images.length ? 'slot' : 'slot empty'} aria-label={c.images.length ? `Open card ${c.name}` : 'Add a picture'} onClick={() => setEdit(c)}>{c.images.length ? <Pic src={c.images[0]} /> : <><Icon data={PicturePlus} size={28} /><i>+</i></>}</button>
       <div className={`pair ${c.images.length ? 'has-pic' : ''}`}><input placeholder="Name" aria-label="Card name" maxLength={200} autoFocus={focus.current === c.id} value={c.name} onChange={(e) => set(c.id, {name: e.target.value})} />
         {c.wide ? <input className="descr" placeholder="Description" aria-label="Description" maxLength={2000} value={c.description} autoFocus={focus.current === `${c.id}d`} onChange={(e) => set(c.id, {description: e.target.value})} />
           : <><input className="descr desk" placeholder="Description" aria-label="Description" maxLength={2000} value={c.description} onChange={(e) => set(c.id, {description: e.target.value})} />
@@ -88,12 +88,12 @@ function CardPanel({card, onClose, onDone}: {card: Draft | null; onClose: () => 
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => { if (card) { setC(card); setError(''); } }, [card]);
   const load = async (f?: File) => { if (!f) return; setBusy(true); setError(''); try { const image = await uploadPhoto(f); setC((x) => ({...x!, images: [image]})); } catch (e) { setError((e as Error).message); } setBusy(false); };
-  return <Panel tall open={!!card} title="Card" onClose={onClose} foot={<Main disabled={!c || !ok(c) || busy} onClick={() => onDone(c!)}>Done</Main>}>{c && <>
+  return <Panel tall kind="two-part" open={!!card} title="Card" onClose={onClose} foot={<Main disabled={!c || !ok(c) || busy} onClick={() => onDone(c!)}>Done</Main>}>{c && <>
     <div className={`card-pic ${c.images.length ? '' : 'empty'}`}>{c.images.length ? <Pic src={c.images[0]} alt={c.name} /> : <Icon data={Picture} size={48} />}<IconButton label={c.images.length ? 'Change picture' : 'Add a picture'} icon={c.images.length ? Camera : Plus} onClick={() => file.current?.click()} /></div>
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
-    {error && <p className="error" role="alert">{error}</p>}
+    <div className="part">{error && <p className="error" role="alert">{error}</p>}
     <input className="field strong" placeholder="Name" aria-label="Name" maxLength={200} value={c.name} onChange={(e) => setC({...c, name: e.target.value})} />
-    <textarea className="field" rows={3} placeholder="Description" aria-label="Description" maxLength={2000} value={c.description} onChange={(e) => setC({...c, description: e.target.value})} /></>}</Panel>;
+    <textarea className="field" rows={3} placeholder="Description" aria-label="Description" maxLength={2000} value={c.description} onChange={(e) => setC({...c, description: e.target.value})} /></div></>}</Panel>;
 }
 
 type LibCard = Card & {topic: string};
@@ -104,16 +104,18 @@ function Library({open, onClose, onAdd}: {open: boolean; onClose: () => void; on
   const [on, setOn] = useState<string[]>([]);
   const [topics, setTopics] = useState<string[]>([]);
   const [filter, setFilter] = useState<string[] | null>(null);
+  const wide = useWide();
   const load = () => { setFailed(false); api<{cards: LibCard[]}>('/api/library').then((r) => setAll(r.cards), () => setFailed(true)); };
   useEffect(() => { if (open) { setOn([]); if (!all.length) load(); } }, [open]);
   const names = [...new Set(all.map((c) => c.topic))].sort();
   const show = all.filter((c) => matches(c.name, q) && (!topics.length || topics.includes(c.topic)));
   const picked = show.length > 0 && show.every((c) => on.includes(c.id));
   const title = `${topics.length === 1 ? topics[0] : topics.length ? `${topics.length} topics` : 'All topics'} · ${nCards(show.length)}`;
-  return <><Panel tall open={open} title="Library" onClose={onClose} foot={<Main disabled={!on.length} onClick={() => onAdd(all.filter((c) => on.includes(c.id)))}>{on.length ? `Add ${nCards(on.length)}` : 'Add cards'}</Main>}>
-    <div className="with-filter"><Search value={q} onChange={setQ} label="Search cards" /><button type="button" className={`icon-btn filter ${topics.length ? 'on' : ''}`} aria-label={topics.length ? `Topics, ${topics.length} selected` : 'Topics'} onClick={() => setFilter(topics)}><Icon data={Funnel} size={20} />{topics.length > 0 && <i>{topics.length}</i>}</button></div>
+  return <><Panel tall kind="library" open={open} title="Library" onClose={onClose} foot={<Main disabled={!on.length} onClick={() => onAdd(all.filter((c) => on.includes(c.id)))}>{on.length ? `Add ${nCards(on.length)}` : 'Add cards'}</Main>}>
+    {wide && <div className="topics" role="group" aria-label="Topics"><label><span>All topics</span><small>{all.length}</small><Checkbox size="l" checked={!topics.length} onUpdate={() => setTopics([])} /></label>{names.map((t) => <label key={t}><span>{t}</span><small>{all.filter((c) => c.topic === t).length}</small><Checkbox size="l" checked={topics.includes(t)} onUpdate={(v) => setTopics(v ? [...topics, t] : topics.filter((x) => x !== t))} /></label>)}</div>}
+    <div className="lib-main"><div className="with-filter"><Search value={q} onChange={setQ} label="Search cards" />{!wide && <button type="button" className={`icon-btn filter ${topics.length ? 'on' : ''}`} aria-label={topics.length ? `Topics, ${topics.length} selected` : 'Topics'} onClick={() => setFilter(topics)}><Icon data={Funnel} size={20} />{topics.length > 0 && <i>{topics.length}</i>}</button>}</div>
     {failed ? <Failed again={load} /> : <><div className="lib-head"><span>{title}</span>{show.length > 0 && <button type="button" className="link" onClick={() => setOn(picked ? on.filter((id) => !show.some((c) => c.id === id)) : [...new Set([...on, ...show.map((c) => c.id)])])}>{picked ? 'Clear' : 'Select all'}</button>}</div>
-      <div className="lib">{show.map((c) => { const s = on.includes(c.id); return <button type="button" key={c.id} aria-pressed={s} onClick={() => setOn(s ? on.filter((x) => x !== c.id) : [...on, c.id])}><span><img className="pic" loading="lazy" src={c.images[0]} alt="" />{s && <i><Icon data={Check} size={14} /></i>}</span><b>{c.name}</b></button>; })}</div>{all.length > 0 && !show.length && <p className="nothing">Nothing found</p>}</>}
+      <div className="lib">{show.map((c) => { const s = on.includes(c.id); return <button type="button" key={c.id} aria-pressed={s} onClick={() => setOn(s ? on.filter((x) => x !== c.id) : [...on, c.id])}><span><img className="pic" loading="lazy" src={c.images[0]} alt="" />{s && <i><Icon data={Check} size={14} /></i>}</span><b>{c.name}</b></button>; })}</div>{all.length > 0 && !show.length && <p className="nothing">Nothing found</p>}</>}</div>
   </Panel>
   <Panel open={open && filter !== null} title="Topics" onClose={() => setFilter(null)} foot={<Main onClick={() => { setTopics(filter!); setFilter(null); }}>Done</Main>}>
     <label className="pick-row all"><span>All topics</span><Checkbox size="l" checked={!filter?.length} onUpdate={() => setFilter([])} /></label>
@@ -128,11 +130,11 @@ function Import({open, onClose, onAdd}: {open: boolean; onClose: () => void; onA
   const rows = useMemo(() => parseRows(text), [text]);
   const many = rows.length > LIMIT;
   const load = async (f?: File) => { if (!f) return; try { setText(await sheetRows(f)); setBad(''); } catch { setBad('This file cannot be read'); } };
-  return <Panel tall open={open} title="Import" onClose={onClose} foot={<Main disabled={!rows.length || many} onClick={() => onAdd(rows)}>{rows.length && !many ? `Add ${fmt(rows.length)} ${rows.length === 1 ? 'card' : 'cards'}` : 'Add cards'}</Main>}>
-    <textarea className={`field paste ${many || bad ? 'bad' : ''}`} aria-label="List of cards" aria-invalid={many || !!bad} placeholder="Paste from a spreadsheet" value={text} onChange={(e) => { setText(e.target.value); setBad(''); }} />
+  return <Panel tall kind="two-part" open={open} title="Import" onClose={onClose} foot={<Main disabled={!rows.length || many} onClick={() => onAdd(rows)}>{rows.length && !many ? `Add ${fmt(rows.length)} ${rows.length === 1 ? 'card' : 'cards'}` : 'Add cards'}</Main>}>
+    <div className="part"><textarea className={`field paste ${many || bad ? 'bad' : ''}`} aria-label="List of cards" aria-invalid={many || !!bad} placeholder="Paste from a spreadsheet" value={text} onChange={(e) => { setText(e.target.value); setBad(''); }} />
     {(many || bad) && <p className="error" role="alert">{bad || `${fmt(rows.length)} rows, the limit is ${fmt(LIMIT)}`}</p>}
     <button type="button" className="add line-btn" onClick={() => file.current?.click()}><Icon data={FileArrowDown} size={20} />Choose a file</button>
-    <input ref={file} type="file" accept=".csv,.txt,.tsv,.xlsx" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
-    {rows.length > 0 && !many && <div className="preview">{rows.slice(0, 200).map((r, i) => <div key={i}><b>{r.name}</b><span>{r.description}</span></div>)}{rows.length > 200 && <div><span>+{fmt(rows.length - 200)}</span></div>}</div>}
+    <input ref={file} type="file" accept=".csv,.txt,.tsv,.xlsx" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} /></div>
+    {!(rows.length > 0 && !many) && <div className="preview none" />}{rows.length > 0 && !many && <div className="preview">{rows.slice(0, 200).map((r, i) => <div key={i}><b>{r.name}</b><span>{r.description}</span></div>)}{rows.length > 200 && <div><span>+{fmt(rows.length - 200)}</span></div>}</div>}
   </Panel>;
 }

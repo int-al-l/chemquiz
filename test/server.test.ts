@@ -238,3 +238,105 @@ describe('Odan', () => {
     expect((await app.inject({url: '/auth/callback?error=access_denied', headers: {cookie}})).headers.location).toBe('/decks');
   });
 });
+
+it('cuts the old glassware deck into categories and keeps what people had', () => {
+  const d = openDb(':memory:');
+  d.exec(`INSERT INTO users (id, sub, name, created_at) VALUES (1, 'a', 'A', 0);
+    INSERT INTO decks (id, name, created_at, updated_at) VALUES ('lab-glassware', 'Lab glassware', 0, 0);
+    INSERT INTO cards (id, deck_id, position, name) VALUES ('lab-beaker', 'lab-glassware', 0, 'Beaker');
+    INSERT INTO saved VALUES (1, 'lab-glassware', 5);
+    INSERT INTO progress (user_id, card_id, state, due_day, interval, intro_day, last_day) VALUES (1, 'lab-beaker', '{}', 1, 1, 1, 1);`);
+  seed(d); seed(d);
+  const n = (q: string) => (d.prepare(q).get() as {n: number}).n;
+  expect(n("SELECT COUNT(*) n FROM decks WHERE id = 'lab-glassware'")).toBe(0);
+  expect(n('SELECT COUNT(*) n FROM saved')).toBe(0);
+  expect(n('SELECT COUNT(*) n FROM saved_folders')).toBe(1);
+  expect(n('SELECT COUNT(*) n FROM saved_folder_decks')).toBe(13);
+  expect(n("SELECT COUNT(*) n FROM progress p JOIN cards c ON c.id = p.card_id WHERE c.deck_id = 'flasks'")).toBe(1);
+});
+
+describe('folders', () => {
+  let a: string, b: string, d1: string, d2: string, d3: string, folder: string;
+  const deck = async (who: string, name: string) => (await call(who, 'POST', '/api/decks', {name, cards: words(3)})).id as string;
+  const list = async (who: string) => call(who, 'GET', '/api/decks');
+  const ids = (l: {id: string}[]) => l.map((x) => x.id);
+  beforeEach(async () => {
+    a = await signIn('Anna'); b = await signIn('Boris');
+    d1 = await deck(a, 'One'); d2 = await deck(a, 'Two'); d3 = await deck(a, 'Three');
+    folder = (await call(a, 'POST', '/api/folders', {name: 'Set'})).id;
+    await call(a, 'PUT', `/api/folders/${folder}/decks`, {decks: [d1, d2]});
+  });
+  it('a deck is in one own folder; a folder can be renamed and deleted, the decks stay', async () => {
+    const second = (await call(a, 'POST', '/api/folders', {name: 'Other', deck: d1})).id;
+    const l = await list(a);
+    expect(Object.fromEntries(l.folders.map((f: {name: string; decks: string[]}) => [f.name, f.decks]))).toEqual({Set: [d2], Other: [d1]});
+    await call(a, 'PUT', `/api/decks/${d1}/folder`, {folder: null});
+    await call(a, 'PUT', `/api/folders/${second}`, {name: 'New name'});
+    expect((await call(a, 'GET', `/api/folders/${second}`))).toMatchObject({name: 'New name', decks: [], own: true});
+    await call(a, 'DELETE', `/api/folders/${folder}`);
+    expect((await call(a, 'GET', `/api/folders/${folder}`)).code).toBe(404);
+    expect(ids((await list(a)).mine)).toEqual(expect.arrayContaining([d1, d2, d3]));
+  });
+  it('only the owner changes a folder; someone else’s deck goes in only when saved', async () => {
+    expect((await call(b, 'PUT', `/api/folders/${folder}`, {name: 'x'})).code).toBe(403);
+    expect((await call(b, 'PUT', `/api/folders/${folder}/decks`, {decks: []})).code).toBe(403);
+    expect((await call('', 'POST', '/api/folders', {name: 'x'})).code).toBe(401);
+    const mine = (await call(b, 'POST', '/api/folders', {name: 'B'})).id;
+    expect((await call(b, 'PUT', `/api/decks/${d1}/folder`, {folder: mine})).code).toBe(404);
+    await call(b, 'PUT', `/api/decks/${d1}/saved`);
+    expect((await call(b, 'PUT', `/api/decks/${d1}/folder`, {folder})).code).toBe(404);
+    await call(b, 'PUT', `/api/decks/${d1}/folder`, {folder: mine});
+    expect(ids((await call(b, 'GET', `/api/folders/${mine}`)).decks)).toEqual([d1]);
+    expect(ids((await call(a, 'GET', `/api/folders/${folder}`)).decks)).toEqual([d1, d2]);
+    await call(b, 'DELETE', `/api/decks/${d1}/saved`);
+    expect((await call(b, 'GET', `/api/folders/${mine}`)).decks).toEqual([]);
+  });
+  it('changes of the author wait until the person agrees', async () => {
+    await call(b, 'PUT', `/api/folders/${folder}/saved`);
+    expect(ids((await list(b)).mine).sort()).toEqual([d1, d2].sort());
+    await call(a, 'PUT', `/api/folders/${folder}/decks`, {decks: [d1, d3]});
+    const l = await list(b);
+    expect(l.folders[0]).toMatchObject({update: true, own: false, decks: [d1, d2]});
+    expect(ids(l.mine).sort()).toEqual([d1, d2].sort());
+    const f = await call(b, 'GET', `/api/folders/${folder}`);
+    expect([ids(f.changes.added), f.changes.removed, ids(f.decks)]).toEqual([[d3], [d2], [d1, d2]]);
+    // The author changes it once more before the answer.
+    await call(a, 'PUT', `/api/folders/${folder}/decks`, {decks: [d3]});
+    expect((await call(b, 'POST', `/api/folders/${folder}/update`, {decks: f.changes.decks})).code).toBe(409);
+    expect((await call(b, 'POST', `/api/folders/${folder}/update`, {decks: [d3]})).code).toBe(200);
+    expect(await call(b, 'GET', `/api/folders/${folder}`)).toMatchObject({changes: null, decks: [{id: d3}]});
+    expect(ids((await list(b)).mine)).toEqual([d3]);
+  });
+  it('an offer disappears when the author puts everything back', async () => {
+    await call(b, 'PUT', `/api/folders/${folder}/saved`);
+    await call(a, 'PUT', `/api/folders/${folder}/decks`, {decks: [d1]});
+    await call(a, 'PUT', `/api/folders/${folder}/decks`, {decks: [d2, d1]});
+    expect((await list(b)).folders[0].update).toBe(false);
+  });
+  it('what the author deletes stays with those who saved the folder', async () => {
+    await call(b, 'PUT', `/api/folders/${folder}/saved`);
+    await call(a, 'DELETE', `/api/decks/${d1}`);
+    expect((await call(b, 'GET', `/api/decks/${d1}`))).toMatchObject({code: 200, saved: false, inFolder: true});
+    expect((await call(b, 'GET', `/api/folders/${folder}`)).changes.removed).toEqual([d1]);
+    await call(a, 'DELETE', `/api/folders/${folder}`);
+    expect(await call(b, 'GET', `/api/folders/${folder}`)).toMatchObject({code: 200, changes: null, decks: [{id: d1}, {id: d2}]});
+    expect((await call('', 'GET', `/api/folders/${folder}`)).code).toBe(404);
+    expect((await list(a)).folders).toEqual([]);
+    await call(b, 'DELETE', `/api/folders/${folder}/saved`);
+    expect((await list(b)).mine).toEqual([]);
+  });
+  it('a folder in Explore shows its decks to everybody and can be hosted by a guest', async () => {
+    expect((await call('', 'POST', '/api/live', {decks: [d1]})).code).toBe(400);
+    await call(a, 'PUT', `/api/folders/${folder}/public`, {public: true});
+    const l = await list('');
+    expect(l.exploreFolders.map((f: {name: string}) => f.name)).toEqual(['Lab glassware', 'Set']);
+    expect(ids(l.explore)).toContain(d1);
+    expect(ids(l.explore)).not.toContain(d3);
+    expect((await call('', 'POST', '/api/live', {decks: [d1]})).code).toBe(201);
+  });
+  it('Study of a folder takes only its decks', async () => {
+    const r = await call(a, 'GET', `/api/study?folder=${folder}`);
+    expect(r).toMatchObject({folder: 'Set', decks: [d1, d2]});
+    expect(r.groups.every((g: {deckId: string}) => [d1, d2].includes(g.deckId))).toBe(true);
+  });
+});

@@ -17,7 +17,8 @@ export const newPerDay = (u: User, day: number) =>
 
 export const myDeckIds = (db: DB, userId: number) =>
   (db.prepare(`SELECT id FROM decks WHERE owner_id = ? AND deleted = 0
-    UNION SELECT deck_id FROM saved WHERE user_id = ?`).all(userId, userId) as {id: string}[]).map((r) => r.id);
+    UNION SELECT deck_id FROM saved WHERE user_id = ?
+    UNION SELECT deck_id FROM saved_folder_decks WHERE user_id = ?`).all(userId, userId, userId) as {id: string}[]).map((r) => r.id);
 
 function limits(db: DB, u: User, day: number) {
   const n = newPerDay(u, day);

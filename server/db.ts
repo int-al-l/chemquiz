@@ -27,6 +27,21 @@ export function openDb(file: string): DB {
   CREATE TABLE IF NOT EXISTS saved (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
     at INTEGER NOT NULL, PRIMARY KEY (user_id, deck_id));
+  CREATE TABLE IF NOT EXISTS folders (
+    id TEXT PRIMARY KEY, owner_id INTEGER REFERENCES users(id), author TEXT NOT NULL DEFAULT '', name TEXT NOT NULL,
+    public INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS folder_decks (
+    folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE, deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL, PRIMARY KEY (folder_id, deck_id));
+  CREATE INDEX IF NOT EXISTS folder_decks_deck ON folder_decks(deck_id);
+  CREATE TABLE IF NOT EXISTS saved_folders (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+    at INTEGER NOT NULL, PRIMARY KEY (user_id, folder_id));
+  -- The decks of a saved folder as the person has accepted them.
+  CREATE TABLE IF NOT EXISTS saved_folder_decks (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+    deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE, position INTEGER NOT NULL, PRIMARY KEY (user_id, folder_id, deck_id));
+  CREATE INDEX IF NOT EXISTS saved_folder_decks_deck ON saved_folder_decks(deck_id);
   CREATE TABLE IF NOT EXISTS opened (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
     at INTEGER NOT NULL, PRIMARY KEY (user_id, deck_id));

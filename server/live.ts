@@ -241,7 +241,7 @@ export class Room {
       ...common, me: {id: p.id, name: p.name, avatar: p.avatar, score: p.score, choice: p.choice, gained: p.gained, right: p.right,
         ok: this.phase === 'result' ? p.choice === this.questions[this.i].correct : null, place: this.phase === 'result' || over ? p.place : 0},
       ...(this.phase === 'result' ? {correct: this.questions[this.i].correct} : {}),
-      others: this.phase === 'lobby' ? this.active.filter((x) => x !== p).slice(-28).map((x) => x.name) : [],
+      others: this.phase === 'lobby' ? this.active.filter((x) => x !== p).slice(-60).map((x) => x.name) : [],
       revealed: this.revealed,
       wrong: over ? this.mistakes(p) : [],
       table: over ? this.sorted().map((x) => ({id: x.id, name: x.name, avatar: x.avatar, score: x.score, place: x.place})) : [],

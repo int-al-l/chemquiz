@@ -1,12 +1,12 @@
 import {useEffect, useRef, useState} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
-import {ChevronRight, Xmark} from '@gravity-ui/icons';
+import {ChevronRight, Xmark} from '../icons.ts';
 import {clampInt, makeQuiz} from '../../../shared/quiz.ts';
 import type {Mode, Question} from '../../../shared/quiz.ts';
 import {api, beep, later, store} from '../api.ts';
-import type {Card, DeckFull} from '../api.ts';
-import {Ask, CardInfo, DeckIcon, Failed, IconButton, InfoButton, Main, Mark, Page, Panel, Pic, Pick, Second, Segments, Steps, TimerCross, Toggle, Waiting, cards, useDecks, useLoad, useSession} from '../ui.tsx';
+import type {AllDecks, Card, DeckBrief, DeckFull, FolderBrief, FolderFull} from '../api.ts';
+import {Ask, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, Main, Mark, Page, Panel, Pic, Pick, Second, Segments, Steps, TimerCross, Toggle, Waiting, cards, useDecks, useLoad, useSession, useWide} from '../ui.tsx';
 
 interface Setup {decks: string[]; mode: Mode; count: number; timer: boolean; seconds: number}
 export const MODES: [Mode, string][] = [['mix', 'Mix'], ['name', 'Name it'], ['find', 'Find it']];
@@ -26,13 +26,24 @@ export function Play() {
   const [busy, setBusy] = useState(false);
   const l = useDecks();
   const {online} = useSession();
-  const asked = p.get('decks');
-  // A deck opened by link is in neither list, so it is loaded on its own.
-  const extra = useLoad(() => (asked ? api<DeckFull>(`/api/decks/${asked.split(',')[0]}`).catch(() => null) : Promise.resolve(null)), asked ?? '');
-  const known = [...(l.data?.mine ?? []), ...(l.data?.explore ?? [])];
-  const all = extra.data && !known.some((d) => d.id === extra.data!.id) ? [extra.data, ...known] : known;
-  useEffect(() => { if (l.data && extra.data !== undefined) setS((x) => { const ok = x.decks.filter((id) => all.some((d) => d.id === id)); return {...x, decks: ok.length ? ok : all.slice(0, 1).map((d) => d.id)}; }); }, [l.data, extra.data]);
+  const wide = useWide();
+  const asked = p.get('decks'), askedFolder = p.get('folder');
+  // A deck or a folder opened by link is in neither list, so it is loaded on its own.
+  const extra = useLoad(async (): Promise<{decks: DeckBrief[]; folder?: FolderBrief}> => {
+    if (askedFolder) { const f = await api<FolderFull>(`/api/folders/${askedFolder}`).catch(() => null); return f ? {decks: f.decks, folder: {...f, update: false, decks: f.decks.map((d) => d.id)}} : {decks: []}; }
+    const d = asked ? await api<DeckFull>(`/api/decks/${asked.split(',')[0]}`).catch(() => null) : null;
+    return {decks: d ? [d] : []};
+  }, `${asked}/${askedFolder}`);
+  const data: AllDecks | undefined = l.data && extra.data && (() => {
+    const {decks, folder} = extra.data, base = l.data, known = [...base.mine, ...base.explore], has = [...base.folders, ...base.exploreFolders];
+    return {...base, explore: [...decks.filter((d) => !known.some((k) => k.id === d.id)), ...base.explore], exploreFolders: folder && !has.some((f) => f.id === folder.id) ? [folder, ...base.exploreFolders] : base.exploreFolders};
+  })();
+  const all = data ? [...data.mine, ...data.explore] : [], folders = data ? [...data.folders, ...data.exploreFolders] : [];
+  useEffect(() => { if (data) setS((x) => { const ok = (extra.data!.folder?.decks ?? x.decks).filter((id) => all.some((d) => d.id === id)); return {...x, decks: ok.length ? ok : all.slice(0, 1).map((d) => d.id)}; }); }, [l.data, extra.data]);
   const chosen = all.filter((d) => s.decks.includes(d.id));
+  const whole = wholeFolder(folders, chosen.map((d) => d.id));
+  const title = chosen.length === 1 ? chosen[0].name : whole?.name ?? `${chosen.length || 'No'} decks`;
+  const icons = (size: number) => <span className="icons">{whole && chosen.length > 1 ? <FolderIcon size={size} /> : chosen.slice(0, 3).map((d) => <DeckIcon key={d.id} icon={d.icon} size={size} />)}</span>;
   const total = chosen.reduce((n, d) => n + d.total, 0);
   const start = async (only?: string[]) => {
     setBusy(true); setError('');
@@ -43,18 +54,25 @@ export function Play() {
     } catch (e) { setError((e as Error).message); }
     setBusy(false);
   };
-  if (game) return <Quiz key={game.q.map((q) => q.cardId).join() + game.q[0]?.correct} q={game.q} decks={game.decks} seconds={s.timer ? s.seconds : 0} again={() => void start()} exit={() => setGame(null)} />;
-  return <Page title="Play" back={() => history.length > 1 && asked ? history.back() : (location.href = '/')} className="setup" foot={<>{error && <p className="error" role="alert">{error}</p>}<Main disabled={!total || busy || !online} onClick={() => void start()}>Start</Main></>}>
-    {l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <>
-      <button type="button" className="chosen" onClick={() => { setDraft(s.decks); setOpen(true); }}><span className="icons">{chosen.slice(0, 3).map((d) => <DeckIcon key={d.id} icon={d.icon} />)}</span><span className="grow"><b>{chosen.length === 1 ? chosen[0].name : `${chosen.length} decks`}</b><small>{cards(total)}</small></span><Icon data={ChevronRight} size={18} /></button>
+  if (game) return <Quiz key={game.q.map((q) => q.cardId).join() + game.q[0]?.correct} q={game.q} title={title} decks={game.decks} seconds={s.timer ? s.seconds : 0} again={() => void start()} exit={() => setGame(null)} />;
+  const back = () => (history.length > 1 && (asked || askedFolder) ? history.back() : (location.href = '/'));
+  const counts = <Segments key={total} label="Questions" value={total && s.count >= total ? ALL : s.count} options={[...[10, 20].filter((n) => !total || n < total).map((n): [number, string] => [n, String(n)]), [ALL, 'All'] as [number, string]]} custom={{min: 1, max: Math.max(total, 1)}} onChange={(count) => setS({...s, count})} />;
+  if (wide) return <Page wide title="Play" back={back} className="setup">{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !data ? <Waiting slow={l.slow} /> : <>
+    <DeckTiles groups={groupsOf(data)} value={s.decks} onChange={(decks) => setS({...s, decks})} size={56} />
+    <div className="opts-side"><div className="chosen-top">{icons(56)}<span><b>{title}</b><small>{cards(total)}</small></span></div><section><h2>Mode</h2><Segments label="Mode" value={s.mode} options={MODES} onChange={(mode) => setS({...s, mode})} /></section><section><h2>Questions</h2>{counts}</section>
+      <section><h2>Seconds per question</h2><Segments label="Seconds per question" value={s.timer ? s.seconds : 0} options={[[0, 'Off'], [10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(n) => setS({...s, timer: n > 0, seconds: n || s.seconds})} /></section>
+      <div className="create">{error && <p className="error" role="alert">{error}</p>}<Main disabled={!total || busy || !online} onClick={() => void start()}>Start</Main></div></div></>}</Page>;
+  return <Page title="Play" back={back} className="setup" foot={<>{error && <p className="error" role="alert">{error}</p>}<Main disabled={!total || busy || !online} onClick={() => void start()}>Start</Main></>}>
+    {l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !data ? <Waiting slow={l.slow} /> : <>
+      <button type="button" className="chosen" onClick={() => { setDraft(s.decks); setOpen(true); }}>{icons(52)}<span className="grow"><b>{title}</b><small>{cards(total)}</small></span><Icon data={ChevronRight} size={18} /></button>
       <section><h2>Mode</h2><Segments label="Mode" value={s.mode} options={MODES} onChange={(mode) => setS({...s, mode})} note={modeNote[s.mode]} /></section>
-      <section><h2>Questions</h2><Segments key={total} label="Questions" value={total && s.count >= total ? ALL : s.count} options={[...[10, 20].filter((n) => !total || n < total).map((n): [number, string] => [n, String(n)]), [ALL, 'All'] as [number, string]]} custom={{min: 1, max: Math.max(total, 1)}} onChange={(count) => setS({...s, count})} /></section>
+      <section><h2>Questions</h2>{counts}</section>
       <section><h2 className="row"><span>Timer</span><Toggle label="Timer" checked={s.timer} onChange={(timer) => setS({...s, timer})} /></h2>{s.timer && <Segments label="Timer" value={s.seconds} options={[[10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(seconds) => setS({...s, seconds})} note="Seconds per question" />}</section></>}
-    <Panel tall open={open} title="Decks" onClose={() => setOpen(false)} foot={<Main disabled={!draft.length} onClick={() => { setS({...s, decks: draft}); setOpen(false); }}>Done</Main>}><Pick label="Search decks" decks={all} value={draft} onChange={setDraft} note={(d) => cards(d.total)} /></Panel>
+    <Panel tall open={open} title="Decks" onClose={() => setOpen(false)} foot={<Main disabled={!draft.length} onClick={() => { setS({...s, decks: draft}); setOpen(false); }}>Done</Main>}><Pick label="Search decks" groups={data ? groupsOf(data) : []} value={draft} onChange={setDraft} note={(d) => cards(d.total)} /></Panel>
   </Page>;
 }
 
-function Quiz({q, decks, seconds, again, exit}: {q: Question[]; decks: DeckFull[]; seconds: number; again: () => void; exit: () => void}) {
+function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: string; decks: DeckFull[]; seconds: number; again: () => void; exit: () => void}) {
   const {user} = useSession();
   const go = useNavigate();
   const [i, setI] = useState(0);
@@ -91,9 +109,8 @@ function Quiz({q, decks, seconds, again, exit}: {q: Question[]; decks: DeckFull[
   });
   if (!x) {
     const list = wrong.map(find);
-    const title = decks.length === 1 ? decks[0].name : `${decks.length} decks`;
-    return <div className="page focus small"><div className="col"><header className="head"><IconButton label="Close" icon={Xmark} onClick={() => go('/')} /></header><main><div className="result"><span>{title}</span><strong className="score">{q.length - wrong.length} / {q.length}</strong></div>
-      {list.length > 0 && <><h2 className="sub">Mistakes</h2><div className="box mistakes">{list.map((c) => <div className="line" key={c.id}>{c.images[0] && <span className="mini"><Pic src={c.images[0]} /></span>}<b className="grow">{c.name}</b>{c.description && <InfoButton onClick={() => setInfo(c)} />}</div>)}</div></>}</main>
+    return <div className={`page focus big res play-res ${list.length ? '' : 'alone'}`}><div className="col"><header className="head"><IconButton label="Close" icon={Xmark} onClick={() => go('/')} /></header><main><div className="result"><span>{title}</span><strong className="score">{q.length - wrong.length} / {q.length}</strong></div>
+      {list.length > 0 && <div className="miss"><h2 className="sub">Mistakes</h2><div className="box mistakes">{list.map((c) => <div className="line" key={c.id}>{c.images[0] && <span className="mini"><Pic src={c.images[0]} /></span>}<b className="grow">{c.name}</b>{c.description && <InfoButton onClick={() => setInfo(c)} />}</div>)}</div></div>}</main>
       <div className="foot stack">{list.length > 0 ? <><Main onClick={() => go('/study', {state: {local: {cards: list}}})}>Study mistakes</Main><Second onClick={again}>Play again</Second></> : <Main onClick={again}>Play again</Main>}</div><CardInfo card={info} onClose={() => setInfo(null)} /></div></div>;
   }
   return <div className={`page focus quiz ${x.options.some((o) => o.image) ? 'mid' : 'big side'}`}><div className="col"><header className="head"><TimerCross label="Quit quiz" left={seconds && !done ? left.current : null} total={seconds * 1000} run={!quit} onClick={() => setQuit(true)} /><Steps i={i + 1} n={q.length} /><span className="count">{i + 1}/{q.length}</span></header>

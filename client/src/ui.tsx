@@ -2,33 +2,34 @@ import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffec
 import type {CSSProperties, ReactNode} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {Button, Checkbox, Icon, Modal, Switch, TextInput} from '@gravity-ui/uikit';
-import {ArrowUpFromSquare as _Share, Book, Check, ChevronLeft, CircleInfo, Display, Droplet, Flag, Flask, Font, Globe, Heart, Layers, Magnifier, Molecule, Persons, Play, Star, Thunderbolt, Bulb, Tray, Xmark} from '@gravity-ui/icons';
+import {Folder as FolderPic, ChevronRight, Bank, Book, Check, ChevronLeft, CircleInfo, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
 import type {IconData} from '@gravity-ui/uikit';
 import avatars from './avatars.json';
 import {api, matches} from './api.ts';
-import type {ApiError, Card, DeckBrief, Me, Stats} from './api.ts';
+import type {AllDecks, ApiError, Card, DeckBrief, FolderBrief, Me, Stats} from './api.ts';
 
-export const Share = _Share;
 export interface Session {user: Me | null; demo: boolean; profileUrl: string; online: boolean; setUser: (u: Me | null) => void}
 export const SessionCtx = createContext<Session>(null!);
 export const useSession = () => useContext(SessionCtx);
 export const signIn = (to = location.pathname + location.search) => { location.href = `/auth/login?to=${encodeURIComponent(to)}`; };
 
 // ---- pictures and icons
+const AMBER = ['#ffe9c6', '#7a4300'] as const, BLUE = ['#e1effd', '#0a6ed1'] as const, ORANGE = ['#ffeacd', '#b53d00'] as const, GREEN = ['#d6f1e4', '#146b41'] as const;
 const DECK: [IconData, string, string][] = [
-  [Flask, '#fff0da', '#7a4300'], [Font, '#e0effd', '#0758a8'], [Globe, '#dcf3e7', '#146b41'], [Molecule, '#ffe9d6', '#a84300'],
-  [Flag, '#e0effd', '#0758a8'], [Heart, '#ffe9d6', '#a84300'], [Tray, '#dcf3e7', '#146b41'], [Star, '#fff0da', '#7a4300'],
+  [Flask, ...AMBER], [Font, ...BLUE], [Bank, ...GREEN], [Molecule, ...ORANGE], [Flag, ...BLUE], [Heart, ...ORANGE], [Planet, ...GREEN], [Star, ...AMBER],
+  [RoundFlask, ...AMBER], [Condenser, ...BLUE], [FilterFunnel, ...GREEN], [Adapter, ...ORANGE], [Droplet, ...BLUE], [Gauge, ...ORANGE], [Column, ...GREEN], [Stopper, ...AMBER], [TestTube, ...BLUE], [Cylinder, ...GREEN], [Flame, ...ORANGE], [Shield, ...AMBER], [Spectrum, ...BLUE],
 ];
 export function DeckIcon({icon, size = 52}: {icon: number; size?: number}) {
   const [d, bg, color] = DECK[icon % DECK.length];
-  return <span className="deck-icon" style={{width: size, height: size, background: bg, color}}><Icon data={d} size={Math.round(size * 0.5)} /></span>;
+  return <span className="deck-icon" style={{width: size, height: size, background: bg, color}}><Icon data={d} size={Math.round(size * (String(d).includes('0 0 64 64') ? 0.62 : 0.5))} /></span>;
 }
+export const FolderIcon = ({size = 52}: {size?: number}) => <span className="deck-icon folder" style={{width: size, height: size}}><Icon data={FolderPic} size={Math.round(size * 0.54)} /></span>;
 export const TILES: Record<string, [IconData, string, string]> = {
-  users: [Persons, '#dcf3e7', '#146b41'], play: [Play, '#ffe9d6', '#a84300'], book: [Book, '#fff0da', '#7a4300'], decks: [Layers, '#e0effd', '#0758a8'], host: [Display, '#e0effd', '#0758a8'],
+  users: [Persons, ...GREEN], play: [Play, ...ORANGE], book: [Book, ...AMBER], decks: [Layers, ...BLUE], host: [Display, ...BLUE],
 };
 export function Tile({kind, size = 64}: {kind: string; size?: number}) {
   const [d, bg, color] = TILES[kind];
-  return <span className="deck-icon" style={{width: size, height: size, background: bg, color, borderRadius: 14}}><Icon data={d} size={Math.round(size * 0.52)} /></span>;
+  return <span className="deck-icon kind" style={{width: size, height: size, background: bg, color, borderRadius: 12}}><Icon data={d} size={Math.round(size * 0.54)} /></span>;
 }
 export const AVATARS = avatars as {label: string; src?: string; bg?: string; svg?: string}[];
 export function Avatar({n, size = 44}: {n: number; size?: number}) {
@@ -39,11 +40,14 @@ export const Pic = ({src, alt = ''}: {src: string; alt?: string}) => <img classN
 export const OPTION: [IconData, string][] = [[Droplet, 'blue'], [Thunderbolt, 'amber'], [Star, 'orange'], [Bulb, 'green']];
 
 // ---- page frame
+/** True inside the list of decks on a computer: a page there is only its right part. */
+export const InFrame = createContext(false);
 export function Page({title, back, right, wide, children, className = '', foot, bare}: {
   title?: ReactNode; back?: string | (() => void); right?: ReactNode; wide?: boolean; children: ReactNode; className?: string; foot?: ReactNode; bare?: boolean;
 }) {
   const go = useNavigate();
   useEffect(() => { if (typeof title === 'string') document.title = `${title} · ChemQuiz`; else document.title = 'ChemQuiz'; }, [title]);
+  if (useContext(InFrame)) return <section className={`pane ${className}`}>{(title || right) && <header className="head"><h1>{title}</h1>{right}</header>}<main>{children}</main></section>;
   return (
     <div className={`page ${wide ? 'wide' : ''} ${bare ? 'bare' : ''} ${className}`}>
       <TopBar />
@@ -63,7 +67,7 @@ export function TopBar() {
   return <div className="top"><Link to="/" className="logo"><span>Q</span>ChemQuiz</Link>
     {user ? <Link to="/profile" aria-label="Your profile"><Avatar n={user.avatar} /></Link> : <button className="link" disabled={!online} onClick={() => signIn()}>Sign in</button>}</div>;
 }
-export const IconButton = ({label, icon, onClick, className = '', size = 20}: {label: string; icon: IconData; onClick?: () => void; className?: string; size?: number}) =>
+export const IconButton = ({label, icon, onClick, className = '', size = 22}: {label: string; icon: IconData; onClick?: () => void; className?: string; size?: number}) =>
   <button type="button" className={`icon-btn ${className}`} aria-label={label} onClick={onClick}><Icon data={icon} size={size} /></button>;
 export const Main = ({children, onClick, disabled, to}: {children: ReactNode; onClick?: () => void; disabled?: boolean; to?: string}) => {
   const go = useNavigate();
@@ -75,8 +79,8 @@ export const Second = ({children, onClick, disabled, to, danger}: {children: Rea
 };
 
 // ---- windows: from the bottom on a phone, in the middle on a computer
-export function Panel({open, title, onClose, children, foot, tall}: {open: boolean; title: string; onClose: () => void; children: ReactNode; foot?: ReactNode; tall?: boolean}) {
-  return <Modal open={open} onOpenChange={(o) => { if (!o) onClose(); }} className="panel-modal" contentClassName={`panel ${tall ? 'tall' : ''}`} aria-label={title}>
+export function Panel({open, title, onClose, children, foot, tall, kind = ''}: {open: boolean; title: string; onClose: () => void; children: ReactNode; foot?: ReactNode; tall?: boolean; kind?: string}) {
+  return <Modal open={open} onOpenChange={(o) => { if (!o) onClose(); }} className="panel-modal" contentClassName={`panel ${tall ? 'tall' : ''} ${kind}`} aria-label={title}>
     <div className="panel-head"><h2>{title}</h2><IconButton label="Close" icon={Xmark} onClick={onClose} /></div>
     <div className="panel-body">{children}</div>{foot && <div className="panel-foot">{foot}</div>}
   </Modal>;
@@ -129,6 +133,7 @@ export const Bar = ({s}: {s: {total: number; learned: number; learning: number}}
 };
 export const Due = ({n}: {n: number}) => (n ? <span className="due">{n} due</span> : null);
 export const StatsLine = ({s}: {s: Stats}) => <span className="stats"><Bar s={s} /><span>{s.learned} / {s.total}</span><Due n={s.due} /></span>;
+export const decksN = (n: number) => `${n} ${n === 1 ? 'deck' : 'decks'}`;
 export const cards = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`;
 export const fmt = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 // Gravity's "cup" is a coffee cup, so the trophy is drawn here in the same line style.
@@ -141,7 +146,7 @@ export function TimerCross({label, left, total, run, onClick, size = 44}: {label
   return <button type="button" className="cross" style={{width: size, height: size}} aria-label={label} onClick={onClick}>
     {left !== null && left > 0 && <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" stroke="rgba(0,0,0,.1)" />
       <circle key={`${run}-${total}-${Math.round(left)}`} className={run ? 'run' : ''} cx="22" cy="22" r="19" stroke="#ffbe5c" pathLength={100} strokeDasharray="100" style={{strokeDashoffset: -100 * (1 - k), '--from': -100 * (1 - k), animationDuration: `${left}ms`} as CSSProperties} /></svg>}
-    <Icon data={Xmark} size={Math.round(size * 0.42)} /></button>;
+    <Icon data={Xmark} size={Math.round(size * 0.5)} /></button>;
 }
 /** 3, 2, 1 before a question. Server time, so the board and the phones show the same number. */
 export function Countdown({left, total, run, i}: {left: number; total: number; run: boolean; i: number}) {
@@ -168,17 +173,77 @@ export function Stage({className = '', children}: {className?: string; children?
   useEffect(() => { const s = document.documentElement.style; s.setProperty('--board', String(Math.max(z, .75))); return () => { s.removeProperty('--board'); }; }, [z]);
   return <div className="board-box" ref={box}><div className={`board ${className}`} style={{zoom: z, width: v.w / z, height: v.h / z}}>{children}</div></div>;
 }
+/** A card on a phone: a tap turns it over. */
+export const Flip = ({on, onTurn, front, back}: {on: boolean; onTurn: () => void; front: ReactNode; back: ReactNode}) => <button type="button" className={`flip ${on ? 'on' : ''}`} aria-label="Turn the card" onClick={onTurn}><span className="flip-in"><span className="face-a" aria-hidden={on}>{front}</span><span className="face-a back" aria-hidden={!on}>{back}</span></span></button>;
+export const cardFront = (c: Card) => (c.images[0] ? <span className="flip-pic"><Pic src={c.images[0]} /></span> : <b className="word">{c.name}</b>);
+export const cardBack = (c: Card) => (c.images[0] ? <><span className="flip-pic"><Pic src={c.images[0]} /></span><b>{c.name}</b>{c.description && <span className="descr">{c.description}</span>}</> : <><span className="word-small">{c.name}</span><b className={c.description.length > 120 ? 'long' : 'word'}>{c.description}</b></>);
+/** The same card on a computer: the picture or the word on the left, the answer on the right. */
+export const CardLeft = ({c}: {c: Card}) => (c.images[0] ? <div className="half"><Pic src={c.images[0]} alt={c.name} /></div> : <div className="half word">{c.name}</div>);
+export const CardRight = ({c}: {c: Card}) => <div className={`half right ${c.description.length > 400 ? 'long' : ''}`}>{c.images[0] ? <div><h1>{c.name}</h1>{c.description && <p>{c.description}</p>}</div> : <div className={c.description.length > 120 ? '' : 'word'}>{c.description}</div>}</div>;
 export const Mark = ({ok}: {ok: boolean}) => <Icon data={ok ? Check : Xmark} size={20} />;
 
-export function Pick({label, decks, value, onChange, note, all = true}: {label: string; decks: DeckBrief[]; value: string[]; onChange: (v: string[]) => void; note: (d: DeckBrief) => string; all?: boolean}) {
+/** True on a computer: there the same page is laid out across the window. */
+export function useWide() {
+  const [on, set] = useState(() => matchMedia('(min-width: 640px)').matches);
+  useEffect(() => { const m = matchMedia('(min-width: 640px)'), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  return on;
+}
+/** Decks to choose from: folders first, then the decks outside them. A search looks through all decks. */
+export interface Group {title?: string; folders: FolderBrief[]; decks: DeckBrief[]}
+export const groupsOf = (d: AllDecks): Group[] => [{title: 'My decks', folders: d.folders, decks: d.mine}, {title: 'Explore', folders: d.exploreFolders, decks: d.explore}];
+export const loose = <T extends DeckBrief>(g: {folders: FolderBrief[]; decks: T[]}) => { const inside = new Set(g.folders.flatMap((f) => f.decks)); return g.decks.filter((d) => !inside.has(d.id)); };
+const part = (f: FolderBrief, value: string[]) => f.decks.filter((id) => value.includes(id)).length;
+/** The folder whose decks are exactly the chosen ones. */
+export const wholeFolder = (folders: FolderBrief[], value: string[]) => folders.find((f) => f.decks.length > 0 && f.decks.length === value.length && part(f, value) === f.decks.length);
+function useChoice(groups: Group[], value: string[], onChange: (v: string[]) => void) {
   const [q, setQ] = useState('');
-  const list = decks.filter((d) => matches(d.name, q));
-  const on = new Set(value), full = decks.length > 0 && decks.every((d) => on.has(d.id));
-  return <div className="pick"><Search value={q} onChange={setQ} label={label} />
-    {all && !q.trim() && <label className="pick-row all"><span>All decks</span><Checkbox size="l" checked={full} onUpdate={() => onChange(full ? [] : decks.map((d) => d.id))} /></label>}
-    <div className="rows">{list.map((d) => <label className="pick-row" key={d.id}><DeckIcon icon={d.icon} /><span className="grow"><b>{d.name}</b><small>{note(d)}</small></span>
-      <Checkbox size="l" checked={on.has(d.id)} onUpdate={(v) => onChange(v ? [...value, d.id] : value.filter((x) => x !== d.id))} /></label>)}</div>
-    {!list.length && <p className="nothing">Nothing found</p>}</div>;
+  const [inside, setInside] = useState('');
+  const idle = !q.trim();
+  const all = groups.flatMap((g) => g.decks);
+  const open = idle ? groups.flatMap((g) => g.folders).find((f) => f.id === inside) : undefined;
+  const shown = open ? [{title: undefined, folders: [], decks: open.decks.flatMap((id) => all.find((d) => d.id === id) ?? [])}]
+    : groups.map((g) => ({title: g.title, folders: g.folders.filter((f) => f.decks.length > 0 && matches(f.name, q)), decks: (idle ? loose(g) : g.decks).filter((d) => matches(d.name, q))})).filter((g) => g.folders.length + g.decks.length > 0);
+  const flip = (ids: string[]) => onChange(ids.every((id) => value.includes(id)) ? value.filter((id) => !ids.includes(id)) : [...new Set([...value, ...ids])]);
+  return {q, setQ, idle, all, open, shown, flip, enter: setInside, back: () => setInside('')};
+}
+const FolderBack = ({name, onClick}: {name: string; onClick: () => void}) => <button type="button" className="folder-back" onClick={onClick}><Icon data={ChevronLeft} size={20} />{name}</button>;
+/** Decks as tiles, several can be chosen: Play on a computer and Host a game. */
+export function DeckTiles({groups, value, onChange, size}: {groups: Group[]; value: string[]; onChange: (v: string[]) => void; size: number}) {
+  const c = useChoice(groups, value, onChange);
+  const tick = <Icon className="tick" data={Check} size={22} />;
+  return <div className="decks-side"><Search value={c.q} onChange={c.setQ} /><div className="decks-list">{c.shown.map((g, i) => <section key={g.title ?? i}><h2>{c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : g.title}</h2><div className="pick-tiles">
+    {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div key={f.id}><button type="button" aria-pressed={on} className={n ? 'some' : ''} onClick={() => c.flip(f.decks)}><FolderIcon size={size} /><span><b>{f.name}</b><small>{n && !on ? `${n} of ${decksN(f.decks.length)}` : decksN(f.decks.length)}</small></span>{on && tick}</button><IconButton label={`Open ${f.name}`} icon={ChevronRight} size={20} onClick={() => c.enter(f.id)} /></div>; })}
+    {g.decks.map((d) => { const on = value.includes(d.id); return <div key={d.id}><button type="button" aria-pressed={on} onClick={() => c.flip([d.id])}><DeckIcon icon={d.icon} size={size} /><span><b>{d.name}</b><small>{cards(d.total)}</small></span>{on && tick}</button></div>; })}</div></section>)}
+    {!c.shown.length && <p className="nothing">Nothing found</p>}</div></div>;
+}
+/** Names of the players; those that do not fit become one "+n". */
+export function Names({list, total}: {list: string[]; total: number}) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const fit = () => {
+      const all = [...el.children] as HTMLElement[], more = all.pop()!;
+      let n = all.length;
+      const show = () => { all.forEach((x, i) => { x.style.display = i < n ? '' : 'none'; }); more.style.display = total > n ? '' : 'none'; more.textContent = `+${total - n}`; };
+      show();
+      while (n > 0 && el.scrollHeight > el.clientHeight + 1) { n--; show(); }
+    };
+    fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit);
+  }, [list.join('\n'), total]);
+  return <div className="names" ref={box}>{list.map((n, i) => <span key={i}>{n}</span>)}<span /></div>;
+}
+
+/** The same choice as a list with ticks, for windows. */
+export function Pick({label, groups, value, onChange, note, folderNote = (f) => decksN(f.decks.length), all = false}: {label: string; groups: Group[]; value: string[]; onChange: (v: string[]) => void; note?: (d: DeckBrief) => string; folderNote?: (f: FolderBrief) => string; all?: boolean}) {
+  const c = useChoice(groups, value, onChange);
+  const full = c.all.length > 0 && c.all.every((d) => value.includes(d.id));
+  return <div className="pick"><Search value={c.q} onChange={c.setQ} label={label} />
+    {c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : all && c.idle && <label className="pick-row all"><span>All decks</span><Checkbox size="l" checked={full} onUpdate={() => onChange(full ? [] : c.all.map((d) => d.id))} /></label>}
+    {c.shown.map((g, i) => <div className="rows" key={g.title ?? i}>{g.title && <h3>{g.title}</h3>}
+      {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div className="pick-row" key={f.id}><button type="button" className="grow open" aria-label={`Open ${f.name}`} onClick={() => c.enter(f.id)}><FolderIcon /><span className="grow"><b>{f.name}</b><small>{n && !on ? `${n} of ${decksN(f.decks.length)}` : folderNote(f)}</small></span><Icon data={ChevronRight} size={18} /></button>
+        <Checkbox size="l" checked={on} indeterminate={n > 0 && !on} onUpdate={() => c.flip(f.decks)} controlProps={{'aria-label': `${f.name}, whole folder`}} /></div>; })}
+      {g.decks.map((d) => <label className="pick-row" key={d.id}><DeckIcon icon={d.icon} /><span className="grow"><b>{d.name}</b>{note && <small>{note(d)}</small>}</span><Checkbox size="l" checked={value.includes(d.id)} onUpdate={() => c.flip([d.id])} /></label>)}</div>)}
+    {!c.shown.length && <p className="nothing">Nothing found</p>}</div>;
 }
 
 // ---- loading
@@ -200,4 +265,4 @@ export const Waiting = ({slow}: {slow?: boolean}) => (slow ? <div className="ske
 export function Failed({error, again, title}: {error?: ApiError; again: () => void; title?: string}) {
   return <div className="center" role="alert"><span className="round red">!</span><h2>{title ?? (error?.status === 404 ? error.message : error?.status === 0 ? 'No connection' : 'Something went wrong')}</h2>{error?.status !== 404 && <Main onClick={again}>Try again</Main>}</div>;
 }
-export const useDecks = () => useLoad(() => api<{mine: (DeckBrief & Stats & {own: boolean})[]; explore: DeckBrief[]}>('/api/decks'), 'decks');
+export const useDecks = () => useLoad(() => api<AllDecks>('/api/decks'), 'decks');

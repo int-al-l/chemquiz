@@ -3,11 +3,15 @@ import type {Card} from '../../shared/quiz.ts';
 export interface Me {id: number; name: string; email: string; avatar: number; sound: boolean; newPerDay: number | null}
 export interface DeckBrief {id: string; name: string; icon: number; total: number}
 export interface Stats {total: number; learned: number; learning: number; due: number}
-export type MyDeck = DeckBrief & Stats & {own: boolean};
-export interface DeckFull extends DeckBrief {author: string; own: boolean; saved: boolean; public: boolean; cards: Card[]; stats: Stats | null}
+/** movable: own or saved on its own, so it can be put into own folders. */
+export type MyDeck = DeckBrief & Stats & {own: boolean; movable: boolean};
+export interface FolderBrief {id: string; name: string; author: string; own: boolean; update: boolean; decks: string[]}
+export interface AllDecks {mine: MyDeck[]; explore: DeckBrief[]; folders: FolderBrief[]; exploreFolders: FolderBrief[]}
+export interface FolderFull {id: string; name: string; author: string; own: boolean; saved: boolean; public: boolean; decks: (DeckBrief & {stats: Stats | null})[]; changes: {added: DeckBrief[]; removed: string[]; decks: string[]} | null}
+export interface DeckFull extends DeckBrief {author: string; own: boolean; saved: boolean; inFolder: boolean; folder: {id: string; own: boolean} | null; public: boolean; cards: Card[]; stats: Stats | null}
 export interface StudyCard extends Card {intervals: number[]}
 export interface StudyGroup {deckId: string; name: string; icon: number; cards: StudyCard[]}
-export interface Study {groups: StudyGroup[]; hasDecks: boolean; next: {inDays: number; cards: number} | null}
+export interface Study {folder?: string; decks?: string[] | null; groups: StudyGroup[]; hasDecks: boolean; next: {inDays: number; cards: number} | null}
 export type {Card};
 
 export class ApiError extends Error {

@@ -10,6 +10,7 @@ import websocket from '@fastify/websocket';
 import type {Card} from '../shared/quiz.ts';
 import {auth} from './auth.ts';
 import type {DB} from './db.ts';
+import {folderRoutes, folderStore} from './folders.ts';
 import {Rooms} from './live.ts';
 import type {Source} from './live.ts';
 import {dayOf, validTz} from './srs.ts';
@@ -51,12 +52,17 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     return u;
   };
 
+  const who = (req: FastifyRequest, reply: FastifyReply) => (req.cookies.sid && user(req) ? need(req, reply) : null);
+
   const deckRow = (id: string) => db.prepare('SELECT * FROM decks WHERE id = ?').get(id) as Deck | undefined;
   const cardsOf = (id: string): (Card & {topic: string})[] => (db.prepare('SELECT * FROM cards WHERE deck_id = ? ORDER BY position').all(id) as CardRow[])
     .map((c) => ({id: c.id, name: c.name, description: c.description, images: JSON.parse(c.images), topic: c.topic}));
   const isSaved = (u: User | null, id: string) => !!u && !!db.prepare('SELECT 1 FROM saved WHERE user_id = ? AND deck_id = ?').get(u.id, id);
+  const inSavedFolder = (u: User | null, id: string) => !!u && !!db.prepare('SELECT 1 FROM saved_folder_decks WHERE user_id = ? AND deck_id = ?').get(u.id, id);
+  const has = (u: User | null, id: string) => isSaved(u, id) || inSavedFolder(u, id);
+  const folders = folderStore(db);
   /** A link opens any deck; a deleted one stays only with those who saved it. */
-  const visible = (id: string, u: User | null) => { const d = deckRow(id); return d && (!d.deleted || isSaved(u, id)) ? d : undefined; };
+  const visible = (id: string, u: User | null) => { const d = deckRow(id); return d && (!d.deleted || has(u, id)) ? d : undefined; };
   const brief = (d: Deck) => ({id: d.id, name: d.name, icon: d.icon, total: (db.prepare('SELECT COUNT(*) c FROM cards WHERE deck_id = ?').get(d.id) as {c: number}).c});
 
   // ---- person
@@ -83,22 +89,25 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
 
   // ---- decks
   app.get('/api/decks', (req, reply) => {
-    const u = req.cookies.sid && user(req) ? need(req, reply) : null;
+    const u = who(req, reply);
     const mineIds = new Set(u ? myDeckIds(db, u.id) : []);
     const opened = new Map(u ? (db.prepare('SELECT deck_id, at FROM opened WHERE user_id = ?').all(u.id) as {deck_id: string; at: number}[]).map((r) => [r.deck_id, r.at]) : []);
-    const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d), ...deckStats(db, u!, id), own: d.owner_id === u!.id, at: opened.get(id) ?? d.updated_at}; })
+    const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d), ...deckStats(db, u!, id), own: d.owner_id === u!.id, movable: folders.movable(u!, id), at: opened.get(id) ?? d.updated_at}; })
       .sort((a, b) => Number(b.due > 0) - Number(a.due > 0) || b.at - a.at);
     const explore = (db.prepare(`SELECT d.*, (SELECT COUNT(*) FROM saved s WHERE s.deck_id = d.id) n FROM decks d
       WHERE d.public = 1 AND d.deleted = 0 ORDER BY n DESC, d.created_at`).all() as Deck[]).filter((d) => !mineIds.has(d.id)).map(brief);
-    reply.send({mine, explore});
+    const myFolders = u ? folders.mine(u) : [], other = folders.explore(u);
+    // A folder of Explore can hold decks that are not there one by one.
+    for (const id of new Set(other.flatMap((f) => f.decks))) if (!mineIds.has(id) && !explore.some((d) => d.id === id)) explore.push(brief(deckRow(id)!));
+    reply.send({mine, explore, folders: myFolders, exploreFolders: other});
   });
   app.get('/api/decks/:id', (req, reply) => {
-    const u = req.cookies.sid && user(req) ? need(req, reply) : null;
+    const u = who(req, reply);
     const d = visible((req.params as {id: string}).id, u);
     if (!d) return reply.code(404).send({error: 'Deck not found'});
     const own = !!u && d.owner_id === u.id, saved = isSaved(u, d.id);
     if (u) db.prepare('INSERT INTO opened VALUES (?,?,?) ON CONFLICT (user_id, deck_id) DO UPDATE SET at = excluded.at').run(u.id, d.id, Date.now());
-    reply.send({...brief(d), author: d.author, own, saved, public: !!d.public, cards: cardsOf(d.id), stats: u && (own || saved) ? deckStats(db, u, d.id) : null});
+    reply.send({...brief(d), author: d.author, own, saved, inFolder: !own && !saved && inSavedFolder(u, d.id), folder: folders.holding(d.id, u), public: !!d.public, cards: cardsOf(d.id), stats: u && (own || has(u, d.id)) ? deckStats(db, u, d.id) : null});
   });
 
   const imagePattern = '^/(uploads/[a-f0-9-]{36}\\.(webp|jpg|png)|img/[a-z0-9-]+\\.webp)$';
@@ -149,7 +158,10 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   });
   app.delete('/api/decks/:id', (req, reply) => {
     const d = own(req, reply); if (!d) return;
-    const kept = db.prepare('SELECT 1 FROM saved WHERE deck_id = ?').get(d.id);
+    // The author's own copies go at once: out of own folders and out of saved ones.
+    folders.takeOut(d.owner_id!, d.id);
+    db.prepare('DELETE FROM saved_folder_decks WHERE user_id = ? AND deck_id = ?').run(d.owner_id, d.id);
+    const kept = db.prepare('SELECT 1 FROM saved WHERE deck_id = ? UNION ALL SELECT 1 FROM saved_folder_decks WHERE deck_id = ? LIMIT 1').get(d.id, d.id);
     if (kept) db.prepare('UPDATE decks SET deleted = 1, public = 0 WHERE id = ?').run(d.id);
     else db.prepare('DELETE FROM decks WHERE id = ?').run(d.id);
     reply.send({ok: true});
@@ -168,9 +180,11 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   });
   app.delete('/api/decks/:id/saved', (req, reply) => {
     const u = need(req, reply); if (!u) return;
-    db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(u.id, (req.params as {id: string}).id);
+    const id = (req.params as {id: string}).id;
+    if (db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(u.id, id).changes) folders.takeOut(u.id, id);
     reply.send({ok: true});
   });
+  folderRoutes(app, db, folders, {need, who, brief: (id) => { const d = deckRow(id); return d && brief(d); }});
 
   app.get('/api/library', (req, reply) => {
     if (!need(req, reply)) return;
@@ -192,10 +206,12 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   // ---- study and play
   app.get('/api/study', (req, reply) => {
     const u = need(req, reply); if (!u) return;
-    const q = req.query as {decks?: string; extra?: string; cards?: string};
-    const decks = q.decks ? q.decks.split(',').filter((id) => visible(id, u)) : null;
+    const q = req.query as {decks?: string; folder?: string; extra?: string; cards?: string};
+    const folder = q.folder ? folders.visible(q.folder, u) : undefined;
+    if (q.folder && !folder) return reply.code(404).send({error: 'Folder not found'});
+    const decks = folder ? folders.decks(folder, u) : q.decks ? q.decks.split(',').filter((id) => visible(id, u)) : null;
     const r = studyQueue(db, u, decks, q.extra === '1', q.cards ? q.cards.split(',') : undefined);
-    reply.send({...r, groups: r.groups.map((g) => { const d = deckRow(g.deckId)!; return {...g, name: d.name, icon: d.icon}; })});
+    reply.send({...r, folder: folder?.name, decks, groups: r.groups.map((g) => { const d = deckRow(g.deckId)!; return {...g, name: d.name, icon: d.icon}; })});
   });
   app.post('/api/study/answers', {schema: {body: {type: 'object', required: ['answers'], properties: {answers: {type: 'array', maxItems: 1000, items: {type: 'object', required: ['id', 'cardId', 'rating', 'at'],
     properties: {id: {type: 'string', maxLength: 60}, cardId: str, rating: {type: 'integer', minimum: 1, maximum: 4}, at: {type: 'integer', minimum: 0}, showMs: {type: 'integer', minimum: 0}, extra: {type: 'boolean'}}}}}}}}, (req, reply) => {
@@ -217,7 +233,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     for (const id of new Set(b.decks)) {
       const d = visible(id, u);
       // A guest hosts only with decks from Explore.
-      if (d && (d.public || (u && (d.owner_id === u.id || isSaved(u, id))))) list.push({id, name: d.name, icon: d.icon, cards: cardsOf(id)});
+      if (d && (d.public || (u && (d.owner_id === u.id || has(u, id))) || folders.inPublic(id))) list.push({id, name: d.name, icon: d.icon, cards: cardsOf(id)});
     }
     if (!list.some((d) => d.cards.length)) return reply.code(400).send({error: 'Choose a deck'});
     const r = rooms.create(u?.id ?? null, list, b);
