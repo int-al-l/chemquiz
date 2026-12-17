@@ -30,7 +30,7 @@ export function ModePicker({chosen, mode, onChange}: {chosen: DeckBrief[]; mode:
     find: t('See the name, choose the answer', 'Выберите фото или описание по названию'),
   };
   if (chosen.length === 1 && chosen[0].id === 'safety-ru')
-    return <section><h2>{t('Lab scenarios', 'Ситуации в лаборатории')}</h2><p>{t('Choose one answer, then review the rule and its source.', 'Выберите один ответ. Затем можно прочитать пояснение и открыть источник.')}</p></section>;
+    return <section><h2>{t('Lab scenarios', 'Ситуации в лаборатории')}</h2><p>{t('Choose one answer, then read the explanation.', 'Выберите один ответ. Затем можно прочитать пояснение.')}</p></section>;
   return <section><h2>{t('Mode', 'Режим')}</h2><Segments label={t('Mode', 'Режим')} value={mode} options={modes} onChange={onChange} note={modeNote[mode]} /></section>;
 }
 const ALL = 9999;

@@ -202,9 +202,8 @@ describe('localized responses', () => {
     expect(en.map((c) => c.id)).toEqual(ru.map((c) => c.id));
     for (const deck of [ru, en]) {
       for (const c of deck) {
-        expect(c.lesson?.url).toMatch(/^https:\/\//);
-        expect(c.lesson?.ref).toMatch(/\d/);
-        expect(new URL(c.lesson!.url).hash).toMatch(/^#(dst\d+|page=\d+|i\d+)$/);
+        expect(c.lesson?.url).toBeUndefined();
+        expect(c.lesson?.ref).toBeUndefined();
         const alternatives = [c.description, ...c.lesson!.wrong!];
         for (const s of [c.name, c.topic, c.lesson?.note, ...alternatives]) {
           expect(s).toMatch(deck === ru ? /[а-яё]/i : /[a-z]/i);

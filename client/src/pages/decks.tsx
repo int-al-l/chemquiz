@@ -191,10 +191,7 @@ export function Deck() {
       <Link className="link" to={`/d/${d.id}/cards/1`}><Icon data={CardsIcon} size={18} />{tr("Browse cards", "Листать")}</Link>
     </div>}
     {d.id === 'ghs' && <p className="note">{tr('Before handling a chemical, check the label and read its safety data sheet.', 'Перед работой с веществом проверьте этикетку и прочитайте паспорт безопасности химической продукции.')}</p>}
-    {d.id === 'safety-ru' ? <>
-      <p className="note">{tr('Complete your safety briefing before starting work and follow your lab’s rules. Some examples come from the safety instructions of the Faculty of Chemistry at Moscow State University.', 'Вопросы по российским правилам безопасности и инструкции химфака МГУ. Перед работой пройдите инструктаж и следуйте правилам своей лаборатории.')}</p>
-      <SafetyQuestions deck={d} />
-    </> : pics ? <PictureCards key={d.id} deck={d} />
+    {d.id === 'safety-ru' ? <SafetyQuestions deck={d} /> : pics ? <PictureCards key={d.id} deck={d} />
       : <div className="words">{d.cards.map((c, i) => <Link key={c.id} to={`/d/${d.id}/cards/${i + 1}`}><b>{c.name}</b><span>{c.description}</span></Link>)}</div>}
     <ShareWindow open={panel === 'share'} path={`/d/${d.id}`} api={`/api/decks/${d.id}`} isPublic={d.public} onClose={() => setPanel('')} onChange={(v) => l.setData({...d, public: v})} again={l.again} />
     {ask && d.pace && <PaceWindow key={String(ask.only)} ask={ask} what={{kind: 'deck', n: d.pace.n, brings: d.pace.folder ? 0 : d.pace.n, perDay: d.pace.perDay, total: d.total, sample: d.cards[0] ?? null}} onClose={() => setAsk(null)} onSave={pace} />}

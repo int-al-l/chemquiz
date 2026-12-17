@@ -161,9 +161,9 @@ function LessonNote({lesson}: {lesson: NonNullable<Card['lesson']>}) {
   const {t} = useI18n();
   return <div className="lesson-note">
     <p>{lesson.note}</p>
-    <a href={lesson.url} target="_blank" rel="noreferrer" aria-label={t(`Source: ${lesson.ref} (opens in a new tab)`, `Источник — ${lesson.ref} (откроется в новой вкладке)`)}>
+    {lesson.url && lesson.ref && <a href={lesson.url} target="_blank" rel="noreferrer" aria-label={t(`Source: ${lesson.ref} (opens in a new tab)`, `Источник — ${lesson.ref} (откроется в новой вкладке)`)}>
       {lesson.ref} <Icon data={ArrowUpRight} size={14} />
-    </a>
+    </a>}
   </div>;
 }
 export function LessonCard({card, shown}: {card: Card; shown: boolean}) {
