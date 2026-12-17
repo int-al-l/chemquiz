@@ -394,3 +394,5 @@ a { color: inherit; text-decoration: none; } b, strong { font-weight: 600; } but
   .deck-page .head:not(:has(.deck-move)) h1 { flex-basis: 100%; }
   .deck-title .t { font-size: 22px; line-height: 1.2; hyphens: auto; }
 }
+ .side-deck .side-stats { font-size: 12px; }
+ .side-stats > span { white-space: nowrap; }
