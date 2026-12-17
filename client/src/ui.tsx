@@ -8,6 +8,7 @@ import {currentLabels, tr, LanguageSwitch, ruPlural, useI18n} from './i18n.tsx';
 import {fmt} from './language.ts';
 import {WARNING_SECONDS} from './playTimer.ts';
 import avatars from './avatars.json';
+import {AvatarArt, type Mood} from './AvatarArt.tsx';
 import {levelOf} from '../../shared/level.ts';
 import {api, matches} from './api.ts';
 import type {AllDecks, ApiError, Card, DeckBrief, FolderBrief, Me, Stats} from './api.ts';
@@ -52,9 +53,10 @@ export function Tile({kind, size = 64}: {kind: string; size?: number}) {
   return <span className="deck-icon kind" style={{width: size, height: size, background: bg, color, borderRadius: 12}}><Icon data={d} size={Math.round(size * 0.54)} /></span>;
 }
 export const AVATARS = avatars;
-export function Avatar({n, size = 44}: {n: number; size?: number}) {
+export function Avatar({n, size = 44, mood}: {n: number; size?: number; mood?: Mood}) {
+  const {user} = useSession();
   const a = AVATARS.find((x) => x.id === n) ?? AVATARS[0];
-  return <span className="avatar" style={{width: size, height: size}}><img src={a.src} alt="" /></span>;
+  return <span className="avatar" style={{width: size, height: size}}><AvatarArt avatar={a} mood={mood} animate={user?.avatarAnimations !== false} /></span>;
 }
 export const Pic = ({src, alt = ''}: {src: string; alt?: string}) => <img className="pic" src={src} alt={alt} draggable={false} />;
 export const OPTION: [IconData, string][] = [[Droplet, 'blue'], [Thunderbolt, 'amber'], [Star, 'orange'], [Bulb, 'green']];

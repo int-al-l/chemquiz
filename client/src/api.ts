@@ -1,6 +1,6 @@
 import type {Card} from '../../shared/quiz.ts';
 
-export interface Me {id: number; name: string; email: string; avatar: number; sound: boolean; xp: number}
+export interface Me {id: number; name: string; email: string; avatar: number; sound: boolean; avatarAnimations: boolean; xp: number}
 export interface DeckBrief {id: string; name: string; otherName?: string; icon: number | string; total: number}
 /** pace: the deck's own number of new cards per day; ruled: a folder's number counts instead. */
 export interface Stats {total: number; learned: number; learning: number; due: number; pace: number; ruled: boolean}

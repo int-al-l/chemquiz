@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" role="img" aria-labelledby="title"><title id="title">Задумчивый шприц</title>
+<defs>
+    <clipPath id="window"><ellipse cx="624" cy="627" rx="543" ry="555"/></clipPath>
+    <linearGradient id="glass"><stop stop-color="#fff" stop-opacity=".08"/><stop offset=".45" stop-color="#bffaf7" stop-opacity=".04"/><stop offset="1" stop-color="#c1fffb" stop-opacity=".24"/></linearGradient>
+    <linearGradient id="plastic" x2=".95" y2=".3"><stop stop-color="#b9d8da"/><stop offset=".5" stop-color="#deeded"/><stop offset="1" stop-color="#bad7d9"/></linearGradient>
+    <path id="barrel" d="M448 327l3 675q0 60 176 60t178-60V327Z"/>
+    <mask id="below-barrel" maskUnits="userSpaceOnUse" x="540" y="1030" width="175" height="140"><rect x="540" y="1030" width="175" height="140" fill="white"/><use href="#barrel" fill="black"/></mask>
+    <clipPath id="inside"><path d="M464 329l3 673q0 45 160 45t162-45V329Z"/></clipPath>
+  <clipPath id="eye-575"><ellipse cx="575" cy="575" rx="19" ry="27" fill="white"/></clipPath><clipPath id="eye-672"><ellipse cx="672" cy="555" rx="19" ry="27" fill="white"/></clipPath></defs>
+<style>
+.pupil { animation: glance 4.8s ease-in-out infinite }
+    #brow { animation: raise 4.8s ease-in-out infinite }
+    @keyframes glance { 32%,63% { transform:translate(-10px,3px) } }
+    @keyframes raise { 44% { transform:translateY(-7px) } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+<g id="badge">
+    <path fill="#4ECDC4" d="M0 0h1254v1254H0z"/>
+    <ellipse cx="624" cy="627" rx="593" ry="604" fill="#0D1B2A"/>
+    <ellipse cx="624" cy="627" rx="563" ry="575" fill="#fff"/>
+    <ellipse cx="624" cy="627" rx="543" ry="555" fill="#4ECDC4"/>
+  </g>
+
+<g clip-path="url(#window)" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(25 22) scale(.96)"><g id="body"><g id="tip" mask="url(#below-barrel)">
+        <path d="m585 1046 18 95q2 10 24 10t24-10l18-95" fill="url(#plastic)" stroke="#0D1B2A" stroke-width="13"/>
+        <path d="m598 1054 16 84q12 4 27 0l17-84" fill="none" stroke="#fff" stroke-width="7"/>
+        <path d="m616 1070 6 55" stroke="#fff" stroke-width="13"/>
+      </g>
+<use href="#barrel" fill="url(#glass)" stroke="#0D1B2A" stroke-width="14"/><g id="rim-back">
+        <path d="M419 296a208 27 0 0 1 416 0v19a208 27 0 0 1-416 0Z" fill="#58d5cf" stroke="#0D1B2A" stroke-width="13"/>
+        <ellipse cx="627" cy="296" rx="197" ry="19" fill="#64d8d1" stroke="#fff" stroke-width="8"/>
+      </g>
+<g clip-path="url(#inside)">
+          <path d="M472 978v31c0 41 311 41 311 0v-31" fill="#343437" stroke="#0D1B2A" stroke-width="9"/>
+          <ellipse cx="627" cy="978" rx="155" ry="28" fill="#302f32" stroke="#0D1B2A" stroke-width="9"/>
+          <path d="M491 980q14-14 66-14c22 0 4 7-13 9q-25 3-27 9-21 2-26-4" fill="#aaa8a7"/>
+        </g>
+<g id="plunger">
+        <path d="m554 203 15 760q54 10 114 0l16-760" fill="url(#plastic)" opacity=".9"/>
+        <path d="M555 212v82m144-82v82" stroke="#0D1B2A" stroke-width="13"/>
+        <path d="M594 230v59m0 35 1 615" stroke="#fff" stroke-width="21"/>
+        <rect x="432" y="209" width="390" height="76" rx="34" fill="#fff" stroke="#0D1B2A" stroke-width="13"/>
+        <rect x="447" y="225" width="359" height="44" rx="18" fill="url(#plastic)"/>
+        <path d="M466 235q8-6 69 1c15 2 12 13 1 14l-55 5q-25 0-15-20" fill="#fff"/>
+      </g>
+<g id="barrel-details">
+        <path d="m460 337 3 666q0 47 164 47t166-47V337" fill="none" stroke="#fff" stroke-width="9"/>
+        <g id="rim-front">
+          <path d="M419 296a208 27 0 0 0 416 0v19a208 27 0 0 1-416 0Z" fill="#58d5cf"/>
+          <path d="M419 296v19a208 27 0 0 0 416 0v-19" fill="none" stroke="#0D1B2A" stroke-width="13"/>
+          <path d="M430 296a197 19 0 0 0 394 0v17a197 20 0 0 1-394 0Z" fill="#58d5cf" stroke="#fff" stroke-width="8"/>
+        </g>
+        <path d="M478 451q-5-48 5-79c8-24 34-13 28 3q-12 25-14 75c0 18-18 22-19 1m1 48c4-14 12-6 12 6v44q-1 18-8 37-6-17-6-36zm4 111q12 34 11 75v80c0 19-16 23-16 2-1-58-4-123 5-157m-2 217c1-23 19-21 19 1l1 98c0 24-20 24-20 0z" fill="#fff"/>
+        <path id="graduations" d="M740 387h44m-21 42h21m-44 44h44m-21 43h21m-44 43h44m-13 50h13m-21 33h21m-44 41h44m-21 42h21m-44 42h44m-21 43h21m-44 43h44m-21 44h21m-44 43h44" fill="none" stroke="#0D1B2A" stroke-width="10"/>
+      </g>
+<g id="head"><g id="eyes"><ellipse cx="575" cy="575" rx="21" ry="29" fill="white" stroke="#0D1B2A" stroke-width="5"/><g clip-path="url(#eye-575)"><g class="pupil"><ellipse cx="584" cy="565" rx="15" ry="20" fill="#101217"/></g></g><ellipse cx="672" cy="555" rx="21" ry="29" fill="white" stroke="#0D1B2A" stroke-width="5"/><g clip-path="url(#eye-672)"><g class="pupil"><ellipse cx="681" cy="545" rx="15" ry="20" fill="#101217"/></g></g></g><path d="M526 532q35 7 63-12" fill="none" stroke="#0D1B2A" stroke-width="10"/><g id="brow"><path d="M642 489q13-41 51-13" fill="none" stroke="#0D1B2A" stroke-width="10"/></g><path d="M627 627c23-12 37 8 15 24" fill="none" stroke="#0D1B2A" stroke-width="10"/></g></g></g><g id="question"><path d="M850 426c10-25 45-23 51-3 9 28-35 26-38 52" fill="none" stroke="#0D1B2A" stroke-width="19"/><ellipse cx="858" cy="508" rx="13" ry="13" fill="#0D1B2A"/></g></g></svg>

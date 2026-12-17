@@ -53,6 +53,16 @@ function AccountSettingsLink({className}: {className: string}) {
   </a>;
 }
 
+function PreferenceSwitches({user, patch, wide}: {user: Me; patch: (b: object) => Promise<void>; wide?: boolean}) {
+  const Label = wide ? 'b' : 'span';
+  const sound = tr("Sound", "Звук");
+  const animations = tr("Avatar animations", "Анимация аватаров");
+  return <>
+    <div className={wide ? undefined : 'line'}><Label>{sound}</Label><Toggle label={sound} checked={user.sound} onChange={(sound) => void patch({sound})} /></div>
+    <div className={wide ? undefined : 'line'}><Label>{animations}</Label><Toggle label={animations} checked={user.avatarAnimations} onChange={(avatarAnimations) => void patch({avatarAnimations})} /></div>
+  </>;
+}
+
 export function Profile() {
   const {user, setUser} = useSession();
   const go = useNavigate();
@@ -76,7 +86,7 @@ export function Profile() {
       <div className="stat"><h2 className="sub row"><span className="with-info">{tr("Progress", "Прогресс")}<InfoButton label={tr("How Study works", "Как устроено обучение")} onClick={() => setInfo('study')} /></span><small>{p.total ? `${p.learned} / ` : ''}{cards(p.total)}</small></h2>
       <div className="big-bar"><Bar s={p} /></div>
       {p.total > 0 && <div className="legend"><span className="g">{p.learned} {tr("learned", "выучено")}</span><span className="y">{p.learning} {tr("learning", "в работе")}</span><span>{p.total - p.learned - p.learning} {tr("new", "новых")}</span></div>}</div><History g={p.multiplayer} /></>}
-      {wide && <div className="stat sets"><div><b>{tr("Sound", "Звук")}</b><Toggle label={tr("Sound", "Звук")} checked={user.sound} onChange={(sound) => void patch({sound})} /></div></div>}</div>
+      {wide && <div className="stat sets"><PreferenceSwitches user={user} patch={patch} wide /></div>}</div>
     <StudyInfo open={info === 'study'} onClose={() => setInfo('')} /><LevelInfo open={info === 'levels'} onClose={() => setInfo('')} />
     <AvatarPanel open={pick} onClose={() => setPick(false)} /><LogOut open={out} onClose={() => setOut(false)} />
   </Page>;
@@ -91,7 +101,7 @@ export function Settings() {
   return <Page className="settings" title={tr("Settings", "Настройки")} back="/profile" foot={<Second danger onClick={() => setOut(true)}>{tr("Log out", "Выйти")}</Second>}>
     <div className="box">
       <div className="line"><span>{tr('Language', 'Язык')}</span><LanguageSwitch full /></div>
-      <div className="line"><span>{tr("Sound", "Звук")}</span><Toggle label={tr("Sound", "Звук")} checked={user.sound} onChange={(sound) => void patch({sound})} /></div></div>
+      <PreferenceSwitches user={user} patch={patch} /></div>
     <div className="box"><div className="line"><span>{tr("Name", "Имя")}</span><em>{user.name}</em></div>{user.email && <div className="line"><span>{tr("Email", "Электронная почта")}</span><em>{user.email}</em></div>}
       <AccountSettingsLink className="line" /></div>
     <LogOut open={out} onClose={() => setOut(false)} />

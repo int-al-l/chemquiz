@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">Колба Бунзена с фарфоровой воронкой Бюхнера</title>
+  <style>
+    .eye { transform-box:fill-box; transform-origin:center; animation: blink 5.8s -0s ease-in-out infinite }
+    @keyframes blink { 0%,50%,54%,100% { transform:none } 52% { transform:scaleY(.12) } }
+    #drop { animation: drip 7s ease-in infinite }
+    @keyframes drip { 0%,30% { opacity:0; transform:none } 37%,43% { opacity:.8 } 49%,100% { opacity:0; transform:translateY(72px) } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+<path fill="#FF9F68" d="M0 0H512V512H0Z"/>
+<g stroke="#0D1B2A" stroke-linecap="round" stroke-linejoin="round">
+<path fill="white" stroke-width="9" d="M256 13a243 243 0 1 1 0 486 243 243 0 1 1 0-486Z"/>
+<path fill="#FF9F68" stroke="none" d="M256 27a229 229 0 1 1 0 458 229 229 0 1 1 0-458Z"/>
+<g id="flask">
+<path fill="#D9EBF2" stroke-width="6" d="M215 196H278V225Q278 232 286 229L360 193Q365 192 370 204T369 218L294 254Q287 258 293 268L365 390Q379 415 362 427C342 444 162 444 140 429Q123 418 135 394L206 267Q215 252 215 240Z"/>
+<path fill="#A8C7D7" stroke="none" d="M288 268L361 393Q374 416 359 425C337 439 163 440 142 426Q133 421 135 411C150 431 344 430 356 412Q361 405 354 393Z"/>
+<path fill="#BDD7E3" stroke="none" d="M135 404C153 419 341 418 357 403Q361 410 356 415C337 431 154 432 135 416Q133 410 135 404Z"/><path fill="white" stroke="none" d="M223 218Q223 213 230 214Q234 215 233 222L232 242Q231 249 225 248Q221 248 222 241ZM205 279Q208 274 213 277Q217 280 214 285L191 329Q186 336 181 332Q178 330 181 324ZM173 342Q177 338 181 341Q184 343 182 348L178 356Q175 361 170 359Q167 357 169 352Z"/>
+<g transform="translate(345 215) rotate(-26)" fill="none" stroke-width="3.3">
+<path d="M-20-10Q-15-2-17 10M-8-10Q-3-2-5 10M4-10Q9-2 7 10"/>
+<path fill="#D9EBF2" stroke-width="2.8" d="M20-10C24-10 26 9 22 10S15-9 20-10Z"/></g></g>
+<g id="stopper" stroke-width="5">
+<path fill="#545A66" d="M209 178Q244 170 281 178L275 202Q244 209 215 201Z"/>
+<path fill="#7B838D" d="M209 177C209 169 280 169 281 177S210 187 209 177Z"/>
+<path fill="#E6F2F6" d="M211 196Q245 202 280 196Q285 195 285 201L284 206Q246 214 209 206Q205 204 206 200Q206 197 211 196Z"/>
+</g>
+<g id="funnel">
+<path fill="#FFFEFA" stroke-width="6" d="M177 81H314L310 123Q309 133 300 138L259 161 257 176Q245 181 234 176L232 161 191 138Q182 133 181 123Z"/>
+<path fill="#D3DAE0" stroke="none" d="M292 89L309 85 306 123Q305 130 297 135L256 158 254 174 246 175 247 156 283 130Q290 125 290 118Z"/>
+<path fill="none" stroke="#BAC4CC" stroke-width="3" d="M190 125Q239 139 296 126"/>
+<path fill="#FFF" stroke-width="6" d="M174 81C174 59 316 59 316 81S174 103 174 81Z"/>
+<path fill="#D2DBE1" stroke-width="3" d="M186 81C186 68 304 68 304 81S186 94 186 81Z"/>
+<path fill="#8496A3" stroke="none" d="M219 81a3 1.8 0 1 0 6 0 3 1.8 0 1 0-6 0Zm23-4a3 1.8 0 1 0 6 0 3 1.8 0 1 0-6 0Zm0 8a3 1.8 0 1 0 6 0 3 1.8 0 1 0-6 0Zm23-4a3 1.8 0 1 0 6 0 3 1.8 0 1 0-6 0Z"/>
+</g>
+<path id="drop" fill="#6ec1de" stroke="none" opacity="0" d="M245 214q-15 24 0 24t0-24"/>
+<g id="face" fill="#101923" stroke-width="3.5">
+<path fill="none" d="M213 318Q219 313 225 316M270 316Q277 313 282 318"/>
+<path class="eye" stroke="none" d="M224 333a5.7 7.6 0 1 1-11.4 0 5.7 7.6 0 1 1 11.4 0ZM282 333a5.7 7.6 0 1 1-11.4 0 5.7 7.6 0 1 1 11.4 0Z"/>
+<path fill="none" stroke-width="4" d="M235 351Q247 363 260 351"/>
+</g></g></svg>

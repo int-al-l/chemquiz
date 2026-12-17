@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">Улыбающийся стеклянный эксикатор</title>
+  <style>
+    .eye { transform-box:fill-box; transform-origin:center; animation: blink 7.7s -0.5s ease-in-out infinite }
+    @keyframes blink { 0%,50%,54%,100% { transform:none } 52% { transform:scaleY(.12) } }
+    #lid { transform-origin:102px 220px; animation: tip 8s ease-in-out infinite }
+    @keyframes tip { 33%,52% { transform:none } 42% { transform:rotate(-.85deg) } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+<path fill="#FFE066" d="M0 0h512v512H0z"/>
+<circle cx="256" cy="256" r="241" fill="#fff" stroke="#0D1B2A" stroke-width="10"/>
+<circle cx="256" cy="256" r="228" fill="#FFE066"/>
+<g stroke="#0D1B2A" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#D9F3F0" stroke-width="7" d="M113 220Q115 269 130 309C140 338 163 350 178 365Q184 371 184 386C184 405 328 405 328 386Q328 372 334 365C349 350 372 338 382 309Q397 269 399 220Z"/>
+<path fill="#ACD7D8" stroke="none" d="M385 234Q381 287 366 311C354 334 329 345 320 361Q314 372 314 384Q274 400 191 389Q254 407 324 388Q325 370 332 362C348 345 369 336 380 306Q392 269 395 234Z"/>
+<path fill="#B5D5D5" stroke-width="4" d="M132 275C133 251 379 251 380 275L378 282C374 309 140 309 134 282Z"/>
+<ellipse cx="256" cy="274" rx="123" ry="20" fill="#FFFCED" stroke-width="4"/>
+<g fill="#809DA1" stroke="none">
+<ellipse cx="192" cy="266" rx="7" ry="2.7"/>
+<ellipse cx="224" cy="264" rx="7" ry="2.7"/>
+<ellipse cx="256" cy="263" rx="7" ry="2.7"/>
+<ellipse cx="288" cy="264" rx="7" ry="2.7"/>
+<ellipse cx="320" cy="266" rx="7" ry="2.7"/>
+<ellipse cx="162" cy="274" rx="7" ry="2.7"/>
+<ellipse cx="199" cy="274" rx="7" ry="2.7"/>
+<ellipse cx="237" cy="273" rx="7" ry="2.7"/>
+<ellipse cx="275" cy="273" rx="7" ry="2.7"/>
+<ellipse cx="313" cy="274" rx="7" ry="2.7"/>
+<ellipse cx="350" cy="274" rx="7" ry="2.7"/>
+<ellipse cx="185" cy="282" rx="7" ry="2.7"/>
+<ellipse cx="220" cy="284" rx="7" ry="2.7"/>
+<ellipse cx="256" cy="285" rx="7" ry="2.7"/>
+<ellipse cx="292" cy="284" rx="7" ry="2.7"/>
+<ellipse cx="327" cy="282" rx="7" ry="2.7"/>
+</g>
+<path fill="none" stroke="#fff" stroke-width="7" d="M127 242q1 14 4 25m13 37q4 13 13 23"/>
+<path fill="none" stroke="#94BFC2" stroke-width="4" d="M194 380c24 10 101 10 124 0"/>
+<g class="eye" fill="#101921" stroke="none"><ellipse cx="195" cy="323" rx="5" ry="6"/><ellipse cx="312" cy="323" rx="5" ry="6"/></g>
+<path fill="none" stroke-width="4.3" d="M188 312q6-5 13-3M306 309q7-2 13 3M229 328Q253.5 339 278 328"/>
+<g id="lid">
+<path fill="#C5E6E5" stroke-width="7" d="M99 213C99 199 170 190 256 190S413 199 413 213v12c0 14-71 24-157 24S99 239 99 225Z"/>
+<ellipse cx="256" cy="212" rx="157" ry="23" fill="#EDF9F3" stroke-width="5"/>
+<path fill="#DCF3EE" stroke-width="7" d="M117 210C124 199 128 161 162 140C183 126 210 119 231 114Q244 111 244 99H268Q268 111 281 114C302 119 329 126 350 140C384 161 388 199 395 210C363 227 149 227 117 210Z"/>
+<path fill="#B3DADD" stroke="none" d="M280 118C333 138 354 160 365 195Q368 204 379 210C337 220 222 222 146 215C211 226 352 223 390 209C383 194 379 161 347 143Q321 126 280 118Z"/>
+<path fill="none" stroke="#fff" stroke-width="10" d="M151 174q12-22 37-33m13-5 7-2"/>
+<path fill="#D2EDEC" stroke-width="7" d="M246 102C228 95 226 76 236 65C246 53 266 53 276 65C286 77 284 95 266 102Q256 106 246 102Z"/>
+<path fill="none" stroke="#fff" stroke-width="6" d="M241 78q1-9 10-12"/>
+</g></g></svg>

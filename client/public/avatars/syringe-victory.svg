@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" role="img" aria-labelledby="title"><title id="title">Шприц радуется правильному ответу</title>
+<defs>
+    <clipPath id="window"><ellipse cx="624" cy="627" rx="543" ry="555"/></clipPath>
+    <linearGradient id="glass"><stop stop-color="#fff" stop-opacity=".08"/><stop offset=".45" stop-color="#bffaf7" stop-opacity=".04"/><stop offset="1" stop-color="#c1fffb" stop-opacity=".24"/></linearGradient>
+    <linearGradient id="plastic" x2=".95" y2=".3"><stop stop-color="#b9d8da"/><stop offset=".5" stop-color="#deeded"/><stop offset="1" stop-color="#bad7d9"/></linearGradient>
+    <path id="barrel" d="M448 327l3 675q0 60 176 60t178-60V327Z"/>
+    <mask id="below-barrel" maskUnits="userSpaceOnUse" x="540" y="1030" width="175" height="140"><rect x="540" y="1030" width="175" height="140" fill="white"/><use href="#barrel" fill="black"/></mask>
+    <clipPath id="inside"><path d="M464 329l3 673q0 45 160 45t162-45V329Z"/></clipPath>
+  <path id="star" d="M0-24C3-7 6-4 23 0 6 4 3 8 0 24-3 8-7 4-23 0-7-4-3-7 0-24Z"/><linearGradient id="pink" x2="1" y2=".25"><stop stop-color="#ff64aa"/><stop offset=".5" stop-color="#ff4d8d"/><stop offset="1" stop-color="#f64492"/></linearGradient></defs>
+<style>
+#liquid { transform-origin:627px 490px; animation: slosh 4s ease-in-out infinite }
+    @keyframes slosh { 45% { transform:rotate(1.8deg) } }
+    .spark,.twinkle { transform-origin:0 0; animation: shine 3.2s ease-in-out infinite }
+    @keyframes shine { 44% { transform:scale(.8) } }
+    .bubble { animation: rise 3.8s linear infinite }
+    @keyframes rise { 0% { opacity:0; transform:translateY(26px) } 15%,82% { opacity:1 } 100% { opacity:0; transform:translateY(-61px) } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+<g id="badge">
+    <path fill="#4ECDC4" d="M0 0h1254v1254H0z"/>
+    <ellipse cx="624" cy="627" rx="593" ry="604" fill="#0D1B2A"/>
+    <ellipse cx="624" cy="627" rx="563" ry="575" fill="#fff"/>
+    <ellipse cx="624" cy="627" rx="543" ry="555" fill="#4ECDC4"/>
+  </g>
+
+<g clip-path="url(#window)" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(87.78 98) scale(.86)"><g id="body"><g id="tip" mask="url(#below-barrel)">
+        <path d="m585 1046 18 95q2 10 24 10t24-10l18-95" fill="url(#plastic)" stroke="#0D1B2A" stroke-width="13"/>
+        <path d="m598 1054 16 84q12 4 27 0l17-84" fill="none" stroke="#fff" stroke-width="7"/>
+        <path d="m616 1070 6 55" stroke="#fff" stroke-width="13"/>
+      </g>
+<use href="#barrel" fill="url(#glass)" stroke="#0D1B2A" stroke-width="14"/><g id="rim-back">
+        <path d="M419 296a208 27 0 0 1 416 0v19a208 27 0 0 1-416 0Z" fill="#58d5cf" stroke="#0D1B2A" stroke-width="13"/>
+        <ellipse cx="627" cy="296" rx="197" ry="19" fill="#64d8d1" stroke="#fff" stroke-width="8"/>
+      </g>
+<g clip-path="url(#inside)"><g id="liquid"><path d="M428 487Q515 468 623 494T825 479V1100H428Z" fill="url(#pink)"/><path d="M428 487Q515 468 623 494T825 479" fill="none" stroke="#ffe5f1" stroke-width="4"/></g><g id="bubbles"><g class="bubble" style="animation-delay:-0s"><ellipse cx="545" cy="909" rx="16" ry="16" fill="#ff80ad" stroke="#ffe4ee" stroke-width="3"/><ellipse cx="539.88" cy="902.6" rx="4.8" ry="4.8" fill="white"/></g><g class="bubble" style="animation-delay:-0.137s"><ellipse cx="574" cy="955" rx="11" ry="11" fill="#ff80ad" stroke="#ffe4ee" stroke-width="3"/><ellipse cx="570.48" cy="950.6" rx="3.3" ry="3.3" fill="white"/></g><g class="bubble" style="animation-delay:-0.274s"><ellipse cx="671" cy="932" rx="17" ry="17" fill="#ff80ad" stroke="#ffe4ee" stroke-width="3"/><ellipse cx="665.56" cy="925.2" rx="5.1" ry="5.1" fill="white"/></g><g class="bubble" style="animation-delay:-0.41100000000000003s"><ellipse cx="707" cy="880" rx="11" ry="11" fill="#ff80ad" stroke="#ffe4ee" stroke-width="3"/><ellipse cx="703.48" cy="875.6" rx="3.3" ry="3.3" fill="white"/></g><g class="bubble" style="animation-delay:-0.548s"><ellipse cx="618" cy="964" rx="9" ry="9" fill="#ff80ad" stroke="#ffe4ee" stroke-width="3"/><ellipse cx="615.12" cy="960.4" rx="2.6999999999999997" ry="2.6999999999999997" fill="white"/></g><g class="bubble" style="animation-delay:-0.685s"><ellipse cx="652" cy="609" rx="12" ry="12" fill="#ff80ad" stroke="#ffe4ee" stroke-width="3"/><ellipse cx="648.16" cy="604.2" rx="3.5999999999999996" ry="3.5999999999999996" fill="white"/></g><g class="bubble" style="animation-delay:-0.8220000000000001s"><ellipse cx="615" cy="625" rx="9" ry="9" fill="#ff80ad" stroke="#ffe4ee" stroke-width="3"/><ellipse cx="612.12" cy="621.4" rx="2.6999999999999997" ry="2.6999999999999997" fill="white"/></g><g class="bubble" style="animation-delay:-0.9590000000000001s"><ellipse cx="632" cy="655" rx="7" ry="7" fill="#ff80ad" stroke="#ffe4ee" stroke-width="3"/><ellipse cx="629.76" cy="652.2" rx="2.1" ry="2.1" fill="white"/></g></g></g><g id="plunger"><rect x="569" y="184" width="115" height="286" fill="url(#plastic)" stroke="#0D1B2A" stroke-width="11"/><path d="M598 209v90m0 65v75" fill="none" stroke="white" stroke-width="16"/><rect x="466" y="118" width="322" height="73" rx="36" fill="white" stroke="#0D1B2A" stroke-width="13"/><rect x="482" y="133" width="289" height="40" rx="20" fill="url(#plastic)"/><ellipse cx="539" cy="150" rx="40" ry="9" fill="white"/><g transform="translate(0 -520)"><g >
+          <path d="M472 978v31c0 41 311 41 311 0v-31" fill="#343437" stroke="#0D1B2A" stroke-width="9"/>
+          <ellipse cx="627" cy="978" rx="155" ry="28" fill="#302f32" stroke="#0D1B2A" stroke-width="9"/>
+          <path d="M491 980q14-14 66-14c22 0 4 7-13 9q-25 3-27 9-21 2-26-4" fill="#aaa8a7"/>
+        </g>
+</g></g><g id="barrel-details">
+        <path d="m460 337 3 666q0 47 164 47t166-47V337" fill="none" stroke="#fff" stroke-width="9"/>
+        <g id="rim-front">
+          <path d="M419 296a208 27 0 0 0 416 0v19a208 27 0 0 1-416 0Z" fill="#58d5cf"/>
+          <path d="M419 296v19a208 27 0 0 0 416 0v-19" fill="none" stroke="#0D1B2A" stroke-width="13"/>
+          <path d="M430 296a197 19 0 0 0 394 0v17a197 20 0 0 1-394 0Z" fill="#58d5cf" stroke="#fff" stroke-width="8"/>
+        </g>
+        <path d="M478 451q-5-48 5-79c8-24 34-13 28 3q-12 25-14 75c0 18-18 22-19 1m1 48c4-14 12-6 12 6v44q-1 18-8 37-6-17-6-36zm4 111q12 34 11 75v80c0 19-16 23-16 2-1-58-4-123 5-157m-2 217c1-23 19-21 19 1l1 98c0 24-20 24-20 0z" fill="#fff"/>
+        <path id="graduations" d="M749 540h35m-35 46h35m-35 46h35m-35 47h35m-35 47h35m-35 47h35m-35 47h35m-35 47h35m-35 46h35" fill="none" stroke="#0D1B2A" stroke-width="10"/>
+      </g>
+<g id="head"><path d="M540 600q17-22 39-6m94 0q20-16 38 7" fill="none" stroke="#0D1B2A" stroke-width="12"/><g id="eyes"><ellipse cx="564" cy="680" rx="43" ry="53" fill="white" stroke="#0D1B2A" stroke-width="8"/><ellipse cx="570" cy="681" rx="32" ry="44" fill="#0D1B2A"/><g transform="translate(572 668) scale(1)"><g class="twinkle"><use href="#star" fill="white"/></g></g><ellipse cx="556" cy="693" rx="6" ry="6" fill="white"/><ellipse cx="689" cy="680" rx="43" ry="53" fill="white" stroke="#0D1B2A" stroke-width="8"/><ellipse cx="683" cy="681" rx="32" ry="44" fill="#0D1B2A"/><g transform="translate(681 668) scale(1)"><g class="twinkle"><use href="#star" fill="white"/></g></g><ellipse cx="697" cy="693" rx="6" ry="6" fill="white"/></g><path d="M565 746q0-15 17-11 45 12 86 0 18-6 18 11-2 86-44 115-27 17-49-9-24-27-28-106Z" fill="#68133e" stroke="#0D1B2A" stroke-width="9"/><path d="M573 741q49 16 104 0 4 27-51 26-52 0-53-26Z" fill="white"/><path d="M586 824q10-33 40-22 27-12 39 22-16 37-38 39-24-1-41-39Z" fill="#ff709e"/></g><g id="sparkles"><g transform="translate(398 634) scale(1.8)"><g class="spark" style="animation-delay:-0s"><use href="#star" fill="#ff77a9" stroke="#0D1B2A" stroke-width="3"/><use href="#star" transform="scale(.56)" fill="#fff1cd"/></g></g><g transform="translate(366 698) scale(0.91)"><g class="spark" style="animation-delay:-0.27s"><use href="#star" fill="#ff77a9" stroke="#0D1B2A" stroke-width="3"/><use href="#star" transform="scale(.56)" fill="#fff1cd"/></g></g><g transform="translate(854 634) scale(1.8)"><g class="spark" style="animation-delay:-0.54s"><use href="#star" fill="#ff77a9" stroke="#0D1B2A" stroke-width="3"/><use href="#star" transform="scale(.56)" fill="#fff1cd"/></g></g><g transform="translate(886 698) scale(0.91)"><g class="spark" style="animation-delay:-0.81s"><use href="#star" fill="#ff77a9" stroke="#0D1B2A" stroke-width="3"/><use href="#star" transform="scale(.56)" fill="#fff1cd"/></g></g></g></g></g></g></svg>

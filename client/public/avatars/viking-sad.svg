@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1254 1254" role="img" aria-labelledby="title">
+<title id="title">Грустный викинг</title>
+<style>
+  .blue { fill:#0073ff }
+  .white { fill:white }
+  .ink { fill:#0d1b2a }
+  .line { stroke:#0d1b2a; stroke-linejoin:round; stroke-linecap:round }
+  #body {transform-origin:627px 1170px;animation:slump 4s ease-in-out infinite}
+  #head {transform-origin:627px 905px;animation:sigh 4s ease-in-out infinite}
+  #wing-left,#wing-right {animation:droop 4s ease-in-out infinite}
+  #wing-left {transform-origin:425px 524px;--angle:-1.3deg}
+  #wing-right {transform-origin:829px 524px;--angle:1.3deg}
+  #mustache {transform-origin:628px 731px;animation:whimper 4s ease-in-out infinite}
+  #tear {transform-origin:741px 657px;animation:weep 2.666667s ease-in-out infinite}
+  @keyframes slump {0%,100% {transform:none} 57%,68% {transform:translateY(7px) scale(1.012,.975)}}
+  @keyframes sigh {0%,100% {transform:none} 21% {transform:translateY(-3px)} 60%,70% {transform:translateY(12px) scale(1.008,.985)}}
+  @keyframes droop {0%,100% {transform:none} 62% {transform:rotate(var(--angle))}}
+  @keyframes whimper {0%,40%,76%,100% {transform:none} 48%,59%,70% {transform:translateY(1.8px) rotate(.36deg)} 53%,65% {transform:translateY(-1px) rotate(-.35deg)}}
+  @keyframes weep {0%,100% {transform:scale(.55);opacity:0} 18% {transform:scale(.68);opacity:1} 48% {transform:translateY(2px) scale(1)} 75% {transform:translateY(16px) scale(.93,1.08);opacity:.95} 90% {transform:translateY(21px) scale(.82,1);opacity:0}}
+
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+<defs>
+  <clipPath id="portrait"><circle cx="626" cy="620" r="574"/></clipPath>
+  <g id="wing-shape" class="blue line" stroke-width="21">
+    <path d="M451 755Q400 786 330 832Q373 843 383 882Q301 903 249 845Q279 842 306 800Q252 811 229 786Z"/>
+    <path d="M442 594Q439 669 394 720Q334 830 238 801Q162 781 146 695Q234 721 306 666Z"/>
+    <path d="M421 557Q415 638 338 672Q228 731 153 637Q100 572 115 491Q184 583 287 581Q361 595 421 557Z"/>
+    <path d="M424 485Q344 485 280 422Q224 361 224 282Q171 327 162 391Q148 480 219 542Q301 602 415 564Z"/>
+    <path d="M455 454Q381 447 331 390Q270 320 304 229Q329 160 398 120Q446 96 500 98Q411 187 438 260Q454 303 506 316Z"/>
+  </g>
+  <path id="knot-loop" d="M400 990Q429 1019 411 1047L400 1041Q413 1024 400 1004Q391 1012 390 1022L377 1027Q379 1005 400 990Z"/>
+</defs>
+<rect id="background" width="1254" height="1254" fill="white"/>
+<g clip-path="url(#portrait)">
+  <g id="character">
+    <g id="body">
+      <path class="blue line" stroke-width="19" d="M184 1116Q210 934 318 943Q359 888 413 916Q473 935 560 982L681 1001Q783 951 851 909Q891 907 913 949Q1000 950 1050 1071L1040 1254H199Z"/>
+      <g id="cloak-folds" class="ink">
+        <path d="M222 1027Q273 982 339 999L333 1020Q283 1013 246 1039ZM263 1070Q296 1051 331 1047L338 1070Q309 1082 287 1101ZM333 1125L360 1082L381 1093L369 1149ZM408 1092Q438 1155 498 1190L553 1197Q482 1154 435 1083Z"/>
+        <path d="M314 942Q344 941 374 968L393 964Q360 928 321 931ZM459 1038Q620 1188 865 1140L830 1168Q629 1237 448 1057Z"/>
+        <path d="M631 1085Q790 1035 904 935L922 945Q839 1043 667 1088Q842 1107 1004 992L1017 1013Q837 1142 631 1098Z"/>
+      </g>
+      <g id="brooch" transform="rotate(-4 400 1034)" class="line">
+        <circle cx="400" cy="1034" r="71" class="white" stroke-width="14"/>
+        <circle cx="400" cy="1034" r="47" fill="#073b89" stroke-width="6"/>
+        <circle cx="400" cy="1034" r="38" class="white" stroke="none"/>
+        <g class="white" stroke-width="4">
+          <use xlink:href="#knot-loop"/><use xlink:href="#knot-loop" transform="rotate(120 400 1034)"/><use xlink:href="#knot-loop" transform="rotate(240 400 1034)"/>
+        </g>
+      </g>
+    </g>
+    <g id="head">
+      <g id="wings">
+        <g id="wing-left"><use xlink:href="#wing-shape"/></g>
+        <g id="wing-right"><use xlink:href="#wing-shape" transform="translate(1254) scale(-1 1)"/></g>
+      </g>
+      <g id="face">
+        <path class="blue line" stroke-width="21" d="M424 481Q431 627 321 665Q373 715 441 664L502 589H753L813 664Q883 715 933 665Q823 627 830 481Z"/>
+        <path class="white line" stroke-width="21" d="M451 515V616Q452 642 477 665Q482 670 482 685Q482 722 516 746L626 785L741 744Q779 716 776 686Q774 669 785 657Q807 634 803 611V515Z"/>
+      </g>
+      <g id="eyes"><path class="ink" d="M483 610Q530 630 573 611Q587 605 575 627Q555 656 524 648Q503 643 483 610Z"/><path class="ink" transform="translate(1254) scale(-1 1)" d="M483 610Q530 630 573 611Q587 605 575 627Q555 656 524 648Q503 643 483 610Z"/><g id="tear"><path class="blue line" stroke-width="6" d="M741 656C737 665 725 680 727 691C729 709 754 708 754 690C754 679 746 664 741 656Z"/></g></g>
+      <g id="helmet" class="line">
+        <path class="white" stroke-width="22" d="M420 474Q430 377 493 318Q553 264 626 260Q715 263 771 325Q820 377 833 465Z"/>
+        <path class="white" stroke-width="21" d="M395 477Q395 456 415 462Q489 487 557 483Q587 484 587 455V249Q587 219 626 219Q665 219 665 249V455Q665 484 695 484Q766 488 838 462Q857 455 857 477V517Q857 530 840 535Q758 566 683 570Q662 570 662 589V687L628 707L592 687V589Q592 570 575 570Q489 566 412 535Q395 530 395 517Z"/>
+        <circle cx="627" cy="518" r="21" fill="#00449d" stroke-width="11"/>
+        <circle cx="620" cy="511" r="5" fill="#0756b5" stroke="none"/>
+      </g>
+      <g transform="translate(0 127) scale(1 .895)"><g id="beard">
+        <path class="ink" d="M464 594Q447 628 422 658Q337 745 357 858Q373 1007 602 1090Q616 1095 626 1103Q633 1109 642 1102Q672 1084 716 1074Q868 1020 896 862Q920 748 832 652Q812 630 795 593L784 628Q772 688 721 699H531Q485 684 476 631Z"/>
+        <path class="white" d="M463 625Q452 658 427 684Q337 798 402 897Q399 826 457 780Q402 857 455 957L474 980Q451 879 530 807Q457 920 556 1032L559 1033Q521 933 584 837Q542 975 633 1082Q721 973 680 837Q744 934 705 1034Q803 960 744 830L732 807Q812 886 789 980Q860 907 807 796L799 780Q857 824 855 897Q918 803 825 681Q800 650 792 625L782 636Q787 673 754 698L628 726L502 700Q467 675 472 635Z"/>
+        </g>
+      </g>
+      <g id="mustache"><path class="white line" stroke-width="16" d="M628 707C589 679 537 708 507 755C489 783 480 797 450 800C464 831 519 832 550 807C576 786 584 780 609 770Q622 766 628 754Q636 766 650 771C679 779 684 788 707 806C744 836 790 828 806 800C775 799 762 782 747 756C719 710 659 682 628 707Z"/></g><path id="mouth" d="M588 810Q593 814 598 806Q607 791 617 803Q627 817 636 804Q645 791 654 802Q661 814 668 810" fill="none" class="line" stroke-width="12"/>
+    </g>
+  </g>
+</g>
+<g id="frame" fill="none">
+  <circle cx="627" cy="623" r="604" stroke="#05234b" stroke-width="32"/>
+</g>
+</svg>

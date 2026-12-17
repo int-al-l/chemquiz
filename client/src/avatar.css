@@ -1,0 +1,37 @@
+.avatar { position: relative; }
+.avatar picture { display: contents; }
+.av-details { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.av-blink { clip-path: inset(0 0 100%); animation: av-blink 6.7s ease-in-out var(--offset) infinite; transform-box: fill-box; }
+@keyframes av-blink {
+  0%, 47%, 51%, 100% { clip-path: inset(0 0 100%) fill-box; }
+  48.7%, 49.3% { clip-path: inset(0) fill-box; }
+}
+.av-glint { opacity: 0; animation: av-glint 8s ease-in-out var(--offset) infinite; }
+@keyframes av-glint { 23%, 42% { opacity: 0; transform: scale(.2); } 31% { opacity: .9; transform: scale(1); } }
+.av-bubble { opacity: 0; animation: av-bubble 5.2s ease-out var(--offset) infinite; }
+.av-bubble + .av-bubble { animation-delay: calc(var(--offset) + .42s); }
+@keyframes av-bubble {
+  0%, 35% { opacity: 0; transform: none; }
+  42%, 53% { opacity: .8; }
+  64%, 100% { opacity: 0; transform: translate(2px, -19px); }
+}
+.av-drip { opacity: 0; transform-origin: 93px 260px; animation: av-drip 6s ease-in infinite; }
+@keyframes av-drip {
+  0%, 26% { opacity: 0; transform: scale(.1); }
+  39%, 43% { opacity: 1; transform: scale(.8); }
+  49%, 100% { opacity: 0; transform: translateY(9px) scale(.7); }
+}
+.av-flame, .av-core { transform-origin: 160px 117px; animation: av-fire 2.4s ease-in-out infinite alternate; }
+.av-core { animation-duration: 1.4s; }
+@keyframes av-fire { 40% { transform: skewX(4deg) scaleY(.88); } 80% { transform: skewX(-4deg) scaleY(1.05); } }
+.av-grind { transform-origin: 158px 154px; animation: av-grind 7s ease-in-out infinite; }
+@keyframes av-grind { 20%, 55% { transform: none; } 32% { transform: rotate(2deg); } 44% { transform: rotate(-1.5deg); } }
+.av-reaction { animation: av-reaction .8s ease-out; }
+@keyframes av-reaction { from { opacity: 0; transform: translateY(6px); } }
+.answer-avatar { position: relative; }
+.answer-avatar .round.big { position: absolute; bottom: -3px; right: -6px; width: 42%; height: 42%; border: 2px solid white; }
+.calm-game .answer-avatar .round svg { width: 68%; height: 68%; }
+@media (prefers-reduced-motion: reduce) { .av-details { display: none; } }
+/* Keep the reveal order, without moving the players up the podium. */
+.podium[data-static=true]:not(.shown) .step { animation-name: av-reveal; animation-duration: 0s; }
+@keyframes av-reveal { from { visibility: hidden; } to { visibility: visible; } }

@@ -23,6 +23,16 @@ const call = async (cookie: string, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | '
 const words = (n: number) => Array.from({length: n}, (_, i) => ({name: `w${i}`, description: `d${i}`}));
 const answer = (cardId: string, rating: number, id = Math.random().toString(), extra = false) => ({id, cardId, rating, at: Date.now(), extra});
 
+it('saves avatar animation per account, independently of sound', async () => {
+  const a = await signIn('Anna');
+  expect((await call(a, 'GET', '/api/me')).user).toMatchObject({avatarAnimations: true, sound: true});
+  expect((await call(a, 'PATCH', '/api/me', {avatarAnimations: false})).user).toMatchObject({avatarAnimations: false, sound: true});
+  await call(a, 'PATCH', '/api/me', {sound: false});
+  expect((await call(await signIn('Anna'), 'GET', '/api/me')).user).toMatchObject({avatarAnimations: false, sound: false});
+  expect((await call(await signIn('Ben'), 'GET', '/api/me')).user.avatarAnimations).toBe(true);
+  expect((await call(a, 'PATCH', '/api/me', {avatarAnimations: true})).user).toMatchObject({avatarAnimations: true, sound: false});
+});
+
 describe('study', () => {
   let me: string, deck: string;
   beforeEach(async () => {
