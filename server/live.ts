@@ -10,7 +10,6 @@ import {badName} from './names.ts';
 import type {Finished} from './achievements.ts';
 
 const COUNTDOWN_MS = 3_000;   // 3, 2, 1 before every question
-const RESULT_MS = 5_000;
 const REVEAL_MS = 6_000;      // places 3, 2, 1 open one by one on the board
 const BOARD_LOST_MS = 120_000;
 const FINISHED_MS = 15 * 60_000;
@@ -33,6 +32,7 @@ export class Room {
   i = 0;
   host: WebSocket | null = null;
   readonly key = randomBytes(18).toString('base64url');
+  private readonly cards: Map<string, Card>;
   private nextId = 1;
   private timer: NodeJS.Timeout | null = null;
   private endsAt = 0;
@@ -51,6 +51,7 @@ export class Room {
 
   constructor(pin: string, hostUser: number | null, decks: Source[], settings: Settings, close: () => void, report: (g: Finished) => void = () => {}) {
     this.pin = pin; this.hostUser = hostUser; this.decks = decks; this.settings = settings; this.close = close; this.report = report;
+    this.cards = new Map(decks.flatMap(d => d.cards).map(c => [c.id, c]));
     this.run(LOBBY_MS, () => this.end());
   }
 
@@ -80,15 +81,16 @@ export class Room {
   hostGone(ws: WebSocket) {
     if (this.host !== ws) return;
     this.host = null;
-    if (this.running) {
+    if (this.phase === 'countdown' || this.phase === 'question') {
       this.left = this.remaining; this.paused = true;
       if (this.timer) clearTimeout(this.timer);
     }
     this.lost = setTimeout(() => this.finish(true), BOARD_LOST_MS);
     this.push();
   }
-  hostSays(m: {t: string}) {
+  hostSays(m: {t: string; i?: unknown}) {
     if (m.t === 'start' && this.phase === 'lobby' && this.active.length) this.start();
+    else if (m.t === 'next' && this.phase === 'result' && m.i === this.i) this.next();
     else if (m.t === 'again' && this.phase === 'final') {
       this.phase = 'lobby';
       for (const [k, p] of this.players) {
@@ -201,7 +203,10 @@ export class Room {
       if (p.choice === q.correct) p.right++; else p.wrong.push(q.cardId);
     }
     this.rank();
-    this.run(RESULT_MS, () => this.next());
+    // All players may have answered early. Leave no clock running during discussion.
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.endsAt = 0;
     this.push();
   }
   private rank() {
@@ -234,30 +239,35 @@ export class Room {
   push() {
     this.dirty ??= setTimeout(() => {
       this.dirty = null;
-      if (this.host) send(this.host, this.forHost());
       const common = this.common();
+      if (this.host) send(this.host, this.forHost(common));
       for (const p of this.active) send(p.ws!, this.forPlayer(p, common));
     }, 60);
   }
+  private review(q: Question) {
+    const {name, description, lesson} = this.cards.get(q.cardId)!;
+    return {name, description, lesson: lesson && {note: lesson.note, ref: lesson.ref, url: lesson.url}};
+  }
   private common() {
     const q = this.questions[this.i];
-    const a = this.active;
+    // During review count the same players as the standings, even if a phone reconnects.
+    const participants = this.phase === 'result' ? [...this.players.values()] : this.active;
     return {
-      t: 'state', phase: this.phase, ...this.info, count: a.length, paused: this.paused, leftMs: this.remaining,
-      totalMs: this.phase === 'question' ? this.settings.seconds * 1000 : this.phase === 'countdown' ? COUNTDOWN_MS : RESULT_MS,
-      i: this.i, n: this.questions.length, answered: a.filter((p) => p.choice !== null).length, seconds: this.settings.seconds,
-      // The right answer never leaves the server before the result.
+      t: 'state', phase: this.phase, ...this.info, count: participants.length, paused: this.paused, leftMs: this.remaining,
+      totalMs: this.phase === 'question' ? this.settings.seconds * 1000 : this.phase === 'countdown' ? COUNTDOWN_MS : 0,
+      i: this.i, n: this.questions.length, answered: participants.filter((p) => p.choice !== null).length, seconds: this.settings.seconds,
+      // Neither the answer nor the explanation leaves the server before the result.
+      ...(this.phase === 'result' ? {correct: q.correct, review: this.review(q)} : {}),
       q: q && (this.phase === 'question' || this.phase === 'result') ? {kind: q.kind, prompt: q.prompt, options: q.options.map(({text, image}) => ({text, image}))} : null,
     };
   }
-  private forHost() {
+  private forHost(common: object) {
     const row = (p: Player) => ({...playerInfo(p), gained: p.gained, place: p.place});
     const s = this.phase === 'lobby' ? this.active : this.sorted();
     return {
-      ...this.common(), pin: this.pin, revealed: this.revealed,
+      ...common, pin: this.pin, revealed: this.revealed,
       players: (this.phase === 'result' ? s.slice(0, 5) : this.phase === 'question' || this.phase === 'countdown' ? [] : s).map(row),
-      correct: this.phase === 'result' ? this.questions[this.i].correct : null,
-      right: s.filter((p) => p.choice === this.questions[this.i]?.correct).length,
+      right: this.phase === 'result' ? s.filter((p) => p.choice === this.questions[this.i].correct).length : 0,
     };
   }
   private forPlayer(p: Player, common: object) {
@@ -265,7 +275,6 @@ export class Room {
     return {
       ...common, me: {...playerInfo(p), choice: p.choice, gained: p.gained, right: p.right,
         ok: this.phase === 'result' ? p.choice === this.questions[this.i].correct : null, place: this.phase === 'result' || over ? p.place : 0},
-      ...(this.phase === 'result' ? {correct: this.questions[this.i].correct} : {}),
       others: this.phase === 'lobby' ? this.active.filter((x) => x !== p).slice(-60).map((x) => x.name) : [],
       revealed: this.revealed,
       wrong: over ? this.mistakes(p) : [],
@@ -274,7 +283,7 @@ export class Room {
   }
   private mistakes(p: Player): Card[] {
     const ids = new Set(p.wrong);
-    return this.decks.flatMap((d) => d.cards).filter((c) => ids.has(c.id));
+    return [...this.cards.values()].filter((c) => ids.has(c.id));
   }
 }
 
@@ -323,8 +332,9 @@ export class Rooms {
           if ('error' in r) return send(ws, {t: 'error', error: r.error});
           role = 'player'; token = r.token; send(ws, {t: 'joined', token});
         } else send(ws, {t: 'error', error: 'Game not found'});
-      } else if (role === 'host') room!.hostSays(m as {t: string});
-      else if (m.t === 'answer') room!.answer(token, m.i, m.choice);
+      } else if (role === 'host') {
+        if (room!.host === ws) room!.hostSays(m as {t: string});
+      } else if (m.t === 'answer') room!.answer(token, m.i, m.choice);
       else if (m.t === 'leave') { room!.leave(token); ws.close(); }
     });
   }

@@ -165,7 +165,7 @@ export function Ask({open, title, note, yes, no, onYes, onNo}: {open: boolean; t
     <div className="two"><Second danger onClick={onYes}>{yes}</Second><Main onClick={onNo}>{no}</Main></div>
   </Modal>;
 }
-function LessonNote({lesson}: {lesson: NonNullable<Card['lesson']>}) {
+export function LessonNote({lesson}: {lesson: NonNullable<Card['lesson']>}) {
   const {t} = useI18n();
   return <div className="lesson-note">
     <p>{lesson.note}</p>
@@ -258,14 +258,6 @@ export function QuestionTimer({left, seconds, iconSize = 19}: {left: number; sec
   return <span role="timer" aria-label={label} className={`play-timer${left <= WARNING_SECONDS ? ' urgent' : ''}${seconds >= 100 ? ' long' : ''}`}>
     <Icon data={Clock} size={iconSize} /><span>{left}<span className="unit"> {t('s', 'с')}</span></span>
   </span>;
-}
-/** The cross with the time ring. Without a timer there is only the cross. */
-export function TimerCross({label, left, total, run, onClick, size = 44}: {label: string; left: number | null; total: number; run: boolean; onClick: () => void; size?: number}) {
-  const k = left === null ? 0 : Math.max(0, left / total);
-  return <button type="button" className="cross" style={{width: size, height: size}} aria-label={label} onClick={onClick}>
-    {left !== null && left > 0 && <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" stroke="rgba(0,0,0,.1)" />
-      <circle key={`${run}-${total}-${Math.round(left)}`} className={run ? 'run' : ''} cx="22" cy="22" r="19" stroke="#ffbe5c" pathLength={100} strokeDasharray="100" style={{strokeDashoffset: -100 * (1 - k), '--from': -100 * (1 - k), animationDuration: `${left}ms`} as CSSProperties} /></svg>}
-    <Icon data={Xmark} size={Math.round(size * 0.5)} /></button>;
 }
 export function CountdownRing({left, total, run}: {left: number; total: number; run: boolean}) {
   const k = Math.max(0, left / total);

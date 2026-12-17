@@ -543,7 +543,11 @@ describe('multiplayer', () => {
       await a.until((m) => m.phase === 'question');
       if (stop) board.say({t: 'leave'}); else for (const x of [a, b, c]) x.say({t: 'answer', i: 0, choice: 0});
       await a.until((m) => m.phase === 'result' || m.phase === 'final');
-      return a;
+      if (!stop) {
+        expect(db.prepare('SELECT COUNT(*) n FROM games').get()).toEqual({n: 0});
+        board.say({t: 'next', i: 0});
+        await a.until((m) => m.phase === 'final');
+      }
     };
     await run(true);
     expect(db.prepare('SELECT COUNT(*) n FROM games').get()).toEqual({n: 0});
@@ -561,6 +565,10 @@ describe('multiplayer', () => {
     const q = (await player.until((m) => m.phase === 'question')).q;
     expect((await board.until((m) => m.phase === 'question')).q).toEqual(q);
     for (const option of q.options) expect(option.text).toMatch(/[а-яё]/i);
+    player.say({t: 'answer', i: 0, choice: 0});
+    const result = await player.until((m) => m.phase === 'result');
+    expect(result.review.description).toMatch(/[а-яё]/i);
+    expect(result.review.name).toBe(q.options[result.correct].text);
   }, 10_000);
   it('a whole game: answers, points, reconnection, the end', async () => {
     const {pin, key} = await game('', {count: 1});
@@ -587,8 +595,11 @@ describe('multiplayer', () => {
     b2.say({t: 'answer', i: 0, choice: (right + 1) % 4});
     const ra = await a.until((m) => m.phase === 'result'), rb = await b2.until((m) => m.phase === 'result');
     expect(ra.me).toMatchObject({ok: true, place: 1}); expect(ra.me.gained).toBeGreaterThan(900);
-    expect(rb.me).toMatchObject({ok: false, gained: 0, place: 2}); expect(rb).toMatchObject({correct: right, totalMs: 5000});
+    expect(rb.me).toMatchObject({ok: false, gained: 0, place: 2}); expect(rb).toMatchObject({correct: right, totalMs: 0, leftMs: 0});
     expect((await board.until((m) => m.phase === 'result'))).toMatchObject({right: 1, correct: right});
+    board.got.length = 0;
+    a.ws.terminate();
+    expect(await board.until((m) => m.phase === 'result')).toMatchObject({count: 2, right: 1});
     board.say({t: 'leave'});
     const end = await b2.until((m) => m.phase === 'final');
     expect(end.wrong).toHaveLength(1); expect(end.table.map((p: {name: string}) => p.name)).toEqual(['Anna', 'Boris']);
@@ -606,15 +617,35 @@ describe('multiplayer', () => {
     const thief = await line({t: 'host', pin, key: 'x'});
     expect((await thief.until((m) => m.t === 'error')).error).toBe('Game not found');
   });
-  it('a countdown waits for the board too, and comes again before the second question', async () => {
-    const {pin, key} = await game();
+  it('shows the same explanation after answers and waits for the host, including on reconnect', async () => {
+    const {pin, key} = await game('', {decks: ['element-names'], seconds: 5});
     const board = await line({t: 'host', pin, key}), a = await line({t: 'join', pin, name: 'Anna'});
     await board.until((m) => m.count === 1); board.say({t: 'start'}); await a.until((m) => m.phase === 'countdown');
     board.ws.terminate(); const p = await a.until((m) => m.paused); expect(p.phase).toBe('countdown');
     const again = await line({t: 'host', pin, key}); await again.until((m) => m.phase === 'question' && !m.paused);
-    a.say({t: 'answer', i: 0, choice: 0}); await a.until((m) => m.phase === 'result');
-    await new Promise((r) => setTimeout(r, 4000));
-    expect(await a.until((m) => m.phase === 'countdown' && m.i === 1)).toMatchObject({me: {choice: null}});
+    const question = await a.until((m) => m.phase === 'question');
+    expect(question).not.toHaveProperty('review');
+    expect(again.got.at(-1)).not.toHaveProperty('review');
+    a.say({t: 'answer', i: 0, choice: 0});
+    const result = await a.until((m) => m.phase === 'result');
+    const cards: Card[] = (await call('', 'GET', '/api/decks/element-names')).cards;
+    const card = cards.find(c => c.name === question.q.prompt.text)!;
+    const {note, ref, url} = card.lesson!;
+    expect(result.review).toEqual({name: card.name, description: card.description, lesson: {note, ref, url}});
+    expect((await again.until((m) => m.phase === 'result')).review).toEqual(result.review);
+    again.ws.terminate();
+    const back = await line({t: 'host', pin, key});
+    expect((await back.until((m) => m.phase === 'result')).review).toEqual(result.review);
+    a.say({t: 'next', i: 0});
+    back.say({t: 'next', i: 1});
+    // Outlast both the question clock and the former automatic result transition.
+    await new Promise((r) => setTimeout(r, 5300));
+    expect(a.got.at(-1)).toMatchObject({phase: 'result', i: 0, me: {score: result.me.score}});
+    back.say({t: 'next', i: 0});
+    back.say({t: 'next', i: 0});
+    const next = await a.until((m) => m.phase === 'countdown' && m.i === 1);
+    expect(next).toMatchObject({me: {choice: null}});
+    expect(next).not.toHaveProperty('review');
   }, 20_000);
   it('one account plays from one device, and may host and play at once', async () => {
     const me = await signIn('Anna');

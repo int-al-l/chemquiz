@@ -1,3 +1,4 @@
+import type {Card} from '../../shared/quiz.ts';
 import {tr} from './i18n.tsx';
 import {useEffect, useRef, useState} from 'react';
 import {startCountdown} from './playTimer.ts';
@@ -7,7 +8,8 @@ export interface Live {
   phase: 'lobby' | 'countdown' | 'question' | 'result' | 'final'; title: string; icon: number | string; count: number; paused: boolean; leftMs: number; totalMs: number; seconds: number;
   i: number; n: number; answered: number; revealed: boolean; at: number;
   q: {kind: 'name' | 'find'; prompt: {text?: string; image?: string}; options: {text?: string; image?: string}[]} | null;
-  correct?: number | null;
+  correct?: number;
+  review?: Pick<Card, 'name' | 'description' | 'lesson'>;
   // board
   pin?: string; players?: Row[]; right?: number;
   // player
@@ -52,7 +54,7 @@ const remaining = (s: Live) => Math.max(0, s.leftMs - (s.paused ? 0 : performanc
 export function useLeft(s: Live | null) {
   const [, tick] = useState(0);
   useEffect(() => {
-    if (!s || s.paused || s.phase === 'lobby' || s.phase === 'final') return;
+    if (!s || s.paused || (s.phase !== 'countdown' && s.phase !== 'question')) return;
     const stop = startCountdown(remaining(s), () => tick((n) => n + 1));
     return () => { stop(); };
   }, [s]);

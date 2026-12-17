@@ -1,0 +1,78 @@
+/* The host and the players see the same card. Long custom text scrolls independently of the controls. */
+.question-review {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 14px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  line-height: 1.4;
+}
+.question-review > * { flex: none; }
+.question-review h1 { font-size: 1.2em; font-weight: 600; line-height: 1.28; }
+.question-review .pic { flex: 0 1 240px; min-height: 100px; height: auto; }
+.review-answer {
+  padding: 12px 14px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 1.1em;
+  line-height: 1.3;
+  background: var(--green-bg);
+  border-radius: 12px;
+}
+.review-answer i { display: flex; background: none; }
+.question-review .lesson-note p { font-size: inherit; }
+.question-review .lesson-note a { font-size: .9em; }
+
+.board-result {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 48px;
+}
+.board-result .question-review { gap: 16px; font-size: 23px; line-height: 1.32; }
+.board-result .question-review h1 { font-size: 30px; text-align: left; text-wrap: balance; }
+.board-result .review-answer { gap: 16px; padding: 16px; font-size: 27px; }
+.board-result .review-answer svg { width: 32px; height: 32px; }
+.board-standings { display: flex; flex-direction: column; gap: 18px; }
+.board-standings p { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 24px; }
+.board-standings .top5 { flex: 1; justify-content: flex-start; }
+.board-standings .top5 li { flex: 1; max-height: 92px; gap: 14px; padding: 0 16px; }
+
+.player-result .question-review { padding: 24px; font-size: 18px; }
+.result-place { font-size: 26px; line-height: 1.4; }
+.wait-host { text-align: center; color: var(--soft); }
+@media (min-width: 640px) {
+  .calm-game .player-result { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .player-result .center { overflow-y: auto; justify-content: safe center; }
+  .player-result .score.pts { font-size: min(7vw, 72px); line-height: 1.2; }
+}
+@media (min-width: 640px) and (max-height: 520px) {
+  .focus .col > main:has(.player-result) { gap: 6px; padding-block: 0; }
+  .player-result .center { gap: 8px; }
+  .player-result .answer-avatar .avatar { width: 64px !important; height: 64px !important; }
+  .player-result .result-place, .player-result .note { font-size: 18px; line-height: 1.3; }
+  .player-result .score.pts { font-size: 34px; }
+  .player-result .question-review { gap: 10px; padding: 14px; font-size: 16px; }
+  .player-result .review-answer { padding-block: 8px; }
+}
+@media (max-width: 639px) {
+  .focus .col:has(.player-result) { flex: none; }
+  .player-result .center { flex: none; flex-direction: row; text-align: left; }
+  .result-place { flex: 1; font-size: 18px; }
+  .player-result .score.pts { font-size: 24px; line-height: 1.2; }
+  .player-result .score.pts .points { gap: 6px; }
+  .player-result .points svg { width: 22px; height: 22px; }
+  .player-result .question-review {
+    flex: 1;
+    padding: 16px;
+    font-size: clamp(16px, 4.5vw, 18px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .wait-host { padding-bottom: env(safe-area-inset-bottom); }
+}

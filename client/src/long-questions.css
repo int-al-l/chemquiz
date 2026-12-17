@@ -1,5 +1,5 @@
 /* Text prompts need room to wrap before the answer controls are laid out. */
-.asked h1, .right-side h1, .right-one b, .board .opt > span, .flash.text { hyphens: auto; }
+.asked h1, .board .opt > span, .flash.text { hyphens: auto; }
 .quiz.side .asked:has(h1) { overflow-y: auto; }
 .quiz.side .asked h1 { font-size: clamp(18px, min(5vw, 5dvh), 26px); line-height: 1.24; }
 .flash.text h1 { font-size: clamp(19px, min(5.5vw, 5.5dvh), 32px); line-height: 1.25; }
@@ -28,10 +28,8 @@
   .flash.text .answer::before { margin-bottom: 6px; }
 }
 
-/* The board scales from a fixed 1280 × 720 frame; both answer directions use the same result space. */
+/* The board scales from a fixed 1280 × 720 frame. */
 .board-q:has(.asked h1) .opt { gap: 14px; padding-inline: 16px; }
-.board-result .right-side:not(:has(.pic)) h1 { font-size: 31px; }
-.board-result .right-side:not(:has(.pic)) .right-one { flex-shrink: 0; font-size: 26px; padding-inline: 14px; }
 
 /* Text cards use one row each, with the question above the answer. */
 .lib button:not(:has(img)) {
