@@ -65,7 +65,7 @@ export function Page({title, back, right, wide, children, className = '', foot, 
       <TopBar />
       <div className="col">
         {(title !== undefined || back || right) && <header className="head">
-          {back && <IconButton label={t('Back', 'Назад')} icon={ChevronLeft} onClick={() => (typeof back === 'string' ? go(back) : back())} />}
+          {back && <IconButton className="back-button" label={t('Back', 'Назад')} icon={ChevronLeft} onClick={() => (typeof back === 'string' ? go(back) : back())} />}
           <h1>{title}</h1>
           {(!right || className.split(' ').includes('deck-page') || className === 'editor') && className !== 'settings' && <div className="mobile-lang"><LanguageSwitch /></div>}
           {right}
