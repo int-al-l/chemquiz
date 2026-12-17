@@ -22,11 +22,12 @@ export function Host() {
   useEffect(() => { const f = () => setSmall(innerWidth < 640); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
   const [s, setS] = useState(() => store.get<{decks: string[]; mode: Mode; count: number; seconds: number}>('host', {decks: [], mode: 'mix', count: 10, seconds: 20}));
   const [error, setError] = useState('');
-  useEffect(() => { document.title = tr("Host a game · ChemQuiz", "Создать игру · ChemQuiz"); }, []);
+  const title = tr("Host a game", "Создать игру");
+  useEffect(() => { document.title = `${title} · OdanQuiz`; }, [title]);
   if (small) {
     const link = `${location.origin}/host`;
     return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><div className="center"><Tile kind="host" size={96} /><h2>{tr("Open on a big screen", "Откройте игру на большом экране")}</h2><input className="field" readOnly aria-label={tr("Link", "Ссылка")} value={link} onFocus={(e) => e.target.select()} />
-      <Main onClick={async () => { try { if (navigator.share) await navigator.share({title: 'ChemQuiz', url: link}); else await navigator.clipboard.writeText(link); } catch { /* closed by the person */ } }}>{tr("Send link", "Отправить ссылку")}</Main></div></Page>;
+      <Main onClick={async () => { try { if (navigator.share) await navigator.share({title: 'OdanQuiz', url: link}); else await navigator.clipboard.writeText(link); } catch { /* closed by the person */ } }}>{tr("Send link", "Отправить ссылку")}</Main></div></Page>;
   }
   const all = [...(l.data?.mine ?? []), ...(l.data?.explore ?? [])];
   const chosen = all.filter((d) => s.decks.includes(d.id));

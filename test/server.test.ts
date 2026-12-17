@@ -192,6 +192,16 @@ describe('localized responses', () => {
   const russian = async (url: string, cookie = '') =>
     (await app.inject({url, headers: {cookie, 'x-lang': 'ru'}})).json();
 
+  it('refreshes the built-in author in both languages on restart', async () => {
+    db.prepare("UPDATE decks SET author = 'Old name' WHERE id = 'flasks'").run();
+    db.prepare("UPDATE folders SET author = 'Old name' WHERE id = 'lab-glassware'").run();
+    seed(db);
+    for (const url of ['/api/decks/flasks', '/api/folders/lab-glassware']) {
+      expect((await russian(url)).author).toBe('OdanQuiz');
+      expect((await call('', 'GET', url)).author).toBe('OdanQuiz');
+    }
+  });
+
   it('removes retired scenarios from both languages on restart', async () => {
     db.prepare("INSERT INTO cards (id, deck_id, position, name) VALUES ('tb-aid', 'safety-ru', 30, 'First aid')").run();
     seed(db);

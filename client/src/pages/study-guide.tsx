@@ -4,7 +4,8 @@ import {CircleQuestion} from '../icons.ts';
 import {tr} from '../i18n.tsx';
 import {Main, Panel} from '../ui.tsx';
 import {How, Options, PaceLine} from './pace.tsx';
-import example from './study-example.png';
+import exampleRu from './study-example.png';
+import exampleEn from './study-example-en.png';
 import './study-guide.css';
 
 export function StudyGuide() {
@@ -22,7 +23,7 @@ export function StudyGuide() {
       foot={<Main to="/decks/mine">{tr('Go to decks', 'К колодам')}</Main>}>
       <div className="guide-layout">
         <div className="guide-crop"><div className="guide-example" data-selected={!!count}>
-          <img src={example} alt="" />
+          <img src={tr(exampleEn, exampleRu)} alt="" />
           <PaceLine text={count ? String(count) : off} onInfo={() => setView('info')} onChange={() => {setDraft(count); setView('pace');}} />
         </div></div>
         <ol>

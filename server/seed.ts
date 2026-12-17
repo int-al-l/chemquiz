@@ -9,8 +9,8 @@ interface Seed {id: string; name: string; icon: number; /** The deck it was cut 
 export function seed(db: DB, file?: URL) {
   const {folders, decks} = JSON.parse(readFileSync(file ?? new URL('../data/decks.json', import.meta.url), 'utf8')) as SeedFile;
   if (!file) decks.splice(decks.filter((d) => d.folder === 'lab-glassware').length, 0, ...safetyDecks);
-  const deck = db.prepare(`INSERT INTO decks (id, owner_id, author, name, icon, public, created_at, updated_at) VALUES (?, NULL, 'ChemQuiz', ?, ?, 1, ?, ?)
-    ON CONFLICT (id) DO UPDATE SET name = excluded.name, icon = excluded.icon, created_at = excluded.created_at`);
+  const deck = db.prepare(`INSERT INTO decks (id, owner_id, author, name, icon, public, created_at, updated_at) VALUES (?, NULL, 'OdanQuiz', ?, ?, 1, ?, ?)
+    ON CONFLICT (id) DO UPDATE SET author = excluded.author, name = excluded.name, icon = excluded.icon, created_at = excluded.created_at`);
   const card = db.prepare(`INSERT INTO cards (id, deck_id, position, name, description, images, topic) VALUES (?,?,?,?,?,?,?)
     ON CONFLICT (id) DO UPDATE SET deck_id = excluded.deck_id, position = excluded.position, name = excluded.name, description = excluded.description, images = excluded.images, topic = excluded.topic`);
   db.transaction(() => {
@@ -26,7 +26,7 @@ export function seed(db: DB, file?: URL) {
     for (const f of folders) {
       const list = decks.filter((d) => d.folder === f.id);
       const isNew = !db.prepare('SELECT 1 FROM folders WHERE id = ?').get(f.id);
-      db.prepare(`INSERT INTO folders (id, owner_id, author, name, public, created_at) VALUES (?, NULL, 'ChemQuiz', ?, 1, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name`).run(f.id, f.name, Date.now());
+      db.prepare(`INSERT INTO folders (id, owner_id, author, name, public, created_at) VALUES (?, NULL, 'OdanQuiz', ?, 1, ?) ON CONFLICT (id) DO UPDATE SET author = excluded.author, name = excluded.name`).run(f.id, f.name, Date.now());
       db.prepare('DELETE FROM folder_decks WHERE folder_id = ?').run(f.id);
       list.forEach((d, i) => db.prepare('INSERT INTO folder_decks VALUES (?,?,?)').run(f.id, d.id, i));
       if (!isNew) continue;

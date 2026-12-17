@@ -69,7 +69,7 @@ export function Page({title, back, right, wide, children, className = '', foot, 
 }) {
   const {t} = useI18n();
   const go = useNavigate();
-  useEffect(() => { if (typeof title === 'string' && title) document.title = `${title} · ChemQuiz`; else document.title = 'ChemQuiz'; }, [title]);
+  useEffect(() => { if (typeof title === 'string' && title) document.title = `${title} · OdanQuiz`; else document.title = 'OdanQuiz'; }, [title]);
   if (useContext(InFrame)) return <section className={`pane ${className}`}>{(title || right) && <header className="head"><h1>{title}</h1>{right}</header>}<main>{children}</main></section>;
   return (
     <div className={`page ${wide ? 'wide' : ''} ${bare ? 'bare' : ''} ${className}`}>
@@ -126,7 +126,7 @@ export function TopBar() {
   const {t} = useI18n();
   const {user, online} = useSession();
   return <div className="top">
-    <Link to="/" className="logo" aria-label="ChemQuiz"><span>Q</span><b>ChemQuiz</b></Link>
+    <Link to="/" className="logo" aria-label="OdanQuiz"><span>Q</span><b>OdanQuiz</b></Link>
     <div className="top-actions">
       <LanguageSwitch />
       {user ? <PlayerSummary user={user} /> : <button className="link" disabled={!online} onClick={() => signIn()}>{t('Sign in', 'Войти')}</button>}
