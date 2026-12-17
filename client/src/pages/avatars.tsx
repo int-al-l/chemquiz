@@ -11,7 +11,7 @@ import {AVATARS, Avatar, Failed, Main, Panel, Second, Waiting, useLoad, useSessi
 
 const achievementsRu: Record<AchievementKey, [string, string]> = {
   welcome: ['Добро пожаловать', 'Войдите в аккаунт'],
-  game: ['Первая игра', 'Завершите игру в классе'],
+  game: ['Первая игра', 'Завершите игру в режиме «Мультиплейер»'],
   win: ['Первая победа', 'Выиграйте игру с тремя и более участниками'],
   host: ['Ведущий', 'Проведите игру с тремя и более участниками'],
   perfect: ['Без ошибок', 'Ответьте на 10 вопросов без ошибок'],

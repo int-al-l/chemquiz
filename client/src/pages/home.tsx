@@ -15,7 +15,7 @@ export function Home() {
   const {user} = useSession();
   const wide = useWide();
   const due = useLoad(() => (wide && user ? api<Study>('/api/study').then((r) => r.groups.reduce((n, g) => n + g.cards.length, 0)) : Promise.resolve(0)), `${wide}${user?.id}`);
-  const T = [[tr("Multiplayer", "Игра в классе"), 'users', '/multiplayer'], [tr("Play", "Играть"), 'play', '/play'], [tr("Study", "Учить"), 'book', '/study'], [tr("Decks", "Колоды"), 'decks', '/decks']];
+  const T = [[tr("Multiplayer", "Мультиплейер"), 'users', '/multiplayer'], [tr("Play", "Играть"), 'play', '/play'], [tr("Study", "Учить"), 'book', '/study'], [tr("Decks", "Колоды"), 'decks', '/decks']];
   if (wide) return <Page wide className="home"><div className="home-wide"><JoinBox /><div className="home-links">{T.slice(1).map(([n, k, to]) => <Link key={n} to={to} className="card-box"><Tile kind={k} size={80} /><b>{n}</b>{k === 'book' && !!due.data && <span className="due">{due.data} {tr("due", "на сегодня")}</span>}</Link>)}</div></div></Page>;
   return <Page className="home"><div className="tiles">{T.map(([n, k, to]) => <Link key={n} to={to} className="tile"><Tile kind={k} size={56} /><b>{n}</b></Link>)}</div></Page>;
 }
@@ -32,7 +32,7 @@ const many = (n: number, w: 'game' | 'win' | 'player') => {
   return `${n} ${tr(w + (n === 1 ? '' : 's'), word[w])}`;
 };
 const when = (at: number) => { const d = new Date(at), now = new Date(); return d.toDateString() === now.toDateString() ? tr("Today", "Сегодня") : d.toLocaleDateString(tr('en-GB', 'ru-RU'), {day: 'numeric', month: 'short', ...(d.getFullYear() === now.getFullYear() ? {} : {year: 'numeric'})}); };
-const History = ({g}: {g: Games}) => <div className="stat games"><h2 className="sub row"><span>{tr("Multiplayer", "Игра в классе")}</span><small>{many(g.games, 'game')}{g.games > 0 && `, ${many(g.wins, 'win')}`}</small></h2>
+const History = ({g}: {g: Games}) => <div className="stat games"><h2 className="sub row"><span>{tr("Multiplayer", "Мультиплейер")}</span><small>{many(g.games, 'game')}{g.games > 0 && `, ${many(g.wins, 'win')}`}</small></h2>
   {g.last.length > 0 && <ul>{g.last.map((x) => <li key={x.at}><i className={x.place === 1 ? 'first' : ''}>{x.place ? place(x.place) : '–'}</i><span><b>{x.title || tr("Game", "Игра")}</b><small>{many(x.players, 'player')}</small></span><time dateTime={new Date(x.at).toISOString()}>{when(x.at)}</time></li>)}</ul>}</div>;
 
 // ---- short explanations behind the (i) buttons

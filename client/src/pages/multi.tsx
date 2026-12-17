@@ -24,13 +24,13 @@ function JoinForm() {
 export function JoinBox() {
   const go = useNavigate();
   const {online} = useSession();
-  return <section className="card-box join-box" aria-label={tr("Multiplayer", "Игра в классе")}><Tile kind="users" size={88} /><h2>{tr("Multiplayer", "Игра в классе")}</h2><JoinForm /><Second disabled={!online} onClick={() => go('/host')}><Icon data={Display} size={20} />{tr("Host a game", "Провести игру")}</Second></section>;
+  return <section className="card-box join-box" aria-label={tr("Multiplayer", "Мультиплейер")}><Tile kind="users" size={88} /><h2>{tr("Multiplayer", "Мультиплейер")}</h2><JoinForm /><Second disabled={!online} onClick={() => go('/host')}><Icon data={Display} size={20} />{tr("Host a game", "Провести игру")}</Second></section>;
 }
 export function Multiplayer() {
   const go = useNavigate();
   const {online} = useSession();
   if (useWide()) return <Navigate to="/" replace />;
-  return <Page title={tr("Multiplayer", "Игра в классе")} back="/" className="multi"><div className="box"><Tile kind="users" size={56} /><JoinForm /></div>
+  return <Page title={tr("Multiplayer", "Мультиплейер")} back="/" className="multi"><div className="box"><Tile kind="users" size={56} /><JoinForm /></div>
     <button type="button" className="box host" disabled={!online} onClick={() => go('/host')}><Tile kind="host" size={56} /><b>{tr("Host a game", "Провести игру")}</b></button></Page>;
 }
 
@@ -50,13 +50,13 @@ export function Join() {
     if (m.t === 'error') { store.del(tokenKey(pin)); setHello(null); setError(currentLabels().errorText({message: m.error!})); if (m.error === 'Game not found') l.again(); }
     if (m.t === 'ended') { store.del(tokenKey(pin)); setEnded(true); }
   });
-  if (ended && live.state?.phase !== 'final') return <Page title={tr("Multiplayer", "Игра в классе")} back="/multiplayer"><div className="center"><h2>{tr("The game is over", "Игра окончена")}</h2><Main to="/multiplayer">{tr("Multiplayer", "Игра в классе")}</Main></div></Page>;
+  if (ended && live.state?.phase !== 'final') return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><div className="center"><h2>{tr("The game is over", "Игра окончена")}</h2><Main to="/multiplayer">{tr("Multiplayer", "Мультиплейер")}</Main></div></Page>;
   if (live.state && (hello || ended)) return <Game s={live.state} lost={live.line === 'lost'} send={live.send} leave={() => { live.send({t: 'leave'}); store.del(tokenKey(pin)); go('/multiplayer', {replace: true}); }} />;
-  if (l.error) return <Page title={tr("Multiplayer", "Игра в классе")} back="/multiplayer"><Failed error={l.error} again={l.again} title={l.error.status ? currentLabels().errorText(l.error) : undefined} /></Page>;
-  if (!l.data || hello) return <Page title={tr("Multiplayer", "Игра в классе")} back="/multiplayer"><Waiting slow={l.slow} /></Page>;
+  if (l.error) return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><Failed error={l.error} again={l.again} title={l.error.status ? currentLabels().errorText(l.error) : undefined} /></Page>;
+  if (!l.data || hello) return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><Waiting slow={l.slow} /></Page>;
   const ok = name.trim().length > 0;
   const enter = () => { if (ok) { setError(''); setHello({t: 'join', pin, name: name.trim()}); } };
-  return <Page wide title={tr("Multiplayer", "Игра в классе")} back="/multiplayer" className="nick"><form className="middle" onSubmit={(e) => { e.preventDefault(); enter(); }}><div className="sum"><DeckIcon icon={l.data.icon} size={72} /><b className="t">{l.data.title}</b></div>
+  return <Page wide title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer" className="nick"><form className="middle" onSubmit={(e) => { e.preventDefault(); enter(); }}><div className="sum"><DeckIcon icon={l.data.icon} size={72} /><b className="t">{l.data.title}</b></div>
     <div className="fields"><input className={`field pin ${error ? 'bad' : ''}`} autoFocus maxLength={15} autoComplete="off" aria-label={tr("Nickname", "Имя в игре")} aria-invalid={!!error} placeholder={tr("Nickname", "Имя в игре")} value={name} onChange={(e) => { setName(e.target.value); setError(''); }} />{error && <p className="error" role="alert">{error}</p>}<Main disabled={!ok} onClick={enter}>{tr("Enter game", "Войти в игру")}</Main></div></form></Page>;
 }
 

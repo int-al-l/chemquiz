@@ -25,7 +25,7 @@ export function Host() {
   useEffect(() => { document.title = tr("Host a game · ChemQuiz", "Создать игру · ChemQuiz"); }, []);
   if (small) {
     const link = `${location.origin}/host`;
-    return <Page title={tr("Multiplayer", "Игра в классе")} back="/multiplayer"><div className="center"><Tile kind="host" size={96} /><h2>{tr("Open on a big screen", "Откройте игру на большом экране")}</h2><input className="field" readOnly aria-label={tr("Link", "Ссылка")} value={link} onFocus={(e) => e.target.select()} />
+    return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><div className="center"><Tile kind="host" size={96} /><h2>{tr("Open on a big screen", "Откройте игру на большом экране")}</h2><input className="field" readOnly aria-label={tr("Link", "Ссылка")} value={link} onFocus={(e) => e.target.select()} />
       <Main onClick={async () => { try { if (navigator.share) await navigator.share({title: 'ChemQuiz', url: link}); else await navigator.clipboard.writeText(link); } catch { /* closed by the person */ } }}>{tr("Send link", "Отправить ссылку")}</Main></div></Page>;
   }
   const all = [...(l.data?.mine ?? []), ...(l.data?.explore ?? [])];
