@@ -2,11 +2,11 @@ import {currentLabels, tr, useI18n} from '../i18n.tsx';
 import {useContext, useEffect, useState} from 'react';
 import {Navigate, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
-import {Book, Bookmark, BookmarkFill, CircleQuestion, Copy, Ellipsis, Plus, Share} from '../icons.ts';
+import {Copy, Ellipsis, Plus, Share} from '../icons.ts';
 import {api} from '../api.ts';
 import type {ApiError, DeckBrief, FolderFull, Stats} from '../api.ts';
 import {Ask, Failed, FolderIcon, IconButton, InFrame, Main, Page, Panel, Pick, Second, StatsLine, Toggle, Waiting, decksN, signIn, useDecks, useLoad, useSession} from '../ui.tsx';
-import {List, Mine, Other} from './decks.tsx';
+import {DeckActions, List, Mine, Other} from './decks.tsx';
 
 const useFolder = () => { const {id} = useParams(); const {lang} = useI18n(); return useLoad(() => api<FolderFull>(`/api/folders/${id}`), lang + id); };
 const Row = ({d, mark}: {d: DeckBrief & {stats?: Stats | null}; mark?: 'new' | 'gone'}) => (d.stats ? <Mine d={{...d, ...d.stats}} mark={mark} /> : <Other d={d} mark={mark} />);
@@ -29,12 +29,11 @@ export function Folder() {
   const sum = (k: keyof Stats) => f.decks.reduce((n, d) => n + (d.stats?.[k] ?? 0), 0);
   const study = () => { const to = `/study?folder=${f.id}`; return user && (f.own || f.saved) ? go(to) : user ? void save(true).then(() => go(to)) : setPanel('signin'); };
   return <Page wide className="deck-page folder-page" back="/decks" title={<Title name={f.name}>{f.own && total > 0 ? <StatsLine s={{total, learned: sum('learned'), learning: sum('learning'), due: sum('due')}} /> : <small>{decksN(f.decks.length)}{!f.own && ` · ${tr('by', 'автор')} ${f.author}`}</small>}</Title>}
-    right={f.own ? <span className="acts"><button className="link" onClick={() => setPanel('share')}><Icon data={Share} size={18} />{tr("Share", "Поделиться")}</button><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
-      {panel === 'menu' && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setPanel('')} /><nav className="menu" aria-label={tr("Folder menu", "Меню папки")}><button type="button" onClick={() => setPanel('decks')}>{tr("Choose decks", "Выбрать колоды")}</button><button type="button" onClick={() => setPanel('name')}>{tr("Rename", "Переименовать")}</button><button type="button" className="danger" onClick={() => setPanel('delete')}>{tr("Delete", "Удалить")}</button></nav></>}</span></span>
-      : <button className="link" disabled={!online} aria-label={f.saved ? tr("Saved, remove from My decks", "Убрать из моих колод") : tr("Save", "Сохранить")} onClick={() => (user ? void save(!f.saved) : setPanel('signin'))}><Icon data={f.saved ? BookmarkFill : Bookmark} size={18} />{f.saved ? tr("Saved", "Сохранено") : tr("Save", "Сохранить")}</button>}>
+    right={f.own && <span className="acts"><button className="link" onClick={() => setPanel('share')}><Icon data={Share} size={18} />{tr("Share", "Поделиться")}</button><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
+      {panel === 'menu' && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setPanel('')} /><nav className="menu" aria-label={tr("Folder menu", "Меню папки")}><button type="button" onClick={() => setPanel('decks')}>{tr("Choose decks", "Выбрать колоды")}</button><button type="button" onClick={() => setPanel('name')}>{tr("Rename", "Переименовать")}</button><button type="button" className="danger" onClick={() => setPanel('delete')}>{tr("Delete", "Удалить")}</button></nav></>}</span></span>}>
     {f.changes && <div className="update-bar"><span>{tr("Update available", "Доступно обновление")}</span><button type="button" onClick={() => go(`/f/${f.id}/changes`)}>{tr("View changes", "Посмотреть изменения")}</button></div>}
-    {f.decks.length ? <><div className="deck-actions"><Main onClick={study}><Icon data={Book} size={20} />{tr("Study", "Учить")}</Main><Second to={`/play?folder=${f.id}`} disabled={total < 2}><Icon data={CircleQuestion} size={18} />{tr("Quiz", "Играть")}</Second></div>
-      <div className="grid3">{f.decks.map((d) => <Row key={d.id} d={d} />)}</div></>
+    {(!f.own || f.decks.length > 0) && <DeckActions key={f.id} item={f} total={total} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')} />}
+    {f.decks.length ? <div className="grid3">{f.decks.map((d) => <Row key={d.id} d={d} />)}</div>
       : <div className="center"><FolderIcon size={112} /><h2>{tr("No decks yet", "Пока нет колод")}</h2>{f.own && <Main onClick={() => setPanel('decks')}>{tr("Choose decks", "Выбрать колоды")}</Main>}</div>}
     <ShareWindow open={panel === 'share'} path={`/f/${f.id}`} api={`/api/folders/${f.id}`} isPublic={f.public} onClose={() => setPanel('')} onChange={(v) => l.setData({...f, public: v})} again={l.again} />
     {panel === 'decks' && <ChooseDecks folder={f} onClose={() => setPanel('')} onDone={again} />}

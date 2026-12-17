@@ -1,10 +1,10 @@
 import {tr, useI18n, LanguageSwitch} from '../i18n.tsx';
 import {createContext, useContext, useEffect, useState} from 'react';
 import {Link, Navigate, Outlet, useLocation, useMatch, useNavigate, useParams, useSearchParams} from 'react-router-dom';
-import {Icon} from '@gravity-ui/uikit';
+import {Button, Icon} from '@gravity-ui/uikit';
 import {Book, Bookmark, BookmarkFill, ChevronDown, ChevronLeft, Folder as FolderPic, Layers, ChevronRight, Cards as CardsIcon, CircleQuestion, Ellipsis, Plus, Share, Xmark} from '../icons.ts';
 import {api, matches} from '../api.ts';
-import type {DeckBrief, DeckFull, FolderBrief, Stats} from '../api.ts';
+import type {DeckBrief, DeckFull, FolderBrief, FolderFull, Stats} from '../api.ts';
 import {MoveDeck, NewFolder, ShareWindow} from './folders.tsx';
 import {LessonCard, Ask, Bar, DeckIcon, Due, CardLeft, CardRight, Failed, FolderIcon, Flip, IconButton, InFrame, Main, Page, Panel, Pic, Search, Second, StatsLine, TopBar, Waiting, cards, decksN, loose, signIn, useDecks, useLoad, useSession, useWide} from '../ui.tsx';
 
@@ -104,6 +104,45 @@ function SafetyQuestions({deck}: {deck: DeckFull}) {
     </section>)}</div>;
 }
 
+/** A deck saved through a folder can only be removed with that folder. */
+export function DeckActions({item, total, onStudy, onSave, onSignIn}: {
+  item: DeckFull | FolderFull; total: number; onStudy: () => void; onSave: (on: boolean) => Promise<void>; onSignIn: () => void;
+}) {
+  const {user, online} = useSession();
+  const {t, errorText} = useI18n();
+  const inFolder = 'inFolder' in item && item.inFolder;
+  const saved = item.saved || inFolder;
+  const quiz = 'decks' in item ? `/play?folder=${item.id}` : `/play?decks=${item.id}`;
+  const label = inFolder ? t('Saved with the folder', 'Сохранено вместе с папкой')
+    : saved ? t('Saved, remove from My decks', 'Сохранено, убрать из моих колод') : t('Save to My decks', 'Сохранить в мои колоды');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(''), 2200);
+    return () => clearTimeout(timer);
+  }, [message]);
+  const toggle = async () => {
+    if (!user) return onSignIn();
+    setBusy(true);
+    setMessage('');
+    try {
+      await onSave(!saved);
+      setMessage(saved ? t('Removed from My decks', 'Убрано из «Моих колод»') : t('Saved to My decks', 'Сохранено в «Мои колоды»'));
+    } catch (e) { setMessage(errorText(e as Error)); }
+    finally { setBusy(false); }
+  };
+  return <div className="deck-actions">
+    <Main onClick={onStudy} disabled={!total}><Icon data={Book} size={20} />{t('Study', 'Учить')}</Main>
+    <Second to={quiz} disabled={total < 2}><Icon data={CircleQuestion} size={20} />{t('Quiz', 'Играть')}</Second>
+    {!item.own && <Button className="second-btn deck-save" view="outlined" size="xl" width="max" selected={saved}
+      disabled={!online || inFolder || busy} aria-label={label} title={label} onClick={toggle}>
+      <Icon data={saved ? BookmarkFill : Bookmark} size={20} />{saved ? t('Saved', 'Сохранено') : t('Save', 'Сохранить')}
+    </Button>}
+    <span className="deck-message" role="status">{message}</span>
+  </div>;
+}
+
 export function Deck() {
   const l = useDeck();
   const list = useContext(List);
@@ -121,8 +160,11 @@ export function Deck() {
   return <Page wide className="deck-page" back={d.folder ? `/f/${d.folder.id}` : '/decks'} title={<span className="deck-title"><DeckIcon icon={d.icon} size={64} /><span><span className="t">{d.name}</span>{d.own && d.stats ? <StatsLine s={d.stats} /> : <small>{cards(d.total)}{!d.own && ` · ${tr('by', 'автор')} ${d.author}`}</small>}</span></span>}
     right={d.own ? <span className="acts"><button className="link" onClick={() => setPanel('share')}><Icon data={Share} size={18} />{tr("Share", "Поделиться")}</button><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
       {panel === 'menu' && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setPanel('')} /><nav className="menu" aria-label={tr("Deck menu", "Меню колоды")}><Link to={`/d/${d.id}/edit`}>{tr("Edit", "Редактировать")}</Link><button type="button" onClick={() => setPanel('move')}>{tr("Move to folder", "Переместить в папку")}</button><button type="button" className="danger" onClick={() => setPanel('delete')}>{tr("Delete", "Удалить")}</button></nav></>}</span></span>
-      : d.inFolder ? undefined : <span className="acts">{d.saved && <IconButton label={tr("Move to folder", "Переместить в папку")} icon={FolderPic} onClick={() => setPanel('move')} />}<button className="link" disabled={!online} aria-label={d.saved ? tr("Saved, remove from My decks", "Убрать из моих колод") : tr("Save", "Сохранить")} onClick={() => (user ? void save(!d.saved) : setPanel('signin'))}><Icon data={d.saved ? BookmarkFill : Bookmark} size={18} />{d.saved ? tr("Saved", "Сохранено") : tr("Save", "Сохранить")}</button></span>}>
-    <div className="deck-actions"><Main onClick={study}><Icon data={Book} size={20} />{tr("Study", "Учить")}</Main><Second to={`/play?decks=${d.id}`} disabled={d.total < 2}><Icon data={CircleQuestion} size={18} />{tr("Quiz", "Играть")}</Second>{!list && <Second to={`/d/${d.id}/cards/1`}><Icon data={CardsIcon} size={18} />{tr("Browse cards", "Карточки")}</Second>}</div>
+      : <span className="acts deck-move">{d.saved && <IconButton label={tr("Move to folder", "Переместить в папку")} icon={FolderPic} onClick={() => setPanel('move')} />}</span>}>
+    <DeckActions key={d.id} item={d} total={d.total} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')} />
+    {!list && <div className="row browse-row"><h2 className="section">{tr("Cards", "Карточки")}</h2>
+      <Link className="link" to={`/d/${d.id}/cards/1`}><Icon data={CardsIcon} size={18} />{tr("Browse cards", "Листать")}</Link>
+    </div>}
     {d.id === 'ghs' && <p className="note">{tr('Before handling a chemical, check the label and read its safety data sheet.', 'Перед работой с веществом проверьте этикетку и прочитайте паспорт безопасности химической продукции.')}</p>}
     {d.id === 'safety-ru' ? <>
       <p className="note">{tr('Complete your safety briefing before starting work and follow your lab’s rules. Some examples come from the safety instructions of the Faculty of Chemistry at Moscow State University.', 'Вопросы по российским правилам безопасности и инструкции химфака МГУ. Перед работой пройдите инструктаж и следуйте правилам своей лаборатории.')}</p>
