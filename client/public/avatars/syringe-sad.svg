@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" role="img" aria-labelledby="title"><title id="title">Ошеломлённый шприц со спиральными глазами</title>
+<defs>
+    <clipPath id="window"><ellipse cx="624" cy="627" rx="543" ry="555"/></clipPath>
+    <linearGradient id="glass"><stop stop-color="#fff" stop-opacity=".08"/><stop offset=".45" stop-color="#bffaf7" stop-opacity=".04"/><stop offset="1" stop-color="#c1fffb" stop-opacity=".24"/></linearGradient>
+    <linearGradient id="plastic" x2=".95" y2=".3"><stop stop-color="#b9d8da"/><stop offset=".5" stop-color="#deeded"/><stop offset="1" stop-color="#bad7d9"/></linearGradient>
+    <path id="barrel" d="M448 327l3 675q0 60 176 60t178-60V327Z"/>
+    <mask id="below-barrel" maskUnits="userSpaceOnUse" x="540" y="1030" width="175" height="140"><rect x="540" y="1030" width="175" height="140" fill="white"/><use href="#barrel" fill="black"/></mask>
+    <clipPath id="inside"><path d="M464 329l3 673q0 45 160 45t162-45V329Z"/></clipPath>
+  </defs>
+<style>
+.cw,.ccw { animation: spin 8s linear infinite; transform-origin:0 0 }
+    .ccw { animation-direction:reverse }
+    @keyframes spin { to { transform:rotate(360deg) } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+<g id="badge">
+    <path fill="#4ECDC4" d="M0 0h1254v1254H0z"/>
+    <ellipse cx="624" cy="627" rx="593" ry="604" fill="#0D1B2A"/>
+    <ellipse cx="624" cy="627" rx="563" ry="575" fill="#fff"/>
+    <ellipse cx="624" cy="627" rx="543" ry="555" fill="#4ECDC4"/>
+  </g>
+
+<g clip-path="url(#window)" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(5 8) scale(.99)"><g id="body"><g id="shiver"><use href="#barrel" fill="url(#glass)" stroke="#0D1B2A" stroke-width="14"/><g id="rim-back">
+        <path d="M419 296a208 27 0 0 1 416 0v19a208 27 0 0 1-416 0Z" fill="#58d5cf" stroke="#0D1B2A" stroke-width="13"/>
+        <ellipse cx="627" cy="296" rx="197" ry="19" fill="#64d8d1" stroke="#fff" stroke-width="8"/>
+      </g>
+<g id="tip"><path d="m568 281 15-119q2-18 41-18t40 18l21 119q-54 21-117 0Z" fill="url(#plastic)" stroke="#0D1B2A" stroke-width="13"/><path d="m578 277 15-112q30-12 62-1l18 111q-43 16-95 2Z" fill="#aae6e4" stroke="white" stroke-width="8"/><ellipse cx="625" cy="163" rx="25" ry="5" fill="#0D1B2A"/><path d="M605 188l-8 70" fill="none" stroke="white" stroke-width="16"/></g><g id="barrel-details">
+        <path d="m460 337 3 666q0 47 164 47t166-47V337" fill="none" stroke="#fff" stroke-width="9"/>
+        <g id="rim-front">
+          <path d="M419 296a208 27 0 0 0 416 0v19a208 27 0 0 1-416 0Z" fill="#58d5cf"/>
+          <path d="M419 296v19a208 27 0 0 0 416 0v-19" fill="none" stroke="#0D1B2A" stroke-width="13"/>
+          <path d="M430 296a197 19 0 0 0 394 0v17a197 20 0 0 1-394 0Z" fill="#58d5cf" stroke="#fff" stroke-width="8"/>
+        </g>
+        <path d="M478 451q-5-48 5-79c8-24 34-13 28 3q-12 25-14 75c0 18-18 22-19 1m1 48c4-14 12-6 12 6v44q-1 18-8 37-6-17-6-36zm4 111q12 34 11 75v80c0 19-16 23-16 2-1-58-4-123 5-157m-2 217c1-23 19-21 19 1l1 98c0 24-20 24-20 0z" fill="#fff"/>
+        <path id="graduations" d="M740 387h44m-21 42h21m-44 44h44m-21 43h21m-44 43h44m-13 50h13m-21 33h21m-44 41h44m-21 42h21m-44 42h44m-21 43h21m-44 43h44m-21 44h21m-44 43h44" fill="none" stroke="#0D1B2A" stroke-width="10"/>
+      </g>
+<g id="opening"><ellipse cx="627" cy="1010" rx="163" ry="54" fill="#3cb9bc" stroke="white" stroke-width="10"/><path d="M470 1010c12-57 290-71 314 1" fill="none" stroke="#0D1B2A" stroke-width="8"/></g><g id="head"><path d="M520 514q27 3 46-22m99 0q19 24 48 22" fill="none" stroke="#0D1B2A" stroke-width="10"/><g id="eyes"><g transform="translate(555 581)"><ellipse cx="0" cy="0" rx="41" ry="43" fill="white" stroke="#0D1B2A" stroke-width="9"/><g class="cw"><path d="M2.00 0.00 L2.35 0.33 L2.64 0.75 L2.86 1.26 L2.97 1.83 L2.98 2.46 L2.87 3.13 L2.62 3.80 L2.24 4.46 L1.72 5.08 L1.08 5.63 L0.31 6.10 L-0.56 6.46 L-1.53 6.68 L-2.57 6.76 L-3.65 6.67 L-4.76 6.40 L-5.86 5.95 L-6.92 5.31 L-7.91 4.49 L-8.80 3.50 L-9.56 2.34 L-10.16 1.04 L-10.58 -0.38 L-10.80 -1.90 L-10.79 -3.48 L-10.54 -5.10 L-10.05 -6.71 L-9.31 -8.28 L-8.32 -9.76 L-7.10 -11.13 L-5.66 -12.34 L-4.01 -13.36 L-2.19 -14.16 L-0.22 -14.70 L1.85 -14.96 L3.99 -14.92 L6.15 -14.57 L8.29 -13.91 L10.36 -12.93 L12.31 -11.63 L14.10 -10.04 L15.68 -8.18 L17.01 -6.07 L18.05 -3.74 L18.77 -1.24 L19.13 1.38 L19.12 4.08 L18.73 6.80 L17.95 9.49 L16.77 12.09 L15.22 14.54 L13.30 16.79 L11.05 18.79 L8.50 20.47 L5.70 21.81 L2.68 22.76 L-0.48 23.28 L-3.75 23.36 L-7.04 22.98 L-10.29 22.13 L-13.45 20.82 L-16.43 19.05 L-19.18 16.85 L-21.63 14.26 L-23.72 11.31 L-25.41 8.04 L-26.64 4.53 L-27.39 0.83 L-27.61 -2.99 L-27.30 -6.85 L-26.44 -10.69 L-25.04 -14.41 L-23.11 -17.95 L-20.68 -21.23 L-17.78 -24.18 L-14.46 -26.73 L-10.77 -28.81 L-6.78 -30.39 L-2.56 -31.40 L1.81 -31.83 L6.25 -31.64 L10.67 -30.83 L14.98 -29.40" fill="none" stroke="#101217" stroke-width="8"/></g></g><g transform="translate(684 581)"><ellipse cx="0" cy="0" rx="41" ry="43" fill="white" stroke="#0D1B2A" stroke-width="9"/><g class="ccw"><path d="M2.00 0.00 L2.35 0.33 L2.64 0.75 L2.86 1.26 L2.97 1.83 L2.98 2.46 L2.87 3.13 L2.62 3.80 L2.24 4.46 L1.72 5.08 L1.08 5.63 L0.31 6.10 L-0.56 6.46 L-1.53 6.68 L-2.57 6.76 L-3.65 6.67 L-4.76 6.40 L-5.86 5.95 L-6.92 5.31 L-7.91 4.49 L-8.80 3.50 L-9.56 2.34 L-10.16 1.04 L-10.58 -0.38 L-10.80 -1.90 L-10.79 -3.48 L-10.54 -5.10 L-10.05 -6.71 L-9.31 -8.28 L-8.32 -9.76 L-7.10 -11.13 L-5.66 -12.34 L-4.01 -13.36 L-2.19 -14.16 L-0.22 -14.70 L1.85 -14.96 L3.99 -14.92 L6.15 -14.57 L8.29 -13.91 L10.36 -12.93 L12.31 -11.63 L14.10 -10.04 L15.68 -8.18 L17.01 -6.07 L18.05 -3.74 L18.77 -1.24 L19.13 1.38 L19.12 4.08 L18.73 6.80 L17.95 9.49 L16.77 12.09 L15.22 14.54 L13.30 16.79 L11.05 18.79 L8.50 20.47 L5.70 21.81 L2.68 22.76 L-0.48 23.28 L-3.75 23.36 L-7.04 22.98 L-10.29 22.13 L-13.45 20.82 L-16.43 19.05 L-19.18 16.85 L-21.63 14.26 L-23.72 11.31 L-25.41 8.04 L-26.64 4.53 L-27.39 0.83 L-27.61 -2.99 L-27.30 -6.85 L-26.44 -10.69 L-25.04 -14.41 L-23.11 -17.95 L-20.68 -21.23 L-17.78 -24.18 L-14.46 -26.73 L-10.77 -28.81 L-6.78 -30.39 L-2.56 -31.40 L1.81 -31.83 L6.25 -31.64 L10.67 -30.83 L14.98 -29.40" fill="none" stroke="#101217" stroke-width="8"/></g></g></g><g id="mouth"><g id="tongue"><path d="M645 677q2 12 4 33 4 25 25 19 24-8 12-47l-21-9Z" fill="#ff909a" stroke="#0D1B2A" stroke-width="8"/><path d="M663 678q9 15 9 26" fill="none" stroke="#0D1B2A" stroke-width="5"/></g><path d="M532 685q20-39 47-17 13 12 26 0 14-13 28 0 9 10 24 0 16-11 34 15" fill="none" stroke="#0D1B2A" stroke-width="11"/></g></g></g></g></g></g></svg>

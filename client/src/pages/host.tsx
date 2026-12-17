@@ -96,6 +96,7 @@ function Seat({p, angle}: {p: Row; angle: number}) {
   return <span className="seat" style={{'--a': `${angle}deg`, '--t': t} as CSSProperties}><span className="level"><span className="face"><Avatar n={p.avatar} size={56} /></span><b>{p.name}</b></span></span>;
 }
 function Lobby({s, start, close}: {s: Live; start: () => void; close: () => void}) {
+  const {user} = useSession();
   const [big, setBig] = useState(false);
   const url = `${location.origin}/join/${s.pin}`;
   const svg = useMemo(() => { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({cellSize: 4, margin: 0, scalable: true}); }, [url]);
@@ -103,19 +104,20 @@ function Lobby({s, start, close}: {s: Live; start: () => void; close: () => void
   // The first places belong to those who came first; after 43 players new ones take the places in turn.
   const seats = useMemo(() => { const a: (Row | undefined)[] = []; s.players!.forEach((p, i) => { a[i % 43] = p; }); return a; }, [s.players]);
   let at = 0;
-  return <Stage className="lobby-board"><div className="orbits">{RINGS.map(([n, r], k) => { const list = seats.slice(at, (at += n)); return list.length ? <Ring key={k} r={r}>{list.map((p, i) => p && <Seat key={p.id} p={p} angle={(360 / (k ? n : Math.max(list.length, 1))) * i} />)}</Ring> : null; })}</div>
+  return <Stage className="lobby-board"><div className="orbits" data-static={user?.avatarAnimations === false}>{RINGS.map(([n, r], k) => { const list = seats.slice(at, (at += n)); return list.length ? <Ring key={k} r={r}>{list.map((p, i) => p && <Seat key={p.id} p={p} angle={(360 / (k ? n : Math.max(list.length, 1))) * i} />)}</Ring> : null; })}</div>
     <header><button type="button" className="cross plain" aria-label={tr("Leave game", "Покинуть игру")} onClick={close}><Icon data={Xmark} size={28} /></button><span className="people" aria-label={tr(`${s.count} players`, `Игроков: ${s.count}`)}><Icon data={Persons} size={34} /> {s.count}</span></header>
     <button type="button" className="qr" aria-label={tr("Show the QR code full screen", "Показать QR-код на весь экран")} onClick={() => setBig(true)}><span dangerouslySetInnerHTML={{__html: svg}} /><small>{location.host}/join</small><b>{pin}</b></button>
     <div className="start"><Main disabled={!s.count} onClick={start}>{tr("Start", "Начать")}</Main></div>
     {big && <button type="button" className="qr-full" aria-label={tr("Close the QR code", "Закрыть QR-код")} onClick={() => setBig(false)}><span dangerouslySetInnerHTML={{__html: svg}} /><span><small>{location.host}/join</small><b>{pin}</b></span></button>}</Stage>;
 }
 function Final({s, again, close}: {s: Live; again: () => void; close: () => void}) {
+  const {user} = useSession();
   const [table, setTable] = useState(false);
   const p = s.players!;
   const pod = [p[1], p[0], p[2]];
   return <Stage className="final"><header><button type="button" className="cross plain" aria-label={table ? tr("Back", "Назад") : tr("Leave game", "Покинуть игру")} onClick={() => (table ? setTable(false) : close())}><Icon data={Xmark} size={28} /></button><h1>{table && tr("Leaderboard", "Рейтинг")}</h1><span /></header>
     {table ? <ol className="full-table">{p.map((x) => <li key={x.id}><span>{x.place}</span><Avatar n={x.avatar} size={32} /><b>{x.name}</b><Points n={x.score} size={18} /></li>)}</ol>
-      : <div className="final-split"><div className={`podium ${s.revealed ? 'shown' : ''}`}>{pod.map((x, i) => x ? <div key={x.id} className={`step s${[2, 1, 3][i]}`}><Avatar n={x.avatar} size={i === 1 ? 120 : 92} /><b>{x.name}</b><Points n={x.score} size={24} /><span>{x.place}</span></div> : <div key={i} className="step none" />)}</div>
+      : <div className="final-split"><div data-static={user?.avatarAnimations === false} className={`podium ${s.revealed ? 'shown' : ''}`}>{pod.map((x, i) => x ? <div key={x.id} className={`step s${[2, 1, 3][i]}`}><Avatar n={x.avatar} mood="victory" size={i === 1 ? 120 : 92} /><b>{x.name}</b><Points n={x.score} size={24} /><span>{x.place}</span></div> : <div key={i} className="step none" />)}</div>
         <div className={`rest ${s.revealed ? 'on' : ''}`}><ol className="top5">{p.slice(3, 10).map((x) => <li key={x.id}><span>{x.place}</span><Avatar n={x.avatar} size={40} /><b>{x.name}</b><Points n={x.score} size={22} /></li>)}</ol>
           <div className="two">{p.length > 3 && <Second onClick={() => setTable(true)}>{tr("Leaderboard", "Рейтинг")}</Second>}<Main onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Main></div></div></div>}</Stage>;
 }

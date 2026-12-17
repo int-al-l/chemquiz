@@ -1,6 +1,6 @@
 import type {Card} from '../../shared/quiz.ts';
 
-export interface Me {id: number; name: string; email: string; avatar: number; sound: boolean; xp: number; newPerDay: number | null}
+export interface Me {id: number; name: string; email: string; avatar: number; sound: boolean; avatarAnimations: boolean; xp: number; newPerDay: number | null}
 export interface DeckBrief {id: string; name: string; otherName?: string; icon: number; total: number}
 export interface Stats {total: number; learned: number; learning: number; due: number}
 /** movable: own or saved on its own, so it can be put into own folders. */

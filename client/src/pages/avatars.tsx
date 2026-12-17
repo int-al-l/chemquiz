@@ -55,7 +55,7 @@ function Prize({list, open, onClose}: {list: {avatar: number; name: string}[]; o
   const a = list[i] ?? list[0], title = list.length > 1 ? tr("New avatars", "Новые аватары") : tr("New avatar", "Новый аватар");
   const use = async () => { try { setUser((await api<{user: Me}>('/api/me', 'PATCH', {avatar: a.avatar})).user); } catch { /* it can be chosen later in Profile */ } onClose(); };
   return <Modal open={open} onOpenChange={(o) => { if (!o) onClose(); }} className="panel-modal" contentClassName="new-avatar" aria-label={title}>
-    {list.length > 1 ? <div className="avatars-row" role="radiogroup" aria-label={tr("New avatars", "Новые аватары")}>{list.map((x, n) => <button type="button" role="radio" key={x.avatar} aria-label={x.name} aria-checked={x === a} onClick={() => setI(n)}><Avatar n={x.avatar} size={80} /></button>)}</div> : <Avatar n={a.avatar} size={144} />}
+    {list.length > 1 ? <div className="avatars-row" role="radiogroup" aria-label={tr("New avatars", "Новые аватары")}>{list.map((x, n) => <button type="button" role="radio" key={x.avatar} aria-label={x.name} aria-checked={x === a} onClick={() => setI(n)}><Avatar n={x.avatar} size={80} /></button>)}</div> : <Avatar n={a.avatar} mood="victory" size={144} />}
     <div><h2>{a.name}</h2><p>{title}</p></div>
     <div className="stack"><Main onClick={() => void use()}>{tr("Use avatar", "Выбрать аватар")}</Main><Second onClick={onClose}>{tr("Close", "Закрыть")}</Second></div></Modal>;
 }

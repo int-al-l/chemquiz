@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="name">
+<title id="name">Двусторонний лабораторный шпатель</title>
+  <style>
+    .eye { transform-box:fill-box; transform-origin:center; animation: blink 6.7s -1.3s ease-in-out infinite }
+    @keyframes blink { 0%,50%,54%,100% { transform:none } 52% { transform:scaleY(.12) } }
+    #shine { animation: glint 5s ease-in-out infinite }
+    @keyframes glint { 35%,75% { opacity:1 } 55% { opacity:.28; transform:translate(1px,4px) } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+<path fill="#6EC6FF" d="M0 0h512v512H0z"/>
+<circle cx="256" cy="256" r="241" fill="#fff" stroke="#0D1B2A" stroke-width="10"/>
+<circle cx="256" cy="256" r="231" fill="#6EC6FF"/>
+<g transform="rotate(32 256 256)" stroke-linejoin="round" stroke-linecap="round">
+<!-- Continuous forged outline from blade to spoon -->
+<path id="steel" fill="#CFDAE3" stroke="#0D1B2A" stroke-width="8" d="M211 59 Q210 51 221 50 L285 50 Q300 50 301 62 L302 166 Q302 189 282 203 Q268 212 267 227 L267 356 C267 376 284 381 284 411 C284 438 272 461 256 461 C240 461 228 438 228 411 C228 381 245 376 245 356 L245 227 Q245 212 230 202 Q210 188 210 166 Z"/>
+<!-- Rolled blade edge and brushed facets -->
+<path fill="#9AABBC" d="M290 57 Q297 57 297 64 L298 165 Q298 187 279 199 Q264 210 263 227 L263 356 Q263 369 271 381 L261 378 Q256 368 257 354 L257 226 Q257 205 272 192 Q287 179 287 162 Z"/>
+<path fill="#F6FAFD" d="M219 63 Q219 58 225 58 H278 L269 66 H229 L223 139 H217 Z"/>
+<path fill="#fff" d="M252 237 Q252 235 255 232 L255 335 Q255 338 252 345 Z"/>
+<!-- Dark inner wall and bright lip establish the concave scoop -->
+<path fill="#869BAE" d="M255 380 C268 376 279 397 277 417 C276 436 266 452 256 453 C245 454 234 436 233 418 C231 399 242 381 255 380Z"/>
+<path fill="#B5C5D2" d="M245 397 Q254 382 264 390 C277 402 274 428 264 442 Q254 454 245 439 C237 427 237 408 245 397Z"/>
+<path id="shine" fill="#fff" d="M238 409 Q239 391 253 385 Q256 384 257 387 Q257 389 254 390 Q245 396 242 410 Q241 414 239 413 Q237 413 238 409Z"/>
+<path fill="#E9F1F6" d="M260 447 Q272 436 275 421 Q277 436 266 447 Q260 453 254 451 Z"/>
+<g transform="rotate(-24 256 138)" fill="#101820" stroke="#101820">
+<path d="M232 126 Q238 120 244 124 M264 124 Q270 120 276 126" fill="none" stroke-width="3.6"/>
+<ellipse class="eye" cx="240" cy="137" rx="4.8" ry="6.4" stroke="none"/><ellipse cx="269" cy="137" rx="4.8" ry="6.4" stroke="none"/>
+<path d="M245 152 Q254 162 265 151" fill="none" stroke-width="4.2"/>
+</g><path fill="none" stroke="#0D1B2A" stroke-width="8" d="M267 356 C267 376 284 381 284 411 C284 438 272 461 256 461 C240 461 228 438 228 411 C228 381 245 376 245 356"/></g></svg>

@@ -3,7 +3,7 @@ import {XP_FIRST, XP_LEARNED} from '../shared/level.ts';
 import {LEARNED_DAYS, dayOf, grade, preview, recall} from './srs.ts';
 
 export interface User {
-  id: number; name: string; email: string; avatar: number; sound: number; tz: string;
+  id: number; name: string; email: string; avatar: number; sound: number; avatar_animations: number; tz: string;
   new_per_day: number | null; new_next: number | null; new_next_from: number | null; level_seen: number | null; extra_new: number; extra_day: number | null;
 }
 export interface Answer {id: string; cardId: string; rating: number; at: number; showMs?: number; extra?: boolean}

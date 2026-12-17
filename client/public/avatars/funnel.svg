@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img"><title>Делительная воронка</title>
+  <style>
+    .eye { transform-box:fill-box; transform-origin:center; animation: blink 6.2s -2s ease-in-out infinite }
+    @keyframes blink { 0%,50%,54%,100% { transform:none } 52% { transform:scaleY(.12) } }
+    #liquid { transform-origin:256px 256px; animation: settle 6.5s ease-in-out infinite }
+    @keyframes settle { 25%,77% { transform:none } 42% { transform:rotate(1.4deg) } 61% { transform:rotate(-.7deg) } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+<path fill="#D6EDFA" d="M0 0h512v512H0z"/>
+<circle cx="256" cy="256" r="246" fill="white" stroke="#0D1B2A" stroke-width="9"/><circle cx="256" cy="256" r="234" fill="#D6EDFA"/>
+<defs><clipPath id="bulb"><path d="M226 115 Q226 128 212 133 C168 149 148 179 150 216 C151 252 192 306 231 349 Q243 361 243 374 V389 H269 V374 Q269 361 281 349 C320 306 361 252 362 216 C364 179 344 149 300 133 Q286 128 286 115 Z"/></clipPath></defs>
+<path d="M226 115 Q226 128 212 133 C168 149 148 179 150 216 C151 252 192 306 231 349 Q243 361 243 374 V389 H269 V374 Q269 361 281 349 C320 306 361 252 362 216 C364 179 344 149 300 133 Q286 128 286 115 Z" fill="#D6F1E7"/>
+<g clip-path="url(#bulb)">
+<path fill="#B2D9CA" d="M293 126 Q373 176 343 243 Q368 225 372 207 L359 146Z"/>
+<path fill="#C5E6E9" d="M146 210 H366 V390 H146Z"/>
+<ellipse cx="256" cy="210" rx="107" ry="7" fill="#F6FFFF" stroke="#99C6CA" stroke-width="2.5"/>
+<g id="liquid">
+<path fill="#FF79AD" d="M146 256H366V395H146Z"/>
+<path fill="#E75691" d="M344 252 Q318 304 274 347 Q260 360 260 377 V391 H288 L360 280Z"/>
+<ellipse cx="256" cy="256" rx="96" ry="6.8" fill="#FFB9D2" stroke="#DA538B" stroke-width="2.5"/>
+</g>
+<path d="M161 223 C168 255 198 294 218 317 M247 363 Q250 370 249 381" fill="none" stroke="#FFF3F8" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g stroke="#0D1B2A" stroke-linejoin="round" stroke-linecap="round">
+<path d="M226 115 Q226 128 212 133 C168 149 148 179 150 216 C151 252 192 306 231 349 Q243 361 243 374 V389 H269 V374 Q269 361 281 349 C320 306 361 252 362 216 C364 179 344 149 300 133 Q286 128 286 115 Z" fill="none" stroke-width="5.5"/>
+<path d="M247 402 L249 431 L253 461 Q254 465 258 462 L262 456 L265 403Z" fill="#C9E6E3" stroke-width="5"/>
+<path d="M254 414 L256 450" fill="none" stroke="white" stroke-width="3"/>
+<path d="M230 91 L234 119 Q255 125 278 119 L282 91Z" fill="#D8E9EF" stroke-width="5"/>
+<path d="M237 66 L239 88 H273 L275 66Z" fill="#C1D8E2" stroke-width="5"/>
+<ellipse cx="256" cy="60" rx="36" ry="15" fill="#DAEAF1" stroke-width="5"/>
+<path d="M234 58 Q240 51 252 52" stroke="white" stroke-width="4" fill="none"/>
+<rect x="224" y="86" width="64" height="11" rx="5.5" fill="#F1F8FB" stroke-width="4.5"/>
+<path d="M239 102 L241 114 M171 188 Q176 168 193 157 M168 196 l-1 5" stroke="white" stroke-width="6" fill="none"/>
+<path d="M225 163 Q230 158 236 161 M276 161 Q282 158 287 163" fill="none" stroke-width="3.3"/>
+<g class="eye" fill="#0D1B2A" stroke="none"><ellipse cx="232" cy="176" rx="4.6" ry="6.3"/><ellipse cx="280" cy="176" rx="4.6" ry="6.3"/></g>
+<path d="M245 185 Q256 197 267 185" fill="none" stroke-width="4"/>
+<g id="side-stopcock">
+<path d="M276 387 H283 Q288 387 291 377 Q292 372 297 372 H302 Q305 372 305 376 V410 Q305 414 301 414 H297 Q292 414 291 409 Q287 399 283 399 H276Z" fill="#F2F7F9" stroke-width="4.5"/>
+<rect x="231" y="382" width="48" height="22" rx="5" fill="#CEE4E9" stroke-width="5"/>
+<path d="M241 387 H271" stroke="white" stroke-width="3"/>
+<rect x="218" y="381" width="15" height="24" rx="3" fill="#3286DB" stroke-width="4.5"/>
+</g></g></svg>

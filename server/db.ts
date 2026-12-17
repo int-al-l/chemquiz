@@ -71,11 +71,13 @@ export function openDb(file: string): DB {
   // Columns that came after the table.
   const has = new Set((db.pragma('table_info(games)') as {name: string}[]).map((c) => c.name));
   if (!has.has('title')) db.exec("ALTER TABLE games ADD COLUMN title TEXT NOT NULL DEFAULT ''; ALTER TABLE games ADD COLUMN score INTEGER NOT NULL DEFAULT 1; UPDATE games SET score = 0 WHERE place IS NULL");
-  if (!(db.pragma('table_info(users)') as {name: string}[]).some((c) => c.name === 'level_seen')) db.exec('ALTER TABLE users ADD COLUMN level_seen INTEGER');
+  const userColumns = new Set((db.pragma('table_info(users)') as {name: string}[]).map((c) => c.name));
+  if (!userColumns.has('avatar_animations')) db.exec('ALTER TABLE users ADD COLUMN avatar_animations INTEGER NOT NULL DEFAULT 1');
+  if (!userColumns.has('level_seen')) db.exec('ALTER TABLE users ADD COLUMN level_seen INTEGER');
   // The simple icons 1–11 are gone: their owners have the first avatar.
   db.exec('UPDATE users SET avatar = 0 WHERE avatar BETWEEN 1 AND 11');
   // New cards a person has added for one day, over the daily number.
-  if (!(db.pragma('table_info(users)') as {name: string}[]).some((c) => c.name === 'extra_new')) db.exec('ALTER TABLE users ADD COLUMN extra_new INTEGER NOT NULL DEFAULT 0; ALTER TABLE users ADD COLUMN extra_day INTEGER');
+  if (!userColumns.has('extra_new')) db.exec('ALTER TABLE users ADD COLUMN extra_new INTEGER NOT NULL DEFAULT 0; ALTER TABLE users ADD COLUMN extra_day INTEGER');
   // Cards studied before there was experience count too.
   db.prepare(`INSERT INTO xp SELECT user_id, card_id, interval >= ? FROM progress WHERE true
     ON CONFLICT (user_id, card_id) DO UPDATE SET learned = MAX(learned, excluded.learned)`).run(LEARNED_DAYS);

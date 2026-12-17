@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>Холодильник Либиха</title>
+  <style>
+    .eye { transform-box:fill-box; transform-origin:center; animation: blink 7.1s -2.4s ease-in-out infinite }
+    @keyframes blink { 0%,50%,54%,100% { transform:none } 52% { transform:scaleY(.12) } }
+    #air { animation: rise 6.4s ease-in-out infinite }
+    @keyframes rise { 0%,45% { opacity:0; transform:none } 52%,78% { opacity:.75 } 90%,100% { opacity:0; transform:translateY(-60px) } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+<path fill="#8EA8FF" d="M0 0h512v512H0z"/>
+<circle cx="256" cy="256" r="240" fill="white" stroke="#0D1B2A" stroke-width="9"/>
+<circle cx="256" cy="256" r="228" fill="#8EA8FF"/>
+<g transform="translate(256 256) rotate(23)" stroke-linejoin="round" stroke-linecap="round">
+<!-- Continuous axial tube and its ground-glass joints -->
+<path fill="#EDF6FF" stroke="#0D1B2A" stroke-width="6" d="M-26-202Q0-210 26-202L19-162Q14-157 12-151V160L18 166 14 201Q0 208-14 201L-18 166-12 160V-151Q-14-157-19-162Z"/>
+<path fill="#C5D5E8" d="M10-199l11-1-6 34-7 8zM7 166l8 3-4 30-7 2z"/>
+<ellipse cy="-201" rx="26" ry="7" fill="#C3D7E9" stroke="#0D1B2A" stroke-width="5"/>
+<path d="M-16-202q14-4 28-1" fill="none" stroke="white" stroke-width="3"/>
+<path d="M-15 166q15 5 30 0" fill="none" stroke="#71889F" stroke-width="3"/>
+<!-- Water jacket silhouette, including open sidearms -->
+<defs><path id="jacket" d="M-12-148Q-16-140-32-137Q-46-134-46-116V83Q-46 93-57 96L-90 106L-85 122L-48 112Q-46 111-46 116Q-46 132-32 137Q-17 141-12 148Q0 152 12 148Q18 140 32 137Q46 133 46 116V-84Q46-92 55-95L89-106L84-122L49-111Q46-110 46-116Q46-133 32-137Q17-141 12-148Q0-152-12-148Z"/><clipPath id="inside"><use href="#jacket"/></clipPath></defs>
+<use href="#jacket" fill="#D6F1FB"/>
+<g clip-path="url(#inside)">
+<path d="M-11-158h22v316h-22z" fill="#E5F3FA"/>
+<path d="M-11-158v316M11-158v316" fill="none" stroke="#9BB8CA" stroke-width="3"/>
+<path fill="#A9CEE3" d="M36-99C36-103 40-104 41-100Q43-94 52-97L83-107Q87-108 86-112L85-116 90-116 91-101 55-89Q46-86 46-77V117Q46 133 32 137Q21 140 13 146Q9 149 8 146Q7 143 14 138L26 131Q36 125 36 113Z"/>
+</g>
+<use href="#jacket" fill="none" stroke="#0D1B2A" stroke-width="6"/><path d="M-34-109v29m0 12v8M-34 38v56" fill="none" stroke="white" stroke-width="7"/>
+<g id="hose-barbs" fill="#DDEFFA" stroke="#0D1B2A" stroke-width="4">
+<g transform="translate(85 -114) rotate(-17)">
+<path d="M-22-9l5-3 2 21-5 1zM-12-10l5-2 2 21-5 1zM-2-10l6-2 2 22-6 1z"/>
+</g>
+<g transform="translate(-86 114) rotate(163)">
+<path d="M-22-9l5-3 2 21-5 1zM-12-10l5-2 2 21-5 1zM-2-10l6-2 2 22-6 1z"/>
+</g></g>
+<circle id="air" cx="29" cy="90" r="6" stroke="#61bee0" stroke-width="2" fill="white" opacity="0"/>
+<g id="face" transform="rotate(-13)" fill="#0D1B2A">
+<path d="M-29-12q5-6 12-5m34 0q7-1 12 5" stroke="#0D1B2A" stroke-width="3.8" fill="none"/>
+<ellipse class="eye" cx="-21" cy="-2" rx="5.3" ry="7"/><ellipse class="eye" cx="21" cy="-2" rx="5.3" ry="7"/>
+<path d="M-10 12q10 11 20 0" fill="none" stroke="#0D1B2A" stroke-width="4"/>
+</g></g></svg>

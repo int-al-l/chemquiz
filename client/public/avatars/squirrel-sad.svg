@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="140 122 962 962" role="img" aria-labelledby="title desc">
+<title id="title">Грустная белка-химик</title><desc id="desc">Белка вздыхает. Слёзы стекают по кремовым щёчкам, из наклонённой пробирки поднимается серый дым.</desc>
+<defs>
+<clipPath id="badge"><ellipse cx="622" cy="603" rx="443" ry="445" /></clipPath>
+<linearGradient id="fur" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ff962d" /><stop offset=".58" stop-color="#ff841d" /><stop offset="1" stop-color="#f57213" /></linearGradient>
+<linearGradient id="cream" x2="1" y2="1"><stop stop-color="#fff5e9" /><stop offset="1" stop-color="#fae8d9" /></linearGradient>
+<linearGradient id="glass" x2=".2" y2="1"><stop stop-color="#fbfdff" /><stop offset=".26" stop-color="#9caebd" /><stop offset=".64" stop-color="#c7d7e1" /><stop offset="1" stop-color="#fff" /></linearGradient>
+<linearGradient id="ash" x2="1" y2="1"><stop stop-color="#8d8a88" /><stop offset="1" stop-color="#514f50" /></linearGradient>
+<linearGradient id="iris" x2=".6" y2="1"><stop stop-color="#171311" /><stop offset=".7" stop-color="#251b16" /><stop offset="1" stop-color="#854821" /></linearGradient>
+<linearGradient id="water" x2=".8" y2="1"><stop stop-color="#eafdff" /><stop offset="1" stop-color="#63cfff" /></linearGradient>
+<path id="cloud" d="M985 614C990 592 1028 593 1030 625C1051 629 1048 658 1030 665C1016 672 1003 663 999 652C967 668 951 631 975 614Q981 610 985 614Z" />
+<g id="tear-bead"><path d="M0 -3C1 5 10 13 9 21C8 34 -11 34 -11 21C-11 13 -4 5 0 -3Z" stroke-width="2.8" /><path fill="white" stroke="none" d="M-3 12Q-10 20 -7 23Q-3 26 -2 19Z" /></g></defs>
+<style>
+.line{stroke:#031129;stroke-width:11;stroke-linecap:round;stroke-linejoin:round}.ink{fill:#031129}.orange{fill:url(#fur)}.pale{fill:url(#cream)}
+svg{--beat:3.2s}
+#head{transform-origin:659px 741px;animation:sway 5.2s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-.7deg)}48%{transform:rotate(.7deg)}}
+#mouth-motion{animation:quiver 1.5s ease-in-out infinite}
+@keyframes quiver{0%,100%{transform:translate(-.6px,-1px)}48%{transform:translate(.7px,1.9px)}}
+#tail{animation:tremble var(--beat) ease-in-out infinite}
+#tail{transform-origin:477px 970px;--sag:1.3deg;--back:-.8deg;--echo:.5deg;animation-delay:-.08s}
+@keyframes tremble{0%,16%,43%,53%,83%,100%{transform:none}24%,61%{transform:rotate(var(--sag))}28%,65%{transform:rotate(var(--back))}32%,69%{transform:rotate(var(--echo))}36%,73%{transform:rotate(var(--back))}39%,77%{transform:rotate(var(--echo))}}
+#hand-motion{animation:hand-bob 1.8s ease-in-out infinite}
+@keyframes hand-bob{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}
+.puff{transform-origin:1004px 633px;animation:rise 5.2s linear infinite}
+@keyframes rise{0%{transform:translate(-175px,320px) scale(.12,.14);opacity:0}8%{transform:translate(-150px,306px) scale(.37,.26);opacity:1}18%{transform:translate(-122px,274px) scale(.34,.48)}40%{transform:translate(-99px,194px) scale(.56,.64);opacity:1}68%{transform:translate(-44px,81px) scale(.77,.85);opacity:.93}100%{transform:translate(-4px,-65px) scale(1.18);opacity:0}}
+.plume{transform-origin:852px 935px;animation:jet 1.8s ease-in-out infinite alternate}
+@keyframes jet{from{transform:scale(.88,.9)}to{transform:scale(1.06,1.12)}}
+.tear-flight, .puff ~ .puff { display:none }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+<rect width="1254" height="1254" fill="#67c2f6" />
+<ellipse cx="622" cy="603" rx="478" ry="480" fill="#031430" /><ellipse cx="622" cy="603" rx="459" ry="461" fill="#fff" />
+<g clip-path="url(#badge)"><rect x="177" y="156" width="890" height="894" fill="#68c2f6" />
+<g id="tail"><path class="orange line" d="M487 1030C359 1019 253 945 252 862C249 795 286 751 313 712C334 681 340 642 309 625C282 610 259 626 255 649C248 681 280 694 302 665C310 696 290 719 263 720C213 726 181 670 185 609C191 519 277 451 369 479C436 499 459 566 478 629L568 734Z" />
+<path class="pale" d="M192 599C217 539 277 517 326 543C391 576 394 652 353 715C322 763 310 792 306 820C291 782 313 722 324 700C349 644 321 616 292 614C264 612 245 637 248 662C253 694 283 692 299 675C298 701 280 716 254 714C214 713 188 664 192 599Z" />
+<path fill="#d95a16" d="M461 626C420 702 367 767 381 870Q388 932 438 962Q388 962 356 927Q367 972 410 1002L502 1025L559 724Z" /></g>
+<g id="body">
+<path class="orange line" d="M420 1068Q432 1001 474 942L499 753Q555 690 629 709C754 719 790 799 810 908L834 1068Z" />
+<path class="pale" d="M587 731Q604 771 595 793L585 776Q578 828 554 859L610 866Q609 914 575 967Q546 1018 540 1063L768 1062Q761 994 739 947L746 817L725 781L724 754Z" />
+<path fill="#efd4b8" d="M615 876Q755 924 764 1047L740 1049Q734 959 624 911Z" />
+
+<g id="hand-motion"><g id="smoke" fill="url(#ash)" stroke="#414144" stroke-width="5" stroke-linejoin="round">
+<g class="plume"><path d="M831 955Q858 952 867 931C878 911 868 904 880 893Q887 884 881 878Q871 871 865 886C857 901 867 909 854 927Q845 940 831 944Z" /></g>
+<g class="puff" style="animation-delay:0s"><use href="#cloud" /><path fill="#525153" stroke="none" d="M990 644Q1017 660 1021 634Q1032 623 1041 638Q1046 654 1028 663Q1006 672 1000 649Z" /></g>
+<g class="puff" style="animation-delay:-0.44s"><use href="#cloud" /><path fill="#525153" stroke="none" d="M990 644Q1017 660 1021 634Q1032 623 1041 638Q1046 654 1028 663Q1006 672 1000 649Z" /></g>
+<g class="puff" style="animation-delay:-0.88s"><use href="#cloud" /><path fill="#525153" stroke="none" d="M990 644Q1017 660 1021 634Q1032 623 1041 638Q1046 654 1028 663Q1006 672 1000 649Z" /></g>
+<g class="puff" style="animation-delay:-1.32s"><use href="#cloud" /><path fill="#525153" stroke="none" d="M990 644Q1017 660 1021 634Q1032 623 1041 638Q1046 654 1028 663Q1006 672 1000 649Z" /></g>
+<g class="puff" style="animation-delay:-1.76s"><use href="#cloud" /><path fill="#525153" stroke="none" d="M990 644Q1017 660 1021 634Q1032 623 1041 638Q1046 654 1028 663Q1006 672 1000 649Z" /></g>
+</g>
+<g id="tube" transform="translate(650 828) rotate(37)">
+<path fill="url(#glass)" stroke="#04132a" stroke-width="10" d="M1 -50C-60 -50 -62 49 1 50H213V-50Z" />
+<path fill="#c6d9e6" opacity=".6" d="M2 -34Q-35 -34 -33 7Q-34 34 3 35H203V-34Z" />
+<path fill="#625e5e" d="M-25 37Q-22 15 -7 18Q2 -3 19 6Q30 11 31 23Q44 19 49 28Q63 22 71 30Q77 34 85 31Q92 20 103 26Q111 31 114 25Q122 20 128 30Q134 38 144 30Q154 24 164 30Q170 38 178 34L207 37V43H0Q-16 42 -25 37Z" />
+<g fill="#656364"><circle cx="75" cy="4" r="8" /><circle cx="67" cy="-10" r="5.5" /></g>
+<path fill="white" opacity=".74" d="M-9 -41Q-1 -45 15 -43L190 -43V-36H5Q-3 -36 -9 -41Z" /><ellipse cx="-13" cy="-13" rx="13" ry="11" fill="#fff" opacity=".35" />
+<ellipse cx="215" cy="0" rx="26" ry="61" fill="url(#glass)" stroke="#04132a" stroke-width="9" /><ellipse cx="217" cy="0" rx="12" ry="39" fill="#03132e" /><path fill="#fff" opacity=".8" d="M200 -32Q210 -61 219 -54Q208 -46 204 -24Q200 -12 198 -12Z" /></g>
+<g id="paws">
+<path class="orange line" d="M531 722C484 724 440 781 424 839C402 913 434 973 484 977Q529 984 573 933Q612 948 625 917Q645 919 649 888Q650 881 644 877C661 859 645 830 622 824Q585 816 552 840" />
+<path class="ink" d="M473 867Q502 835 548 834L567 804L561 832Q548 847 543 862L546 846Q508 845 473 867ZM614 865Q637 867 646 881L643 893Q640 880 614 865ZM602 901Q620 904 630 914L622 922Q618 913 602 901ZM559 917Q572 928 583 931L574 937Q566 933 559 917Z" />
+<path class="orange line" d="M836 909Q827 905 813 893Q793 909 776 883C750 888 746 861 756 841C768 814 794 811 816 823C843 839 850 882 836 909Z" />
+<path class="ink" d="M770 877Q785 879 801 858Q794 881 778 887ZM804 894Q818 891 826 875Q825 892 814 900Z" /></g>
+</g><g id="head"><path class="orange line" d="M450 568C455 477 512 367 610 338Q673 283 731 292Q777 247 827 266L778 316Q832 296 850 337C909 359 932 514 895 637Q920 653 920 680L905 675Q912 713 864 740C789 784 583 758 501 694Q474 676 458 648L445 661Q432 637 450 605L423 613Q425 585 450 568Z" />
+<g id="ears"><g class="right"><path class="orange line" d="M803 346Q827 331 850 336C942 362 1004 447 1006 511C1009 569 961 567 907 536C905 467 877 389 803 346Z" />
+<path fill="#ad4815" d="M895 442Q952 474 968 520Q969 549 912 515Z" /><path class="ink" d="M888 431Q961 472 968 522Q950 481 897 451Z" /></g>
+<g class="left"><path class="orange" d="M681 344C624 293 541 320 480 356C409 397 365 470 378 520C388 570 463 551 511 522C553 497 582 460 597 423Q644 400 663 374Z" />
+<path fill="#a94517" d="M422 505Q454 453 508 441L585 429Q570 470 511 501C474 520 414 529 422 505Z" /><path fill="#803819" d="M427 495Q469 437 585 427L568 458Q530 446 489 459Q453 469 427 495Z" />
+<path class="ink" d="M684 344C626 278 511 320 452 365C399 405 357 479 374 526C390 577 471 552 512 529Q573 494 599 426Q643 409 664 373Q627 410 553 427C485 441 442 464 421 507Q455 454 524 442L585 430Q564 482 510 514C457 547 394 556 385 520C372 474 418 401 468 366C537 319 616 307 684 344Z" /></g></g>
+<!-- The cheek silhouette crosses the face above the neck. -->
+<path class="pale" d="M472 650C461 607 505 580 548 587Q594 590 620 627Q634 649 665 647Q719 637 746 645Q783 663 817 652Q898 628 912 674L902 671C911 705 875 738 827 749C745 768 634 753 576 734Q502 710 480 663L481 640Z" />
+<g id="eyes">
+<path fill="white" stroke="#101016" stroke-width="8" d="M617 544Q677 559 721 536C735 573 727 621 697 641C674 650 635 637 610 621Q581 589 617 544Z" />
+<path fill="url(#iris)" d="M625 622C641 591 692 569 719 596Q716 624 693 640Q660 645 625 622Z" /><ellipse cx="673" cy="617" rx="22" ry="17" transform="rotate(-30 673 617)" fill="#08090d" /><circle cx="696" cy="597" r="11" fill="white" />
+<path fill="white" stroke="#111016" stroke-width="7" d="M839 558Q858 581 886 592Q887 629 863 652Q836 666 810 654C799 628 815 581 839 558Z" />
+<path fill="url(#iris)" d="M812 607Q838 598 855 619Q867 636 856 652Q835 663 811 651Q806 630 812 607Z" /><ellipse cx="832" cy="638" rx="13" ry="16" fill="#090a0d" /><circle cx="846" cy="621" r="9" fill="#fff" />
+<path class="ink" d="M591 535Q669 559 740 525Q701 578 612 547ZM831 539Q858 581 900 594L895 599Q844 589 831 548ZM675 511Q718 507 757 475Q764 472 754 490Q728 533 675 511ZM826 486Q828 483 830 487Q852 522 882 539Q854 542 837 521Q824 505 826 486Z" /></g>
+<g id="muzzle"><path fill="#50271c" stroke="#080f21" stroke-width="6" d="M742 649C744 634 788 638 797 650Q807 669 774 681Q758 688 746 666Q740 654 742 649Z" /><path fill="#e1c0ae" d="M753 646Q776 641 790 650Q792 657 775 655Q760 654 753 646Z" />
+<path fill="none" stroke="#071023" stroke-width="7" stroke-linecap="round" d="M767 684Q764 693 759 699" /><g id="mouth-motion"><path fill="white" stroke="#091124" stroke-width="4" d="M725 701Q748 713 762 699L773 707L760 729Q755 735 745 730Q733 733 723 726Z" /><path stroke="#172031" stroke-width="3" d="M745 730L755 709" /><path id="lip" fill="none" stroke="#071023" stroke-width="7" stroke-linecap="round" d="M671 721C680 727 681 703 700 709C711 715 714 696 733 704Q745 710 760 699Q768 702 774 711Q787 709 788 719Q789 724 793 723L796 730" /></g>
+<path fill="#eac6a6" d="M708 745Q719 738 727 735Q726 742 708 745ZM725 751Q734 745 739 737Q741 746 725 751ZM741 753Q748 747 752 739Q754 748 741 753Z" />
+<path class="ink" d="M516 634Q573 614 617 650Q574 630 516 634ZM522 677Q566 647 611 664Q564 663 522 677ZM846 681Q890 657 940 686Q890 670 846 681ZM845 694Q892 690 918 722Q883 702 845 694Z" /></g>
+<g id="tears" fill="url(#water)" stroke="#079fe1" stroke-width="4">
+<g transform="translate(630 630)" style="--period:1.52777745s">
+<g class="tear-flight" style="--delay:-0.043287s;offset-path:path('M0 0 Q-79.5 -18.9 -159 87')"><use href="#tear-bead" transform="scale(1.75)"/></g>
+<g class="tear-flight" style="--delay:-0.29791665s;offset-path:path('M0 0 Q-111 -46.2 -222 67.5')"><use href="#tear-bead" transform="scale(1.4)"/></g>
+<g class="tear-flight" style="--delay:-0.55254615s;offset-path:path('M0 0 Q-68.25 -4.2 -136.5 136.5')"><use href="#tear-bead" transform="scale(1.4525)"/></g>
+<g class="tear-flight" style="--delay:-0.8071758s;offset-path:path('M0 0 Q-96 -65.1 -192 39')"><use href="#tear-bead" transform="scale(1.225)"/></g>
+<g class="tear-flight" style="--delay:-1.0618053s;offset-path:path('M0 0 Q-87.75 -31.5 -175.5 103.5')"><use href="#tear-bead" transform="scale(1.4)"/></g>
+<g class="tear-flight" style="--delay:-1.31643495s;offset-path:path('M0 0 Q-104.25 -54.6 -208.5 52.5')"><use href="#tear-bead" transform="scale(1.4525)"/></g>
+</g>
+<g transform="translate(851 655) scale(-.84 .84)" style="--period:1.8611109s">
+<g class="tear-flight" style="--delay:-0.1706019s;offset-path:path('M0 0 Q-79.5 -18.9 -159 87')"><use href="#tear-bead" transform="scale(1.75)"/></g>
+<g class="tear-flight" style="--delay:-0.4807869s;offset-path:path('M0 0 Q-111 -46.2 -222 67.5')"><use href="#tear-bead" transform="scale(1.4)"/></g>
+<g class="tear-flight" style="--delay:-0.79097205s;offset-path:path('M0 0 Q-68.25 -4.2 -136.5 136.5')"><use href="#tear-bead" transform="scale(1.4525)"/></g>
+<g class="tear-flight" style="--delay:-1.1011572s;offset-path:path('M0 0 Q-96 -65.1 -192 39')"><use href="#tear-bead" transform="scale(1.225)"/></g>
+<g class="tear-flight" style="--delay:-1.41134235s;offset-path:path('M0 0 Q-87.75 -31.5 -175.5 103.5')"><use href="#tear-bead" transform="scale(1.4)"/></g>
+<g class="tear-flight" style="--delay:-1.7215275s;offset-path:path('M0 0 Q-104.25 -54.6 -208.5 52.5')"><use href="#tear-bead" transform="scale(1.4525)"/></g>
+</g><path d="M612 621Q622 613 641 621L666 633Q693 633 695 642Q685 650 654 642Q619 634 612 621Z" /><path d="M812 655Q818 650 832 654Q851 645 863 650Q871 655 852 662Q832 668 812 659Z" />
+<path fill="white" stroke="none" d="M618 621Q633 617 648 628Q631 628 618 621ZM667 637Q684 636 690 641Q679 642 667 637ZM844 653Q855 648 861 652Q854 657 844 655Z" /></g>
+</g></g></g></svg>
