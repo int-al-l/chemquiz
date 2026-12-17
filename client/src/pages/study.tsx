@@ -1,3 +1,4 @@
+import {StudyGuide} from './study-guide.tsx';
 import {currentLabels, tr, ruPlural} from '../i18n.tsx';
 import {Fragment, useEffect, useRef, useState} from 'react';
 import {useLocation, useNavigate, useSearchParams} from 'react-router-dom';
@@ -90,7 +91,7 @@ function Session({data, load, free, ids, local}: {data: Data; load: () => Promis
   const picker = <Chooser open={pick} onClose={() => setPick(false)} ids={ids} onPick={(v, extra, folder) => { setPick(false); go(`/study?${new URLSearchParams({...(folder ? {folder} : {decks: v.join(',')}), ...(extra ? {extra: '1'} : {})})}`); }} />;
 
   if (!data.hasDecks) return <Shell kind="calm"><main><div className="center"><DeckIcon icon={0} size={72} /><h2>{tr("No decks yet", "Пока нет колод")}</h2></div></main><div className="foot"><Main to="/decks/explore">{tr("Explore", "Каталог")}</Main></div></Shell>;
-  if (!data.inStudy && !free) return <Shell kind="calm"><main><div className="center"><DeckIcon icon={0} size={72} /><h2>{tr('No decks in Study', 'Нет колод для обучения')}</h2></div></main><div className="foot"><Main to="/decks/mine">{tr('Decks', 'Колоды')}</Main></div></Shell>;
+  if (!data.inStudy && !free) return <Shell kind="calm"><main><div className="center"><DeckIcon icon={0} size={72} /><h2>{tr('No decks in Study', 'Нет колод для обучения')}</h2></div></main><div className="foot"><Main to="/decks/mine">{tr('Decks', 'Колоды')}</Main><StudyGuide /></div></Shell>;
   if (!card && (!free || !total)) return <End data={data} load={load} rates={[...done.values()]} one={ids?.length === 1} chooser={chooser} picker={picker} anyway={() => setPick(true)} />;
   if (!card) {
     // Practice without a schedule: the result and another round.

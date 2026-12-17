@@ -23,7 +23,7 @@ const back = (d: number) => {
   const interval = d < 14 ? days(d) : d < 30 ? tr(many(w, 'week'), `${w} ${ruPlural(w, 'неделю', 'недели', 'недель')}`) : tr(many(m, 'month'), `${m} ${ruPlural(m, 'месяц', 'месяца', 'месяцев')}`);
   return tr(`Back in ${interval}`, `Повтор через ${interval}`);
 };
-function How({sample}: {sample: Card | null}) {
+export function How({sample}: {sample: Card | null}) {
   const [v, setV] = useState<number | null>(null);
   const n = v ?? 0;
   const press = (k: number) => setV(k === 0 ? 0 : Math.min(TOP, k === 1 ? (n ? Math.ceil(n * 1.2) : 2) : k === 2 ? (n ? Math.round(n * 2.5) : 3) : n ? Math.round(n * 3.5) : 8));
@@ -39,7 +39,7 @@ const STD = [5, 10, 20];
 const offered = (total: number) => STD.filter((_, i) => !i || STD[i - 1] < total);
 /** A small deck has fewer choices: the nearest of them is taken. */
 const fit = (n: number, total: number) => (STD.includes(n) ? Math.min(n, Math.max(...offered(total))) : n);
-function Options({value, total, first, last, onChange}: {value: number; total: number; first?: ReactNode; last?: ReactNode; /** The second value is true while the field is empty: that is not a choice yet. */ onChange: (n: number, empty?: boolean) => void}) {
+export function Options({value, total, first, last, onChange}: {value: number; total: number; first?: ReactNode; last?: ReactNode; /** The second value is true while the field is empty: that is not a choice yet. */ onChange: (n: number, empty?: boolean) => void}) {
   const [custom, setCustom] = useState(value > 0 && !STD.includes(value));
   const seen = (n: number) => {
     const duration = days(Math.ceil(total / Math.max(1, n)));
