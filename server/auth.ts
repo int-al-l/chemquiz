@@ -1,6 +1,7 @@
 // Sign in. With ODAN_ISSUER set the site uses OpenID Connect (authorization code + PKCE).
 // Without it a demo form is shown instead, so the site can be tried before Odan gives access.
 import {createHash, randomBytes} from 'node:crypto';
+import Database from 'better-sqlite3';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
 import * as oidc from 'openid-client';
 import type {DB} from './db.ts';
@@ -11,6 +12,39 @@ const hash = (t: string) => createHash('sha256').update(t).digest('hex');
 /** Only local paths, so the sign-in link cannot send people to another site. */
 export const safePath = (p: unknown) => (typeof p === 'string' && /^\/(?![/\\])/.test(p) && !/[\x00-\x1f]/.test(p) ? p : '/');
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+type Login = {verifier: string; state: string; nonce: string; to: string; expires: number};
+const LOGIN_SECONDS = 900;
+const destination = (to: unknown) => {
+  const path = safePath(to);
+  return /^\/sign-in-error(?:[/?#]|$)/.test(path) ? '/' : path;
+};
+// The proxy forwards just one login cookie. A second tab must not overwrite
+// the first tab's verifier or extend its original expiry.
+function pendingLogins(raw?: string): Login[] {
+  if (!raw) return [];
+  try {
+    const data = JSON.parse(raw);
+    // Accept an existing single-attempt cookie across an update.
+    const entries = Array.isArray(data) ? data : [{...data, expires: Date.now() + LOGIN_SECONDS * 1000}];
+    return entries.filter(x => x && Number.isFinite(x.expires) && x.expires > Date.now() &&
+      [x.verifier, x.state, x.nonce].every(v => typeof v === 'string' && v.length > 0 && v.length <= 128));
+  } catch { return []; }
+}
+
+// Provider messages, error causes and request URLs may contain credentials.
+function failureReason(e: unknown) {
+  if (e instanceof oidc.ResponseBodyError || e instanceof oidc.AuthorizationResponseError) {
+    return ['invalid_grant', 'invalid_client', 'invalid_scope', 'invalid_request', 'login_required',
+      'interaction_required', 'temporarily_unavailable', 'server_error'].includes(e.error) ? e.error : 'provider_error';
+  }
+  if (e instanceof oidc.ClientError && e.code) return e.code;
+  if (e instanceof TypeError) return 'configuration_or_network';
+  return 'unexpected_error';
+}
+function logFailure(req: FastifyRequest, stage: string, reason: string) {
+  console.error(JSON.stringify({event: 'sso_error', time: new Date().toISOString(), requestId: req.id, stage, reason}));
+}
 
 export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
   const base = env.PUBLIC_URL ?? 'http://localhost:3000';
@@ -25,7 +59,7 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
     return (db.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ? AND s.expires_at > ?').get(hash(t), Date.now()) as User) ?? null;
   };
   // Every device gets its own session, so signing in on one does not sign out another.
-  const open = (reply: FastifyReply, who: {sub: string; name: string; email: string}) => {
+  const open = (who: {sub: string; name: string; email: string}) => {
     const name = who.name.trim().slice(0, 80) || 'User';
     db.prepare(`INSERT INTO users (sub, name, email, created_at) VALUES (?,?,?,?)
       ON CONFLICT (sub) DO UPDATE SET name = excluded.name, email = excluded.email`).run(who.sub, name, who.email, Date.now());
@@ -33,8 +67,11 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
     const token = randomBytes(32).toString('base64url');
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
     db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(hash(token), u.id, Date.now() + SESSION_DAYS * 86_400_000);
+    return {u, token};
+  };
+  const finish = (reply: FastifyReply, {u, token}: ReturnType<typeof open>, to: string) => {
     reply.setCookie('sid', token, {...cookie, maxAge: SESSION_DAYS * 86_400});
-    return u;
+    return reply.redirect(after(u, to), demo ? 303 : 302);
   };
 
   app.post('/auth/logout', (req, reply) => {
@@ -57,8 +94,7 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
       const name = String(b?.name ?? '').trim().slice(0, 40);
       if (!name) return reply.redirect('/auth/login?' + new URLSearchParams({lang: b?.lang === 'ru' ? 'ru' : 'en', to: safePath(b?.to)}));
       const id = name.toLowerCase();
-      const u = open(reply, {sub: `demo:${id}`, name, email: ''});
-      return reply.redirect(after(u, safePath(b.to)), 303);
+      return finish(reply, open({sub: `demo:${id}`, name, email: ''}), safePath(b.to));
     });
   } else {
     let config: Promise<oidc.Configuration> | null = null;
@@ -66,31 +102,68 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
     const conf = () => (config ??= oidc.discovery(new URL(env.ODAN_ISSUER!), env.ODAN_CLIENT_ID!, env.ODAN_CLIENT_SECRET, undefined, opts)
       .catch((e) => { config = null; throw e; }));
     const redirect_uri = `${base}/auth/callback`;
-    app.get('/auth/login', async (req, reply) => {
+    const loginCookie = {...cookie, path: '/auth'};
+    const savePending = (reply: FastifyReply, pending: Login[]) => {
+      const entries = pending.slice(0, 4);
+      // Keep the encoded value below the browser's cookie size limit.
+      while (entries.length && encodeURIComponent(JSON.stringify(entries)).length > 3800) entries.pop();
+      if (!entries.length) return reply.clearCookie('login', loginCookie);
+      return reply.setCookie('login', JSON.stringify(entries), {...loginCookie, maxAge: LOGIN_SECONDS});
+    };
+    // Even in verbose mode, don't include callback query strings in access logs.
+    app.get('/auth/login', {logLevel: 'warn'}, async (req, reply) => {
       try {
         const verifier = oidc.randomPKCECodeVerifier(), state = oidc.randomState(), nonce = oidc.randomNonce();
         const ui_locales = (req.query as {lang?: string}).lang === 'ru' ? 'ru' : 'en';
         const url = oidc.buildAuthorizationUrl(await conf(), {redirect_uri, ui_locales, scope: env.ODAN_SCOPE ?? 'openid profile email', state, nonce,
           code_challenge: await oidc.calculatePKCECodeChallenge(verifier), code_challenge_method: 'S256'});
-        const to = safePath((req.query as {to?: string}).to);
-        reply.setCookie('login', JSON.stringify({verifier, state, nonce, to}), {...cookie, path: '/auth', maxAge: 900});
+        const path = destination((req.query as {to?: string}).to);
+        const to = encodeURIComponent(path).length <= 3000 ? path : '/';
+        savePending(reply, [{verifier, state, nonce, to, expires: Date.now() + LOGIN_SECONDS * 1000}, ...pendingLogins(req.cookies.login)]);
         return reply.redirect(url.href);
-      } catch (e) { req.log.error(e); return reply.redirect('/sign-in-error'); }
+      } catch (e) { logFailure(req, 'login', failureReason(e)); return reply.redirect('/sign-in-error'); }
     });
-    app.get('/auth/callback', async (req, reply) => {
-      let saved: {verifier: string; state: string; nonce: string; to: string} | null = null;
-      try { saved = JSON.parse(req.cookies.login ?? ''); } catch { /* no cookie */ }
-      reply.clearCookie('login', {...cookie, path: '/auth'});
-      const to = safePath(saved?.to);
-      // The person pressed Cancel at Odan: no error, back to where they were.
-      if ((req.query as {error?: string}).error === 'access_denied') return reply.redirect(to);
+    // Share only identical requests while the one-time code is being redeemed.
+    // Once settled, no token is retained here or reissued on a later visit.
+    const inFlight = new Map<string, Promise<ReturnType<typeof open>>>();
+    const exchange = async (url: URL, saved: Login) => {
+      const t = await oidc.authorizationCodeGrant(await conf(), url, {pkceCodeVerifier: saved.verifier, expectedState: saved.state, expectedNonce: saved.nonce, idTokenExpected: true});
+      const c = t.claims()!;
+      return open({sub: `odan:${c.sub}`, name: String(c.name ?? c.preferred_username ?? c.given_name ?? ''), email: String(c.email ?? '')});
+    };
+    app.get('/auth/callback', {logLevel: 'warn'}, async (req, reply) => {
+      const pending = pendingLogins(req.cookies.login);
+      const {state, code, error} = req.query as {state?: string; code?: string; error?: string};
+      const saved = pending.find(x => x.state === state);
+      const to = destination((saved ?? pending[0])?.to);
+      const fail = (stage: string, reason: string) => {
+        logFailure(req, stage, reason);
+        return reply.redirect(`/sign-in-error?to=${encodeURIComponent(to)}`);
+      };
       try {
-        if (!saved) throw new Error('No sign-in in progress');
-        const t = await oidc.authorizationCodeGrant(await conf(), new URL(req.url, base), {pkceCodeVerifier: saved.verifier, expectedState: saved.state, expectedNonce: saved.nonce, idTokenExpected: true});
-        const c = t.claims()!;
-        const u = open(reply, {sub: `odan:${c.sub}`, name: String(c.name ?? c.preferred_username ?? c.given_name ?? ''), email: String(c.email ?? '')});
-        return reply.redirect(after(u, to));
-      } catch (e) { req.log.error(e); return reply.redirect(`/sign-in-error?to=${encodeURIComponent(to)}`); }
+        if (saved) savePending(reply, pending.filter(x => x !== saved));
+        if (error === 'access_denied') return reply.redirect(to);
+        if (!saved) {
+          // A reload after success has no matching attempt. Leave other tabs
+          // alone and rely solely on a live session, never on this code.
+          if (!error && typeof state === 'string' && state && typeof code === 'string' && code) {
+            const current = user(req);
+            if (current) return reply.redirect(after(current, '/'));
+          }
+          return fail('callback', pending.length ? 'state_mismatch' : req.cookies.login ? 'invalid_login' : 'missing_login');
+        }
+        if (!error && !code) return fail('callback', 'missing_code');
+        const key = hash(JSON.stringify([req.url, saved.verifier, saved.nonce]));
+        let session = inFlight.get(key);
+        if (!session) {
+          session = exchange(new URL(req.url, base), saved).finally(() => inFlight.delete(key));
+          inFlight.set(key, session);
+        }
+        return finish(reply, await session, to);
+      } catch (e) {
+        if (e instanceof Database.SqliteError) return fail('session', 'storage_error');
+        return fail(e instanceof oidc.AuthorizationResponseError ? 'callback' : 'exchange', failureReason(e));
+      }
     });
   }
   return {user, demo};

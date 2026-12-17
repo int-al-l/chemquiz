@@ -383,22 +383,30 @@ describe('multiplayer', () => {
 
 describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
   let odan: Server, issuer: string, nonce: string | null, keys: Awaited<ReturnType<typeof generateKeyPair>>;
+  const errors: string[] = [];
+  let grants: number;
   beforeEach(async () => {
+    errors.length = grants = 0;
+    vi.spyOn(console, 'error').mockImplementation((line) => { errors.push(line); });
     keys = await generateKeyPair('RS256');
     odan = createServer(async (req, res) => {
       const u = new URL(req.url!, issuer);
       const json = (o: object) => res.setHeader('content-type', 'application/json').end(JSON.stringify(o));
       if (u.pathname.endsWith('openid-configuration')) json({issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, jwks_uri: `${issuer}/jwks`, response_types_supported: ['code'], subject_types_supported: ['public'], id_token_signing_alg_values_supported: ['RS256'], code_challenge_methods_supported: ['S256']});
       else if (u.pathname === '/jwks') json({keys: [{...await exportJWK(keys.publicKey), kid: 'k', alg: 'RS256', use: 'sig'}]});
-      else json({access_token: 'a', token_type: 'Bearer', id_token: await new SignJWT({nonce, name: 'Anna Petrova', email: 'a@odan.org'}).setProtectedHeader({alg: 'RS256', kid: 'k'}).setIssuer(issuer).setAudience('quiz').setSubject('42').setIssuedAt().setExpirationTime('5m').sign(keys.privateKey)});
+      else {
+        grants++;
+        if (grants > 1) { res.statusCode = 400; return json({error: 'invalid_grant', error_description: 'private details'}); }
+        json({access_token: 'a', token_type: 'Bearer', id_token: await new SignJWT({nonce, name: 'Anna Petrova', email: 'a@odan.org'}).setProtectedHeader({alg: 'RS256', kid: 'k'}).setIssuer(issuer).setAudience('quiz').setSubject('42').setIssuedAt().setExpirationTime('5m').sign(keys.privateKey)});
+      }
     }).listen(0, 'localhost');
     await new Promise((r) => odan.on('listening', r));
     issuer = `http://localhost:${(odan.address() as AddressInfo).port}`;
     await app.close(); db.close(); await start({ODAN_ISSUER: issuer, ODAN_CLIENT_ID: 'quiz', ODAN_CLIENT_SECRET: secret, PUBLIC_URL: 'http://localhost:3000'});
   });
-  afterEach(() => { odan.close(); });
-  const go = async () => {
-    const r = await app.inject('/auth/login?to=/decks');
+  afterEach(() => { vi.restoreAllMocks(); odan.close(); });
+  const go = async (previous = '', to = '/decks') => {
+    const r = await app.inject({url: '/auth/login?to=' + encodeURIComponent(to), headers: {cookie: previous}});
     const url = new URL(r.headers.location!); nonce = url.searchParams.get('nonce');
     return {state: url.searchParams.get('state'), url, cookie: `login=${encodeURIComponent(r.cookies[0].value)}`};
   };
@@ -411,6 +419,113 @@ describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
     expect(sid.httpOnly).toBe(true);
     expect((await call(`sid=${sid.value}`, 'GET', '/api/me')).user).toMatchObject({name: 'Anna Petrova', email: 'a@odan.org'});
     expect((await app.inject({method: 'POST', url: '/auth/demo', payload: {name: 'x'}})).statusCode).toBe(404);
+  });
+  it('a repeated return with a live session goes back into the app without redeeming the code again', async () => {
+    const {state, cookie} = await go();
+    const url = `/auth/callback?code=c&state=${state}`;
+    const first = await app.inject({url, headers: {cookie}});
+    const sid = 'sid=' + first.cookies.find(c => c.name === 'sid')!.value;
+    const repeat = await app.inject({url, headers: {cookie: sid}});
+    expect(repeat.headers.location).toBe('/welcome?to=%2F');
+    expect(repeat.cookies.some(c => c.name === 'sid')).toBe(false);
+    await call(sid, 'PATCH', '/api/me', {newPerDay: 10});
+    expect((await app.inject({url, headers: {cookie: sid}})).headers.location).toBe('/');
+    expect(errors).toEqual([]);
+    await call(sid, 'POST', '/auth/logout');
+    expect((await app.inject({url, headers: {cookie: sid}})).headers.location).toBe('/sign-in-error?to=%2F');
+    expect(grants).toBe(1);
+  });
+  it('simultaneous copies of the same return exchange the code once and issue one session', async () => {
+    const {state, cookie} = await go();
+    const back = () => app.inject({url: `/auth/callback?code=c&state=${state}`, headers: {cookie}});
+    const replies = await Promise.all([back(), back()]);
+    expect(replies.map(r => r.headers.location)).toEqual(['/welcome?to=%2Fdecks', '/welcome?to=%2Fdecks']);
+    const ids = replies.map(r => r.cookies.find(c => c.name === 'sid')!.value);
+    expect(ids[0]).toBe(ids[1]);
+    expect(grants).toBe(1);
+    expect(errors).toEqual([]);
+  });
+  it('a duplicate return still works if a different tab has a pending login', async () => {
+    const first = await go();
+    const back = (cookie: string) => app.inject({url: `/auth/callback?code=c&state=${first.state}`, headers: {cookie}});
+    const done = await back(first.cookie);
+    const sid = 'sid=' + done.cookies.find(c => c.name === 'sid')!.value;
+    const other = await go(sid, '/study');
+    const repeat = await back(`${sid}; ${other.cookie}`);
+    expect(repeat.headers.location).toBe('/welcome?to=%2F');
+    expect(repeat.cookies).toEqual([]);
+    expect(grants).toBe(1);
+    expect(errors).toEqual([]);
+  });
+  it('cancelling one tab leaves the other tab able to finish its own login', async () => {
+    const first = await go();
+    const second = await go(first.cookie, '/study');
+    const cancel = await app.inject({url: `/auth/callback?error=access_denied&state=${first.state}`, headers: {cookie: second.cookie}});
+    expect(cancel.headers.location).toBe('/decks');
+    const cookie = 'login=' + encodeURIComponent(cancel.cookies.find(c => c.name === 'login')!.value);
+    const done = await app.inject({url: `/auth/callback?code=c&state=${second.state}`, headers: {cookie}});
+    expect(done.headers.location).toBe('/welcome?to=%2Fstudy');
+    expect(errors).toEqual([]);
+  });
+  it('a stale state does not erase another login or leak query values into error logs', async () => {
+    const {cookie} = await go();
+    const bad = await app.inject({url: '/auth/callback?code=private-code&state=private-state', headers: {cookie}});
+    expect(bad.headers.location).toBe('/sign-in-error?to=%2Fdecks');
+    expect(bad.cookies).toEqual([]);
+    expect(grants).toBe(0);
+    expect(JSON.parse(errors[0] ?? '{}')).toMatchObject({event: 'sso_error', stage: 'callback', reason: 'state_mismatch'});
+    expect(errors.join('')).not.toMatch(/private|verifier|nonce|login=/);
+  });
+  it('logs a missing login cookie even when request logging is disabled', async () => {
+    const r = await app.inject('/auth/callback?state=private-state&code=private-code');
+    expect(r.headers.location).toBe('/sign-in-error?to=%2F');
+    expect(JSON.parse(errors[0] ?? '{}')).toMatchObject({event: 'sso_error', stage: 'callback', reason: 'missing_login', requestId: expect.any(String)});
+    expect(errors.join('')).not.toContain('private');
+  });
+  it('logs a rejected grant without the provider message, code, cookies or state', async () => {
+    const {state, cookie} = await go();
+    grants = 1;
+    const r = await app.inject({url: `/auth/callback?code=private-code&state=${state}`, headers: {cookie}});
+    expect(r.headers.location).toBe('/sign-in-error?to=%2Fdecks');
+    expect(JSON.parse(errors[0] ?? '{}')).toMatchObject({event: 'sso_error', stage: 'exchange', reason: 'invalid_grant'});
+    expect(errors.join('')).not.toContain(state);
+    expect(errors.join('')).not.toMatch(/private|verifier|nonce|login=/);
+  });
+  it('logs a failed start without leaking the issuer URL', async () => {
+    await app.close(); db.close(); await start({ODAN_ISSUER: 'private-invalid-url', ODAN_CLIENT_ID: 'quiz'});
+    expect((await app.inject('/auth/login')).headers.location).toBe('/sign-in-error');
+    expect(JSON.parse(errors[0] ?? '{}')).toMatchObject({event: 'sso_error', stage: 'login'});
+    expect(errors.join('')).not.toContain('private');
+  });
+  it('distinguishes a refused authorization from a token exchange and redacts unfamiliar provider errors', async () => {
+    const {state, cookie} = await go();
+    const url = `/auth/callback?error=private-value&error_description=private-text&state=${state}`;
+    const refused = await app.inject({url, headers: {cookie}});
+    expect(refused.headers.location).toBe('/sign-in-error?to=%2Fdecks');
+    expect(grants).toBe(0);
+    expect(JSON.parse(errors[0] ?? '{}')).toMatchObject({stage: 'callback', reason: 'provider_error'});
+    expect(errors.join('')).not.toContain('private');
+  });
+  it('distinguishes a local session storage failure from an Odan failure', async () => {
+    const {state, cookie} = await go();
+    db.exec('DROP TABLE sessions');
+    const r = await app.inject({url: `/auth/callback?code=c&state=${state}`, headers: {cookie}});
+    expect(r.headers.location).toBe('/sign-in-error?to=%2Fdecks');
+    expect(JSON.parse(errors[0] ?? '{}')).toMatchObject({stage: 'session', reason: 'storage_error'});
+    expect(r.cookies.some(c => c.name === 'sid')).toBe(false);
+  });
+  it('does not reissue a completed session if an old login cookie is replayed', async () => {
+    const {state, cookie} = await go();
+    const back = () => app.inject({url: `/auth/callback?code=c&state=${state}`, headers: {cookie}});
+    expect((await back()).headers.location).toBe('/welcome?to=%2Fdecks');
+    const replay = await back();
+    expect(replay.headers.location).toBe('/sign-in-error?to=%2Fdecks');
+    expect(replay.cookies.some(c => c.name === 'sid')).toBe(false);
+  });
+  it('a successful retry from the error page cannot return to the same error', async () => {
+    const {state, cookie} = await go('', '/sign-in-error?to=%2F');
+    const done = await app.inject({url: `/auth/callback?code=c&state=${state}`, headers: {cookie}});
+    expect(done.headers.location).toBe('/welcome?to=%2F');
   });
   it('refuses a wrong state, returns quietly after Cancel', async () => {
     const {cookie} = await go();
