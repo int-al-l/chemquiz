@@ -1,13 +1,14 @@
-import {tr, useI18n, currentLabels} from '../i18n.tsx';
-import {useEffect, useRef, useState} from 'react';
+import {tr, useI18n, currentLabels, ruPlural} from '../i18n.tsx';
+import {useEffect, useEffectEvent, useRef, useState} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
-import {ChevronRight, Xmark} from '../icons.ts';
+import {ChevronRight, Clock, Xmark} from '../icons.ts';
+import {startCountdown} from '../playTimer.ts';
 import {clampInt, makeQuiz} from '../../../shared/quiz.ts';
 import type {Mode, Question} from '../../../shared/quiz.ts';
 import {api, beep, later, store} from '../api.ts';
 import type {AllDecks, Card, DeckBrief, DeckFull, FolderBrief, FolderFull} from '../api.ts';
-import {Ask, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, Main, Mark, Page, Panel, Pic, Pick, Second, Segments, Steps, TimerCross, Toggle, Waiting, cards, useDecks, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {Ask, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, Main, Mark, Page, Panel, Pic, Pick, Second, Segments, Steps, Toggle, Waiting, cards, useDecks, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 
 interface Setup {decks: string[]; mode: Mode; count: number; timer: boolean; seconds: number}
 export function useModes(signs: boolean): [Mode, string][] {
@@ -93,6 +94,25 @@ export function Play() {
   </Page>;
 }
 
+function PlayTimer({seconds, paused, onExpire}: {seconds: number; paused: boolean; onExpire: () => void}) {
+  const {t} = useI18n();
+  const [left, setLeft] = useState(seconds);
+  const remaining = useRef(seconds * 1000);
+  const expire = useEffectEvent(onExpire);
+  useEffect(() => {
+    if (paused) return;
+    const stop = startCountdown(remaining.current, (n) => {
+      if (n === 0) expire();
+      else setLeft(n);
+    });
+    return () => { remaining.current = stop(); };
+  }, [paused]);
+  const label = t(`${left} ${left === 1 ? 'second' : 'seconds'} left`, `До конца вопроса ${left} ${ruPlural(left, 'секунда', 'секунды', 'секунд')}`);
+  return <span role="timer" aria-label={label} className={`play-timer${left <= 5 ? ' urgent' : ''}${seconds >= 100 ? ' long' : ''}`}>
+    <Icon data={Clock} size={19} /><span>{left}<span className="unit"> {t('s', 'с')}</span></span>
+  </span>;
+}
+
 function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: string; decks: DeckFull[]; seconds: number; again: () => void; exit: () => void}) {
   const {user, refresh} = useSession();
   const go = useNavigate();
@@ -101,8 +121,6 @@ function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: st
   const [wrong, setWrong] = useState<string[]>([]);
   const [info, setInfo] = useState<Card | null>(null);
   const [quit, setQuit] = useState(false);
-  const left = useRef(seconds * 1000);
-  const from = useRef(Date.now());
   const find = (id: string) => decks.flatMap((d) => d.cards).find((c) => c.id === id)!;
   const x = q[i];
   const done = choice !== null;
@@ -115,16 +133,7 @@ function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: st
     beep(ok ? 'ok' : 'no', user?.sound ?? true);
     if (!ok) { setWrong((w) => [...w, x.cardId]); if (user) void later(user.id, '/api/play/mistakes', {cards: [x.cardId]}); }
   };
-  const latest = useRef(answer);
-  latest.current = answer;
-  // The clock stops while the question about leaving is open.
-  useEffect(() => {
-    if (!seconds || done || quit || !x) return;
-    from.current = Date.now();
-    const t = setTimeout(() => latest.current(-1), left.current);
-    return () => { clearTimeout(t); left.current -= Date.now() - from.current; };
-  }, [i, done, quit]);
-  const next = () => { left.current = seconds * 1000; setChoice(null); setInfo(null); setI(i + 1); };
+  const next = () => { setChoice(null); setInfo(null); setI(i + 1); };
   useEffect(() => { for (const n of [q[i + 1]]) for (const s of [n?.prompt.image, ...(n?.options.map((o) => o.image) ?? [])]) if (s) new Image().src = s; }, [i]);
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if (quit || info || !x) return; const n = Number(e.key) - 1; if (!done && n >= 0 && n < x.options.length) answer(n); if (done && (e.key === 'Enter' || e.key === ' ') && !(e.target as HTMLElement).closest('button:not(.opt)')) { e.preventDefault(); next(); } };
@@ -139,7 +148,12 @@ function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: st
   const {t} = currentLabels();
   const current = find(x.cardId);
   const nextButton = <Main onClick={next}>{t('Next', 'Далее')}</Main>;
-  return <div className={`page focus quiz ${x.options.some((o) => o.image) ? 'mid' : 'big side'}`}><div className="col"><header className="head"><TimerCross label={t('Quit quiz', 'Выйти из игры')} left={seconds && !done ? left.current : null} total={seconds * 1000} run={!quit} onClick={() => setQuit(true)} /><Steps i={i + 1} n={q.length} /><span className="count">{i + 1}/{q.length}</span></header>
+  return <div className={`page focus quiz ${x.options.some((o) => o.image) ? 'mid' : 'big side'}`}><div className="col">
+    <header className="head">
+      <IconButton label={t('Quit quiz', 'Выйти из игры')} icon={Xmark} onClick={() => setQuit(true)} />
+      {seconds > 0 && !done && <PlayTimer key={i} seconds={seconds} paused={quit} onExpire={() => answer(-1)} />}
+      <Steps i={i + 1} n={q.length} /><span className="count">{i + 1}/{q.length}</span>
+    </header>
     <main><Asked q={x} /><div className="answers"><Options q={x} choice={choice} onPick={answer} onInfo={current.lesson?.wrong ? undefined : (id) => setInfo(find(id))} />
       <div className="foot keep">{done && (current.lesson
         ? <div className="two"><Second onClick={() => setInfo(current)}>{t('Explanation', 'Разбор')}</Second>{nextButton}</div>
