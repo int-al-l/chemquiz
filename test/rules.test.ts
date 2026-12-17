@@ -1,3 +1,4 @@
+import {levelOf} from '../shared/level.ts';
 import {describe, expect, it} from 'vitest';
 import {dayOf, grade, preview} from '../server/srs.ts';
 import {points} from '../server/live.ts';
@@ -68,4 +69,8 @@ describe('import', () => {
     ['an open quote does not swallow the rest', '"a\tb\nc\td', [['"a', 'b'], ['c', 'd']]],
     ['empty lines and a lonely word', '\n\na\tb\n\nword', [['a', 'b'], ['word', '']]],
   ])('%s', (_n, text, want) => expect(parseRows(text).map((r) => [r.name, r.description])).toEqual(want));
+});
+
+describe('levels', () => {
+  it.each([[0, 1, 0, 20], [19, 1, 19, 20], [20, 2, 0, 40], [60, 3, 0, 60], [821, 9, 101, 180], [900, 10, 0, 200], [1100, 11, 0, 220], [3800, 20, 0, 400]])('%i XP', (xp, level, have, need) => expect(levelOf(xp)).toEqual({level, have, need}));
 });

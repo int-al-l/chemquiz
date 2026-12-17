@@ -1,6 +1,6 @@
 import type {Card} from '../../shared/quiz.ts';
 
-export interface Me {id: number; name: string; email: string; avatar: number; sound: boolean; newPerDay: number | null}
+export interface Me {id: number; name: string; email: string; avatar: number; sound: boolean; xp: number; newPerDay: number | null}
 export interface DeckBrief {id: string; name: string; icon: number; total: number}
 export interface Stats {total: number; learned: number; learning: number; due: number}
 /** movable: own or saved on its own, so it can be put into own folders. */
@@ -9,9 +9,12 @@ export interface FolderBrief {id: string; name: string; author: string; own: boo
 export interface AllDecks {mine: MyDeck[]; explore: DeckBrief[]; folders: FolderBrief[]; exploreFolders: FolderBrief[]}
 export interface FolderFull {id: string; name: string; author: string; own: boolean; saved: boolean; public: boolean; decks: (DeckBrief & {stats: Stats | null})[]; changes: {added: DeckBrief[]; removed: string[]; decks: string[]} | null}
 export interface DeckFull extends DeckBrief {author: string; own: boolean; saved: boolean; inFolder: boolean; folder: {id: string; own: boolean} | null; public: boolean; cards: Card[]; stats: Stats | null}
-export interface StudyCard extends Card {intervals: number[]}
+/** Where a card stands today; the order is that of the buttons Again, Hard, Good, Easy. */
+export const KINDS = ['forgot', 'learn', 'review', 'new'] as const;
+export type Kind = (typeof KINDS)[number];
+export interface StudyCard extends Card {intervals: number[]; kind: Kind; deck?: string}
 export interface StudyGroup {deckId: string; name: string; icon: number; cards: StudyCard[]}
-export interface Study {folder?: string; decks?: string[] | null; groups: StudyGroup[]; hasDecks: boolean; next: {inDays: number; cards: number} | null}
+export interface Study {folder?: string; decks?: string[] | null; groups: StudyGroup[]; /** New cards not started yet in the chosen decks. */ fresh: number; /** Cards left for today in all decks. */ left: number; hasDecks: boolean; next: {inDays: number; cards: number} | null}
 export type {Card};
 
 export class ApiError extends Error {
@@ -40,23 +43,21 @@ export const store = {
 
 // ---- answers given without a connection wait on the device and go out later
 interface Job {id: string; user: number; path: string; body: unknown}
-let sending = false;
+let sending: Promise<void> | null = null;
 export function later(user: number, path: string, body: unknown) {
   store.set('queue', [...store.get<Job[]>('queue', []), {id: crypto.randomUUID?.() ?? String(Math.random()), user, path, body}]);
   return flush(user);
 }
-export async function flush(user: number) {
-  if (sending) return;
-  sending = true;
-  try {
-    for (;;) {
-      const job = store.get<Job[]>('queue', []).find((j) => j.user === user);
-      if (!job) break;
-      try { await api(job.path, 'POST', job.body); }
-      catch (e) { const s = (e as ApiError).status; if (s === 0 || s === 401 || s >= 500) break; }
-      store.set('queue', store.get<Job[]>('queue', []).filter((j) => j.id !== job.id));
-    }
-  } finally { sending = false; }
+/** Everybody who asks waits for the same sending, so after it the server knows all answers. */
+export const flush = (user: number) => (sending ??= sendAll(user).finally(() => { sending = null; }));
+async function sendAll(user: number) {
+  for (;;) {
+    const job = store.get<Job[]>('queue', []).find((j) => j.user === user);
+    if (!job) break;
+    try { await api(job.path, 'POST', job.body); }
+    catch (e) { const s = (e as ApiError).status; if (s === 0 || s === 401 || s >= 500) break; }
+    store.set('queue', store.get<Job[]>('queue', []).filter((j) => j.id !== job.id));
+  }
 }
 export const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 

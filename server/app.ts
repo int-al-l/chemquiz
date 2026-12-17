@@ -10,16 +10,19 @@ import websocket from '@fastify/websocket';
 import type {Card} from '../shared/quiz.ts';
 import {auth} from './auth.ts';
 import type {DB} from './db.ts';
+import {achievements} from './achievements.ts';
+import {levelOf} from '../shared/level.ts';
+import {PERFECT_QUESTIONS} from '../shared/achievements.ts';
 import {folderRoutes, folderStore} from './folders.ts';
 import {Rooms} from './live.ts';
 import type {Source} from './live.ts';
 import {dayOf, validTz} from './srs.ts';
-import {deckStats, myDeckIds, newPerDay, playMistakes, profile, saveAnswers, studyQueue} from './study.ts';
+import {addNew, deckStats, myDeckIds, newPerDay, playMistakes, profile, saveAnswers, studyQueue, xpOf} from './study.ts';
 import type {Answer, User} from './study.ts';
 
 interface Deck {id: string; owner_id: number | null; author: string; name: string; icon: number; public: number; deleted: number; updated_at: number}
 interface CardRow {id: string; name: string; description: string; images: string; topic: string}
-const ICONS = 8, MAX_CARDS = 2000, AVATARS = 12;
+const ICONS = 8, MAX_CARDS = 2000, AVATARS = 35;
 const str = {type: 'string'}, ids = (max: number) => ({type: 'array', maxItems: max, items: str});
 
 export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, root = process.cwd()) {
@@ -42,7 +45,8 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     if ((req.method !== 'GET' || req.headers.upgrade) && !ownOrigin(req)) return reply.code(403).send({error: 'Wrong origin'});
   });
   const {user, demo} = auth(app, db, env);
-  const rooms = new Rooms();
+  const prizes = achievements(db);
+  const rooms = new Rooms(prizes.finished);
   const need = (req: FastifyRequest, reply: FastifyReply): User | null => {
     const u = user(req);
     if (!u) { reply.code(401).send({error: 'Sign in'}); return null; }
@@ -68,13 +72,21 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   // ---- person
   const me = (u: User) => {
     const day = dayOf(Date.now(), u.tz);
-    return {id: u.id, name: u.name, email: u.email, avatar: u.avatar, sound: !!u.sound, newPerDay: u.new_per_day === null ? null : u.new_next ?? newPerDay(u, day)};
+    return {id: u.id, name: u.name, email: u.email, avatar: u.avatar, sound: !!u.sound, xp: xpOf(db, u.id), newPerDay: u.new_per_day === null ? null : u.new_next ?? newPerDay(u, day)};
   };
-  app.get('/api/me', (req, reply) => { const u = user(req); reply.send({user: u ? me(u) : null, demo, profileUrl: env.ODAN_PROFILE_URL ?? 'https://odanchem.org'}); });
+  /** A level that has been reached, but not shown yet. The first look only remembers where the person is. */
+  const newLevel = (u: User) => {
+    const {level} = levelOf(xpOf(db, u.id));
+    if (u.level_seen === null) db.prepare('UPDATE users SET level_seen = ? WHERE id = ?').run(level, u.id);
+    return u.level_seen !== null && level > u.level_seen ? {level, from: u.level_seen} : null;
+  };
+  app.post('/api/level/seen', (req, reply) => { const u = need(req, reply); if (!u) return; db.prepare('UPDATE users SET level_seen = ? WHERE id = ?').run(levelOf(xpOf(db, u.id)).level, u.id); reply.send({ok: true}); });
+  app.get('/api/me', (req, reply) => { const u = user(req); reply.send({user: u ? me(u) : null, fresh: u ? prizes.fresh(u) : [], newLevel: u ? newLevel(u) : null, demo, profileUrl: env.ODAN_PROFILE_URL ?? 'https://odanchem.org'}); });
   app.patch('/api/me', {schema: {body: {type: 'object', additionalProperties: false, properties: {
     avatar: {type: 'integer', minimum: 0, maximum: AVATARS - 1}, sound: {type: 'boolean'}, newPerDay: {type: 'integer', minimum: 1, maximum: 999}}}}}, (req, reply) => {
     const u = need(req, reply); if (!u) return;
     const b = req.body as {avatar?: number; sound?: boolean; newPerDay?: number};
+    if (b.avatar !== undefined && !prizes.mayUse(u, b.avatar)) return reply.code(403).send({error: 'This avatar is locked'});
     if (b.avatar !== undefined) db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(b.avatar, u.id);
     if (b.sound !== undefined) db.prepare('UPDATE users SET sound = ? WHERE id = ?').run(b.sound ? 1 : 0, u.id);
     if (b.newPerDay !== undefined) {
@@ -85,7 +97,9 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     }
     reply.send({user: me(user(req)!)});
   });
-  app.get('/api/profile', (req, reply) => { const u = need(req, reply); if (u) reply.send(profile(db, u)); });
+  app.get('/api/achievements', (req, reply) => { const u = need(req, reply); if (u) reply.send({list: prizes.list(u)}); });
+  app.post('/api/achievements/seen', (req, reply) => { const u = need(req, reply); if (!u) return; prizes.seen(u); reply.send({ok: true}); });
+  app.get('/api/profile', (req, reply) => { const u = need(req, reply); if (u) reply.send({...profile(db, u), multiplayer: prizes.history(u)}); });
 
   // ---- decks
   app.get('/api/decks', (req, reply) => {
@@ -213,6 +227,11 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const r = studyQueue(db, u, decks, q.extra === '1', q.cards ? q.cards.split(',') : undefined);
     reply.send({...r, folder: folder?.name, decks, groups: r.groups.map((g) => { const d = deckRow(g.deckId)!; return {...g, name: d.name, icon: d.icon}; })});
   });
+  app.post('/api/study/more', {schema: {body: {type: 'object', required: ['count'], properties: {count: {type: 'integer', minimum: 1, maximum: 999}}}}}, (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    addNew(db, u, (req.body as {count: number}).count);
+    reply.send({ok: true});
+  });
   app.post('/api/study/answers', {schema: {body: {type: 'object', required: ['answers'], properties: {answers: {type: 'array', maxItems: 1000, items: {type: 'object', required: ['id', 'cardId', 'rating', 'at'],
     properties: {id: {type: 'string', maxLength: 60}, cardId: str, rating: {type: 'integer', minimum: 1, maximum: 4}, at: {type: 'integer', minimum: 0}, showMs: {type: 'integer', minimum: 0}, extra: {type: 'boolean'}}}}}}}}, (req, reply) => {
     const u = need(req, reply); if (!u) return;
@@ -222,6 +241,13 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   app.post('/api/play/mistakes', {schema: {body: {type: 'object', required: ['cards'], properties: {cards: ids(2000)}}}}, (req, reply) => {
     const u = need(req, reply); if (!u) return;
     playMistakes(db, u, (req.body as {cards: string[]}).cards);
+    reply.send({ok: true});
+  });
+  /** The quiz is played in the browser, so its result is what the browser says. */
+  app.post('/api/play/done', {schema: {body: {type: 'object', required: ['total', 'right'], properties: {total: {type: 'integer', minimum: 1, maximum: 10_000}, right: {type: 'integer', minimum: 0}}}}}, (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const b = req.body as {total: number; right: number};
+    if (b.total >= PERFECT_QUESTIONS && b.right === b.total) prizes.give(u, 'perfect');
     reply.send({ok: true});
   });
 

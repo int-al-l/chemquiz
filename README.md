@@ -46,8 +46,10 @@ npm start
 
 ## Где что лежит
 
-- `server/srs.ts`, `server/study.ts`: расписание повторений и дневные пределы
+- `server/srs.ts`, `server/study.ts`: расписание повторений, новые карточки на день, числа «осталось сегодня»
 - `server/live.ts`: правила Multiplayer и очки
+- `shared/level.ts`: опыт и уровни
+- `shared/achievements.ts`, `server/achievements.ts`: достижения, которые открывают аватары
 - `server/app.ts`: все адреса сервера; `server/auth.ts`: вход
 - `shared/quiz.ts`: как составляются вопросы
 - `client/src/pages`: страницы; `client/src/ui.tsx`: общие элементы; `client/src/style.css`: цвета и размеры

@@ -4,8 +4,11 @@ import {Icon} from '@gravity-ui/uikit';
 import {ArrowUpRight, Check, ChevronRight, Gear, Pencil} from '../icons.ts';
 import {api} from '../api.ts';
 import type {Me, Study} from '../api.ts';
+import {XP_FIRST, XP_LEARNED, levelOf} from '../../../shared/level.ts';
+import {place} from '../live.ts';
 import {JoinBox} from './multi.tsx';
-import {AVATARS, Ask, Avatar, Bar, Failed, IconButton, Main, Page, Panel, Second, Segments, Tile, Toggle, Waiting, cards, signIn, useLoad, useSession, useWide} from '../ui.tsx';
+import {AvatarPanel} from './avatars.tsx';
+import {Ask, Avatar, Bar, Failed, IconButton, InfoButton, Main, Page, Panel, Second, Segments, Tile, Toggle, Waiting, cards, signIn, useLoad, useHush, useSession, useWide} from '../ui.tsx';
 
 export function Home() {
   const {user} = useSession();
@@ -31,6 +34,7 @@ const local = (p: string | null) => (p && /^\/(?![/\\])/.test(p) ? p : '/');
 
 export function Welcome() {
   const {user, setUser} = useSession();
+  useHush(true);
   const go = useNavigate();
   const to = local(useSearchParams()[0].get('to'));
   const [n, setN] = useState(10);
@@ -45,30 +49,50 @@ export function SignInError() {
   return <Page wide className="calm" back={to} title="" foot={<Main onClick={() => signIn(to)}>Try again</Main>}><div className="center" role="alert"><span className="round red">!</span><h2>Couldn't sign in</h2></div></Page>;
 }
 
+interface Games {games: number; wins: number; last: {title: string; place: number | null; players: number; at: number}[]}
+const many = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const when = (at: number) => { const d = new Date(at), now = new Date(); return d.toDateString() === now.toDateString() ? 'Today' : d.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', ...(d.getFullYear() === now.getFullYear() ? {} : {year: 'numeric'})}); };
+const History = ({g}: {g: Games}) => <div className="stat games"><h2 className="sub row"><span>Multiplayer</span><small>{many(g.games, 'game')}{g.games > 0 && `, ${many(g.wins, 'win')}`}</small></h2>
+  {g.last.length > 0 && <ul>{g.last.map((x) => <li key={x.at}><i className={x.place === 1 ? 'first' : ''}>{x.place ? place(x.place) : '–'}</i><span><b>{x.title || 'Game'}</b><small>{many(x.players, 'player')}</small></span><time dateTime={new Date(x.at).toISOString()}>{when(x.at)}</time></li>)}</ul>}</div>;
+
+// ---- short explanations behind the (i) buttons
+const StudyInfo = ({open, onClose}: {open: boolean; onClose: () => void}) => <Panel open={open} title="How Study works" kind="about" onClose={onClose}>
+  <p>You see a card again just before you would forget it. The better you know it, the longer the break.</p>
+  <dl>{([['Again', 'red', 'Forgot it. The card comes back today'], ['Hard', 'orange', 'Remembered with effort. A short break'], ['Good', 'green', 'Remembered. A normal break'], ['Easy', 'blue', 'Very easy. A long break']] as const).map(([n, c, t]) => <div key={n}><dt className={c}>{n}</dt><dd>{t}</dd></div>)}</dl>
+  <h3>Cards left today</h3>
+  <dl className="nums">{([[1, 'red', 'forgotten today'], [3, 'orange', 'new, not remembered yet'], [20, 'green', 'to review'], [12, 'blue', 'new']] as const).map(([n, c, t]) => <div key={t}><dt className={c}>{n}</dt><dd>{t}</dd></div>)}</dl>
+  <p>A card is learned when its break is 21 days or longer.</p></Panel>;
+const LevelInfo = ({open, onClose}: {open: boolean; onClose: () => void}) => <Panel open={open} title="Levels" kind="about" onClose={onClose}>
+  <dl><div><dt className="blue">+{XP_FIRST} XP</dt><dd>First answer to a card in Study</dd></div><div><dt className="blue">+{XP_LEARNED} XP</dt><dd>The card is learned</dd></div></dl>
+  <p>Level 2 needs 20 XP, and every next level needs 20 XP more than the one before. XP is never taken away.</p><p>Study anyway is only practice, it brings no XP.</p></Panel>;
+
 export function Profile() {
   const {user, setUser} = useSession();
   const go = useNavigate();
-  const d = useLoad(() => api<{week: boolean[]; total: number; learned: number; learning: number}>('/api/profile'), 'profile');
-  const [pick, setPick] = useState<number | null>(null);
+  const d = useLoad(() => api<{week: boolean[]; total: number; learned: number; learning: number; multiplayer: Games}>('/api/profile'), 'profile');
+  const [pick, setPick] = useState(false);
+  const [info, setInfo] = useState<'' | 'study' | 'levels'>('');
   const [out, setOut] = useState(false);
   const {profileUrl} = useSession();
   const wide = useWide();
   if (!user) return <Navigate to="/" replace />;
   const p = d.data;
+  const lv = levelOf(user.xp);
   const patch = async (b: object) => setUser((await api<{user: Me}>('/api/me', 'PATCH', b)).user);
   return <Page wide className="profile" title="Profile" back="/" right={wide ? undefined : <IconButton label="Settings" icon={Gear} onClick={() => go('/settings')} />}>
-    <div className="who-box"><button type="button" className="who" aria-label="Change avatar" onClick={() => setPick(user.avatar)}><span><Avatar n={user.avatar} size={72} /><i><Icon data={Pencil} size={14} /></i></span><b>{user.name}</b></button>
+    <div className="who-box"><button type="button" className="who" aria-label="Change avatar" onClick={() => setPick(true)}><span><Avatar n={user.avatar} size={72} /><i><Icon data={Pencil} size={14} /></i></span>{wide && <b>{user.name}</b>}</button>
+      <div className="lv">{!wide && <b>{user.name}</b>}<span><strong>Level {lv.level}<InfoButton label="About levels" onClick={() => setInfo('levels')} /></strong><em>{lv.have} / {lv.need} XP</em></span><i><i style={{width: `${(100 * lv.have) / lv.need}%`}} /></i></div>
       {wide && <>{user.email && <span className="note">{user.email}</span>}<a className="link" href={profileUrl} target="_blank" rel="noreferrer">Edit in Odan<Icon data={ArrowUpRight} size={20} /></a><Second danger onClick={() => setOut(true)}>Log out</Second></>}</div>
     <div className="stats-box">
     {d.error && !p ? <Failed error={d.error} again={d.again} /> : !p ? <Waiting slow={d.slow} /> : <>
       <div className="stat"><h2 className="sub">This week</h2>
       <div className="week">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n, i) => <span key={n}><i className={p.week[i] ? 'on' : ''} role="img" aria-label={p.week[i] ? 'Studied' : 'Not studied'}>{p.week[i] && <Icon data={Check} size={16} />}</i>{n}</span>)}</div></div>
-      <div className="stat"><h2 className="sub row"><span>Progress</span><small>{p.total ? `${p.learned} / ` : ''}{cards(p.total)}</small></h2>
+      <div className="stat"><h2 className="sub row"><span className="with-info">Progress<InfoButton label="How Study works" onClick={() => setInfo('study')} /></span><small>{p.total ? `${p.learned} / ` : ''}{cards(p.total)}</small></h2>
       <div className="big-bar"><Bar s={p} /></div>
-      {p.total > 0 && <div className="legend"><span className="g">{p.learned} learned</span><span className="y">{p.learning} learning</span><span>{p.total - p.learned - p.learning} new</span></div>}</div></>}
+      {p.total > 0 && <div className="legend"><span className="g">{p.learned} learned</span><span className="y">{p.learning} learning</span><span>{p.total - p.learned - p.learning} new</span></div>}</div><History g={p.multiplayer} /></>}
       {wide && <div className="stat sets"><div><b>New cards per day</b><Segments label="New cards per day" value={user.newPerDay ?? 10} options={[[5, '5'], [10, '10'], [20, '20']]} custom={{min: 1, max: 999}} onChange={(newPerDay) => void patch({newPerDay})} /></div><div><b>Sound</b><Toggle label="Sound" checked={user.sound} onChange={(sound) => void patch({sound})} /></div></div>}</div>
-    <Panel open={pick !== null} title="Avatar" onClose={() => setPick(null)} foot={<Main onClick={async () => { const r = await api<{user: Me}>('/api/me', 'PATCH', {avatar: pick}); setUser(r.user); setPick(null); }}>Done</Main>}>
-      <div className="avatars">{AVATARS.map((a, i) => <button type="button" key={a.label} aria-label={a.label} aria-pressed={pick === i} onClick={() => setPick(i)}><Avatar n={i} size={64} /></button>)}</div></Panel><LogOut open={out} onClose={() => setOut(false)} />
+    <StudyInfo open={info === 'study'} onClose={() => setInfo('')} /><LevelInfo open={info === 'levels'} onClose={() => setInfo('')} />
+    <AvatarPanel open={pick} onClose={() => setPick(false)} /><LogOut open={out} onClose={() => setOut(false)} />
   </Page>;
 }
 const LogOut = ({open, onClose}: {open: boolean; onClose: () => void}) => <Ask open={open} title="Log out?" yes="Log out" no="Stay" onNo={onClose} onYes={async () => { await api('/auth/logout', 'POST', {}); location.href = '/'; }} />;

@@ -5,7 +5,7 @@ import {AntennaSignal, Check, Display, Persons, Xmark} from '../icons.ts';
 import {api, beep, store} from '../api.ts';
 import {place, useLeft, useLive} from '../live.ts';
 import type {Live} from '../live.ts';
-import {Ask, Avatar, Countdown, DeckIcon, Failed, Main, Names, OPTION, Page, Panel, Pic, Points, Second, Steps, Tile, TimerCross, Waiting, useLoad, useSession, useWide} from '../ui.tsx';
+import {Ask, Avatar, Countdown, DeckIcon, Failed, Main, Names, OPTION, Page, Panel, Pic, Points, Second, Steps, Tile, TimerCross, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {Asked} from './play.tsx';
 
 const tokenKey = (pin: string) => `game-${pin}`;
@@ -60,8 +60,11 @@ export function Join() {
 }
 
 function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object) => void; leave: () => void}) {
-  const {user} = useSession();
+  const {user, refresh} = useSession();
   const go = useNavigate();
+  const over = s.phase === 'final' && !!s.revealed;
+  useHush(!over);
+  useEffect(() => { if (over && user) refresh(); }, [over]);
   const me = s.me!;
   const left = useLeft(s);
   const [ask, setAsk] = useState(false);

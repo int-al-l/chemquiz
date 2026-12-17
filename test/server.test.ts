@@ -38,6 +38,50 @@ describe('study', () => {
     vi.setSystemTime(Date.parse('2026-12-17T10:00:00Z'));
     expect(await today()).toHaveLength(5);
   });
+  it('more new cards: exactly as many as asked, only today, with their place in the schedule', async () => {
+    const study = () => call(me, 'GET', '/api/study');
+    const q = await today();
+    await call(me, 'POST', '/api/study/answers', {answers: q.map((id) => answer(id, 3))});
+    expect((await study()).fresh).toBe(7);
+    await call(me, 'POST', '/api/study/more', {count: 3});
+    const more = await today();
+    expect(more).toHaveLength(3); expect(q).not.toContain(more[0]);
+    await call(me, 'POST', '/api/study/answers', {answers: more.map((id) => answer(id, 3))});
+    expect(await today()).toEqual([]);
+    await call(me, 'POST', '/api/study/more', {count: 1});
+    expect(await today()).toHaveLength(1);
+    expect((await call(me, 'GET', '/api/me')).user.xp).toBe(8);
+    vi.setSystemTime(Date.parse('2026-12-17T10:00:00Z'));
+    expect((await study()).groups[0].cards.filter((c: {kind: string}) => c.kind === 'new')).toHaveLength(4);
+    expect((await call(me, 'POST', '/api/study/more', {count: 0})).code).toBe(400);
+  });
+  it('says where every card stands', async () => {
+    const kinds = async () => Object.fromEntries((await call(me, 'GET', '/api/study')).groups.flatMap((g: {cards: {id: string; kind: string}[]}) => g.cards.map((c) => [c.id, c.kind])));
+    const [a, b] = await today();
+    expect((await kinds())[a]).toBe('new');
+    await call(me, 'POST', '/api/study/answers', {answers: [answer(a, 1), answer(b, 3)]});
+    expect((await kinds())[a]).toBe('learn'); expect((await kinds())[b]).toBeUndefined();
+    vi.setSystemTime(Date.parse('2026-12-20T10:00:00Z'));
+    expect((await kinds())[b]).toBe('review');
+    await call(me, 'POST', '/api/study/answers', {answers: [answer(b, 1)]});
+    expect((await kinds())[b]).toBe('forgot');
+  });
+  it('counts what is left today in all decks, whatever decks are chosen', async () => {
+    const other = (await call(me, 'POST', '/api/decks', {name: 'Other', cards: words(2)})).id;
+    const q = (await call(me, 'GET', `/api/study?decks=${other}`));
+    expect(q.left).toBe(5);
+    await call(me, 'POST', '/api/study/answers', {answers: q.groups[0].cards.map((c: {id: string}) => answer(c.id, 3))});
+    expect(await call(me, 'GET', `/api/study?decks=${other}`)).toMatchObject({groups: [], left: 3});
+    const rest = (await today()) as string[];
+    await call(me, 'POST', '/api/study/answers', {answers: rest.map((id, i) => answer(id, i ? 3 : 1))});
+    expect((await call(me, 'GET', '/api/study')).left).toBe(1);
+  });
+  it('reviews have no limit', async () => {
+    const big = (await call(me, 'POST', '/api/decks', {name: 'Big', cards: words(80)})).id, u = (db.prepare('SELECT id FROM users').get() as {id: number}).id;
+    const state = (db.prepare('SELECT 1').get(), (await import('../server/srs.ts')).grade(null, 3, 20000).state);
+    db.prepare('INSERT INTO progress SELECT ?, id, ?, 20003, 3, NULL, 20000, 20000 FROM cards WHERE deck_id = ?').run(u, state, big);
+    expect((await call(me, 'GET', `/api/study?decks=${big}`)).groups[0].cards).toHaveLength(80);
+  });
   it('a repeated send changes nothing', async () => {
     const [id] = await today();
     const a = answer(id, 3, 'same');
@@ -131,6 +175,22 @@ describe('multiplayer', () => {
     return {ws, got, say: (m: object) => ws.send(JSON.stringify(m)), until: (f: (m: any) => boolean) => vi.waitFor(() => { const m = got.findLast(f); if (!m) throw new Error(`no message: ${JSON.stringify(got.at(-1))?.slice(0, 300)}`); return m; }, {timeout: 4500, interval: 15})};
   };
   const game = async (cookie = '', o = {}) => call(cookie, 'POST', '/api/live', {decks: ['world-capitals'], mode: 'name', count: 2, seconds: 20, ...o});
+  it('a finished game is written down for those who are signed in, a stopped one is not', async () => {
+    const h = await signIn('Host'), u = await signIn('Anna');
+    const run = async (stop: boolean) => {
+      const {pin, key} = await game(h, {count: 1});
+      const board = await line({t: 'host', pin, key}, h), a = await line({t: 'join', pin, name: 'Anna'}, u), b = await line({t: 'join', pin, name: 'Guest 1'}), c = await line({t: 'join', pin, name: 'Guest 2'});
+      await board.until((m) => m.count === 3); board.say({t: 'start'});
+      await a.until((m) => m.phase === 'question');
+      if (stop) board.say({t: 'leave'}); else for (const x of [a, b, c]) x.say({t: 'answer', i: 0, choice: 0});
+      await a.until((m) => m.phase === 'result' || m.phase === 'final');
+      return a;
+    };
+    await run(true);
+    expect(db.prepare('SELECT COUNT(*) n FROM games').get()).toEqual({n: 0});
+    await run(false);
+    await vi.waitFor(() => expect(db.prepare('SELECT user_id, hosted, players FROM games ORDER BY hosted').all()).toEqual([{user_id: 2, hosted: 0, players: 3}, {user_id: 1, hosted: 1, players: 3}]), {timeout: 7000});
+  }, 25_000);
   it('a whole game: answers, points, reconnection, the end', async () => {
     const {pin, key} = await game('', {count: 1});
     const board = await line({t: 'host', pin, key});
@@ -338,5 +398,105 @@ describe('folders', () => {
     const r = await call(a, 'GET', `/api/study?folder=${folder}`);
     expect(r).toMatchObject({folder: 'Set', decks: [d1, d2]});
     expect(r.groups.every((g: {deckId: string}) => [d1, d2].includes(g.deckId))).toBe(true);
+  });
+});
+
+describe('achievements', () => {
+  const done = async (c: string) => ((await call(c, 'GET', '/api/achievements')).list as {key: string; done: boolean}[]).filter((a) => a.done).map((a) => a.key);
+  const fresh = async (c: string) => (await call(c, 'GET', '/api/me')).fresh as string[];
+  const userId = (name: string) => (db.prepare('SELECT id FROM users WHERE name = ?').get(name) as {id: number}).id;
+  it('the first one comes with the sign-in and is shown once', async () => {
+    const a = await signIn('Anna');
+    expect(await fresh(a)).toEqual(['welcome']);
+    expect(await fresh(a)).toEqual(['welcome']);
+    await call(a, 'POST', '/api/achievements/seen', {});
+    expect(await fresh(a)).toEqual([]);
+    expect((await call('', 'GET', '/api/me')).fresh).toEqual([]);
+    expect((await call('', 'GET', '/api/achievements')).code).toBe(401);
+  });
+  it('a locked avatar cannot be taken; one in use stays', async () => {
+    const a = await signIn('Anna');
+    expect((await call(a, 'PATCH', '/api/me', {avatar: 12})).code).toBe(403);
+    for (const n of [1, 11, 26, 34]) expect((await call(a, 'PATCH', '/api/me', {avatar: n})).code).toBe(403);
+    expect((await call(a, 'PATCH', '/api/me', {avatar: 35})).code).toBe(400);
+    for (const n of [0, 21, 25, 15]) expect((await call(a, 'PATCH', '/api/me', {avatar: n})).code).toBe(200);
+    db.prepare('UPDATE users SET avatar = 12').run();
+    expect((await call(a, 'PATCH', '/api/me', {avatar: 12})).code).toBe(200);
+  });
+  it('a perfect quiz needs ten questions', async () => {
+    const a = await signIn('Anna');
+    for (const [total, right] of [[9, 9], [10, 9], [20, 19]]) await call(a, 'POST', '/api/play/done', {total, right});
+    expect(await done(a)).toEqual(['welcome']);
+    await call(a, 'POST', '/api/play/done', {total: 10, right: 10});
+    expect(await done(a)).toEqual(['welcome', 'perfect']);
+  });
+  it('a deck of ten cards counts and stays counted after the deck is deleted', async () => {
+    const a = await signIn('Anna');
+    await call(a, 'POST', '/api/decks', {name: 'Small', cards: words(9)});
+    expect((await call(a, 'GET', '/api/achievements')).list.find((x: {key: string}) => x.key === 'author')).toEqual({key: 'author', done: false, have: 9});
+    const {id} = await call(a, 'POST', '/api/decks', {name: 'Big', cards: words(10)});
+    expect(await done(a)).toContain('author');
+    await call(a, 'DELETE', `/api/decks/${id}`);
+    expect(await done(a)).toContain('author');
+  });
+  it('seven days in a row, a gap starts again', async () => {
+    const a = await signIn('Anna'), u = userId('Anna'), today = Math.floor(Date.now() / 86_400_000);
+    const day = (d: number) => db.prepare("INSERT INTO reviews (user_id, card_id, rating, at, day, counted) VALUES (?,'x',3,0,?,1)").run(u, d);
+    for (const k of [1, 2, 3, 5, 6, 7, 8]) day(today - k);
+    expect((await call(a, 'GET', '/api/achievements')).list.find((x: {key: string}) => x.key === 'week')).toEqual({key: 'week', done: false, have: 3});
+    day(today - 4);
+    expect(await done(a)).toContain('week');
+  });
+  it('a hundred learned cards', async () => {
+    const a = await signIn('Anna'), {id} = await call(a, 'POST', '/api/decks', {name: 'Many', cards: words(100)});
+    const learn = (n: number) => db.prepare("INSERT OR REPLACE INTO progress SELECT ?, id, '{}', 1, 60, NULL, 1, 1 FROM cards WHERE deck_id = ? LIMIT ?").run(userId('Anna'), id, n);
+    learn(99); expect(await done(a)).not.toContain('cards');
+    learn(100); expect(await done(a)).toContain('cards');
+  });
+  it('games: finishing, winning and hosting; small games and zero points are no wins', async () => {
+    const [a, b, h] = [await signIn('Anna'), await signIn('Boris'), await signIn('Host')];
+    const {achievements} = await import('../server/achievements.ts');
+    const p = achievements(db), [A, B, H] = [userId('Anna'), userId('Boris'), userId('Host')];
+    const play = (total: number, place: number, score = 900) => p.finished({title: 'Capitals', hostUser: H, total, players: [{userId: A, place, score}, {userId: B, place: 2, score: 10}, {userId: null, place: 3, score: 0}]});
+    play(2, 1); play(3, 1, 0);
+    expect([await done(a), await done(h)]).toEqual([['welcome', 'game'], ['welcome', 'host']]);
+    for (let i = 0; i < 9; i++) play(3, 1);
+    expect(await done(a)).toEqual(['welcome', 'game', 'win']);
+    play(5, 1);
+    expect(await done(a)).toEqual(['welcome', 'game', 'win', 'champion']);
+    expect(await done(b)).toEqual(['welcome', 'game']);
+    const m = (await call(a, 'GET', '/api/profile')).multiplayer;
+    expect(m).toMatchObject({games: 12, wins: 10}); expect(m.last).toHaveLength(3);
+    expect(m.last[0]).toMatchObject({title: 'Capitals', place: 1, players: 5});
+    // A game that was only hosted is not in the list.
+    expect((await call(h, 'GET', '/api/profile')).multiplayer).toEqual({games: 0, wins: 0, last: []});
+  });
+});
+
+describe('experience', () => {
+  it('a card brings 1 when first answered and 10 when learned, once, and nothing is taken back', async () => {
+    vi.useFakeTimers({toFake: ['Date'], now: Date.parse('2026-12-01T10:00:00Z')});
+    let a = await signIn('Anna'), me = async () => call(a, 'GET', '/api/me');
+    const {id} = await call(a, 'POST', '/api/decks', {name: 'Words', cards: words(2)});
+    const [c1, c2] = (await call(a, 'GET', `/api/decks/${id}`)).cards.map((c: {id: string}) => c.id);
+    expect((await me()).user.xp).toBe(0);
+    const say = (c: string, rating: number, extra = false) => call(a, 'POST', '/api/study/answers', {answers: [answer(c, rating, undefined, extra)]});
+    await say(c2, 3, true); expect((await me()).user.xp).toBe(0); // Study anyway
+    await say(c1, 1); await say(c1, 3); expect((await me()).user.xp).toBe(1);
+    for (const day of ['2026-12-05', '2026-12-20', '2027-02-01', '2027-05-01']) { vi.setSystemTime(Date.parse(`${day}T10:00:00Z`)); a = await signIn('Anna'); await say(c1, 4); }
+    expect((await me()).user.xp).toBe(11);
+    vi.setSystemTime(Date.parse('2027-05-02T10:00:00Z')); await say(c1, 1);
+    await call(a, 'DELETE', `/api/decks/${id}`);
+    expect((await me()).user.xp).toBe(11);
+  });
+  it('a new level is offered once; the first visit shows nothing', async () => {
+    const a = await signIn('Anna'), add = (n: number) => db.prepare("INSERT OR IGNORE INTO xp SELECT 1, id, 1 FROM cards LIMIT ?").run(n);
+    add(2); expect((await call(a, 'GET', '/api/me')).newLevel).toBeNull();
+    add(6); expect(await call(a, 'GET', '/api/me')).toMatchObject({newLevel: {level: 3, from: 2}, user: {xp: 66}});
+    expect((await call(a, 'GET', '/api/me')).newLevel).toEqual({level: 3, from: 2});
+    expect((await call(a, 'PATCH', '/api/me', {avatar: 26})).code).toBe(200);
+    expect((await call(a, 'PATCH', '/api/me', {avatar: 27})).code).toBe(403);
+    await call(a, 'POST', '/api/level/seen', {});
+    expect((await call(a, 'GET', '/api/me')).newLevel).toBeNull();
   });
 });

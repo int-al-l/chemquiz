@@ -6,7 +6,7 @@ import {clampInt, makeQuiz} from '../../../shared/quiz.ts';
 import type {Mode, Question} from '../../../shared/quiz.ts';
 import {api, beep, later, store} from '../api.ts';
 import type {AllDecks, Card, DeckBrief, DeckFull, FolderBrief, FolderFull} from '../api.ts';
-import {Ask, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, Main, Mark, Page, Panel, Pic, Pick, Second, Segments, Steps, TimerCross, Toggle, Waiting, cards, useDecks, useLoad, useSession, useWide} from '../ui.tsx';
+import {Ask, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, Main, Mark, Page, Panel, Pic, Pick, Second, Segments, Steps, TimerCross, Toggle, Waiting, cards, useDecks, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 
 interface Setup {decks: string[]; mode: Mode; count: number; timer: boolean; seconds: number}
 export const MODES: [Mode, string][] = [['mix', 'Mix'], ['name', 'Name it'], ['find', 'Find it']];
@@ -73,7 +73,7 @@ export function Play() {
 }
 
 function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: string; decks: DeckFull[]; seconds: number; again: () => void; exit: () => void}) {
-  const {user} = useSession();
+  const {user, refresh} = useSession();
   const go = useNavigate();
   const [i, setI] = useState(0);
   const [choice, setChoice] = useState<number | null>(null); // -1: the time is up
@@ -85,6 +85,8 @@ function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: st
   const find = (id: string) => decks.flatMap((d) => d.cards).find((c) => c.id === id)!;
   const x = q[i];
   const done = choice !== null;
+  useHush(!!x);
+  useEffect(() => { if (!x && user) void later(user.id, '/api/play/done', {total: q.length, right: q.length - wrong.length}).then(refresh); }, [!x]);
   const answer = (n: number) => {
     if (done) return;
     setChoice(n);

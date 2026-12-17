@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Navigate, Route, Routes} from 'react-router-dom';
 import {ThemeProvider, configure} from '@gravity-ui/uikit';
@@ -7,10 +7,12 @@ import '@gravity-ui/uikit/styles/styles.css';
 import './style.css';
 import {api, flush} from './api.ts';
 import type {Me} from './api.ts';
+import type {AchievementKey} from '../../shared/achievements.ts';
 import {Failed, SessionCtx} from './ui.tsx';
 import {Home, NotFound, Profile, Settings, SignInError, Welcome} from './pages/home.tsx';
 import {Browse, Deck, Decks, DecksFrame} from './pages/decks.tsx';
 import {Changes, Folder} from './pages/folders.tsx';
+import {NewAvatar, NewLevel} from './pages/avatars.tsx';
 import {Editor} from './pages/editor.tsx';
 import {Study} from './pages/study.tsx';
 import {Play} from './pages/play.tsx';
@@ -19,23 +21,27 @@ import {Board, Host} from './pages/host.tsx';
 
 configure({lang: 'en'});
 
+interface Loaded {user: Me | null; demo: boolean; profileUrl: string; fresh: AchievementKey[]; newLevel: {level: number; from: number} | null}
 function App() {
-  const [s, setS] = useState<{user: Me | null; demo: boolean; profileUrl: string} | null>(null);
+  const [s, setS] = useState<Loaded | null>(null);
+  const [quiet, setQuiet] = useState(0);
   const [failed, setFailed] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
-  const load = () => { setFailed(false); api<{user: Me | null; demo: boolean; profileUrl: string}>('/api/me').then(setS, () => setFailed(true)); };
+  const load = () => { setFailed(false); api<Loaded>('/api/me').then(setS, () => setFailed(true)); };
   useEffect(load, []);
   useEffect(() => {
     const f = () => setOnline(navigator.onLine);
     addEventListener('online', f); addEventListener('offline', f);
     return () => { removeEventListener('online', f); removeEventListener('offline', f); };
   }, []);
+  const refresh = useCallback(() => void api<Loaded>('/api/me').then(setS, () => {}), []);
+  const hush = useCallback((by: 1 | -1) => setQuiet((n) => n + by), []);
   const id = s?.user?.id;
   // Answers that waited for the connection go out as soon as it is back.
   useEffect(() => { if (!id || !online) return; void flush(id); const t = setInterval(() => void flush(id), 15_000); return () => clearInterval(t); }, [id, online]);
   if (failed) return <div className="page"><div className="col"><main><Failed again={load} /></main></div></div>;
   if (!s) return null;
-  return <SessionCtx.Provider value={{...s, online, setUser: (user) => setS({...s, user})}}>
+  return <SessionCtx.Provider value={{...s, online, refresh, hush, setUser: (user) => setS((x) => ({...x!, user}))}}>
     {!online && <div className="offline" role="status">No connection</div>}
     <Routes>
       <Route path="/" element={<Home />} /><Route path="/welcome" element={<Welcome />} /><Route path="/sign-in-error" element={<SignInError />} />
@@ -46,6 +52,8 @@ function App() {
       <Route path="/study" element={<Study />} /><Route path="/play" element={<Play />} />
       <Route path="/multiplayer" element={<Multiplayer />} /><Route path="/join" element={<Multiplayer />} /><Route path="/join/:pin" element={<Join />} />
       <Route path="/host" element={<Host />} /><Route path="/host/:pin" element={<Board />} /><Route path="*" element={<NotFound />} />
-    </Routes></SessionCtx.Provider>;
+    </Routes>
+    {s.user && s.fresh.length > 0 && <NewAvatar keys={s.fresh} wait={quiet > 0 || !!s.newLevel} onClose={() => setS((x) => ({...x!, fresh: []}))} />}
+    {s.user && !!s.newLevel && <NewLevel {...s.newLevel} wait={quiet > 0} onClose={() => setS((x) => ({...x!, newLevel: null}))} />}</SessionCtx.Provider>;
 }
 createRoot(document.getElementById('root')!).render(<ThemeProvider theme="light"><BrowserRouter><App /></BrowserRouter></ThemeProvider>);

@@ -3,7 +3,6 @@ import {createEmptyCard, fsrs} from 'ts-fsrs';
 import type {Card, Grade} from 'ts-fsrs';
 
 export const LEARNED_DAYS = 21;
-export const REVIEWS_PER_NEW = 6;
 const DAY = 86_400_000;
 const DAY_STARTS_AT = 4 * 3_600_000; // 4:00 local time, like Anki
 

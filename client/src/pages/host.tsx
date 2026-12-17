@@ -8,7 +8,7 @@ import type {Mode} from '../../../shared/quiz.ts';
 import {api, store} from '../api.ts';
 import {useLeft, useLive} from '../live.ts';
 import type {Live, Row} from '../live.ts';
-import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, Main, OPTION, Page, Pic, Points, Second, Segments, Stage, Steps, Tile, TimerCross, Waiting, fmt, useDecks, useSession} from '../ui.tsx';
+import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, Main, OPTION, Page, Pic, Points, Second, Segments, Stage, Steps, Tile, TimerCross, Waiting, fmt, useDecks, useHush, useSession} from '../ui.tsx';
 import {MODES} from './play.tsx';
 
 const ALL = 9999;
@@ -45,6 +45,10 @@ export function Host() {
 }
 
 export function Board() {
+  const {user, refresh} = useSession();
+  // The big screen is for everybody: the host sees a new avatar after leaving the game.
+  useHush(true);
+  useEffect(() => () => { if (user) refresh(); }, []);
   const pin = useParams().pin!;
   const go = useNavigate();
   const key = store.get(`host-${pin}`, '');

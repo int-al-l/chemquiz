@@ -5,7 +5,7 @@ import {Camera, Check, FileArrowDown, Funnel, Layers, Picture, PicturePlus, Plus
 import {api, matches, newId, uploadPhoto} from '../api.ts';
 import type {Card, DeckFull} from '../api.ts';
 import {parseRows, sheetRows} from '../import.ts';
-import {Ask, Failed, IconButton, Main, Page, Panel, Pic, Search, Waiting, cards as nCards, fmt, useLoad, useSession, useWide} from '../ui.tsx';
+import {Ask, Failed, IconButton, Main, Page, Panel, Pic, Search, Waiting, cards as nCards, fmt, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 
 interface Draft extends Card {wide?: boolean}
 const LIMIT = 1000;
@@ -14,6 +14,7 @@ const ok = (c: Draft) => !!c.name.trim() && (c.images.length > 0 || !!c.descript
 export function Editor() {
   const {id} = useParams();
   const {user} = useSession();
+  useHush(true);
   const l = useLoad(() => (id ? api<DeckFull>(`/api/decks/${id}`) : Promise.resolve(null)), id ?? 'new');
   if (!user) return <Navigate to="/decks" replace />;
   if (l.data === undefined) return <Page wide back={id ? `/d/${id}` : '/decks'} title={id ? 'Edit deck' : 'New deck'}>{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
@@ -23,7 +24,7 @@ export function Editor() {
 
 function Form({deck}: {deck: DeckFull | null}) {
   const go = useNavigate();
-  const {online} = useSession();
+  const {online, refresh} = useSession();
   const back = deck ? `/d/${deck.id}` : '/decks';
   const [name, setName] = useState(deck?.name ?? '');
   const [list, setList] = useState<Draft[]>(() => (deck?.cards ?? []).map((c) => ({...c, wide: !!c.description})));
@@ -52,6 +53,7 @@ function Form({deck}: {deck: DeckFull | null}) {
       const body = {name: name.trim(), cards: list.map(({id, name: n, description, images}) => ({id, name: n, description, images}))};
       const r = await api<{id: string}>(deck ? `/api/decks/${deck.id}` : '/api/decks', deck ? 'PUT' : 'POST', body);
       go(`/d/${r.id}`, {replace: true});
+      refresh();
     } catch (e) { setError((e as Error).message); setBusy(''); }
   };
   const addPhotos = async (files: FileList | null) => {

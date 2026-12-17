@@ -4,6 +4,7 @@ import type {WebSocket} from 'ws';
 import {clampInt, makeQuiz} from '../shared/quiz.ts';
 import type {Card, Mode, Question} from '../shared/quiz.ts';
 import {badName} from './names.ts';
+import type {Finished} from './achievements.ts';
 
 const COUNTDOWN_MS = 3_000;   // 3, 2, 1 before every question
 const RESULT_MS = 5_000;
@@ -42,9 +43,10 @@ export class Room {
   readonly decks: Source[];
   readonly settings: Settings;
   private readonly close: () => void;
+  private readonly report: (g: Finished) => void;
 
-  constructor(pin: string, hostUser: number | null, decks: Source[], settings: Settings, close: () => void) {
-    this.pin = pin; this.hostUser = hostUser; this.decks = decks; this.settings = settings; this.close = close;
+  constructor(pin: string, hostUser: number | null, decks: Source[], settings: Settings, close: () => void, report: (g: Finished) => void = () => {}) {
+    this.pin = pin; this.hostUser = hostUser; this.decks = decks; this.settings = settings; this.close = close; this.report = report;
     this.run(LOBBY_MS, () => this.end());
   }
 
@@ -193,6 +195,8 @@ export class Room {
     this.phase = 'final'; this.paused = false;
     if (this.lost) clearTimeout(this.lost);
     this.rank();
+    // A game stopped halfway is not a finished one; those who left do not count as finished.
+    if (!early) this.report({title: this.title.slice(0, 200), hostUser: this.hostUser, total: this.players.size, players: this.active.map(({userId, place, score}) => ({userId, place, score}))});
     this.revealed = early || !this.host;
     const bye = () => this.run(FINISHED_MS, () => this.end());
     if (this.revealed) bye(); else this.run(REVEAL_MS, () => { this.revealed = true; bye(); this.push(); });
@@ -260,12 +264,14 @@ const send = (ws: WebSocket, m: object) => { if (ws.readyState === 1) ws.send(JS
 
 export class Rooms {
   private map = new Map<string, Room>();
+  private readonly report: (g: Finished) => void;
+  constructor(report: (g: Finished) => void = () => {}) { this.report = report; }
   create(hostUser: number | null, decks: Source[], s: {mode?: unknown; count?: unknown; seconds?: unknown}) {
     let pin: string;
     do pin = String(randomInt(100_000, 1_000_000)); while (this.map.has(pin));
     const cards = decks.reduce((n, d) => n + d.cards.length, 0);
     const mode = (['mix', 'name', 'find'] as const).find((m) => m === s.mode) ?? 'mix';
-    const room = new Room(pin, hostUser, decks, {mode, count: clampInt(s.count, 1, cards, Math.min(10, cards)), seconds: clampInt(s.seconds, 5, 120, 20)}, () => this.map.delete(pin));
+    const room = new Room(pin, hostUser, decks, {mode, count: clampInt(s.count, 1, cards, Math.min(10, cards)), seconds: clampInt(s.seconds, 5, 120, 20)}, () => this.map.delete(pin), this.report);
     this.map.set(pin, room);
     return room;
   }

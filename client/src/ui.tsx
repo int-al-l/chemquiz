@@ -5,12 +5,19 @@ import {Button, Checkbox, Icon, Modal, Switch, TextInput} from '@gravity-ui/uiki
 import {Folder as FolderPic, ChevronRight, Bank, Book, Check, ChevronLeft, CircleInfo, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
 import type {IconData} from '@gravity-ui/uikit';
 import avatars from './avatars.json';
+import {levelOf} from '../../shared/level.ts';
 import {api, matches} from './api.ts';
 import type {AllDecks, ApiError, Card, DeckBrief, FolderBrief, Me, Stats} from './api.ts';
 
-export interface Session {user: Me | null; demo: boolean; profileUrl: string; online: boolean; setUser: (u: Me | null) => void}
+export interface Session {user: Me | null; demo: boolean; profileUrl: string; online: boolean; setUser: (u: Me | null) => void;
+  /** Asks the server for new achievements. */ refresh: () => void; hush: (by: 1 | -1) => void}
 export const SessionCtx = createContext<Session>(null!);
 export const useSession = () => useContext(SessionCtx);
+/** While questions or cards are on the screen, the window with a new avatar waits. */
+export function useHush(on: boolean) {
+  const {hush} = useSession();
+  useLayoutEffect(() => { if (!on) return; hush(1); return () => hush(-1); }, [on]);
+}
 export const signIn = (to = location.pathname + location.search) => { location.href = `/auth/login?to=${encodeURIComponent(to)}`; };
 
 // ---- pictures and icons
@@ -31,10 +38,10 @@ export function Tile({kind, size = 64}: {kind: string; size?: number}) {
   const [d, bg, color] = TILES[kind];
   return <span className="deck-icon kind" style={{width: size, height: size, background: bg, color, borderRadius: 12}}><Icon data={d} size={Math.round(size * 0.54)} /></span>;
 }
-export const AVATARS = avatars as {label: string; src?: string; bg?: string; svg?: string}[];
+export const AVATARS = avatars as {id: number; label: string; src: string}[];
 export function Avatar({n, size = 44}: {n: number; size?: number}) {
-  const a = AVATARS[n] ?? AVATARS[0];
-  return <span className="avatar" style={{width: size, height: size, background: a.bg}}>{a.src ? <img src={a.src} alt="" /> : <span dangerouslySetInnerHTML={{__html: a.svg!}} />}</span>;
+  const a = AVATARS.find((x) => x.id === n) ?? AVATARS[0];
+  return <span className="avatar" style={{width: size, height: size}}><img src={a.src} alt="" /></span>;
 }
 export const Pic = ({src, alt = ''}: {src: string; alt?: string}) => <img className="pic" src={src} alt={alt} draggable={false} />;
 export const OPTION: [IconData, string][] = [[Droplet, 'blue'], [Thunderbolt, 'amber'], [Star, 'orange'], [Bulb, 'green']];
@@ -65,7 +72,7 @@ export function Page({title, back, right, wide, children, className = '', foot, 
 export function TopBar() {
   const {user, online} = useSession();
   return <div className="top"><Link to="/" className="logo"><span>Q</span>ChemQuiz</Link>
-    {user ? <Link to="/profile" aria-label="Your profile"><Avatar n={user.avatar} /></Link> : <button className="link" disabled={!online} onClick={() => signIn()}>Sign in</button>}</div>;
+    {user ? <Link to="/profile" className="me-link" aria-label={`Your profile, level ${levelOf(user.xp).level}`}><b>Level {levelOf(user.xp).level}</b><Avatar n={user.avatar} /></Link> : <button className="link" disabled={!online} onClick={() => signIn()}>Sign in</button>}</div>;
 }
 export const IconButton = ({label, icon, onClick, className = '', size = 22}: {label: string; icon: IconData; onClick?: () => void; className?: string; size?: number}) =>
   <button type="button" className={`icon-btn ${className}`} aria-label={label} onClick={onClick}><Icon data={icon} size={size} /></button>;
