@@ -7,7 +7,6 @@ const topics: Record<string, {ru: string; en: string}> = {
   handling: {ru: 'Реактивы и посуда', en: 'Reagents and glassware'},
   heat: {ru: 'Нагревание и реакции', en: 'Heating and reactions'},
   incident: {ru: 'Аварийные ситуации и отходы', en: 'Emergencies and waste'},
-  sds: {ru: 'Паспорт безопасности', en: 'Safety data sheet'},
   ghs: {ru: 'Знаки опасности', en: 'Hazard pictograms'},
 };
 
@@ -37,9 +36,6 @@ function reference(source: string, clause: string, ru: boolean) {
       return {ref: (ru ? 'Постановление Правительства РФ № 1479, ' : 'Russian Government Resolution 1479, ') + section + clause,
         url: fireRules + (source === 'fire' ? 'b11c1bbb813db6f4226f2a435e143d8a55401128/#dst100012'
           : '2ae3266f2aa987ceaf71d5917c618992c0129b15/#dst' + (first === '89' ? 100257 : 100259))};
-    case 'sds':
-      return {ref: (ru ? 'ГОСТ 30333–2007, п. 4.1.1, раздел ' : 'GOST 30333–2007, § 4.1.1, section ') + clause,
-        url: 'https://meganorm.ru/Data2/1/4293833/4293833225.htm#i53117'};
     case 'ghs':
       return {ref: clause.toUpperCase() + (ru ? ' · ГОСТ 31340–2022, табл. В.1' : ' · GOST 31340–2022, table В.1'),
         url: 'https://meganorm.ru/mega_doc/norm/gost_gosudarstvennyj-standart/13/gost_31340-2022_mezhgosudarstvennyy_standart.html#Par1515'};

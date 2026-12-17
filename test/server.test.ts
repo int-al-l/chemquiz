@@ -187,8 +187,8 @@ describe('localized responses', () => {
     const url = '/api/decks/safety-ru';
     const ru: Card[] = (await russian(url, cookie)).cards;
     const en: Card[] = (await call(cookie, 'GET', url)).cards;
-    expect(ru).toHaveLength(36);
-    expect(new Set(ru.map((c) => c.topic)).size).toBe(6);
+    expect(ru).toHaveLength(22);
+    expect(new Set(ru.map((c) => c.topic)).size).toBe(5);
     expect(en.map((c) => c.id)).toEqual(ru.map((c) => c.id));
     for (const deck of [ru, en]) {
       for (const c of deck) {
