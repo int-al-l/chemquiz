@@ -2,27 +2,30 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {Navigate, useNavigate, useParams} from 'react-router-dom';
 import {Checkbox, Icon} from '@gravity-ui/uikit';
 import {Camera, Check, FileArrowDown, Funnel, Layers, Picture, PicturePlus, Plus, Xmark} from '../icons.ts';
+import {ruPlural, useI18n} from '../i18n.tsx';
 import {api, matches, newId, uploadPhoto} from '../api.ts';
 import type {Card, DeckFull} from '../api.ts';
 import {parseRows, sheetRows} from '../import.ts';
-import {Ask, Failed, IconButton, Main, Page, Panel, Pic, Search, Waiting, cards as nCards, fmt, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {Ask, Failed, IconButton, Main, Page, Panel, Pic, Search, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 
 interface Draft extends Card {wide?: boolean}
 const LIMIT = 1000;
 const ok = (c: Draft) => !!c.name.trim() && (c.images.length > 0 || !!c.description.trim());
 
 export function Editor() {
+  const {t} = useI18n();
   const {id} = useParams();
   const {user} = useSession();
   useHush(true);
   const l = useLoad(() => (id ? api<DeckFull>(`/api/decks/${id}`) : Promise.resolve(null)), id ?? 'new');
   if (!user) return <Navigate to="/decks" replace />;
-  if (l.data === undefined) return <Page wide back={id ? `/d/${id}` : '/decks'} title={id ? 'Edit deck' : 'New deck'}>{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
+  if (l.data === undefined) return <Page wide back={id ? `/d/${id}` : '/decks'} title={id ? t('Edit deck', 'Изменить колоду') : t('New deck', 'Новая колода')}>{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
   if (l.data && !l.data.own) return <Navigate to={`/d/${id}`} replace />;
   return <Form deck={l.data} />;
 }
 
 function Form({deck}: {deck: DeckFull | null}) {
+  const {t, cards, lang, errorText} = useI18n();
   const go = useNavigate();
   const {online, refresh} = useSession();
   const back = deck ? `/d/${deck.id}` : '/decks';
@@ -30,7 +33,7 @@ function Form({deck}: {deck: DeckFull | null}) {
   const [list, setList] = useState<Draft[]>(() => (deck?.cards ?? []).map((c) => ({...c, wide: !!c.description})));
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{cause: Error; file?: string}>();
   const [panel, setPanel] = useState<'' | 'library' | 'import'>('');
   const [edit, setEdit] = useState<Draft | null>(null);
   const start = useRef(JSON.stringify([deck?.name ?? '', (deck?.cards ?? []).map((c) => [c.id, c.name, c.description, c.images])]));
@@ -48,58 +51,60 @@ function Form({deck}: {deck: DeckFull | null}) {
   const set = (id: string, o: Partial<Draft>) => setList((s) => s.map((c) => (c.id === id ? {...c, ...o} : c)));
   const ready = !!name.trim() && list.length > 0 && list.every(ok);
   const save = async () => {
-    setBusy('save'); setError('');
+    setBusy('save'); setError(undefined);
     try {
       const body = {name: name.trim(), cards: list.map(({id, name: n, description, images}) => ({id, name: n, description, images}))};
       const r = await api<{id: string}>(deck ? `/api/decks/${deck.id}` : '/api/decks', deck ? 'PUT' : 'POST', body);
       go(`/d/${r.id}`, {replace: true});
       refresh();
-    } catch (e) { setError((e as Error).message); setBusy(''); }
+    } catch (e) { setError({cause: e as Error}); setBusy(''); }
   };
   const addPhotos = async (files: FileList | null) => {
     if (!files?.length) return;
-    setBusy('photos'); setError('');
-    for (const f of files) { try { const image = await uploadPhoto(f); add([{images: [image]}]); } catch (e) { setError(`${f.name}: ${(e as Error).message}`); } }
+    setBusy('photos'); setError(undefined);
+    for (const f of files) { try { const image = await uploadPhoto(f); add([{images: [image]}]); } catch (e) { setError({cause: e as Error, file: f.name}); } }
     setBusy('');
   };
-  const saveBtn = <Main disabled={!ready || !!busy || !online} onClick={save}>Save {nCards(list.length)}</Main>;
+  const saveBtn = <Main disabled={!ready || !!busy || !online} onClick={save}>{t('Save', 'Сохранить')} {cards(list.length, true)}</Main>;
   const addBtn = (t: string, icon: typeof Plus, f: () => void) => <button type="button" className="add" disabled={!!busy} onClick={f}><Icon data={icon} size={20} />{t}</button>;
-  return <Page wide className="editor" title={deck ? 'Edit deck' : 'New deck'} back={() => (dirty ? setAsk(true) : go(back))} right={<div className="save-top">{saveBtn}</div>} foot={<div className="save-bottom">{saveBtn}</div>}>
-    <input className="field deck-name" placeholder="Deck name" aria-label="Deck name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
-    <div className="adds">{addBtn('Card', Plus, () => add([{}]))}{addBtn('Photos', Picture, () => photos.current?.click())}{addBtn('Library', Layers, () => setPanel('library'))}{addBtn('Import', FileArrowDown, () => setPanel('import'))}</div>
+  return <Page wide className="editor" title={deck ? t('Edit deck', 'Изменить колоду') : t('New deck', 'Новая колода')} back={() => (dirty ? setAsk(true) : go(back))} right={<div className="save-top">{saveBtn}</div>} foot={<div className="save-bottom">{saveBtn}</div>}>
+    <input className="field deck-name" placeholder={t('Deck name', 'Название колоды')} aria-label={t('Deck name', 'Название колоды')} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+    <div className="adds">{addBtn(t('Card', 'Карточка'), Plus, () => add([{}]))}{addBtn(t('Photos', 'Фото'), Picture, () => photos.current?.click())}{addBtn(t('Library', 'Каталог'), Layers, () => setPanel('library'))}{addBtn(t('Import', 'Импорт'), FileArrowDown, () => setPanel('import'))}</div>
     <input ref={photos} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} />
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && <p className="error" role="alert">{error.file && `${error.file} — `}{errorText(error.cause)}</p>}
     <div className="edit-list">{list.map((c) => <div className="edit-row" key={c.id}>
-      <button type="button" className={c.images.length ? 'slot' : 'slot empty'} aria-label={c.images.length ? `Open card ${c.name}` : 'Add a picture'} onClick={() => setEdit(c)}>{c.images.length ? <Pic src={c.images[0]} /> : <><Icon data={PicturePlus} size={28} /><i>+</i></>}</button>
-      <div className={`pair ${c.images.length ? 'has-pic' : ''}`}><input placeholder="Name" aria-label="Card name" maxLength={200} autoFocus={focus.current === c.id} value={c.name} onChange={(e) => set(c.id, {name: e.target.value})} />
-        {c.wide ? <input className="descr" placeholder="Description" aria-label="Description" maxLength={2000} value={c.description} autoFocus={focus.current === `${c.id}d`} onChange={(e) => set(c.id, {description: e.target.value})} />
-          : <><input className="descr desk" placeholder="Description" aria-label="Description" maxLength={2000} value={c.description} onChange={(e) => set(c.id, {description: e.target.value})} />
-            <button type="button" className="descr more" onClick={() => { focus.current = `${c.id}d`; set(c.id, {wide: true}); }}><Icon data={Plus} size={16} />Description</button></>}</div>
-      <IconButton label="Delete card" icon={Xmark} onClick={() => setList((s) => s.filter((x) => x.id !== c.id))} /></div>)}<div ref={end} /></div>
-    <Ask open={ask} title="Discard changes?" yes="Discard" no="Keep editing" onNo={() => setAsk(false)} onYes={() => go(back)} />
+      <button type="button" className={c.images.length ? 'slot' : 'slot empty'} aria-label={c.images.length ? t(`Open card ${c.name}`, `Открыть карточку «${c.name}»`) : t('Add a picture', 'Добавить изображение')} onClick={() => setEdit(c)}>{c.images.length ? <Pic src={c.images[0]} /> : <><Icon data={PicturePlus} size={28} /><i>+</i></>}</button>
+      <div className={`pair ${c.images.length ? 'has-pic' : ''}`}><input placeholder={t('Name', 'Название')} aria-label={t('Card name', 'Название карточки')} maxLength={200} autoFocus={focus.current === c.id} value={c.name} onChange={(e) => set(c.id, {name: e.target.value})} />
+        {c.wide ? <input className="descr" placeholder={t('Description', 'Описание')} aria-label={t('Description', 'Описание')} maxLength={2000} value={c.description} autoFocus={focus.current === `${c.id}d`} onChange={(e) => set(c.id, {description: e.target.value})} />
+          : <><input className="descr desk" placeholder={t('Description', 'Описание')} aria-label={t('Description', 'Описание')} maxLength={2000} value={c.description} onChange={(e) => set(c.id, {description: e.target.value})} />
+            <button type="button" className="descr more" onClick={() => { focus.current = `${c.id}d`; set(c.id, {wide: true}); }}><Icon data={Plus} size={16} />{t('Description', 'Описание')}</button></>}</div>
+      <IconButton label={t('Delete card', 'Удалить карточку')} icon={Xmark} onClick={() => setList((s) => s.filter((x) => x.id !== c.id))} /></div>)}<div ref={end} /></div>
+    <Ask open={ask} title={t('Discard changes?', 'Выйти без сохранения?')} yes={t('Discard', 'Выйти')} no={t('Keep editing', 'Остаться')} onNo={() => setAsk(false)} onYes={() => go(back)} />
     <CardPanel card={edit} onClose={() => setEdit(null)} onDone={(c) => { set(c.id, {...c, wide: !!c.description}); setEdit(null); }} />
-    <Library open={panel === 'library'} onClose={() => setPanel('')} onAdd={(c) => { add(c.map(({name: n, description, images}) => ({name: n, description, images}))); setPanel(''); }} />
+    <Library key={lang} open={panel === 'library'} onClose={() => setPanel('')} onAdd={(c) => { add(c.map(({name: n, description, images}) => ({name: n, description, images}))); setPanel(''); }} />
     <Import open={panel === 'import'} onClose={() => setPanel('')} onAdd={(c) => { add(c); setPanel(''); }} />
   </Page>;
 }
 
 function CardPanel({card, onClose, onDone}: {card: Draft | null; onClose: () => void; onDone: (c: Draft) => void}) {
+  const {t, errorText} = useI18n();
   const [c, setC] = useState<Draft | null>(card);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Error>();
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (card) { setC(card); setError(''); } }, [card]);
-  const load = async (f?: File) => { if (!f) return; setBusy(true); setError(''); try { const image = await uploadPhoto(f); setC((x) => ({...x!, images: [image]})); } catch (e) { setError((e as Error).message); } setBusy(false); };
-  return <Panel tall kind="two-part" open={!!card} title="Card" onClose={onClose} foot={<Main disabled={!c || !ok(c) || busy} onClick={() => onDone(c!)}>Done</Main>}>{c && <>
-    <div className={`card-pic ${c.images.length ? '' : 'empty'}`}>{c.images.length ? <Pic src={c.images[0]} alt={c.name} /> : <Icon data={Picture} size={48} />}<IconButton label={c.images.length ? 'Change picture' : 'Add a picture'} icon={c.images.length ? Camera : Plus} onClick={() => file.current?.click()} /></div>
+  useEffect(() => { if (card) { setC(card); setError(undefined); } }, [card]);
+  const load = async (f?: File) => { if (!f) return; setBusy(true); setError(undefined); try { const image = await uploadPhoto(f); setC((x) => ({...x!, images: [image]})); } catch (e) { setError(e as Error); } setBusy(false); };
+  return <Panel tall kind="two-part" open={!!card} title={t('Card', 'Карточка')} onClose={onClose} foot={<Main disabled={!c || !ok(c) || busy} onClick={() => onDone(c!)}>{t('Done', 'Готово')}</Main>}>{c && <>
+    <div className={`card-pic ${c.images.length ? '' : 'empty'}`}>{c.images.length ? <Pic src={c.images[0]} alt={c.name} /> : <Icon data={Picture} size={48} />}<IconButton label={c.images.length ? t('Change picture', 'Заменить изображение') : t('Add a picture', 'Добавить изображение')} icon={c.images.length ? Camera : Plus} onClick={() => file.current?.click()} /></div>
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
-    <div className="part">{error && <p className="error" role="alert">{error}</p>}
-    <input className="field strong" placeholder="Name" aria-label="Name" maxLength={200} value={c.name} onChange={(e) => setC({...c, name: e.target.value})} />
-    <textarea className="field" rows={3} placeholder="Description" aria-label="Description" maxLength={2000} value={c.description} onChange={(e) => setC({...c, description: e.target.value})} /></div></>}</Panel>;
+    <div className="part">{error && <p className="error" role="alert">{errorText(error)}</p>}
+    <input className="field strong" placeholder={t('Name', 'Название')} aria-label={t('Name', 'Название')} maxLength={200} value={c.name} onChange={(e) => setC({...c, name: e.target.value})} />
+    <textarea className="field" rows={3} placeholder={t('Description', 'Описание')} aria-label={t('Description', 'Описание')} maxLength={2000} value={c.description} onChange={(e) => setC({...c, description: e.target.value})} /></div></>}</Panel>;
 }
 
-type LibCard = Card & {topic: string};
+type LibCard = Card & {topic: string; otherName?: string};
 function Library({open, onClose, onAdd}: {open: boolean; onClose: () => void; onAdd: (c: LibCard[]) => void}) {
+  const {t, cards, lang} = useI18n();
   const [all, setAll] = useState<LibCard[]>([]);
   const [failed, setFailed] = useState(false);
   const [q, setQ] = useState('');
@@ -109,33 +114,34 @@ function Library({open, onClose, onAdd}: {open: boolean; onClose: () => void; on
   const wide = useWide();
   const load = () => { setFailed(false); api<{cards: LibCard[]}>('/api/library').then((r) => setAll(r.cards), () => setFailed(true)); };
   useEffect(() => { if (open) { setOn([]); if (!all.length) load(); } }, [open]);
-  const names = [...new Set(all.map((c) => c.topic))].sort();
-  const show = all.filter((c) => matches(c.name, q) && (!topics.length || topics.includes(c.topic)));
+  const names = [...new Set(all.map((c) => c.topic))].sort((a, b) => a.localeCompare(b, lang));
+  const show = all.filter((c) => matches(c.name, q, c.otherName) && (!topics.length || topics.includes(c.topic)));
   const picked = show.length > 0 && show.every((c) => on.includes(c.id));
-  const title = `${topics.length === 1 ? topics[0] : topics.length ? `${topics.length} topics` : 'All topics'} · ${nCards(show.length)}`;
-  return <><Panel tall kind="library" open={open} title="Library" onClose={onClose} foot={<Main disabled={!on.length} onClick={() => onAdd(all.filter((c) => on.includes(c.id)))}>{on.length ? `Add ${nCards(on.length)}` : 'Add cards'}</Main>}>
-    {wide && <div className="topics" role="group" aria-label="Topics"><label><span>All topics</span><small>{all.length}</small><Checkbox size="l" checked={!topics.length} onUpdate={() => setTopics([])} /></label>{names.map((t) => <label key={t}><span>{t}</span><small>{all.filter((c) => c.topic === t).length}</small><Checkbox size="l" checked={topics.includes(t)} onUpdate={(v) => setTopics(v ? [...topics, t] : topics.filter((x) => x !== t))} /></label>)}</div>}
-    <div className="lib-main"><div className="with-filter"><Search value={q} onChange={setQ} label="Search cards" />{!wide && <button type="button" className={`icon-btn filter ${topics.length ? 'on' : ''}`} aria-label={topics.length ? `Topics, ${topics.length} selected` : 'Topics'} onClick={() => setFilter(topics)}><Icon data={Funnel} size={20} />{topics.length > 0 && <i>{topics.length}</i>}</button>}</div>
-    {failed ? <Failed again={load} /> : <><div className="lib-head"><span>{title}</span>{show.length > 0 && <button type="button" className="link" onClick={() => setOn(picked ? on.filter((id) => !show.some((c) => c.id === id)) : [...new Set([...on, ...show.map((c) => c.id)])])}>{picked ? 'Clear' : 'Select all'}</button>}</div>
-      <div className="lib">{show.map((c) => { const s = on.includes(c.id); return <button type="button" key={c.id} aria-pressed={s} onClick={() => setOn(s ? on.filter((x) => x !== c.id) : [...on, c.id])}><span><img className="pic" loading="lazy" src={c.images[0]} alt="" />{s && <i><Icon data={Check} size={14} /></i>}</span><b>{c.name}</b></button>; })}</div>{all.length > 0 && !show.length && <p className="nothing">Nothing found</p>}</>}</div>
+  const title = `${topics.length === 1 ? topics[0] : topics.length ? t(`${topics.length} topics`, `${topics.length} ${ruPlural(topics.length, 'тема', 'темы', 'тем')}`) : t('All topics', 'Все темы')} · ${cards(show.length)}`;
+  return <><Panel tall kind="library" open={open} title={t('Library', 'Каталог карточек')} onClose={onClose} foot={<Main disabled={!on.length} onClick={() => onAdd(all.filter((c) => on.includes(c.id)))}>{on.length ? `${t('Add', 'Добавить')} ${cards(on.length, true)}` : t('Add cards', 'Добавить карточки')}</Main>}>
+    {wide && <div className="topics" role="group" aria-label={t('Topics', 'Темы')}><label><span>{t('All topics', 'Все темы')}</span><small>{all.length}</small><Checkbox size="l" checked={!topics.length} onUpdate={() => setTopics([])} /></label>{names.map((t) => <label key={t}><span>{t}</span><small>{all.filter((c) => c.topic === t).length}</small><Checkbox size="l" checked={topics.includes(t)} onUpdate={(v) => setTopics(v ? [...topics, t] : topics.filter((x) => x !== t))} /></label>)}</div>}
+    <div className="lib-main"><div className="with-filter"><Search value={q} onChange={setQ} label={t('Search cards', 'Поиск карточек')} />{!wide && <button type="button" className={`icon-btn filter ${topics.length ? 'on' : ''}`} aria-label={topics.length ? t(`Topics, ${topics.length} selected`, `Выбрано тем — ${topics.length}`) : t('Topics', 'Темы')} onClick={() => setFilter(topics)}><Icon data={Funnel} size={20} />{topics.length > 0 && <i>{topics.length}</i>}</button>}</div>
+    {failed ? <Failed again={load} /> : <><div className="lib-head"><span>{title}</span>{show.length > 0 && <button type="button" className="link" onClick={() => setOn(picked ? on.filter((id) => !show.some((c) => c.id === id)) : [...new Set([...on, ...show.map((c) => c.id)])])}>{picked ? t('Clear', 'Снять выделение') : t('Select all', 'Выбрать все')}</button>}</div>
+      <div className="lib">{show.map((c) => { const s = on.includes(c.id); return <button type="button" key={c.id} aria-pressed={s} onClick={() => setOn(s ? on.filter((x) => x !== c.id) : [...on, c.id])}><span>{c.images[0] ? <img className="pic" loading="lazy" src={c.images[0]} alt="" /> : c.description}{s && <i><Icon data={Check} size={14} /></i>}</span><b>{c.name}</b></button>; })}</div>{all.length > 0 && !show.length && <p className="nothing">{t('Nothing found', 'Ничего не найдено')}</p>}</>}</div>
   </Panel>
-  <Panel open={open && filter !== null} title="Topics" onClose={() => setFilter(null)} foot={<Main onClick={() => { setTopics(filter!); setFilter(null); }}>Done</Main>}>
-    <label className="pick-row all"><span>All topics</span><Checkbox size="l" checked={!filter?.length} onUpdate={() => setFilter([])} /></label>
-    <div className="rows">{names.map((t) => <label className="pick-row" key={t}><span className="grow"><b>{t}</b><small>{nCards(all.filter((c) => c.topic === t).length)}</small></span><Checkbox size="l" checked={!!filter?.includes(t)} onUpdate={(v) => setFilter(v ? [...filter!, t] : filter!.filter((x) => x !== t))} /></label>)}</div></Panel></>;
+  <Panel open={open && filter !== null} title={t('Topics', 'Темы')} onClose={() => setFilter(null)} foot={<Main onClick={() => { setTopics(filter!); setFilter(null); }}>{t('Done', 'Готово')}</Main>}>
+    <label className="pick-row all"><span>{t('All topics', 'Все темы')}</span><Checkbox size="l" checked={!filter?.length} onUpdate={() => setFilter([])} /></label>
+    <div className="rows">{names.map((t) => <label className="pick-row" key={t}><span className="grow"><b>{t}</b><small>{cards(all.filter((c) => c.topic === t).length)}</small></span><Checkbox size="l" checked={!!filter?.includes(t)} onUpdate={(v) => setFilter(v ? [...filter!, t] : filter!.filter((x) => x !== t))} /></label>)}</div></Panel></>;
 }
 
 function Import({open, onClose, onAdd}: {open: boolean; onClose: () => void; onAdd: (c: Partial<Card>[]) => void}) {
+  const {t, cards, fmt} = useI18n();
   const [text, setText] = useState('');
   const [bad, setBad] = useState('');
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => { if (open) { setText(''); setBad(''); } }, [open]);
   const rows = useMemo(() => parseRows(text), [text]);
   const many = rows.length > LIMIT;
-  const load = async (f?: File) => { if (!f) return; try { setText(await sheetRows(f)); setBad(''); } catch { setBad('This file cannot be read'); } };
-  return <Panel tall kind="two-part" open={open} title="Import" onClose={onClose} foot={<Main disabled={!rows.length || many} onClick={() => onAdd(rows)}>{rows.length && !many ? `Add ${fmt(rows.length)} ${rows.length === 1 ? 'card' : 'cards'}` : 'Add cards'}</Main>}>
-    <div className="part"><textarea className={`field paste ${many || bad ? 'bad' : ''}`} aria-label="List of cards" aria-invalid={many || !!bad} placeholder="Paste from a spreadsheet" value={text} onChange={(e) => { setText(e.target.value); setBad(''); }} />
-    {(many || bad) && <p className="error" role="alert">{bad || `${fmt(rows.length)} rows, the limit is ${fmt(LIMIT)}`}</p>}
-    <button type="button" className="add line-btn" onClick={() => file.current?.click()}><Icon data={FileArrowDown} size={20} />Choose a file</button>
+  const load = async (f?: File) => { if (!f) return; try { setText(await sheetRows(f)); setBad(''); } catch { setBad(t('This file cannot be read', 'Не удалось прочитать файл')); } };
+  return <Panel tall kind="two-part" open={open} title={t('Import', 'Импорт')} onClose={onClose} foot={<Main disabled={!rows.length || many} onClick={() => onAdd(rows)}>{rows.length && !many ? `${t('Add', 'Добавить')} ${cards(rows.length, true)}` : t('Add cards', 'Добавить карточки')}</Main>}>
+    <div className="part"><textarea className={`field paste ${many || bad ? 'bad' : ''}`} aria-label={t('List of cards', 'Список карточек')} aria-invalid={many || !!bad} placeholder={t('Paste from a spreadsheet', 'Вставьте два столбца из таблицы — название и описание')} value={text} onChange={(e) => { setText(e.target.value); setBad(''); }} />
+    {(many || bad) && <p className="error" role="alert">{bad || t(`${fmt(rows.length)} rows, the limit is ${fmt(LIMIT)}`, `В таблице ${fmt(rows.length)} ${ruPlural(rows.length, 'строка', 'строки', 'строк')}. Можно добавить до ${fmt(LIMIT)} строк.`)}</p>}
+    <button type="button" className="add line-btn" onClick={() => file.current?.click()}><Icon data={FileArrowDown} size={20} />{t('Choose a file', 'Выбрать файл')}</button>
     <input ref={file} type="file" accept=".csv,.txt,.tsv,.xlsx" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} /></div>
     {!(rows.length > 0 && !many) && <div className="preview none" />}{rows.length > 0 && !many && <div className="preview">{rows.slice(0, 200).map((r, i) => <div key={i}><b>{r.name}</b><span>{r.description}</span></div>)}{rows.length > 200 && <div><span>+{fmt(rows.length - 200)}</span></div>}</div>}
   </Panel>;

@@ -1,3 +1,4 @@
+import {currentLabels, tr, LanguageSwitch} from '../i18n.tsx';
 import {useEffect, useMemo, useState} from 'react';
 import type {CSSProperties, ReactNode} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
@@ -9,7 +10,7 @@ import {api, store} from '../api.ts';
 import {useLeft, useLive} from '../live.ts';
 import type {Live, Row} from '../live.ts';
 import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, Main, OPTION, Page, Pic, Points, Second, Segments, Stage, Steps, Tile, TimerCross, Waiting, fmt, useDecks, useHush, useSession} from '../ui.tsx';
-import {MODES} from './play.tsx';
+import {ModePicker} from './play.tsx';
 
 const ALL = 9999;
 export function Host() {
@@ -20,11 +21,11 @@ export function Host() {
   useEffect(() => { const f = () => setSmall(innerWidth < 640); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
   const [s, setS] = useState(() => store.get<{decks: string[]; mode: Mode; count: number; seconds: number}>('host', {decks: [], mode: 'mix', count: 10, seconds: 20}));
   const [error, setError] = useState('');
-  useEffect(() => { document.title = 'Host a game · ChemQuiz'; }, []);
+  useEffect(() => { document.title = tr("Host a game · ChemQuiz", "Создать игру · ChemQuiz"); }, []);
   if (small) {
     const link = `${location.origin}/host`;
-    return <Page title="Multiplayer" back="/multiplayer"><div className="center"><Tile kind="host" size={96} /><h2>Open on a big screen</h2><input className="field" readOnly aria-label="Link" value={link} onFocus={(e) => e.target.select()} />
-      <Main onClick={async () => { try { if (navigator.share) await navigator.share({title: 'ChemQuiz', url: link}); else await navigator.clipboard.writeText(link); } catch { /* closed by the person */ } }}>Send link</Main></div></Page>;
+    return <Page title={tr("Multiplayer", "Игра в классе")} back="/multiplayer"><div className="center"><Tile kind="host" size={96} /><h2>{tr("Open on a big screen", "Откройте игру на большом экране")}</h2><input className="field" readOnly aria-label={tr("Link", "Ссылка")} value={link} onFocus={(e) => e.target.select()} />
+      <Main onClick={async () => { try { if (navigator.share) await navigator.share({title: 'ChemQuiz', url: link}); else await navigator.clipboard.writeText(link); } catch { /* closed by the person */ } }}>{tr("Send link", "Отправить ссылку")}</Main></div></Page>;
   }
   const all = [...(l.data?.mine ?? []), ...(l.data?.explore ?? [])];
   const chosen = all.filter((d) => s.decks.includes(d.id));
@@ -34,14 +35,14 @@ export function Host() {
       store.set('host', s);
       const r = await api<{pin: string; key: string}>('/api/live', 'POST', {decks: chosen.map((d) => d.id), mode: s.mode, count: s.count === ALL ? total : Math.min(s.count, total), seconds: s.seconds});
       store.set(`host-${r.pin}`, r.key); go(`/host/${r.pin}`);
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(currentLabels().errorText(e as Error)); }
   };
-  return <Stage className="host-setup"><header><IconButton label="Back" icon={ChevronLeft} size={28} onClick={() => go('/multiplayer')} /><h1>Host a game</h1></header>{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <main>
+  return <Stage className="host-setup"><header><IconButton label={tr("Back", "Назад")} icon={ChevronLeft} size={28} onClick={() => go('/multiplayer')} /><h1>{tr("Host a game", "Провести игру")}</h1><LanguageSwitch /></header>{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <main>
     <DeckTiles groups={groupsOf(l.data)} value={s.decks} onChange={(decks) => setS({...s, decks})} size={64} />
-    <div className="setup"><section><h2>Mode</h2><Segments label="Mode" value={s.mode} options={MODES} onChange={(mode) => setS({...s, mode})} /></section>
-      <section><h2>Questions</h2><Segments key={total} label="Questions" value={total && s.count >= total ? ALL : s.count} options={[...[10, 20].filter((n) => !total || n < total).map((n): [number, string] => [n, String(n)]), [ALL, 'All'] as [number, string]]} custom={{min: 1, max: Math.max(total, 1)}} onChange={(count) => setS({...s, count})} /></section>
-      <section><h2>Seconds per question</h2><Segments label="Seconds per question" value={s.seconds} options={[[10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(seconds) => setS({...s, seconds})} /></section>
-      <div className="create">{error && <p className="error" role="alert">{error}</p>}<Main disabled={!total || !online} onClick={() => void create()}>Create game</Main></div></div></main>}</Stage>;
+    <div className="setup"><ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} />
+      <section><h2>{tr("Questions", "Вопросы")}</h2><Segments key={total} label={tr("Questions", "Вопросы")} value={total && s.count >= total ? ALL : s.count} options={[...[10, 20].filter((n) => !total || n < total).map((n): [number, string] => [n, String(n)]), [ALL, tr("All", "Все")] as [number, string]]} custom={{min: 1, max: Math.max(total, 1)}} onChange={(count) => setS({...s, count})} /></section>
+      <section><h2>{tr("Seconds per question", "Секунд на вопрос")}</h2><Segments label={tr("Seconds per question", "Секунд на вопрос")} value={s.seconds} options={[[10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(seconds) => setS({...s, seconds})} /></section>
+      <div className="create">{error && <p className="error" role="alert">{error}</p>}<Main disabled={!total || !online} onClick={() => void create()}>{tr("Create game", "Создать игру")}</Main></div></div></main>}</Stage>;
 }
 
 export function Board() {
@@ -54,17 +55,17 @@ export function Board() {
   const key = store.get(`host-${pin}`, '');
   const [gone, setGone] = useState('');
   const [ask, setAsk] = useState(false);
-  const live = useLive({t: 'host', pin, key}, (m) => { if (m.t === 'moved') setGone('This game is on another screen'); if (m.t === 'error' || m.t === 'ended') setGone('The game is over'); });
+  const live = useLive({t: 'host', pin, key}, (m) => { if (m.t === 'moved') setGone(tr("This game is on another screen", "Игра открыта на другом экране")); if (m.t === 'error' || m.t === 'ended') setGone(tr("The game is over", "Игра окончена")); });
   const s = live.state;
   const left = useLeft(s);
-  if (gone) return <Stage><div className="board-mid"><h1>{gone}</h1><Main to="/host">Host a game</Main></div></Stage>;
+  if (gone) return <Stage><div className="board-mid"><h1>{gone}</h1><Main to="/host">{tr("Host a game", "Провести игру")}</Main></div></Stage>;
   if (!s) return <Stage />;
-  if (live.line === 'lost') return <Stage><div className="board-mid"><span className="round amber big spin"><Icon data={AntennaSignal} size={72} /></span><h1 role="status">Reconnecting…</h1></div></Stage>;
+  if (live.line === 'lost') return <Stage><div className="board-mid"><span className="round amber big spin"><Icon data={AntennaSignal} size={72} /></span><h1 role="status">{tr("Reconnecting…", "Восстанавливаем связь…")}</h1></div></Stage>;
   const leave = () => { live.send({t: 'leave'}); store.del(`host-${pin}`); go('/multiplayer', {replace: true}); };
-  const dialog = <Ask open={ask} title="Leave game?" yes="Leave" no="Stay" onYes={leave} onNo={() => setAsk(false)} />;
+  const dialog = <Ask open={ask} title={tr("Leave game?", "Покинуть игру?")} yes={tr("Leave", "Выйти")} no={tr("Stay", "Остаться")} onYes={leave} onNo={() => setAsk(false)} />;
   if (s.phase === 'lobby') return <><Lobby s={s} start={() => live.send({t: 'start'})} close={() => (s.count ? setAsk(true) : leave())} />{dialog}</>;
   if (s.phase === 'final') return <Final s={s} again={() => live.send({t: 'again'})} close={leave} />;
-  const head = (ring: boolean) => <header><TimerCross size={64} label="Leave game" left={ring ? left : null} total={s.totalMs} run={!s.paused} onClick={() => setAsk(true)} /><Steps i={s.i + 1} n={s.n} /><span className="of">{s.i + 1}/{s.n}</span></header>;
+  const head = (ring: boolean) => <header><TimerCross size={64} label={tr("Leave game", "Покинуть игру")} left={ring ? left : null} total={s.totalMs} run={!s.paused} onClick={() => setAsk(true)} /><Steps i={s.i + 1} n={s.n} /><span className="of">{s.i + 1}/{s.n}</span></header>;
   if (s.phase === 'countdown') return <><Stage>{head(false)}<main className="board-count"><Countdown left={left} total={s.totalMs} run={!s.paused} i={s.i + 1} /></main></Stage>{dialog}</>;
   const q = s.q!;
   const res = s.phase === 'result';
@@ -75,7 +76,7 @@ export function Board() {
         <p><Icon data={Persons} size={34} /> {s.right} / {s.count}</p></div>
       <ol className="top5">{s.players!.map((p) => <li key={p.id}><span>{p.place}</span><Avatar n={p.avatar} size={48} /><b>{p.name}</b><em className={p.gained ? '' : 'none'}>+{fmt(p.gained)}</em><Points n={p.score} size={24} /></li>)}</ol></div>
       : <div className={`board-q ${q.options.some((o) => o.image) ? 'pics' : ''}`}>{q.options.some((o) => o.image) ? <h1>{q.prompt.text}</h1> : <div className="asked">{q.prompt.image ? <Pic src={q.prompt.image} /> : <h1>{q.prompt.text}</h1>}</div>}
-        <div className="board-side"><div className="board-opts">{q.options.map((o, i) => <div key={i} className={`opt ${OPTION[i][1]}`}><i><Icon data={OPTION[i][0]} size={44} /></i>{o.image ? <Pic src={o.image} /> : <span>{o.text}</span>}</div>)}</div><footer><span aria-label="Seconds left"><Icon data={Clock} size={36} /> {Math.ceil(left / 1000)}</span><span aria-label={`${s.answered} of ${s.count} answered`}><Icon data={Persons} size={36} /> {s.answered} / {s.count}</span></footer></div></div>}
+        <div className="board-side"><div className="board-opts">{q.options.map((o, i) => <div key={i} className={`opt ${OPTION[i][1]}`}><i><Icon data={OPTION[i][0]} size={44} /></i>{o.image ? <Pic src={o.image} /> : <span>{o.text}</span>}</div>)}</div><footer><span aria-label={tr("Seconds left", "Осталось секунд")}><Icon data={Clock} size={36} /> {Math.ceil(left / 1000)}</span><span aria-label={tr(`${s.answered} of ${s.count} answered`, `Ответили ${s.answered} из ${s.count}`)}><Icon data={Persons} size={36} /> {s.answered} / {s.count}</span></footer></div></div>}
     </Stage>{dialog}</>;
 }
 
@@ -99,18 +100,18 @@ function Lobby({s, start, close}: {s: Live; start: () => void; close: () => void
   const seats = useMemo(() => { const a: (Row | undefined)[] = []; s.players!.forEach((p, i) => { a[i % 43] = p; }); return a; }, [s.players]);
   let at = 0;
   return <Stage className="lobby-board"><div className="orbits">{RINGS.map(([n, r], k) => { const list = seats.slice(at, (at += n)); return list.length ? <Ring key={k} r={r}>{list.map((p, i) => p && <Seat key={p.id} p={p} angle={(360 / (k ? n : Math.max(list.length, 1))) * i} />)}</Ring> : null; })}</div>
-    <header><button type="button" className="cross plain" aria-label="Leave game" onClick={close}><Icon data={Xmark} size={28} /></button><span className="people" aria-label={`${s.count} players`}><Icon data={Persons} size={34} /> {s.count}</span></header>
-    <button type="button" className="qr" aria-label="Show the QR code full screen" onClick={() => setBig(true)}><span dangerouslySetInnerHTML={{__html: svg}} /><small>{location.host}/join</small><b>{pin}</b></button>
-    <div className="start"><Main disabled={!s.count} onClick={start}>Start</Main></div>
-    {big && <button type="button" className="qr-full" aria-label="Close the QR code" onClick={() => setBig(false)}><span dangerouslySetInnerHTML={{__html: svg}} /><span><small>{location.host}/join</small><b>{pin}</b></span></button>}</Stage>;
+    <header><button type="button" className="cross plain" aria-label={tr("Leave game", "Покинуть игру")} onClick={close}><Icon data={Xmark} size={28} /></button><span className="people" aria-label={tr(`${s.count} players`, `Игроков: ${s.count}`)}><Icon data={Persons} size={34} /> {s.count}</span></header>
+    <button type="button" className="qr" aria-label={tr("Show the QR code full screen", "Показать QR-код на весь экран")} onClick={() => setBig(true)}><span dangerouslySetInnerHTML={{__html: svg}} /><small>{location.host}/join</small><b>{pin}</b></button>
+    <div className="start"><Main disabled={!s.count} onClick={start}>{tr("Start", "Начать")}</Main></div>
+    {big && <button type="button" className="qr-full" aria-label={tr("Close the QR code", "Закрыть QR-код")} onClick={() => setBig(false)}><span dangerouslySetInnerHTML={{__html: svg}} /><span><small>{location.host}/join</small><b>{pin}</b></span></button>}</Stage>;
 }
 function Final({s, again, close}: {s: Live; again: () => void; close: () => void}) {
   const [table, setTable] = useState(false);
   const p = s.players!;
   const pod = [p[1], p[0], p[2]];
-  return <Stage className="final"><header><button type="button" className="cross plain" aria-label={table ? 'Back' : 'Leave game'} onClick={() => (table ? setTable(false) : close())}><Icon data={Xmark} size={28} /></button><h1>{table && 'Leaderboard'}</h1><span /></header>
+  return <Stage className="final"><header><button type="button" className="cross plain" aria-label={table ? tr("Back", "Назад") : tr("Leave game", "Покинуть игру")} onClick={() => (table ? setTable(false) : close())}><Icon data={Xmark} size={28} /></button><h1>{table && tr("Leaderboard", "Рейтинг")}</h1><span /></header>
     {table ? <ol className="full-table">{p.map((x) => <li key={x.id}><span>{x.place}</span><Avatar n={x.avatar} size={32} /><b>{x.name}</b><Points n={x.score} size={18} /></li>)}</ol>
       : <div className="final-split"><div className={`podium ${s.revealed ? 'shown' : ''}`}>{pod.map((x, i) => x ? <div key={x.id} className={`step s${[2, 1, 3][i]}`}><Avatar n={x.avatar} size={i === 1 ? 120 : 92} /><b>{x.name}</b><Points n={x.score} size={24} /><span>{x.place}</span></div> : <div key={i} className="step none" />)}</div>
         <div className={`rest ${s.revealed ? 'on' : ''}`}><ol className="top5">{p.slice(3, 10).map((x) => <li key={x.id}><span>{x.place}</span><Avatar n={x.avatar} size={40} /><b>{x.name}</b><Points n={x.score} size={22} /></li>)}</ol>
-          <div className="two">{p.length > 3 && <Second onClick={() => setTable(true)}>Leaderboard</Second>}<Main onClick={again}>Play again</Main></div></div></div>}</Stage>;
+          <div className="two">{p.length > 3 && <Second onClick={() => setTable(true)}>{tr("Leaderboard", "Рейтинг")}</Second>}<Main onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Main></div></div></div>}</Stage>;
 }

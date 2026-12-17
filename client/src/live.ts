@@ -1,3 +1,4 @@
+import {tr} from './i18n.tsx';
 import {useEffect, useRef, useState} from 'react';
 
 export interface Row {id: number; name: string; avatar: number; score: number; gained: number; place: number}
@@ -50,4 +51,4 @@ export function useLeft(s: Live | null) {
   useEffect(() => { if (!s || s.paused || s.phase === 'lobby' || s.phase === 'final') return; const t = setInterval(() => tick((n) => n + 1), 200); return () => clearInterval(t); }, [s]);
   return s ? Math.max(0, s.leftMs - (s.paused ? 0 : Date.now() - s.at)) : 0;
 }
-export const place = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+export const place = (n: number) => tr(`${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`, `${n}-е`);

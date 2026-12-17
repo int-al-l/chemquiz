@@ -2,8 +2,10 @@ import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffec
 import type {CSSProperties, ReactNode} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {Button, Checkbox, Icon, Modal, Switch, TextInput} from '@gravity-ui/uikit';
-import {Folder as FolderPic, ChevronRight, Bank, Book, Check, ChevronLeft, CircleInfo, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
+import {Folder as FolderPic, ChevronRight, Bank, ArrowUpRight, Book, Check, ChevronLeft, CircleInfo, DiamondExclamation, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, ShieldCheck, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
 import type {IconData} from '@gravity-ui/uikit';
+import {currentLabels, tr, LanguageSwitch, useI18n} from './i18n.tsx';
+import {fmt} from './language.ts';
 import avatars from './avatars.json';
 import {levelOf} from '../../shared/level.ts';
 import {api, matches} from './api.ts';
@@ -18,13 +20,14 @@ export function useHush(on: boolean) {
   const {hush} = useSession();
   useLayoutEffect(() => { if (!on) return; hush(1); return () => hush(-1); }, [on]);
 }
-export const signIn = (to = location.pathname + location.search) => { location.href = `/auth/login?to=${encodeURIComponent(to)}`; };
+export const signIn = (to = location.pathname + location.search) => { location.href = `/auth/login?lang=${document.documentElement.lang}&to=${encodeURIComponent(to)}`; };
 
 // ---- pictures and icons
 const AMBER = ['#ffe9c6', '#7a4300'] as const, BLUE = ['#e1effd', '#0a6ed1'] as const, ORANGE = ['#ffeacd', '#b53d00'] as const, GREEN = ['#d6f1e4', '#146b41'] as const;
 const DECK: [IconData, string, string][] = [
   [Flask, ...AMBER], [Font, ...BLUE], [Bank, ...GREEN], [Molecule, ...ORANGE], [Flag, ...BLUE], [Heart, ...ORANGE], [Planet, ...GREEN], [Star, ...AMBER],
   [RoundFlask, ...AMBER], [Condenser, ...BLUE], [FilterFunnel, ...GREEN], [Adapter, ...ORANGE], [Droplet, ...BLUE], [Gauge, ...ORANGE], [Column, ...GREEN], [Stopper, ...AMBER], [TestTube, ...BLUE], [Cylinder, ...GREEN], [Flame, ...ORANGE], [Shield, ...AMBER], [Spectrum, ...BLUE],
+  [ShieldCheck, '#dcf3e7', '#146b41'], [DiamondExclamation, '#ffeef2', '#b0002a'],
 ];
 export function DeckIcon({icon, size = 52}: {icon: number; size?: number}) {
   const [d, bg, color] = DECK[icon % DECK.length];
@@ -38,7 +41,7 @@ export function Tile({kind, size = 64}: {kind: string; size?: number}) {
   const [d, bg, color] = TILES[kind];
   return <span className="deck-icon kind" style={{width: size, height: size, background: bg, color, borderRadius: 12}}><Icon data={d} size={Math.round(size * 0.54)} /></span>;
 }
-export const AVATARS = avatars as {id: number; label: string; src: string}[];
+export const AVATARS = avatars;
 export function Avatar({n, size = 44}: {n: number; size?: number}) {
   const a = AVATARS.find((x) => x.id === n) ?? AVATARS[0];
   return <span className="avatar" style={{width: size, height: size}}><img src={a.src} alt="" /></span>;
@@ -52,16 +55,19 @@ export const InFrame = createContext(false);
 export function Page({title, back, right, wide, children, className = '', foot, bare}: {
   title?: ReactNode; back?: string | (() => void); right?: ReactNode; wide?: boolean; children: ReactNode; className?: string; foot?: ReactNode; bare?: boolean;
 }) {
+  const {t} = useI18n();
   const go = useNavigate();
-  useEffect(() => { if (typeof title === 'string') document.title = `${title} · ChemQuiz`; else document.title = 'ChemQuiz'; }, [title]);
+  useEffect(() => { if (typeof title === 'string' && title) document.title = `${title} · ChemQuiz`; else document.title = 'ChemQuiz'; }, [title]);
   if (useContext(InFrame)) return <section className={`pane ${className}`}>{(title || right) && <header className="head"><h1>{title}</h1>{right}</header>}<main>{children}</main></section>;
   return (
     <div className={`page ${wide ? 'wide' : ''} ${bare ? 'bare' : ''} ${className}`}>
       <TopBar />
       <div className="col">
         {(title !== undefined || back || right) && <header className="head">
-          {back && <IconButton label="Back" icon={ChevronLeft} onClick={() => (typeof back === 'string' ? go(back) : back())} />}
-          <h1>{title}</h1>{right}
+          {back && <IconButton label={t('Back', 'Назад')} icon={ChevronLeft} onClick={() => (typeof back === 'string' ? go(back) : back())} />}
+          <h1>{title}</h1>
+          {(!right || className === 'deck-page' || className === 'editor') && className !== 'settings' && <div className="mobile-lang"><LanguageSwitch /></div>}
+          {right}
         </header>}
         <main>{children}</main>
         {foot && <div className="foot">{foot}</div>}
@@ -70,9 +76,10 @@ export function Page({title, back, right, wide, children, className = '', foot, 
   );
 }
 export function TopBar() {
+  const {t} = useI18n();
   const {user, online} = useSession();
   return <div className="top"><Link to="/" className="logo"><span>Q</span>ChemQuiz</Link>
-    {user ? <Link to="/profile" className="me-link" aria-label={`Your profile, level ${levelOf(user.xp).level}`}><b>Level {levelOf(user.xp).level}</b><Avatar n={user.avatar} /></Link> : <button className="link" disabled={!online} onClick={() => signIn()}>Sign in</button>}</div>;
+    <div className="top-actions"><LanguageSwitch />{user ? <Link to="/profile" className="me-link" aria-label={t('Your profile, level ', 'Профиль, уровень ') + levelOf(user.xp).level}><b>{t("Level", "Уровень")} {levelOf(user.xp).level}</b><Avatar n={user.avatar} /></Link> : <button className="link" disabled={!online} onClick={() => signIn()}>{t('Sign in', 'Войти')}</button>}</div></div>;
 }
 export const IconButton = ({label, icon, onClick, className = '', size = 22}: {label: string; icon: IconData; onClick?: () => void; className?: string; size?: number}) =>
   <button type="button" className={`icon-btn ${className}`} aria-label={label} onClick={onClick}><Icon data={icon} size={size} /></button>;
@@ -87,8 +94,9 @@ export const Second = ({children, onClick, disabled, to, danger}: {children: Rea
 
 // ---- windows: from the bottom on a phone, in the middle on a computer
 export function Panel({open, title, onClose, children, foot, tall, kind = ''}: {open: boolean; title: string; onClose: () => void; children: ReactNode; foot?: ReactNode; tall?: boolean; kind?: string}) {
+  const {t} = useI18n();
   return <Modal open={open} onOpenChange={(o) => { if (!o) onClose(); }} className="panel-modal" contentClassName={`panel ${tall ? 'tall' : ''} ${kind}`} aria-label={title}>
-    <div className="panel-head"><h2>{title}</h2><IconButton label="Close" icon={Xmark} onClick={onClose} /></div>
+    <div className="panel-head"><h2>{title}</h2><IconButton label={t('Close', 'Закрыть')} icon={Xmark} onClick={onClose} /></div>
     <div className="panel-body">{children}</div>{foot && <div className="panel-foot">{foot}</div>}
   </Modal>;
 }
@@ -99,22 +107,51 @@ export function Ask({open, title, note, yes, no, onYes, onNo}: {open: boolean; t
     <div className="two"><Second danger onClick={onYes}>{yes}</Second><Main onClick={onNo}>{no}</Main></div>
   </Modal>;
 }
+function LessonNote({lesson}: {lesson: NonNullable<Card['lesson']>}) {
+  const {t} = useI18n();
+  return <div className="lesson-note">
+    <p>{lesson.note}</p>
+    <a href={lesson.url} target="_blank" rel="noreferrer" aria-label={t(`Source: ${lesson.ref} (opens in a new tab)`, `Источник — ${lesson.ref} (откроется в новой вкладке)`)}>
+      {lesson.ref} <Icon data={ArrowUpRight} size={14} />
+    </a>
+  </div>;
+}
+export function LessonCard({card, shown}: {card: Card; shown: boolean}) {
+  const {t} = useI18n();
+  const pic = card.images[0];
+  return <article className="flash lesson-card" aria-live="polite">
+    <div className="lesson-body">
+      {card.topic && !pic && <small>{card.topic}</small>}
+      {pic && <Pic src={pic} alt={shown ? card.name : t('Identify this hazard pictogram', 'Что означает этот знак опасности?')} />}
+      {(!pic || shown) && <h1>{card.name}</h1>}
+      {shown && <>
+        <p className="lesson-answer">{card.description}</p>
+        {card.lesson && <LessonNote lesson={card.lesson} />}
+      </>}
+    </div>
+  </article>;
+}
 export function CardInfo({card, onClose}: {card: Card | null; onClose: () => void}) {
   const last = useRef(card);
   if (card) last.current = card;
   const c = last.current;
-  return <Panel open={!!card} title={c?.name ?? ''} onClose={onClose}>{c && <>{c.images[0] && <div className="info-pic"><Pic src={c.images[0]} alt={c.name} /></div>}<p className="info-text">{c.description}</p></>}</Panel>;
+  return <Panel open={!!card} title={c?.name ?? ''} onClose={onClose}>{c && <>{c.images[0] && <div className="info-pic"><Pic src={c.images[0]} alt={c.name} /></div>}<p className="info-text">{c.description}</p>{c.lesson && <LessonNote lesson={c.lesson} />}</>}</Panel>;
 }
-export const InfoButton = ({onClick, label = 'Description'}: {onClick: () => void; label?: string}) => <IconButton label={label} icon={CircleInfo} className="info" onClick={onClick} />;
+export function InfoButton({onClick, label}: {onClick: () => void; label?: string}) {
+  const {t} = useI18n();
+  return <IconButton label={label ?? t('Description', 'Описание')} icon={CircleInfo} className="info" onClick={onClick} />;
+}
 
 // ---- small parts
-export function Search({value, onChange, label = 'Search decks', end}: {value: string; onChange: (v: string) => void; label?: string; end?: ReactNode}) {
-  return <TextInput className="search" size="xl" value={value} onUpdate={onChange} placeholder="Search" controlProps={{'aria-label': label}} hasClear
+export function Search({value, onChange, label, end}: {value: string; onChange: (v: string) => void; label?: string; end?: ReactNode}) {
+  const {t} = useI18n();
+  return <TextInput className="search" size="xl" value={value} onUpdate={onChange} placeholder={t('Search', 'Поиск')} controlProps={{'aria-label': label ?? t('Search decks', 'Поиск колод')}} hasClear
     startContent={<span className="search-icon"><Icon data={Magnifier} size={18} /></span>} endContent={end} />;
 }
 export function Segments<T extends string | number>({label, value, options, onChange, note, custom}: {
   label: string; value: T; options: [T, string][]; onChange: (v: T) => void; note?: string; custom?: {min: number; max: number};
 }) {
+  const {t} = useI18n();
   const known = options.some(([v]) => v === value);
   const [open, setOpen] = useState(!known);
   const [text, setText] = useState(String(value));
@@ -127,26 +164,33 @@ export function Segments<T extends string | number>({label, value, options, onCh
   };
   return <div className="seg-wrap"><div className="seg" role="radiogroup" aria-label={label}>
     {options.map(([v, t]) => <button type="button" key={v} role="radio" aria-checked={!open && v === value} onClick={() => { setOpen(false); onChange(v); }}>{t}</button>)}
-    {custom && (open ? <input id={id} autoFocus={known} inputMode="numeric" maxLength={4} aria-label={`${label}, custom`} value={text} onChange={(e) => setText(e.target.value.replace(/\D/g, ''))}
+    {custom && (open ? <input id={id} autoFocus={known} inputMode="numeric" maxLength={4} aria-label={t(`${label}, custom`, `${label}, своё значение`)} value={text} onChange={(e) => setText(e.target.value.replace(/\D/g, ''))}
       onBlur={fix} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
-      : <button type="button" role="radio" aria-checked={false} onClick={() => { setText(String(value)); setOpen(true); }}>Custom</button>)}
+      : <button type="button" role="radio" aria-checked={false} onClick={() => { setText(String(value)); setOpen(true); }}>{t('Custom', 'Своё')}</button>)}
   </div>{note && <p className="note">{note}</p>}</div>;
 }
 export const Toggle = ({label, checked, onChange}: {label: string; checked: boolean; onChange: (v: boolean) => void}) =>
   <Switch size="l" checked={checked} onUpdate={onChange} controlProps={{'aria-label': label}} />;
 export const Bar = ({s}: {s: {total: number; learned: number; learning: number}}) => {
+  const {t} = useI18n();
   const w = (n: number) => `${s.total ? (n / s.total) * 100 : 0}%`;
-  return <span className="bar" role="img" aria-label={`${s.learned} learned, ${s.learning} learning, ${s.total - s.learned - s.learning} new`}><i style={{width: w(s.learned)}} /><b style={{width: w(s.learning)}} /></span>;
+  return <span className="bar" role="img" aria-label={t(`${s.learned} learned, ${s.learning} learning, ${s.total - s.learned - s.learning} new`, `Выучено ${s.learned}, в работе ${s.learning}, новых ${s.total - s.learned - s.learning}`)}><i style={{width: w(s.learned)}} /><b style={{width: w(s.learning)}} /></span>;
 };
-export const Due = ({n}: {n: number}) => (n ? <span className="due">{n} due</span> : null);
+export const Due = ({n}: {n: number}) => {
+  const {t} = useI18n();
+  return n ? <span className="due">{t(`${n} due`, `На сегодня · ${n}`)}</span> : null;
+};
 export const StatsLine = ({s}: {s: Stats}) => <span className="stats"><Bar s={s} /><span>{s.learned} / {s.total}</span><Due n={s.due} /></span>;
-export const decksN = (n: number) => `${n} ${n === 1 ? 'deck' : 'decks'}`;
-export const cards = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`;
-export const fmt = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+export const decksN = (n: number, acc = false) => currentLabels().decks(n, acc);
+export const cards = (n: number, acc = false) => currentLabels().cards(n, acc);
+export {fmt};
 // Gravity's "cup" is a coffee cup, so the trophy is drawn here in the same line style.
 const Trophy = ({size}: {size: number}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M7 6H4v1a3.5 3.5 0 0 0 3.3 3.5M17 6h3v1a3.5 3.5 0 0 1-3.3 3.5" /><path d="M12 14v3.5M8.5 20h7M9.5 20c0-1.6 1-2.5 2.5-2.5s2.5.9 2.5 2.5" /></svg>;
 export const Points = ({n, size = 20, plus}: {n: number; size?: number; plus?: boolean}) => <span className="points"><Trophy size={size} />{plus && '+'}{fmt(n)}</span>;
-export const Steps = ({i, n}: {i: number; n: number}) => <div className="steps" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={n} aria-valuenow={i}><i style={{width: `${(i / n) * 100}%`}} /></div>;
+export const Steps = ({i, n}: {i: number; n: number}) => {
+  const {t} = useI18n();
+  return <div className="steps" role="progressbar" aria-label={t('Progress', 'Прогресс')} aria-valuemin={0} aria-valuemax={n} aria-valuenow={i}><i style={{width: `${(i / n) * 100}%`}} /></div>;
+};
 /** The cross with the time ring. Without a timer there is only the cross. */
 export function TimerCross({label, left, total, run, onClick, size = 44}: {label: string; left: number | null; total: number; run: boolean; onClick: () => void; size?: number}) {
   const k = left === null ? 0 : Math.max(0, left / total);
@@ -157,8 +201,9 @@ export function TimerCross({label, left, total, run, onClick, size = 44}: {label
 }
 /** 3, 2, 1 before a question. Server time, so the board and the phones show the same number. */
 export function Countdown({left, total, run, i}: {left: number; total: number; run: boolean; i: number}) {
+  const {t} = useI18n();
   const k = Math.max(0, left / total);
-  return <div className="countdown" role="timer" aria-label={`Question ${i} starts in ${Math.ceil(left / 1000)} seconds`}>
+  return <div className="countdown" role="timer" aria-label={t(`Question ${i} starts in ${Math.ceil(left / 1000)} seconds`, `До вопроса № ${i} осталось ${Math.ceil(left / 1000)} с`)}>
     <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46.5" stroke="rgba(0,0,0,.08)" />
       <circle key={`${run}-${Math.round(left)}`} className={run ? 'run' : ''} cx="50" cy="50" r="46.5" stroke="#ffbe5c" pathLength={100} strokeDasharray="100" style={{strokeDashoffset: -100 * (1 - k), '--from': -100 * (1 - k), animationDuration: `${left}ms`} as CSSProperties} /></svg>
     <b>{Math.min(3, Math.max(1, Math.ceil(left / 1000)))}</b></div>;
@@ -181,7 +226,7 @@ export function Stage({className = '', children}: {className?: string; children?
   return <div className="board-box" ref={box}><div className={`board ${className}`} style={{zoom: z, width: v.w / z, height: v.h / z}}>{children}</div></div>;
 }
 /** A card on a phone: a tap turns it over. */
-export const Flip = ({on, onTurn, front, back}: {on: boolean; onTurn: () => void; front: ReactNode; back: ReactNode}) => <button type="button" className={`flip ${on ? 'on' : ''}`} aria-label="Turn the card" onClick={onTurn}><span className="flip-in"><span className="face-a" aria-hidden={on}>{front}</span><span className="face-a back" aria-hidden={!on}>{back}</span></span></button>;
+export const Flip = ({on, onTurn, front, back}: {on: boolean; onTurn: () => void; front: ReactNode; back: ReactNode}) => <button type="button" className={`flip ${on ? 'on' : ''}`} aria-label={tr('Turn the card', 'Перевернуть карточку')} onClick={onTurn}><span className="flip-in"><span className="face-a" aria-hidden={on}>{front}</span><span className="face-a back" aria-hidden={!on}>{back}</span></span></button>;
 export const cardFront = (c: Card) => (c.images[0] ? <span className="flip-pic"><Pic src={c.images[0]} /></span> : <b className="word">{c.name}</b>);
 export const cardBack = (c: Card) => (c.images[0] ? <><span className="flip-pic"><Pic src={c.images[0]} /></span><b>{c.name}</b>{c.description && <span className="descr">{c.description}</span>}</> : <><span className="word-small">{c.name}</span><b className={c.description.length > 120 ? 'long' : 'word'}>{c.description}</b></>);
 /** The same card on a computer: the picture or the word on the left, the answer on the right. */
@@ -197,7 +242,7 @@ export function useWide() {
 }
 /** Decks to choose from: folders first, then the decks outside them. A search looks through all decks. */
 export interface Group {title?: string; folders: FolderBrief[]; decks: DeckBrief[]}
-export const groupsOf = (d: AllDecks): Group[] => [{title: 'My decks', folders: d.folders, decks: d.mine}, {title: 'Explore', folders: d.exploreFolders, decks: d.explore}];
+export const groupsOf = (d: AllDecks): Group[] => [{title: tr('My decks', 'Мои колоды'), folders: d.folders, decks: d.mine}, {title: tr('Explore', 'Каталог'), folders: d.exploreFolders, decks: d.explore}];
 export const loose = <T extends DeckBrief>(g: {folders: FolderBrief[]; decks: T[]}) => { const inside = new Set(g.folders.flatMap((f) => f.decks)); return g.decks.filter((d) => !inside.has(d.id)); };
 const part = (f: FolderBrief, value: string[]) => f.decks.filter((id) => value.includes(id)).length;
 /** The folder whose decks are exactly the chosen ones. */
@@ -209,7 +254,7 @@ function useChoice(groups: Group[], value: string[], onChange: (v: string[]) => 
   const all = groups.flatMap((g) => g.decks);
   const open = idle ? groups.flatMap((g) => g.folders).find((f) => f.id === inside) : undefined;
   const shown = open ? [{title: undefined, folders: [], decks: open.decks.flatMap((id) => all.find((d) => d.id === id) ?? [])}]
-    : groups.map((g) => ({title: g.title, folders: g.folders.filter((f) => f.decks.length > 0 && matches(f.name, q)), decks: (idle ? loose(g) : g.decks).filter((d) => matches(d.name, q))})).filter((g) => g.folders.length + g.decks.length > 0);
+    : groups.map((g) => ({title: g.title, folders: g.folders.filter((f) => f.decks.length > 0 && matches(f.name, q, f.otherName)), decks: (idle ? loose(g) : g.decks).filter((d) => matches(d.name, q, d.otherName))})).filter((g) => g.folders.length + g.decks.length > 0);
   const flip = (ids: string[]) => onChange(ids.every((id) => value.includes(id)) ? value.filter((id) => !ids.includes(id)) : [...new Set([...value, ...ids])]);
   return {q, setQ, idle, all, open, shown, flip, enter: setInside, back: () => setInside('')};
 }
@@ -219,9 +264,9 @@ export function DeckTiles({groups, value, onChange, size}: {groups: Group[]; val
   const c = useChoice(groups, value, onChange);
   const tick = <Icon className="tick" data={Check} size={22} />;
   return <div className="decks-side"><Search value={c.q} onChange={c.setQ} /><div className="decks-list">{c.shown.map((g, i) => <section key={g.title ?? i}><h2>{c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : g.title}</h2><div className="pick-tiles">
-    {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div key={f.id}><button type="button" aria-pressed={on} className={n ? 'some' : ''} onClick={() => c.flip(f.decks)}><FolderIcon size={size} /><span><b>{f.name}</b><small>{n && !on ? `${n} of ${decksN(f.decks.length)}` : decksN(f.decks.length)}</small></span>{on && tick}</button><IconButton label={`Open ${f.name}`} icon={ChevronRight} size={20} onClick={() => c.enter(f.id)} /></div>; })}
+    {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div key={f.id}><button type="button" aria-pressed={on} className={n ? 'some' : ''} onClick={() => c.flip(f.decks)}><FolderIcon size={size} /><span><b>{f.name}</b><small>{n && !on ? `${n} ${tr('of', 'из')} ${decksN(f.decks.length)}` : decksN(f.decks.length)}</small></span>{on && tick}</button><IconButton label={tr('Open ', 'Открыть ') + f.name} icon={ChevronRight} size={20} onClick={() => c.enter(f.id)} /></div>; })}
     {g.decks.map((d) => { const on = value.includes(d.id); return <div key={d.id}><button type="button" aria-pressed={on} onClick={() => c.flip([d.id])}><DeckIcon icon={d.icon} size={size} /><span><b>{d.name}</b><small>{cards(d.total)}</small></span>{on && tick}</button></div>; })}</div></section>)}
-    {!c.shown.length && <p className="nothing">Nothing found</p>}</div></div>;
+    {!c.shown.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</div></div>;
 }
 /** Names of the players; those that do not fit become one "+n". */
 export function Names({list, total}: {list: string[]; total: number}) {
@@ -245,12 +290,12 @@ export function Pick({label, groups, value, onChange, note, folderNote = (f) => 
   const c = useChoice(groups, value, onChange);
   const full = c.all.length > 0 && c.all.every((d) => value.includes(d.id));
   return <div className="pick"><Search value={c.q} onChange={c.setQ} label={label} />
-    {c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : all && c.idle && <label className="pick-row all"><span>All decks</span><Checkbox size="l" checked={full} onUpdate={() => onChange(full ? [] : c.all.map((d) => d.id))} /></label>}
+    {c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : all && c.idle && <label className="pick-row all"><span>{tr('All decks', 'Все колоды')}</span><Checkbox size="l" checked={full} onUpdate={() => onChange(full ? [] : c.all.map((d) => d.id))} /></label>}
     {c.shown.map((g, i) => <div className="rows" key={g.title ?? i}>{g.title && <h3>{g.title}</h3>}
-      {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div className="pick-row" key={f.id}><button type="button" className="grow open" aria-label={`Open ${f.name}`} onClick={() => c.enter(f.id)}><FolderIcon /><span className="grow"><b>{f.name}</b><small>{n && !on ? `${n} of ${decksN(f.decks.length)}` : folderNote(f)}</small></span><Icon data={ChevronRight} size={18} /></button>
+      {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div className="pick-row" key={f.id}><button type="button" className="grow open" aria-label={tr('Open ', 'Открыть ') + f.name} onClick={() => c.enter(f.id)}><FolderIcon /><span className="grow"><b>{f.name}</b><small>{n && !on ? `${n} ${tr('of', 'из')} ${decksN(f.decks.length)}` : folderNote(f)}</small></span><Icon data={ChevronRight} size={18} /></button>
         <Checkbox size="l" checked={on} indeterminate={n > 0 && !on} onUpdate={() => c.flip(f.decks)} controlProps={{'aria-label': `${f.name}, whole folder`}} /></div>; })}
       {g.decks.map((d) => <label className="pick-row" key={d.id}><DeckIcon icon={d.icon} /><span className="grow"><b>{d.name}</b>{note && <small>{note(d)}</small>}</span><Checkbox size="l" checked={value.includes(d.id)} onUpdate={() => c.flip([d.id])} /></label>)}</div>)}
-    {!c.shown.length && <p className="nothing">Nothing found</p>}</div>;
+    {!c.shown.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</div>;
 }
 
 // ---- loading
@@ -268,8 +313,15 @@ export function useLoad<T>(load: () => Promise<T>, key: string) {
   useEffect(() => { set({}); again(); return () => { run.current++; }; }, [key, again]);
   return {...s, again, setData: (data: T) => set({data})};
 }
-export const Waiting = ({slow}: {slow?: boolean}) => (slow ? <div className="skeleton" aria-label="Loading">{[70, 50, 62, 45, 66].map((w, i) => <div key={i}><i /><span><b style={{width: `${w}%`}} /><b /></span></div>)}</div> : null);
+export const Waiting = ({slow}: {slow?: boolean}) => {
+  const {t} = useI18n();
+  return slow ? <div className="skeleton" aria-label={t('Loading', 'Загрузка')}>{[70, 50, 62, 45, 66].map((w, i) => <div key={i}><i /><span><b style={{width: `${w}%`}} /><b /></span></div>)}</div> : null;
+};
 export function Failed({error, again, title}: {error?: ApiError; again: () => void; title?: string}) {
-  return <div className="center" role="alert"><span className="round red">!</span><h2>{title ?? (error?.status === 404 ? error.message : error?.status === 0 ? 'No connection' : 'Something went wrong')}</h2>{error?.status !== 404 && <Main onClick={again}>Try again</Main>}</div>;
+  const {t, errorText} = useI18n();
+  return <div className="center" role="alert"><span className="round red">!</span><h2>{title ?? (error?.status === 404 ? errorText(error) : error?.status === 0 ? t('No connection', 'Нет соединения') : t('Something went wrong', 'Что-то пошло не так'))}</h2>{error?.status !== 404 && <Main onClick={again}>{t('Try again', 'Попробовать ещё раз')}</Main>}</div>;
 }
-export const useDecks = () => useLoad(() => api<AllDecks>('/api/decks'), 'decks');
+export function useDecks() {
+  const {lang} = useI18n();
+  return useLoad(() => api<AllDecks>('/api/decks'), lang);
+}

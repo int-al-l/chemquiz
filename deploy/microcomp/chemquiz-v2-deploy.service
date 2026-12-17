@@ -1,0 +1,8 @@
+[Unit]
+Description=Build and deploy the latest ChemQuiz v2 commit
+[Service]
+Type=oneshot
+WorkingDirectory=%h/chemquiz-v2
+ExecStart=%h/chemquiz-v2/deploy/update.sh
+TimeoutStartSec=25min
+UMask=0077

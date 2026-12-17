@@ -1,0 +1,137 @@
+[
+  {
+    "id": "ghs01",
+    "ru": {
+      "name": "Взрывающаяся бомба",
+      "description": "Знак предупреждает об опасности взрыва. Его наносят на взрывчатые вещества и смеси, а также на некоторые органические пероксиды и саморазлагающиеся вещества.",
+      "note": "Какие условия могут вызвать взрыв, уточняют по этикетке и паспорту безопасности.",
+      "hazard": "Опасность взрыва"
+    },
+    "en": {
+      "name": "Exploding bomb",
+      "description": "This symbol warns of an explosion hazard. It appears on explosives and on some organic peroxides and self-reactive substances.",
+      "note": "Check the label and safety data sheet for conditions that could trigger an explosion.",
+      "hazard": "Explosion hazard"
+    }
+  },
+  {
+    "id": "ghs02",
+    "ru": {
+      "name": "Пламя",
+      "description": "Знак указывает на опасность возгорания. Так маркируют, например, легковоспламеняющиеся жидкости и вещества, которые могут загореться при контакте с воздухом.",
+      "note": "Если под пламенем есть окружность, это знак окислителя.",
+      "hazard": "Воспламеняемость"
+    },
+    "en": {
+      "name": "Flame",
+      "description": "This symbol warns of a fire hazard. Examples include flammable liquids and substances that can ignite on contact with air.",
+      "note": "A circle beneath the flame identifies an oxidizer.",
+      "hazard": "Flammability"
+    }
+  },
+  {
+    "id": "ghs03",
+    "ru": {
+      "name": "Пламя над окружностью",
+      "description": "Окислитель может вызвать возгорание других материалов или усилить их горение.",
+      "note": "Сам окислитель при этом может быть негорючим.",
+      "hazard": "Окисляющие свойства"
+    },
+    "en": {
+      "name": "Flame over circle",
+      "description": "An oxidizer can cause other materials to catch fire or make them burn more intensely.",
+      "note": "The oxidizer itself may be nonflammable.",
+      "hazard": "Oxidizing properties"
+    }
+  },
+  {
+    "id": "ghs04",
+    "ru": {
+      "name": "Баллон для газа",
+      "description": "Баллон с газом под давлением может разорваться при нагревании. Охлаждённый сжиженный газ при контакте с кожей может вызвать обморожение.",
+      "note": "О горючести и токсичности газа судят по другим элементам маркировки.",
+      "hazard": "Газ под давлением"
+    },
+    "en": {
+      "name": "Gas cylinder",
+      "description": "A cylinder containing gas under pressure may rupture if heated. Contact with a refrigerated liquefied gas can cause frostbite.",
+      "note": "Check the rest of the label for flammability and toxicity hazards.",
+      "hazard": "Gas under pressure"
+    }
+  },
+  {
+    "id": "ghs05",
+    "ru": {
+      "name": "Коррозионное воздействие",
+      "description": "Вещество может вызвать химические ожоги кожи, серьёзные повреждения глаз или коррозию металлов.",
+      "note": "Уточните по этикетке, какие из этих опасностей характерны для данного вещества.",
+      "hazard": "Химические ожоги или коррозия металлов"
+    },
+    "en": {
+      "name": "Corrosion",
+      "description": "The chemical may burn the skin, cause serious eye damage or corrode metals.",
+      "note": "Read the label to see which of these hazards apply.",
+      "hazard": "Chemical burns or metal corrosion"
+    }
+  },
+  {
+    "id": "ghs06",
+    "ru": {
+      "name": "Череп и скрещённые кости",
+      "description": "Знак предупреждает об острой токсичности. Даже однократное воздействие может привести к тяжёлому отравлению или смерти.",
+      "note": "На этикетке указан опасный путь воздействия — вдыхание, проглатывание или попадание на кожу.",
+      "hazard": "Тяжёлое острое отравление"
+    },
+    "en": {
+      "name": "Skull and crossbones",
+      "description": "This symbol warns of acute toxicity. A single exposure can cause severe poisoning or death.",
+      "note": "The label identifies the relevant routes of exposure, such as inhalation, swallowing or skin contact.",
+      "hazard": "Severe acute poisoning"
+    }
+  },
+  {
+    "id": "ghs07",
+    "ru": {
+      "name": "Восклицательный знак",
+      "description": "Знак может предупреждать о раздражении кожи или глаз, кожной аллергии либо вреде при вдыхании, проглатывании или попадании на кожу.",
+      "note": "Если для обозначения острой токсичности на этикетке уже есть череп со скрещёнными костями, восклицательный знак не добавляют.",
+      "hazard": "Раздражение кожи или глаз"
+    },
+    "en": {
+      "name": "Exclamation mark",
+      "description": "The chemical may irritate the skin or eyes, cause an allergic skin reaction or be harmful if inhaled, swallowed or in contact with skin.",
+      "note": "If the label already carries the skull and crossbones for acute toxicity, the exclamation mark is omitted.",
+      "hazard": "Skin or eye irritation"
+    }
+  },
+  {
+    "id": "ghs08",
+    "ru": {
+      "name": "Опасность для здоровья человека",
+      "description": "Силуэт человека может предупреждать о риске развития рака, поражения органов или аллергии при вдыхании.",
+      "note": "Некоторые вещества с этим знаком могут повредить органы уже при однократном воздействии.",
+      "hazard": "Канцерогенность или поражение органов"
+    },
+    "en": {
+      "name": "Health hazard",
+      "description": "The human silhouette can indicate hazards such as cancer, organ damage or respiratory sensitization.",
+      "note": "Some chemicals bearing this symbol can damage organs after a single exposure.",
+      "hazard": "Carcinogenicity or organ damage"
+    }
+  },
+  {
+    "id": "ghs09",
+    "ru": {
+      "name": "Опасность для окружающей среды",
+      "description": "Знак с рыбой и деревом предупреждает о токсичности для водных организмов. Последствия могут быть долговременными.",
+      "note": "Не все классы опасности для водной среды требуют этой пиктограммы.",
+      "hazard": "Токсичность для водных организмов"
+    },
+    "en": {
+      "name": "Environment",
+      "description": "The fish and tree warn of toxicity to aquatic life. The effects may be long-lasting.",
+      "note": "Only some aquatic hazard categories require this pictogram.",
+      "hazard": "Aquatic toxicity"
+    }
+  }
+]

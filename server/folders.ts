@@ -1,5 +1,6 @@
 // Folders: one level, a deck is in one own folder or in none. Those who save someone's folder keep the list
 // of decks they have accepted; when the author changes it, they are offered the update.
+import {localFolder} from './catalog.ts';
 import {randomBytes} from 'node:crypto';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
 import type {DB} from './db.ts';
@@ -12,7 +13,7 @@ interface Tools {
   need: (req: FastifyRequest, reply: FastifyReply) => User | null;
   /** The person, if there is one: pages of folders open for guests too. */
   who: (req: FastifyRequest, reply: FastifyReply) => User | null;
-  brief: (id: string) => Brief | undefined;
+  brief: (id: string, ru: boolean) => Brief | undefined;
 }
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
@@ -79,10 +80,11 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     const x = f.visible(idOf(req), u);
     if (!x) return reply.code(404).send({error: 'Folder not found'});
     const isOwn = !!u && x.owner_id === u.id, saved = f.saved(u, x.id);
-    const full = (id: string) => ({...brief(id)!, stats: u && (isOwn || saved) ? deckStats(db, u, id) : null});
+    const ru = req.headers['x-lang'] === 'ru';
+    const full = (id: string) => ({...brief(id, ru)!, stats: u && (isOwn || saved) ? deckStats(db, u, id) : null});
     const has = f.decks(x, u), cur = f.current(x.id, u);
-    const changes = saved && !x.deleted && !same(has, cur) ? {added: cur.filter((d) => !has.includes(d)).map((d) => brief(d)), removed: has.filter((d) => !cur.includes(d)), decks: cur} : null;
-    reply.send({id: x.id, name: x.name, author: x.author, own: isOwn, saved, public: !!x.public, decks: has.map(full), changes});
+    const changes = saved && !x.deleted && !same(has, cur) ? {added: cur.filter((d) => !has.includes(d)).map((d) => brief(d, ru)), removed: has.filter((d) => !cur.includes(d)), decks: cur} : null;
+    reply.send({...localFolder({id: x.id, name: x.name}, ru), author: x.author, own: isOwn, saved, public: !!x.public, decks: has.map(full), changes});
   });
   app.post('/api/folders', body({name, deck: {type: 'string'}}, ['name']), (req, reply) => {
     const u = need(req, reply); if (!u) return;

@@ -7,6 +7,8 @@ import {SignJWT, exportJWK, generateKeyPair} from 'jose';
 import WebSocket from 'ws';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {openDb} from '../server/db.ts';
+import {makeQuestion} from '../shared/quiz.ts';
+import type {Card} from '../shared/quiz.ts';
 import {seed} from '../server/seed.ts';
 import {buildApp} from '../server/app.ts';
 
@@ -124,6 +126,112 @@ describe('study', () => {
     expect(after.stats).toMatchObject({total: 4, learning: 1});
   });
 });
+describe('localized responses', () => {
+  const russian = async (url: string, cookie = '') =>
+    (await app.inject({url, headers: {cookie, 'x-lang': 'ru'}})).json();
+
+  it('keeps the scenarios and their hand-written choices together across modes and languages', async () => {
+    const cookie = await signIn('Алексей');
+    const url = '/api/decks/safety-ru';
+    const ru: Card[] = (await russian(url, cookie)).cards;
+    const en: Card[] = (await call(cookie, 'GET', url)).cards;
+    expect(ru).toHaveLength(36);
+    expect(new Set(ru.map((c) => c.topic)).size).toBe(6);
+    expect(en.map((c) => c.id)).toEqual(ru.map((c) => c.id));
+    for (const deck of [ru, en]) {
+      for (const c of deck) {
+        expect(c.lesson?.url).toMatch(/^https:\/\//);
+        expect(c.lesson?.ref).toMatch(/\d/);
+        expect(new URL(c.lesson!.url).hash).toMatch(/^#(dst\d+|page=\d+|i\d+)$/);
+        const alternatives = [c.description, ...c.lesson!.wrong!];
+        for (const s of [c.name, c.topic, c.lesson?.note, ...alternatives]) {
+          expect(s).toMatch(deck === ru ? /[а-яё]/i : /[a-z]/i);
+        }
+        expect(new Set(alternatives).size).toBe(4);
+        for (const mode of ['mix', 'find', 'name'] as const) {
+          const q = makeQuestion(c, deck, mode);
+          expect(q.prompt).toEqual({text: c.name});
+          expect(q.options.map((o) => o.text).sort()).toEqual([...alternatives].sort());
+          expect(q.options[q.correct]).toEqual({cardId: c.id, text: c.description});
+        }
+      }
+    }
+    await call(cookie, 'PUT', url + '/saved');
+    seed(db);
+    const group = (await russian('/api/study', cookie)).groups[0];
+    expect(group.cards[0]).toMatchObject(ru[0]);
+    expect(group.cards[0].intervals).toHaveLength(4);
+  });
+
+  it('asks about the hazard in both directions and serves all nine local pictograms', async () => {
+    const url = '/api/decks/ghs';
+    const ru: Card[] = (await russian(url)).cards;
+    const en: Card[] = (await call('', 'GET', url)).cards;
+    expect(ru).toHaveLength(9);
+    expect(ru[2]).toMatchObject({name: 'Пламя над окружностью', lesson: {hazard: 'Окисляющие свойства'}});
+    for (const [i, c] of ru.entries()) {
+      expect(c.images).toEqual(['/img/ghs0' + (i + 1) + '.webp']);
+      expect(c.images).toEqual(en[i].images);
+      const image = await app.inject(c.images[0]);
+      expect(image.headers['content-type']).toBe('image/webp');
+      expect(image.rawPayload.toString('ascii', 8, 12)).toBe('WEBP');
+    }
+    for (const deck of [ru, en]) {
+      expect(new Set(deck.map((c) => c.lesson?.hazard)).size).toBe(9);
+      for (const c of deck) {
+        expect(c.lesson?.ref).toContain(c.id.toUpperCase());
+        const name = makeQuestion(c, deck, 'name'), find = makeQuestion(c, deck, 'find');
+        expect(name.prompt.image).toBe(c.images[0]);
+        expect(name.options[name.correct].text).toBe(c.lesson!.hazard);
+        expect(find.prompt.text).toBe(c.lesson!.hazard);
+        expect(find.options[find.correct].image).toBe(c.images[0]);
+      }
+    }
+  });
+
+  it('switches languages without changing saved decks, progress or the study queue', async () => {
+    const cookie = await signIn('Анна');
+    const folder = await russian('/api/folders/lab-glassware', cookie);
+    expect(folder.name).toBe('Лабораторная посуда и оборудование');
+    expect(folder.decks).toHaveLength(13);
+    expect(folder.decks[0].name).toBe('Колбы и сосуды');
+    const url = '/api/decks/flasks';
+    await call(cookie, 'PUT', url + '/saved');
+    const d = await russian(url, cookie);
+    expect(d.cards[0].name).toBe('Круглодонная колба');
+    expect((await russian('/api/decks', cookie)).mine[0].name).toBe(d.name);
+    const group = (await russian('/api/study', cookie)).groups[0];
+    expect(group.name).toBe(d.name);
+    expect(group.cards[0].name).toBe(d.cards[0].name);
+    await call(cookie, 'POST', '/api/study/answers', {answers: [answer(group.cards[0].id, 3)]});
+    const en = await call(cookie, 'GET', url);
+    expect(en.cards[0].name).toBe('Round-bottom flask');
+    expect(en.stats).toMatchObject({learning: 1});
+    expect((await russian(url, cookie)).stats).toEqual(en.stats);
+    expect((await call(cookie, 'GET', '/api/study')).groups[0].cards[0].id).toBe(group.cards[1].id);
+  });
+
+  it('does not translate names or editable copies in a user deck', async () => {
+    const cookie = await signIn('Ольга');
+    const library = (await russian('/api/library', cookie)).cards;
+    const c = library.find((x: {id: string}) => x.id === 'lab-nmr-tube');
+    expect(c).toMatchObject({name: 'Ампула для ЯМР', otherName: 'NMR tube'});
+    const {id} = await call(cookie, 'POST', '/api/decks', {name: 'Lab glassware', cards: [c]});
+    const url = '/api/decks/' + id;
+    const mine = await russian(url, cookie);
+    expect(mine.name).toBe('Lab glassware');
+    expect(mine.cards[0].id).not.toBe(c.id);
+    expect((await call(cookie, 'GET', url)).cards[0].name).toBe(c.name);
+  });
+
+  it('uses the selected language on the demo form', async () => {
+    const res = await app.inject('/auth/login?lang=ru&to=/decks');
+    expect(res.body).toContain('<html lang="ru">');
+    expect(res.body).toContain('Продолжить');
+    expect((await app.inject('/auth/login?lang=en')).body).toContain('Continue');
+  });
+});
+
 describe('decks', () => {
   it('opens by link without signing in, changes only for the owner', async () => {
     const a = await signIn('Anna'), b = await signIn('Boris');
@@ -191,6 +299,18 @@ describe('multiplayer', () => {
     await run(false);
     await vi.waitFor(() => expect(db.prepare('SELECT user_id, hosted, players FROM games ORDER BY hosted').all()).toEqual([{user_id: 2, hosted: 0, players: 3}, {user_id: 1, hosted: 1, players: 3}]), {timeout: 7000});
   }, 25_000);
+  it('keeps the host’s quiz language for every participant', async () => {
+    const created = await app.inject({method: 'POST', url: '/api/live', headers: {'x-lang': 'ru'},
+      payload: {decks: ['flasks'], mode: 'name', count: 1}});
+    const {pin, key} = created.json();
+    const board = await line({t: 'host', pin, key});
+    const player = await line({t: 'join', pin, name: 'Anna'});
+    await board.until((m) => m.count === 1);
+    board.say({t: 'start'});
+    const q = (await player.until((m) => m.phase === 'question')).q;
+    expect((await board.until((m) => m.phase === 'question')).q).toEqual(q);
+    for (const option of q.options) expect(option.text).toMatch(/[а-яё]/i);
+  }, 10_000);
   it('a whole game: answers, points, reconnection, the end', async () => {
     const {pin, key} = await game('', {count: 1});
     const board = await line({t: 'host', pin, key});
@@ -261,7 +381,7 @@ describe('multiplayer', () => {
   });
 });
 
-describe('Odan', () => {
+describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
   let odan: Server, issuer: string, nonce: string | null, keys: Awaited<ReturnType<typeof generateKeyPair>>;
   beforeEach(async () => {
     keys = await generateKeyPair('RS256');
@@ -274,7 +394,7 @@ describe('Odan', () => {
     }).listen(0, 'localhost');
     await new Promise((r) => odan.on('listening', r));
     issuer = `http://localhost:${(odan.address() as AddressInfo).port}`;
-    await app.close(); db.close(); await start({ODAN_ISSUER: issuer, ODAN_CLIENT_ID: 'quiz', ODAN_CLIENT_SECRET: 's', PUBLIC_URL: 'http://localhost:3000'});
+    await app.close(); db.close(); await start({ODAN_ISSUER: issuer, ODAN_CLIENT_ID: 'quiz', ODAN_CLIENT_SECRET: secret, PUBLIC_URL: 'http://localhost:3000'});
   });
   afterEach(() => { odan.close(); });
   const go = async () => {

@@ -831,5 +831,50 @@
   "file": "weighing-bottle-.jfif",
   "credit": "Unknown: added by the team",
   "note": "enlarged 4x"
+ },
+ "ghs01.webp": {
+  "file": "GHS-pictogram-explos.svg",
+  "credit": "GHS01 · GHS pictogram, public domain, via Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/File:GHS-pictogram-explos.svg"
+ },
+ "ghs02.webp": {
+  "file": "GHS-pictogram-flamme.svg",
+  "credit": "GHS02 · GHS pictogram, public domain, via Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/File:GHS-pictogram-flamme.svg"
+ },
+ "ghs03.webp": {
+  "file": "GHS-pictogram-rondflam.svg",
+  "credit": "GHS03 · GHS pictogram, public domain, via Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/File:GHS-pictogram-rondflam.svg"
+ },
+ "ghs04.webp": {
+  "file": "GHS-pictogram-bottle.svg",
+  "credit": "GHS04 · GHS pictogram, public domain, via Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/File:GHS-pictogram-bottle.svg"
+ },
+ "ghs05.webp": {
+  "file": "GHS-pictogram-acid.svg",
+  "credit": "GHS05 · GHS pictogram, public domain, via Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/File:GHS-pictogram-acid.svg"
+ },
+ "ghs06.webp": {
+  "file": "GHS-pictogram-skull.svg",
+  "credit": "GHS06 · GHS pictogram, public domain, via Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/File:GHS-pictogram-skull.svg"
+ },
+ "ghs07.webp": {
+  "file": "GHS-pictogram-exclam.svg",
+  "credit": "GHS07 · GHS pictogram, public domain, via Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/File:GHS-pictogram-exclam.svg"
+ },
+ "ghs08.webp": {
+  "file": "GHS-pictogram-silhouette.svg",
+  "credit": "GHS08 · GHS pictogram, public domain, via Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/File:GHS-pictogram-silhouette.svg"
+ },
+ "ghs09.webp": {
+  "file": "GHS-pictogram-pollu.svg",
+  "credit": "GHS09 · GHS pictogram, public domain, via Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/File:GHS-pictogram-pollu.svg"
  }
 }

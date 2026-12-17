@@ -1,0 +1,48 @@
+export type Language = 'ru' | 'en';
+
+export function preferredLanguage(saved: unknown, browser: string): Language {
+  if (saved === 'ru' || saved === 'en') return saved;
+  return /^ru(-|$)/i.test(browser) ? 'ru' : 'en';
+}
+
+const rules = new Intl.PluralRules('ru');
+export function ruPlural(n: number, one: string, few: string, many: string) {
+  const form = rules.select(n);
+  return form === 'one' ? one : form === 'few' ? few : many;
+}
+export const fmt = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+
+export function labels(lang: Language) {
+  const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
+  const cards = (n: number, acc = false) => `${fmt(n)} ${t(n === 1 ? 'card' : 'cards', ruPlural(n, acc ? 'карточку' : 'карточка', 'карточки', 'карточек'))}`;
+  const decks = (n: number, acc = false) => `${fmt(n)} ${t(n === 1 ? 'deck' : 'decks', ruPlural(n, acc ? 'колоду' : 'колода', 'колоды', 'колод'))}`;
+  const errorText = (error: {message: string; status?: number}) => {
+    const {message, status} = error;
+    if (lang === 'en') return message;
+    if (status === 413) return 'Слишком большой объём данных';
+    return errors.get(message) ?? (status === 400 ? 'Проверьте введённые данные' : 'Что-то пошло не так');
+  };
+  return {lang, t, cards, decks, fmt, errorText};
+}
+
+const errors = new Map([
+  ['No connection', 'Нет соединения'],
+  ['Something went wrong', 'Что-то пошло не так'],
+  ['This picture cannot be read', 'Не удалось открыть изображение'],
+  ['Use a JPEG, PNG or WebP picture', 'Выберите изображение в формате JPEG, PNG или WebP'],
+  ['Sign in', 'Войдите в аккаунт'],
+  ['Wrong origin', 'Запрос с другого сайта отклонён'],
+  ['Not found', 'Страница не найдена'],
+  ['Deck not found', 'Колода не найдена'],
+  ['Not your folder', 'Эту папку может менять только её автор'],
+  ['Folder not found', 'Папка не найдена'],
+  ['The folder has changed again', 'Содержимое папки снова изменилось'],
+  ['Not your deck', 'Эту колоду может менять только её автор'],
+  ['Every card needs a name and a picture or a description', 'У каждой карточки должно быть название и хотя бы одно изображение или описание'],
+  ['Choose a deck', 'Выберите колоду'],
+  ['Game not found', 'Игра не найдена. Проверьте код'],
+  ['Game has started', 'Игра уже началась'],
+  ['Already playing on another device', 'Вы уже играете на другом устройстве'],
+  ['Name is taken', 'Это имя уже занято'],
+  ['Choose another name', 'Выберите другое имя'],
+]);

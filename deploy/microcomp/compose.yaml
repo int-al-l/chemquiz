@@ -1,0 +1,73 @@
+name: chemquiz-v2
+x-runtime: &runtime
+  restart: "no"
+  pull_policy: never
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 150
+  logging:
+    driver: local
+    options: {max-size: "5m", max-file: "2"}
+services:
+  app:
+    <<: *runtime
+    image: chemquiz-v2:live
+    user: "${QUIZ_UID:?}:${QUIZ_GID:?}"
+    mem_limit: 768m
+    cpus: 2
+    networks: [private, egress]
+    tmpfs: ["/tmp:size=64m,mode=1777,noexec,nosuid"]
+    volumes:
+      - ./data:/data
+    environment:
+      NODE_ENV: production
+      ODAN_ISSUER: "https://sso.odanchem.org"
+      ODAN_CLIENT_ID: "${ODAN_CLIENT_ID:?}"
+      ODAN_SCOPE: "openid profile email"
+      PUBLIC_URL: https://${QUIZ_HOST:?}:10000
+      TRUST_PROXY: "1"
+      DB_FILE: /data/chemquiz.db
+      UPLOADS_DIR: /data/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/decks').then(r=>r.json()).then(d=>process.exit(d.explore.some(a=>a.total>0)?0:1))"]
+      interval: 30s
+      start_period: 24s
+      start_interval: 2s
+      timeout: 5s
+      retries: 3
+  web:
+    <<: *runtime
+    image: nginx@sha256:8b1e78743a03dbb2c95171cc58639fef29abc8816598e27fb910ed2e621e589a
+    entrypoint: ["/usr/sbin/nginx","-g","daemon off;"]
+    user: "101:101"
+    mem_limit: 128m
+    networks: [private,front]
+    ports: ["127.0.0.1:18418:8080"]
+    volumes: ["./nginx.conf:/etc/nginx/nginx.conf:ro"]
+    tmpfs: ["/tmp:size=48m,mode=1777,noexec,nosuid"]
+    depends_on:
+      app: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/decks"]
+      interval: 30s
+      start_period: 10s
+      start_interval: 2s
+      timeout: 5s
+      retries: 3
+  funnel:
+    <<: *runtime
+    image: chemquiz-funnel:manual
+    network_mode: none
+    mem_limit: 80m
+    stop_signal: SIGINT
+    volumes:
+      - /usr/bin/tailscale:/tailscale:ro
+      - /run/tailscale/tailscaled.sock:/tailscaled.sock:ro
+    command: ["--socket=/tailscaled.sock","funnel","--https=10000","http://127.0.0.1:18418"]
+    depends_on:
+      web: {condition: service_healthy}
+networks:
+  private: {internal: true}
+  front: {}
+  egress: {}

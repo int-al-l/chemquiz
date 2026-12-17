@@ -1,0 +1,8 @@
+[Unit]
+Description=Check the ChemQuiz v2 branch every minute
+[Timer]
+OnActiveSec=5s
+OnUnitInactiveSec=60s
+AccuracySec=5s
+[Install]
+WantedBy=timers.target

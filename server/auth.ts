@@ -45,15 +45,17 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
   if (demo) {
     app.get('/auth/login', (req, reply) => {
       const to = safePath((req.query as {to?: string}).to);
-      reply.type('text/html').send(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Demo sign in</title>
-<body style="font:16px Inter,Arial,sans-serif;max-width:360px;margin:15vh auto;padding:0 16px"><h1 style="font-size:24px">Demo sign in</h1><p>This form stands in for Odan. Any name works, no password is needed.</p>
-<form method="post" action="/auth/demo"><input type="hidden" name="to" value="${esc(to)}"><label>Name<br><input name="name" required maxlength="40" autofocus style="font:inherit;width:100%;box-sizing:border-box;height:48px;padding:0 14px;margin:6px 0 12px"></label>
-<button style="font:inherit;font-weight:600;width:100%;height:52px;border:0;border-radius:10px;background:#ffbe5c">Continue</button></form>`);
+      const ru = (req.query as {lang?: string}).lang === 'ru';
+      const title = ru ? 'Демонстрационный вход' : 'Demo sign in';
+      reply.type('text/html').send(`<!doctype html><html lang="${ru ? 'ru' : 'en'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title>
+<body style="font:16px Inter,Arial,sans-serif;max-width:360px;margin:15vh auto;padding:0 16px"><h1 style="font-size:24px">${title}</h1><p>${ru ? 'В демоверсии вход через Odan отключён. Введите любое имя. Пароль не нужен.' : 'This form stands in for Odan. Any name works, no password is needed.'}</p>
+<form method="post" action="/auth/demo"><input type="hidden" name="to" value="${esc(to)}"><input type="hidden" name="lang" value="${ru ? 'ru' : 'en'}"><label>${ru ? 'Имя' : 'Name'}<br><input name="name" required maxlength="40" autofocus style="font:inherit;width:100%;box-sizing:border-box;height:48px;padding:0 14px;margin:6px 0 12px"></label>
+<button style="font:inherit;font-weight:600;width:100%;height:52px;border:0;border-radius:10px;background:#ffbe5c">${ru ? 'Продолжить' : 'Continue'}</button></form>`);
     });
     app.post('/auth/demo', (req, reply) => {
-      const b = req.body as {name?: string; to?: string};
+      const b = req.body as {name?: string; to?: string; lang?: string};
       const name = String(b?.name ?? '').trim().slice(0, 40);
-      if (!name) return reply.redirect('/auth/login');
+      if (!name) return reply.redirect('/auth/login?' + new URLSearchParams({lang: b?.lang === 'ru' ? 'ru' : 'en', to: safePath(b?.to)}));
       const id = name.toLowerCase();
       const u = open(reply, {sub: `demo:${id}`, name, email: ''});
       return reply.redirect(after(u, safePath(b.to)), 303);
@@ -67,7 +69,8 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
     app.get('/auth/login', async (req, reply) => {
       try {
         const verifier = oidc.randomPKCECodeVerifier(), state = oidc.randomState(), nonce = oidc.randomNonce();
-        const url = oidc.buildAuthorizationUrl(await conf(), {redirect_uri, scope: env.ODAN_SCOPE ?? 'openid profile email', state, nonce,
+        const ui_locales = (req.query as {lang?: string}).lang === 'ru' ? 'ru' : 'en';
+        const url = oidc.buildAuthorizationUrl(await conf(), {redirect_uri, ui_locales, scope: env.ODAN_SCOPE ?? 'openid profile email', state, nonce,
           code_challenge: await oidc.calculatePKCECodeChallenge(verifier), code_challenge_method: 'S256'});
         const to = safePath((req.query as {to?: string}).to);
         reply.setCookie('login', JSON.stringify({verifier, state, nonce, to}), {...cookie, path: '/auth', maxAge: 900});

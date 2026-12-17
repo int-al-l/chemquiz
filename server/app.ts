@@ -8,6 +8,7 @@ import cookie from '@fastify/cookie';
 import fstatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import type {Card} from '../shared/quiz.ts';
+import {deckName, libraryCard, localCard, localFolder} from './catalog.ts';
 import {auth} from './auth.ts';
 import type {DB} from './db.ts';
 import {achievements} from './achievements.ts';
@@ -22,6 +23,8 @@ import type {Answer, User} from './study.ts';
 
 interface Deck {id: string; owner_id: number | null; author: string; name: string; icon: number; public: number; deleted: number; updated_at: number}
 interface CardRow {id: string; name: string; description: string; images: string; topic: string}
+const inRussian = (req: FastifyRequest) => req.headers['x-lang'] === 'ru';
+const readCard = (c: CardRow) => ({id: c.id, name: c.name, description: c.description, images: JSON.parse(c.images) as string[], topic: c.topic});
 const ICONS = 8, MAX_CARDS = 2000, AVATARS = 35;
 const str = {type: 'string'}, ids = (max: number) => ({type: 'array', maxItems: max, items: str});
 
@@ -41,6 +44,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     try { return new URL(o).host === req.headers.host || o === env.PUBLIC_URL || o === env.DEV_ORIGIN; } catch { return false; }
   };
   app.addHook('onRequest', async (req, reply) => {
+    if (req.url.startsWith('/api/')) reply.header('Vary', 'X-Lang');
     reply.header('x-content-type-options', 'nosniff').header('referrer-policy', 'same-origin');
     if ((req.method !== 'GET' || req.headers.upgrade) && !ownOrigin(req)) return reply.code(403).send({error: 'Wrong origin'});
   });
@@ -59,15 +63,19 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   const who = (req: FastifyRequest, reply: FastifyReply) => (req.cookies.sid && user(req) ? need(req, reply) : null);
 
   const deckRow = (id: string) => db.prepare('SELECT * FROM decks WHERE id = ?').get(id) as Deck | undefined;
-  const cardsOf = (id: string): (Card & {topic: string})[] => (db.prepare('SELECT * FROM cards WHERE deck_id = ? ORDER BY position').all(id) as CardRow[])
-    .map((c) => ({id: c.id, name: c.name, description: c.description, images: JSON.parse(c.images), topic: c.topic}));
+  const cardsOf = (id: string, ru: boolean): (Card & {topic: string})[] => (db.prepare('SELECT * FROM cards WHERE deck_id = ? ORDER BY position').all(id) as CardRow[])
+    .map((c) => localCard(readCard(c), ru));
   const isSaved = (u: User | null, id: string) => !!u && !!db.prepare('SELECT 1 FROM saved WHERE user_id = ? AND deck_id = ?').get(u.id, id);
   const inSavedFolder = (u: User | null, id: string) => !!u && !!db.prepare('SELECT 1 FROM saved_folder_decks WHERE user_id = ? AND deck_id = ?').get(u.id, id);
   const has = (u: User | null, id: string) => isSaved(u, id) || inSavedFolder(u, id);
   const folders = folderStore(db);
   /** A link opens any deck; a deleted one stays only with those who saved it. */
   const visible = (id: string, u: User | null) => { const d = deckRow(id); return d && (!d.deleted || has(u, id)) ? d : undefined; };
-  const brief = (d: Deck) => ({id: d.id, name: d.name, icon: d.icon, total: (db.prepare('SELECT COUNT(*) c FROM cards WHERE deck_id = ?').get(d.id) as {c: number}).c});
+  const brief = (d: Deck, ru: boolean) => {
+    const total = (db.prepare('SELECT COUNT(*) c FROM cards WHERE deck_id = ?').get(d.id) as {c: number}).c;
+    const name = deckName(d, ru), otherName = deckName(d, !ru);
+    return {id: d.id, name, icon: d.icon, total, ...(otherName !== name && {otherName})};
+  };
 
   // ---- person
   const me = (u: User) => {
@@ -106,14 +114,14 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const u = who(req, reply);
     const mineIds = new Set(u ? myDeckIds(db, u.id) : []);
     const opened = new Map(u ? (db.prepare('SELECT deck_id, at FROM opened WHERE user_id = ?').all(u.id) as {deck_id: string; at: number}[]).map((r) => [r.deck_id, r.at]) : []);
-    const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d), ...deckStats(db, u!, id), own: d.owner_id === u!.id, movable: folders.movable(u!, id), at: opened.get(id) ?? d.updated_at}; })
+    const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d, inRussian(req)), ...deckStats(db, u!, id), own: d.owner_id === u!.id, movable: folders.movable(u!, id), at: opened.get(id) ?? d.updated_at}; })
       .sort((a, b) => Number(b.due > 0) - Number(a.due > 0) || b.at - a.at);
     const explore = (db.prepare(`SELECT d.*, (SELECT COUNT(*) FROM saved s WHERE s.deck_id = d.id) n FROM decks d
-      WHERE d.public = 1 AND d.deleted = 0 ORDER BY n DESC, d.created_at`).all() as Deck[]).filter((d) => !mineIds.has(d.id)).map(brief);
+      WHERE d.public = 1 AND d.deleted = 0 ORDER BY n DESC, d.created_at`).all() as Deck[]).filter((d) => !mineIds.has(d.id)).map((d) => brief(d, inRussian(req)));
     const myFolders = u ? folders.mine(u) : [], other = folders.explore(u);
     // A folder of Explore can hold decks that are not there one by one.
-    for (const id of new Set(other.flatMap((f) => f.decks))) if (!mineIds.has(id) && !explore.some((d) => d.id === id)) explore.push(brief(deckRow(id)!));
-    reply.send({mine, explore, folders: myFolders, exploreFolders: other});
+    for (const id of new Set(other.flatMap((f) => f.decks))) if (!mineIds.has(id) && !explore.some((d) => d.id === id)) explore.push(brief(deckRow(id)!, inRussian(req)));
+    reply.send({mine, explore, folders: myFolders.map((f) => localFolder(f, inRussian(req))), exploreFolders: other.map((f) => localFolder(f, inRussian(req)))});
   });
   app.get('/api/decks/:id', (req, reply) => {
     const u = who(req, reply);
@@ -121,7 +129,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     if (!d) return reply.code(404).send({error: 'Deck not found'});
     const own = !!u && d.owner_id === u.id, saved = isSaved(u, d.id);
     if (u) db.prepare('INSERT INTO opened VALUES (?,?,?) ON CONFLICT (user_id, deck_id) DO UPDATE SET at = excluded.at').run(u.id, d.id, Date.now());
-    reply.send({...brief(d), author: d.author, own, saved, inFolder: !own && !saved && inSavedFolder(u, d.id), folder: folders.holding(d.id, u), public: !!d.public, cards: cardsOf(d.id), stats: u && (own || has(u, d.id)) ? deckStats(db, u, d.id) : null});
+    reply.send({...brief(d, inRussian(req)), author: d.author, own, saved, inFolder: !own && !saved && inSavedFolder(u, d.id), folder: folders.holding(d.id, u), public: !!d.public, cards: cardsOf(d.id, inRussian(req)), stats: u && (own || has(u, d.id)) ? deckStats(db, u, d.id) : null});
   });
 
   const imagePattern = '^/(uploads/[a-f0-9-]{36}\\.(webp|jpg|png)|img/[a-z0-9-]+\\.webp)$';
@@ -198,12 +206,15 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     if (db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(u.id, id).changes) folders.takeOut(u.id, id);
     reply.send({ok: true});
   });
-  folderRoutes(app, db, folders, {need, who, brief: (id) => { const d = deckRow(id); return d && brief(d); }});
+  folderRoutes(app, db, folders, {need, who, brief: (id, ru) => { const d = deckRow(id); return d && brief(d, ru); }});
 
   app.get('/api/library', (req, reply) => {
     if (!need(req, reply)) return;
     const rows = db.prepare(`SELECT c.* FROM cards c JOIN decks d ON d.id = c.deck_id WHERE d.owner_id IS NULL AND c.topic != '' ORDER BY c.name`).all() as CardRow[];
-    reply.send({cards: rows.map((c) => ({id: c.id, name: c.name, description: c.description, images: JSON.parse(c.images), topic: c.topic}))});
+    const ru = inRussian(req);
+    const cards = rows.map((c) => libraryCard(readCard(c), ru));
+    if (ru) cards.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    reply.send({cards});
   });
   app.post('/api/uploads', async (req, reply) => {
     const u = need(req, reply); if (!u) return reply;
@@ -225,7 +236,11 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     if (q.folder && !folder) return reply.code(404).send({error: 'Folder not found'});
     const decks = folder ? folders.decks(folder, u) : q.decks ? q.decks.split(',').filter((id) => visible(id, u)) : null;
     const r = studyQueue(db, u, decks, q.extra === '1', q.cards ? q.cards.split(',') : undefined);
-    reply.send({...r, folder: folder?.name, decks, groups: r.groups.map((g) => { const d = deckRow(g.deckId)!; return {...g, name: d.name, icon: d.icon}; })});
+    const ru = inRussian(req);
+    reply.send({...r, folder: folder && deckName(folder, ru), decks, groups: r.groups.map((g) => {
+      const d = deckRow(g.deckId)!;
+      return {...g, name: deckName(d, ru), icon: d.icon, cards: g.cards.map((c) => localCard(c, ru))};
+    })});
   });
   app.post('/api/study/more', {schema: {body: {type: 'object', required: ['count'], properties: {count: {type: 'integer', minimum: 1, maximum: 999}}}}}, (req, reply) => {
     const u = need(req, reply); if (!u) return;
@@ -255,11 +270,13 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   app.post('/api/live', {schema: {body: {type: 'object', required: ['decks'], properties: {decks: {...ids(200), minItems: 1}}}}}, (req, reply) => {
     const u = user(req);
     const b = req.body as {decks: string[]; mode?: string; count?: number; seconds?: number};
+    // Freeze the host's question language for the entire room, including reconnects.
+    const ru = inRussian(req);
     const list: Source[] = [];
     for (const id of new Set(b.decks)) {
       const d = visible(id, u);
       // A guest hosts only with decks from Explore.
-      if (d && (d.public || (u && (d.owner_id === u.id || has(u, id))) || folders.inPublic(id))) list.push({id, name: d.name, icon: d.icon, cards: cardsOf(id)});
+      if (d && (d.public || (u && (d.owner_id === u.id || has(u, id))) || folders.inPublic(id))) list.push({id, name: deckName(d, ru), icon: d.icon, cards: cardsOf(id, ru)});
     }
     if (!list.some((d) => d.cards.length)) return reply.code(400).send({error: 'Choose a deck'});
     const r = rooms.create(u?.id ?? null, list, b);

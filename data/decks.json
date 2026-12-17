@@ -422,8 +422,8 @@
     },
     {
      "id": "lab-anschutz-adapter",
-     "name": "Anschütz adapter",
-     "description": "An adapter with two parallel joints on top, fitted into one neck of a flask. On a three-neck flask it gives a fourth opening, so a liquid can be added to a stirred, refluxing mixture while its temperature is measured.",
+     "name": "Y-adapter",
+     "description": "A Y-shaped adapter with two angled sockets at the top and a ground-glass joint that fits into one neck of a flask. On a three-neck flask it gives a fourth opening, so a liquid can be added to a stirred, refluxing mixture while its temperature is measured.",
      "images": [
       "/img/anschutz-adapter-1.webp"
      ],
@@ -432,7 +432,7 @@
     {
      "id": "lab-three-neck-adapter",
      "name": "Three-neck adapter",
-     "description": "An adapter that turns a single neck into three parallel openings. For small flasks it replaces a three-neck flask: reagents are added through the condenser and the temperature is followed in the outer bath.",
+     "description": "An adapter that turns a single flask neck into three openings. The central and one side socket are vertical, while the other side socket is angled. This makes room for a condenser, a thermometer and a dropping funnel on a small flask.",
      "images": [
       "/img/three-neck-adapter-1.webp",
       "/img/three-neck-adapter-2.webp"
@@ -773,8 +773,8 @@
     },
     {
      "id": "lab-ptfe-stopcock",
-     "name": "PTFE stopcock",
-     "description": "A tap whose plug is PTFE, sealed with O-rings. It needs no grease, so nothing leaches into what flows past, and it is the usual stopcock on modern separatory funnels and columns. The plug — the white part with the handles and a hole bored through it — pulls out whole, and a worn one is simply swapped for a new one.",
+     "name": "PTFE stopcock plug",
+     "description": "The removable part of a stopcock. Turning the plug lines up its bore with the flow path or closes it off. PTFE plugs do not require grease and are often used in separatory funnels and chromatography columns.",
      "images": [
       "/img/ptfe-stopcock-1.webp"
      ],

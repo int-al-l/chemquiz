@@ -1,5 +1,8 @@
 // Questions for Play (in the browser) and for Multiplayer (on the server).
-export interface Card {id: string; name: string; description: string; images: string[]}
+export interface Card {
+  id: string; name: string; description: string; images: string[]; topic?: string;
+  lesson?: {note: string; ref: string; url: string; wrong?: string[]; hazard?: string};
+}
 export type Mode = 'mix' | 'name' | 'find';
 export interface Option {cardId: string; text?: string; image?: string}
 export interface Question {
@@ -19,28 +22,36 @@ export function shuffle<T>(list: T[], rnd = Math.random): T[] {
   }
   return a;
 }
+// Test the meaning of a pictogram, while keeping its standard name on the study card.
+const quizName = (card: Card) => card.lesson?.hazard ?? card.name;
 const norm = (s: string) => s.trim().toLowerCase();
 const one = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 export function makeQuestion(card: Card, deck: Card[], mode: Mode): Question {
+  // A scenario has its own alternatives. Never reverse it or borrow advice from another question.
+  if (card.lesson?.wrong) {
+    const right = {cardId: card.id, text: card.description};
+    const options = shuffle([right, ...card.lesson.wrong.map((text, i) => ({cardId: card.id + ':' + i, text}))]);
+    return {cardId: card.id, kind: 'find', prompt: {text: card.name}, options, correct: options.indexOf(right)};
+  }
   const kind = mode === 'mix' ? one(['name', 'find'] as const) : mode;
   const pic = card.images.length > 0;
   // Wrong options come from the same deck and look like the right one: pictures with pictures, words with words.
-  const used = new Set([norm(card.name)]);
+  const used = new Set([norm(quizName(card))]);
   const answers = new Set([norm(card.description)]);
   const wrong: Card[] = [];
   for (const c of shuffle(deck)) {
     if (wrong.length === 3) break;
-    if (c.id === card.id || used.has(norm(c.name))) continue;
+    if (c.id === card.id || used.has(norm(quizName(c)))) continue;
     if (kind === 'find' && c.images.length > 0 !== pic) continue;
     if (!pic && c.description && answers.has(norm(c.description))) continue;
-    used.add(norm(c.name)); answers.add(norm(c.description)); wrong.push(c);
+    used.add(norm(quizName(c))); answers.add(norm(c.description)); wrong.push(c);
   }
   const list = shuffle([card, ...wrong]);
   return {
     cardId: card.id, kind, correct: list.indexOf(card),
-    prompt: kind === 'find' ? {text: card.name} : pic ? {image: one(card.images)} : {text: card.description},
-    options: list.map((c) => ({cardId: c.id, ...(kind === 'name' ? {text: c.name} : pic ? {image: one(c.images)} : {text: c.description})})),
+    prompt: kind === 'find' ? {text: quizName(card)} : pic ? {image: one(card.images)} : {text: card.description},
+    options: list.map((c) => ({cardId: c.id, ...(kind === 'name' ? {text: quizName(c)} : pic ? {image: one(c.images)} : {text: c.description})})),
   };
 }
 

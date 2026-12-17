@@ -1,14 +1,16 @@
 // The starting decks. Runs on every start and only adds or refreshes them; people's progress is kept.
 import {readFileSync} from 'node:fs';
+import {safetyDecks} from './safety.ts';
 import type {DB} from './db.ts';
 
 interface SeedFile {folders: {id: string; name: string}[]; decks: Seed[]}
 interface Seed {id: string; name: string; icon: number; /** The deck it was cut from. */ was?: string; folder?: string; cards: {id: string; name: string; description: string; images?: string[]; topic?: string}[]}
 
-export function seed(db: DB, file = new URL('../data/decks.json', import.meta.url)) {
-  const {folders, decks} = JSON.parse(readFileSync(file, 'utf8')) as SeedFile;
+export function seed(db: DB, file?: URL) {
+  const {folders, decks} = JSON.parse(readFileSync(file ?? new URL('../data/decks.json', import.meta.url), 'utf8')) as SeedFile;
+  if (!file) decks.splice(decks.filter((d) => d.folder === 'lab-glassware').length, 0, ...safetyDecks);
   const deck = db.prepare(`INSERT INTO decks (id, owner_id, author, name, icon, public, created_at, updated_at) VALUES (?, NULL, 'ChemQuiz', ?, ?, 1, ?, ?)
-    ON CONFLICT (id) DO UPDATE SET name = excluded.name, icon = excluded.icon`);
+    ON CONFLICT (id) DO UPDATE SET name = excluded.name, icon = excluded.icon, created_at = excluded.created_at`);
   const card = db.prepare(`INSERT INTO cards (id, deck_id, position, name, description, images, topic) VALUES (?,?,?,?,?,?,?)
     ON CONFLICT (id) DO UPDATE SET deck_id = excluded.deck_id, position = excluded.position, name = excluded.name, description = excluded.description, images = excluded.images, topic = excluded.topic`);
   db.transaction(() => {

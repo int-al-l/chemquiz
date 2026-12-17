@@ -1,0 +1,938 @@
+[
+  {
+    "id": "tb-label",
+    "topic": "prep",
+    "source": "msu",
+    "clause": "15",
+    "ru": {
+      "name": "Этикетка на склянке выцвела. Что делать с реактивом?",
+      "description": "Не использовать и сообщить преподавателю",
+      "note": "Идентифицировать вещество по месту хранения или внешнему виду нельзя. Не открывайте склянку для проверки.",
+      "wrong": [
+        "Сверить цвет с соседним образцом",
+        "Считать верной подпись на полке",
+        "Восстановить название по форме склянки"
+      ]
+    },
+    "en": {
+      "name": "A reagent label has faded. What should you do?",
+      "description": "Leave it unused and tell the instructor",
+      "note": "Neither appearance nor shelf position establishes identity. Keep the bottle closed.",
+      "wrong": [
+        "Match its colour to a nearby sample",
+        "Rely on the shelf label",
+        "Identify it by the bottle shape"
+      ]
+    }
+  },
+  {
+    "id": "tb-new-reagent",
+    "topic": "prep",
+    "source": "work",
+    "clause": "45",
+    "ru": {
+      "name": "Впервые работаете с реактивом. Где изучить его опасные свойства?",
+      "description": "В паспорте безопасности этого продукта",
+      "note": "Проверьте, что паспорт относится к вашему продукту и концентрации. До работы изучите опасные свойства и меры защиты.",
+      "wrong": [
+        "В паспорте лабораторных весов",
+        "В сертификате чистоты партии",
+        "В журнале учёта реактивов"
+      ]
+    },
+    "en": {
+      "name": "Where should you check the hazards of an unfamiliar reagent?",
+      "description": "The product’s safety data sheet",
+      "note": "Match the safety data sheet to the product and concentration in use. Review hazards and precautions before starting.",
+      "wrong": [
+        "The balance manual",
+        "The batch certificate of analysis",
+        "The reagent inventory"
+      ]
+    }
+  },
+  {
+    "id": "tb-task",
+    "topic": "prep",
+    "source": "msu",
+    "clause": "13",
+    "ru": {
+      "name": "Сосед предлагает опыт, которого нет в задании. Когда его можно провести?",
+      "description": "Когда его согласуют и включат в задание",
+      "note": "Задание и рабочая инструкция определяют границы опыта. Для изменения методики обратитесь к преподавателю.",
+      "wrong": [
+        "Когда сосед покажет свои записи",
+        "В конце занятия при наличии времени",
+        "Когда останется немного реактива"
+      ]
+    },
+    "en": {
+      "name": "A classmate suggests an extra experiment. When can you do it?",
+      "description": "Once approved and added to the assignment",
+      "note": "The assignment and lab instructions define the approved work. Discuss changes with the instructor first.",
+      "wrong": [
+        "Once they show you their notes",
+        "At the end of class if time permits",
+        "When a little reagent is left over"
+      ]
+    }
+  },
+  {
+    "id": "tb-ppe",
+    "topic": "prep",
+    "source": "msu",
+    "clause": "20",
+    "ru": {
+      "name": "Когда надевать халат, очки и другие средства защиты, указанные в инструкции?",
+      "description": "До начала работы",
+      "note": "Для каждой операции нужны предусмотренные инструкцией средства индивидуальной защиты (СИЗ). Проверьте их состояние заранее.",
+      "wrong": [
+        "Только перед нагреванием",
+        "При появлении запаха",
+        "Перед уборкой рабочего места"
+      ]
+    },
+    "en": {
+      "name": "When should you put on the PPE required by the lab instructions?",
+      "description": "Before starting work",
+      "note": "Check that your personal protective equipment (PPE) is in good condition and appropriate for the task.",
+      "wrong": [
+        "Only before heating",
+        "When you notice an odour",
+        "Just before cleaning up"
+      ]
+    }
+  },
+  {
+    "id": "tb-lunch",
+    "topic": "prep",
+    "source": "msu",
+    "clause": "23",
+    "ru": {
+      "name": "Где оставить закрытую коробку с обедом на время практикума?",
+      "description": "В месте для еды вне лаборатории",
+      "note": "Запрет в учебной лаборатории касается и еды, и её хранения. Закрытая упаковка не исключает загрязнения.",
+      "wrong": [
+        "В шкафу под личным столом",
+        "В холодильнике для образцов",
+        "На чистой полке лаборатории"
+      ]
+    },
+    "en": {
+      "name": "Where should you keep a sealed lunch box during the lab?",
+      "description": "In a designated eating area outside the lab",
+      "note": "Food storage as well as eating is prohibited in the lab. Contamination is possible even on sealed packaging.",
+      "wrong": [
+        "In a cupboard under your bench",
+        "In the sample refrigerator",
+        "On a clean laboratory shelf"
+      ]
+    }
+  },
+  {
+    "id": "tb-storage",
+    "topic": "prep",
+    "source": "msu",
+    "clause": "12",
+    "ru": {
+      "name": "Что определяет, можно ли хранить два реактива рядом?",
+      "description": "Совместимость веществ и условия хранения",
+      "note": "Проверьте совместимость по паспортам безопасности и местной схеме хранения. При утечке несовместимые вещества могут вступить в реакцию.",
+      "wrong": [
+        "Алфавитный порядок названий",
+        "Одинаковая чистота реактивов",
+        "Совпадение дат поставки"
+      ]
+    },
+    "en": {
+      "name": "What determines whether two reagents may be stored together?",
+      "description": "Compatibility and storage conditions",
+      "note": "Use the safety data sheets and the local storage plan. A leak could bring incompatible chemicals into contact.",
+      "wrong": [
+        "Alphabetical order of names",
+        "Matching purity grades",
+        "Delivery dates"
+      ]
+    }
+  },
+  {
+    "id": "tb-vent",
+    "topic": "hood",
+    "source": "work",
+    "clause": "43",
+    "ru": {
+      "name": "Перед опытом выяснилось, что вентиляция не работает. Как поступить?",
+      "description": "Отложить работу и сообщить преподавателю",
+      "note": "Без исправной вентиляции к работе с химическими веществами не приступают. Возобновить её можно после проверки системы.",
+      "wrong": [
+        "Уменьшить объём пробы",
+        "Переставить прибор к окну",
+        "Ограничиться коротким опытом"
+      ]
+    },
+    "en": {
+      "name": "The lab ventilation is out of service. What should you do before the experiment?",
+      "description": "Postpone the work and notify the instructor",
+      "note": "Wait for the ventilation to be restored and checked before working with chemicals.",
+      "wrong": [
+        "Reduce the sample volume",
+        "Move the apparatus near a window",
+        "Keep the experiment short"
+      ]
+    }
+  },
+  {
+    "id": "tb-sash",
+    "topic": "hood",
+    "source": "work",
+    "clause": "47",
+    "ru": {
+      "name": "На какую высоту поднять створку вытяжного шкафа во время работы?",
+      "description": "Минимальную, удобную для операции",
+      "note": "Соблюдайте рабочую отметку конкретного шкафа. Чем меньше необходимый проём, тем большую часть лица и корпуса закрывает створка.",
+      "wrong": [
+        "До уровня глаз независимо от метки",
+        "Ровно на половину высоты окна",
+        "До верхнего упора"
+      ]
+    },
+    "en": {
+      "name": "How high should you raise the fume hood sash while working?",
+      "description": "Only as high as needed for the task",
+      "note": "Respect the marked operating limit. A smaller opening lets the sash shield more of your face and body.",
+      "wrong": [
+        "To eye level regardless of the markings",
+        "Exactly halfway up",
+        "To the upper stop"
+      ]
+    }
+  },
+  {
+    "id": "tb-broken-sash",
+    "topic": "hood",
+    "source": "work",
+    "clause": "48",
+    "ru": {
+      "name": "У шкафа снята защитная створка, но тяга есть. Можно ли начинать опыт?",
+      "description": "Нет, нужен исправный шкаф",
+      "note": "Тяга не заменяет защитную створку. При снятой или разбитой створке работать в этом шкафу нельзя.",
+      "wrong": [
+        "Да, если опыт короткий",
+        "Да, если нет нагревания",
+        "Да, при малом объёме раствора"
+      ]
+    },
+    "en": {
+      "name": "The hood draws air but its sash is missing. Can work begin?",
+      "description": "No, use a fully functional hood",
+      "note": "Airflow cannot substitute for the sash. A missing or broken sash takes the hood out of service.",
+      "wrong": [
+        "Yes, for a short task",
+        "Yes, without heating",
+        "Yes, with a small volume"
+      ]
+    }
+  },
+  {
+    "id": "tb-hood-storage",
+    "topic": "hood",
+    "source": "labfire",
+    "clause": "89",
+    "ru": {
+      "name": "Чужая установка занимает часть вытяжного шкафа. Что нужно обеспечить до работы?",
+      "description": "Освободить шкаф от посторонних предметов",
+      "note": "Договоритесь с ответственным об освобождении шкафа или выберите другой исправный шкаф. Чужую установку самостоятельно не разбирайте.",
+      "wrong": [
+        "Оставить свободным только центр шкафа",
+        "Проверить лишь наличие тяги",
+        "Отметить занятую часть лентой"
+      ]
+    },
+    "en": {
+      "name": "Another setup occupies part of the fume hood. What must be arranged first?",
+      "description": "Clear the hood of unrelated equipment",
+      "note": "Ask the person in charge to arrange clearance or use another functioning hood. Do not dismantle someone else’s setup.",
+      "wrong": [
+        "Keep only the middle area clear",
+        "Check only that air is moving",
+        "Mark the occupied area with tape"
+      ]
+    }
+  },
+  {
+    "id": "tb-stock",
+    "topic": "hood",
+    "source": "work",
+    "clause": "61",
+    "ru": {
+      "name": "Сколько реактива должно находиться непосредственно на рабочем месте?",
+      "description": "Столько, сколько нужно для текущей работы",
+      "note": "Планируйте количество по заданию. Правила хранения запаса в помещении и количество на рабочем столе — разные вопросы.",
+      "wrong": [
+        "Запас на все занятия семестра",
+        "Весь запас группы на неделю",
+        "Объём самой большой склянки"
+      ]
+    },
+    "en": {
+      "name": "How much reagent belongs at the individual workstation?",
+      "description": "The amount needed for the current work",
+      "note": "Plan quantities from the procedure. Room storage limits do not determine what is needed on one bench.",
+      "wrong": [
+        "A supply for the entire semester",
+        "The group’s stock for the week",
+        "The volume of the largest bottle"
+      ]
+    }
+  },
+  {
+    "id": "tb-balance",
+    "topic": "hood",
+    "source": "work",
+    "clause": "60",
+    "ru": {
+      "name": "На весах нет местной вытяжки. В какой таре можно взвешивать реактивы?",
+      "description": "В плотно закрытой таре",
+      "note": "Это условие для весов без местной вытяжки. Общая вентиляция обязательна. Если методика требует местной вытяжки, такие весы не подходят.",
+      "wrong": [
+        "В открытом бюксе",
+        "На часовом стекле",
+        "В бумажной лодочке"
+      ]
+    },
+    "en": {
+      "name": "What container is required when weighing reagents on a balance without local exhaust?",
+      "description": "A tightly closed container",
+      "note": "General ventilation is still required. If the procedure requires local exhaust, choose a suitable weighing station.",
+      "wrong": [
+        "An open weighing bottle",
+        "A watch glass",
+        "A paper weighing boat"
+      ]
+    }
+  },
+  {
+    "id": "tb-pipette",
+    "topic": "handling",
+    "source": "work",
+    "clause": "56",
+    "ru": {
+      "name": "Чем набрать раствор в стеклянную пипетку?",
+      "description": "Грушей для пипетки",
+      "note": "Используйте грушу или подходящий пипетатор. Набирать жидкость ртом запрещено, даже если раствор кажется безвредным.",
+      "wrong": [
+        "Промывалкой",
+        "Силиконовой пробкой",
+        "Зажимом для шланга"
+      ]
+    },
+    "en": {
+      "name": "What should you use to draw solution into a glass pipette?",
+      "description": "A pipette bulb",
+      "note": "Use a bulb or suitable pipette filler. Never pipette by mouth, even with an apparently harmless solution.",
+      "wrong": [
+        "A wash bottle",
+        "A silicone stopper",
+        "A tubing clamp"
+      ]
+    }
+  },
+  {
+    "id": "tb-chip",
+    "topic": "handling",
+    "source": "work",
+    "clause": "48",
+    "ru": {
+      "name": "На краю горловины колбы скол. Как поступить перед опытом?",
+      "description": "Заменить колбу на целую",
+      "note": "Повреждённую посуду не используют. Покажите её преподавателю и уберите из обращения по местным правилам.",
+      "wrong": [
+        "Выбрать пробку пошире",
+        "Взять меньшую навеску",
+        "Отметить скол маркером"
+      ]
+    },
+    "en": {
+      "name": "A flask has a chipped rim. What should you do before the experiment?",
+      "description": "Replace it with an intact flask",
+      "note": "Do not use damaged glassware. Alert the instructor and follow the lab procedure for taking it out of service.",
+      "wrong": [
+        "Select a wider stopper",
+        "Use a smaller sample",
+        "Mark the chip with a pen"
+      ]
+    }
+  },
+  {
+    "id": "tb-transport",
+    "topic": "handling",
+    "source": "work",
+    "clause": "64",
+    "ru": {
+      "name": "Как держать закрытую стеклянную бутыль с реактивом при переноске вручную?",
+      "description": "За горловину и под дно двумя руками",
+      "note": "Одной рукой поддерживают дно, другой удерживают горловину. Если инструкция требует защитную тару для переноски, используйте её.",
+      "wrong": [
+        "Одной рукой за крышку",
+        "Обеими руками за горловину",
+        "За боковой отвод и пробку"
+      ]
+    },
+    "en": {
+      "name": "How should you hold a closed glass reagent bottle when carrying it by hand?",
+      "description": "Support the base and hold the neck",
+      "note": "Use one hand under the base and one on the neck. Use a protective carrier when required by the lab procedure.",
+      "wrong": [
+        "Lift it by the cap with one hand",
+        "Use both hands on the neck",
+        "Hold the side arm and the stopper"
+      ]
+    }
+  },
+  {
+    "id": "tb-glass-tube",
+    "topic": "handling",
+    "source": "work",
+    "clause": "52",
+    "ru": {
+      "name": "Где держать стеклянную трубку, вставляя её в отверстие пробки?",
+      "description": "У вставляемого конца",
+      "note": "Чем короче плечо рычага, тем меньше риск сломать трубку. Защитите руки. Пробку держите за бока, без упора в ладонь.",
+      "wrong": [
+        "За противоположный конец",
+        "Точно посередине",
+        "В самой тонкой части"
+      ]
+    },
+    "en": {
+      "name": "Where should you grip a glass tube when inserting it into a stopper?",
+      "description": "Close to the end entering the stopper",
+      "note": "A shorter lever arm reduces the risk of breakage. Protect your hands and hold the stopper by its sides, clear of your palm.",
+      "wrong": [
+        "At the far end",
+        "Exactly in the middle",
+        "At the thinnest point"
+      ]
+    }
+  },
+  {
+    "id": "tb-solid",
+    "topic": "handling",
+    "source": "work",
+    "clause": "67",
+    "ru": {
+      "name": "Чем перенести порцию сухого порошка из банки на весы?",
+      "description": "Чистым химически стойким шпателем",
+      "note": "Для порошка подходит чистый шпатель, для отдельных кристаллов — пинцет. Инструмент должен быть совместим с веществом.",
+      "wrong": [
+        "Стеклянной пипеткой",
+        "Пробкой от банки",
+        "Палочкой для перемешивания"
+      ]
+    },
+    "en": {
+      "name": "What should you use to transfer dry powder to a weighing vessel?",
+      "description": "A clean, compatible spatula",
+      "note": "Use a clean spatula for powders or tweezers for individual crystals. Check that the tool is compatible with the reagent.",
+      "wrong": [
+        "A glass pipette",
+        "The reagent jar lid",
+        "A stirring rod"
+      ]
+    }
+  },
+  {
+    "id": "tb-break",
+    "topic": "handling",
+    "source": "work",
+    "clause": "54",
+    "ru": {
+      "name": "Что сделать со склянкой реактива перед перерывом?",
+      "description": "Плотно закрыть штатной пробкой или крышкой",
+      "note": "Открывайте тару непосредственно перед отбором вещества. Закрытая склянка уменьшает риск пролива и выделения паров.",
+      "wrong": [
+        "Прикрыть часовым стеклом",
+        "Оставить в горловине воронку",
+        "Положить крышку рядом"
+      ]
+    },
+    "en": {
+      "name": "What should you do with a reagent bottle before a break?",
+      "description": "Close it securely with its own cap or stopper",
+      "note": "Open a stock bottle only when needed. Closing it reduces vapour release and the risk of spills.",
+      "wrong": [
+        "Cover it with a watch glass",
+        "Leave a funnel in the neck",
+        "Put the lid beside it"
+      ]
+    }
+  },
+  {
+    "id": "tb-acid",
+    "topic": "heat",
+    "source": "work",
+    "clause": "66",
+    "ru": {
+      "name": "По методике разбавляют серную кислоту водой. Что добавляют и как?",
+      "description": "Кислоту в холодную воду при перемешивании",
+      "note": "Кислоту медленно добавляют тонкой струёй при постоянном перемешивании. Разбавление сопровождается сильным выделением тепла. Работайте по методике под наблюдением преподавателя.",
+      "wrong": [
+        "Воду в кислоту при перемешивании",
+        "Кислоту в воду сразу всей порцией",
+        "Воду и кислоту одновременно в пустой стакан"
+      ]
+    },
+    "en": {
+      "name": "The procedure calls for diluting sulfuric acid with water. Which order is correct?",
+      "description": "Add acid to cold water while stirring",
+      "note": "Add the acid slowly in a thin stream with continuous stirring. Dilution releases considerable heat. Follow the approved procedure under supervision.",
+      "wrong": [
+        "Add water to acid while stirring",
+        "Add all the acid to water in one portion",
+        "Pour both into an empty beaker at once"
+      ]
+    }
+  },
+  {
+    "id": "tb-pressure",
+    "topic": "heat",
+    "source": "work",
+    "clause": "72",
+    "ru": {
+      "name": "Чем опасен нагрев жидкости в герметично закрытой обычной колбе?",
+      "description": "Ростом давления и разрушением колбы",
+      "note": "При нагревании растёт давление паров. Обычная колба не рассчитана на такую нагрузку. Герметично закрывать её при нагревании нельзя.",
+      "wrong": [
+        "Снижением давления до вакуума",
+        "Исчезновением паров жидкости",
+        "Повышением прочности стекла"
+      ]
+    },
+    "en": {
+      "name": "Why is heating a liquid in an ordinary sealed flask dangerous?",
+      "description": "Pressure can rise and rupture the flask",
+      "note": "Vapour pressure rises during heating. Ordinary glassware is not rated for this pressure. Do not heat it sealed.",
+      "wrong": [
+        "Pressure falls to a vacuum",
+        "The liquid’s vapour disappears",
+        "The glass becomes stronger"
+      ]
+    }
+  },
+  {
+    "id": "tb-tube-heat",
+    "topic": "heat",
+    "source": "work",
+    "clause": "75",
+    "ru": {
+      "name": "Чем удерживают пробирку при нагревании?",
+      "description": "Держателем для пробирок",
+      "note": "Держатель должен подходить по размеру. Нагревайте посуду равномерно, в соответствии с методикой.",
+      "wrong": [
+        "Пинцетом для кристаллов",
+        "Зажимом для шланга",
+        "Зажимом для шлифа"
+      ]
+    },
+    "en": {
+      "name": "What should hold a test tube during heating?",
+      "description": "A test tube holder",
+      "note": "Choose a holder that fits the tube. Apply heat evenly as specified by the procedure.",
+      "wrong": [
+        "Crystal tweezers",
+        "A tubing clamp",
+        "A joint clip"
+      ]
+    }
+  },
+  {
+    "id": "tb-heat-source",
+    "topic": "heat",
+    "source": "work",
+    "clause": "76–77",
+    "ru": {
+      "name": "Какой источник нагрева подходит для ЛВЖ, если методика предусматривает нагрев колбы?",
+      "description": "Специальный колбонагреватель для этой операции",
+      "note": "ЛВЖ — легковоспламеняющаяся жидкость. Для её паров открытое пламя и незащищённые нагреватели опасны. Устройство и режим нагрева выбирают по методике.",
+      "wrong": [
+        "Лабораторная горелка",
+        "Плитка с открытой спиралью",
+        "Спиртовка под сеткой"
+      ]
+    },
+    "en": {
+      "name": "Which heat source is suitable for a flammable liquid if the procedure calls for heating a flask?",
+      "description": "A heating mantle rated for this procedure",
+      "note": "Flammable vapours can ignite near flames or exposed heating elements. Use only an approved device and the specified settings.",
+      "wrong": [
+        "A gas burner",
+        "A hot plate with an exposed coil",
+        "A spirit lamp under wire gauze"
+      ]
+    }
+  },
+  {
+    "id": "tb-supervise",
+    "topic": "heat",
+    "source": "work",
+    "clause": "77",
+    "ru": {
+      "name": "Какого наблюдения требует нагрев легковоспламеняющейся жидкости?",
+      "description": "Непрерывного, пока идёт нагрев",
+      "note": "Нагрев требует постоянного наблюдения. Таймер не заменяет человека. Если нужно отойти, согласуйте с преподавателем безопасное прекращение нагрева.",
+      "wrong": [
+        "Проверки при каждом обходе",
+        "Одной проверки при запуске таймера",
+        "Проверки только в начале и конце нагрева"
+      ]
+    },
+    "en": {
+      "name": "What supervision is required when heating a flammable liquid?",
+      "description": "Continuous attention from the person in charge",
+      "note": "A timer cannot take the place of supervision. If you need to leave, arrange with the instructor to stop heating safely.",
+      "wrong": [
+        "Periodic checks during routine rounds",
+        "Only a check when the timer is set",
+        "A glance from anyone passing by"
+      ]
+    }
+  },
+  {
+    "id": "tb-oxidizer",
+    "topic": "heat",
+    "source": "work",
+    "clause": "74",
+    "ru": {
+      "name": "Почему нельзя допускать попадания сильного окислителя на органические материалы?",
+      "description": "Они могут загореться",
+      "note": "Окислитель способен вызвать или усилить горение. Держите несовместимые органические материалы вдали от рабочей зоны.",
+      "wrong": [
+        "Окислитель обязательно испарится",
+        "Материал перестанет проводить тепло",
+        "Снизится влажность воздуха"
+      ]
+    },
+    "en": {
+      "name": "Why keep strong oxidizers away from organic materials?",
+      "description": "The materials may ignite",
+      "note": "An oxidizer can start a fire or intensify combustion. Keep incompatible organic materials away from the work area.",
+      "wrong": [
+        "The oxidizer will always evaporate",
+        "The material will stop conducting heat",
+        "Humidity will decrease"
+      ]
+    }
+  },
+  {
+    "id": "tb-spill",
+    "topic": "incident",
+    "source": "work",
+    "clause": "83–84",
+    "ru": {
+      "name": "На стол пролился неизвестный реактив. Каковы первые действия?",
+      "description": "Прекратить работу, предупредить людей и преподавателя",
+      "note": "Отойдите в безопасное место и действуйте по аварийной инструкции. Уборку проводят обученные сотрудники в подходящих СИЗ. Без знания состава способ нейтрализации выбирать нельзя.",
+      "wrong": [
+        "Сначала определить объём пролитого вещества",
+        "Сначала найти запись в журнале",
+        "Попросить соседа закончить опыт"
+      ]
+    },
+    "en": {
+      "name": "An unknown reagent spills on the bench. What should you do first?",
+      "description": "Stop work and alert others and the instructor",
+      "note": "Move to safety and follow the emergency procedure. Trained personnel need appropriate PPE. A neutralization method depends on the chemical involved.",
+      "wrong": [
+        "Measure the volume of the spill first",
+        "Check the logbook first",
+        "Have a classmate finish the experiment"
+      ]
+    }
+  },
+  {
+    "id": "tb-shards",
+    "topic": "incident",
+    "source": "work",
+    "clause": "100",
+    "ru": {
+      "name": "Разбился чистый пустой стакан. Чем собрать осколки?",
+      "description": "Щёткой и совком",
+      "note": "Даже мелкие осколки могут прорезать перчатки. Соберите стекло щёткой на совок и поместите в предназначенную для этого тару. При загрязнении реактивом нужны дополнительные меры.",
+      "wrong": [
+        "Влажной салфеткой в руке",
+        "Руками в тонких перчатках",
+        "Бумажным полотенцем"
+      ]
+    },
+    "en": {
+      "name": "An empty, clean beaker breaks. How should the shards be collected?",
+      "description": "With a brush and dustpan",
+      "note": "Even small shards can cut through gloves. Use a brush and dustpan and the designated glass waste container. Chemically contaminated glass requires additional precautions.",
+      "wrong": [
+        "With a damp wipe held in your hand",
+        "By hand in thin gloves",
+        "With a paper towel"
+      ]
+    }
+  },
+  {
+    "id": "tb-solvent",
+    "topic": "incident",
+    "source": "labfire",
+    "clause": "90",
+    "ru": {
+      "name": "Куда собрать отработанный легковоспламеняющийся растворитель в конце работы?",
+      "description": "В специальную закрывающуюся тару для этих отходов",
+      "note": "Сверьте маркировку сборника и совместимость отходов. В конце рабочего дня ответственный за пожарную безопасность организует их сбор в закрытую тару и удаление из лаборатории.",
+      "wrong": [
+        "В исходную склянку с чистым растворителем",
+        "В открытый стакан под вытяжкой",
+        "В любую свободную бутыль"
+      ]
+    },
+    "en": {
+      "name": "Where does used flammable solvent go at the end of the session?",
+      "description": "In the designated closable waste container",
+      "note": "Check the container label and waste compatibility. At the end of the day the person responsible for fire safety arranges collection in closed containers and removal from the lab.",
+      "wrong": [
+        "Back in the fresh solvent bottle",
+        "In an open beaker in the hood",
+        "In any available bottle"
+      ]
+    }
+  },
+  {
+    "id": "tb-waste",
+    "topic": "incident",
+    "source": "work",
+    "clause": "93–94",
+    "ru": {
+      "name": "Когда два раствора нельзя сливать в один сборник отходов?",
+      "description": "Если при смешении может выделиться токсичный газ",
+      "note": "Перед сбором отходов проверьте совместимость. При неизвестном составе не смешивайте растворы. Уточните у преподавателя, какой сборник использовать.",
+      "wrong": [
+        "Если различается цвет этикеток",
+        "Если растворы готовили в разные дни",
+        "Если их использовали разные группы"
+      ]
+    },
+    "en": {
+      "name": "When must two solutions be kept in separate waste containers?",
+      "description": "When mixing could release a toxic gas",
+      "note": "Check compatibility before collecting waste. Keep unidentified solutions separate and ask the instructor which container to use.",
+      "wrong": [
+        "When the labels have different colours",
+        "When they were made on different days",
+        "When different groups used them"
+      ]
+    }
+  },
+  {
+    "id": "tb-smoke",
+    "topic": "incident",
+    "source": "fire",
+    "clause": "2",
+    "ru": {
+      "name": "В лаборатории дым и запах гари. Как действовать при признаках пожара?",
+      "description": "Сразу вызвать пожарную охрану и эвакуироваться",
+      "note": "Предупредите окружающих. В России звоните 101 или 112 из безопасного места. Следуйте плану эвакуации. Не задерживайтесь для поиска источника дыма.",
+      "wrong": [
+        "Дождаться появления открытого пламени",
+        "Сначала установить точную причину задымления",
+        "Сообщить только в чат группы"
+      ]
+    },
+    "en": {
+      "name": "There is smoke and a smell of burning. How should you respond?",
+      "description": "Call the fire service immediately and evacuate",
+      "note": "Warn others. In Russia, call 101 or 112 from a safe place. Follow the evacuation plan. Do not stay behind to investigate the smoke.",
+      "wrong": [
+        "Wait until you see flames",
+        "Find the exact cause of the smoke first",
+        "Only post a message in the group chat"
+      ]
+    }
+  },
+  {
+    "id": "tb-call",
+    "topic": "incident",
+    "source": "fire",
+    "clause": "2",
+    "ru": {
+      "name": "Что сообщить диспетчеру при вызове пожарной охраны?",
+      "description": "Название объекта, адрес, место пожара и свою фамилию",
+      "note": "Заранее узнайте адрес корпуса. Назовите точное место пожара, например этаж и номер лаборатории. Не рискуйте собой ради уточнения деталей.",
+      "wrong": [
+        "Только название учебного заведения",
+        "Только название кафедры и номер группы",
+        "Только этаж и номер лаборатории"
+      ]
+    },
+    "en": {
+      "name": "What information should you give the fire service dispatcher?",
+      "description": "Building name, address, fire location and your surname",
+      "note": "Know the building address in advance. Specify where the fire is, such as the floor and room number. Never put yourself at risk to gather more details.",
+      "wrong": [
+        "Only the name of the university",
+        "Only the department and class number",
+        "Only the floor and laboratory number"
+      ]
+    }
+  },
+  {
+    "id": "tb-aid",
+    "topic": "sds",
+    "source": "sds",
+    "clause": "4",
+    "ru": {
+      "name": "В каком разделе паспорта безопасности искать меры первой помощи?",
+      "description": "В разделе 4",
+      "note": "Изучите раздел 4 заранее. В нём указаны меры первой помощи в зависимости от пути воздействия вещества.",
+      "wrong": [
+        "В разделе 7",
+        "В разделе 10",
+        "В разделе 13"
+      ]
+    },
+    "en": {
+      "name": "Which section of a safety data sheet covers first aid?",
+      "description": "Section 4",
+      "note": "Read section 4 before the experiment. It describes first aid for different routes of exposure.",
+      "wrong": [
+        "Section 7",
+        "Section 10",
+        "Section 13"
+      ]
+    }
+  },
+  {
+    "id": "tb-extinguish",
+    "topic": "sds",
+    "source": "sds",
+    "clause": "5",
+    "ru": {
+      "name": "Где в паспорте безопасности проверить, какие средства тушения подходят для вещества?",
+      "description": "В разделе 5",
+      "note": "Раздел 5 посвящён пожаровзрывобезопасности. Ещё до опыта выясните, какие средства тушения рекомендуются, а какие применять нельзя.",
+      "wrong": [
+        "В разделе 1",
+        "В разделе 9",
+        "В разделе 14"
+      ]
+    },
+    "en": {
+      "name": "Which section of a safety data sheet lists suitable extinguishing media?",
+      "description": "Section 5",
+      "note": "Section 5 covers fire and explosion safety. Check both suitable and unsuitable extinguishing media before working.",
+      "wrong": [
+        "Section 1",
+        "Section 9",
+        "Section 14"
+      ]
+    }
+  },
+  {
+    "id": "tb-leak",
+    "topic": "sds",
+    "source": "sds",
+    "clause": "6",
+    "ru": {
+      "name": "Где в паспорте безопасности искать меры на случай аварийного пролива?",
+      "description": "В разделе 6",
+      "note": "В разделе 6 описаны меры защиты людей и окружающей среды при аварии. Порядок действий в вашей лаборатории уточните во время инструктажа.",
+      "wrong": [
+        "В разделе 3",
+        "В разделе 11",
+        "В разделе 14"
+      ]
+    },
+    "en": {
+      "name": "Which section of a safety data sheet covers accidental spills?",
+      "description": "Section 6",
+      "note": "Section 6 describes precautions to protect people and the environment. Learn the local emergency procedure during your lab induction.",
+      "wrong": [
+        "Section 3",
+        "Section 11",
+        "Section 14"
+      ]
+    }
+  },
+  {
+    "id": "tb-protection",
+    "topic": "sds",
+    "source": "sds",
+    "clause": "8",
+    "ru": {
+      "name": "Для чего перед опытом открывают раздел 8 паспорта безопасности?",
+      "description": "Чтобы уточнить требования к средствам защиты",
+      "note": "Раздел 8 описывает контроль воздействия и средства индивидуальной защиты. Защитные перчатки подбирают с учётом вещества и условий работы.",
+      "wrong": [
+        "Чтобы найти транспортный номер ООН",
+        "Чтобы узнать состав смеси",
+        "Чтобы найти температуру кипения"
+      ]
+    },
+    "en": {
+      "name": "Why check section 8 of a safety data sheet before the experiment?",
+      "description": "To check personal protection requirements",
+      "note": "Section 8 covers exposure controls and personal protection. Choose gloves for the substance and working conditions.",
+      "wrong": [
+        "To look up the UN transport number",
+        "To check the mixture composition",
+        "To find the boiling point"
+      ]
+    }
+  },
+  {
+    "id": "tb-reactivity",
+    "topic": "sds",
+    "source": "sds",
+    "clause": "10",
+    "ru": {
+      "name": "Что проверяют по разделу 10 паспорта безопасности перед смешиванием веществ?",
+      "description": "Реакционную способность и несовместимость",
+      "note": "В разделе 10 указаны условия и материалы, которых следует избегать. Сведения о совместимости дополняют утверждённую методику опыта.",
+      "wrong": [
+        "Срок действия паспорта",
+        "Требования к перевозке",
+        "Контакты поставщика"
+      ]
+    },
+    "en": {
+      "name": "What should you check in section 10 of a safety data sheet before mixing chemicals?",
+      "description": "Reactivity and incompatible materials",
+      "note": "Section 10 lists materials and conditions to avoid. Check this alongside the approved procedure.",
+      "wrong": [
+        "The expiry date of the document",
+        "Transport requirements",
+        "Supplier contact details"
+      ]
+    }
+  },
+  {
+    "id": "tb-disposal",
+    "topic": "sds",
+    "source": "sds",
+    "clause": "13",
+    "ru": {
+      "name": "Какие рекомендации содержит раздел 13 паспорта безопасности?",
+      "description": "По удалению отходов и остатков продукта",
+      "note": "Проверьте рекомендации для остатков вещества и загрязнённой тары. Сбор отходов организуют по правилам конкретной лаборатории.",
+      "wrong": [
+        "По оказанию первой помощи",
+        "По подбору средств пожаротушения",
+        "По условиям перевозки"
+      ]
+    },
+    "en": {
+      "name": "Which recommendations appear in section 13 of a safety data sheet?",
+      "description": "Disposal of waste and product residues",
+      "note": "Review the guidance for product residues and contaminated packaging. Follow the laboratory’s waste collection procedures.",
+      "wrong": [
+        "First aid measures",
+        "Selection of extinguishing media",
+        "Transport conditions"
+      ]
+    }
+  }
+]
