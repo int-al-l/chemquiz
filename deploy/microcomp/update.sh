@@ -83,6 +83,11 @@ rollback() {
 trap rollback EXIT
 trap 'exit 1' INT TERM
 docker compose stop web app
+# Container logs disappear on recreation. Keep only the redacted SSO records.
+if ! docker compose logs --no-color --no-log-prefix app |
+  awk '/^\{"event":"sso_error","time":"[0-9T:Z.-]+","requestId":"[a-zA-Z0-9-]+","stage":"[a-z]+","reason":"[a-zA-Z0-9_]+"\}$/' > "$archive/sso-errors.jsonl"; then
+  echo "Could not archive SSO errors for $old" >&2
+fi
 python3 - "$archive" <<'PY'
 import sqlite3, sys
 from pathlib import Path
