@@ -39,6 +39,25 @@ it('draws a starter avatar for new accounts and keeps the saved one on later sig
   } finally { random.mockRestore(); }
 });
 
+it('carries a free guest avatar through the demo form only for a new account', async () => {
+  const form = await app.inject('/auth/login?lang=ru&to=/decks&avatar=0');
+  expect(form.body).toContain('name="avatar" value="0"');
+  const login = async (name: string, avatar: string) => {
+    const r = await app.inject({method: 'POST', url: '/auth/demo', headers: {'content-type': 'application/x-www-form-urlencoded'},
+      payload: new URLSearchParams({name, avatar}).toString()});
+    const sid = r.cookies.find(c => c.name === 'sid')!.value;
+    return (await call('sid=' + sid, 'GET', '/api/me')).user.avatar;
+  };
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+  try {
+    expect(await login('Anna', '0')).toBe(0);
+    expect(await login('Anna', '23')).toBe(0);
+    expect(await login('Ben', '22')).toBe(22);
+    expect(await login('Chris', '34')).toBe(FREE_AVATARS.at(-1));
+    expect(await login('Dana', '')).toBe(FREE_AVATARS.at(-1));
+  } finally { random.mockRestore(); }
+});
+
 it('saves avatar animation per account, independently of sound', async () => {
   const a = await signIn('Anna');
   expect((await call(a, 'GET', '/api/me')).user).toMatchObject({avatarAnimations: true, sound: true});
@@ -520,8 +539,10 @@ describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
     await app.close(); db.close(); await start({ODAN_ISSUER: issuer, ODAN_CLIENT_ID: 'quiz', ODAN_CLIENT_SECRET: secret, PUBLIC_URL: 'http://localhost:3000'});
   });
   afterEach(() => { vi.restoreAllMocks(); odan.close(); });
-  const go = async (previous = '', to = '/decks') => {
-    const r = await app.inject({url: '/auth/login?to=' + encodeURIComponent(to), headers: {cookie: previous}});
+  const go = async (previous = '', to = '/decks', avatar?: number) => {
+    const query = new URLSearchParams({to});
+    if (avatar !== undefined) query.set('avatar', String(avatar));
+    const r = await app.inject({url: '/auth/login?' + query, headers: {cookie: previous}});
     const url = new URL(r.headers.location!); nonce = url.searchParams.get('nonce');
     return {state: url.searchParams.get('state'), url, cookie: `login=${encodeURIComponent(r.cookies[0].value)}`};
   };
@@ -534,6 +555,31 @@ describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
     expect(sid.httpOnly).toBe(true);
     expect((await call(`sid=${sid.value}`, 'GET', '/api/me')).user).toMatchObject({name: 'Anna Petrova', email: 'a@odan.org'});
     expect((await app.inject({method: 'POST', url: '/auth/demo', payload: {name: 'x'}})).statusCode).toBe(404);
+  });
+  it('uses the guest avatar for the matching Odan sign-in only on registration', async () => {
+    const first = await go('', '/study', 21);
+    const {state, cookie, url} = await go(first.cookie, '/play', 23);
+    expect(url.searchParams.has('avatar')).toBe(false);
+    const finish = async (state: string | null, cookie: string) => {
+      const r = await app.inject({url: `/auth/callback?code=c&state=${state}`, headers: {cookie}});
+      return 'sid=' + r.cookies.find(c => c.name === 'sid')!.value;
+    };
+    const sid = await finish(state, cookie);
+    expect((await call(sid, 'GET', '/api/me')).user.avatar).toBe(23);
+    await call(sid, 'PATCH', '/api/me', {avatar: 15});
+    grants = 0;
+    const next = await go('', '/decks', 0);
+    const signedIn = await finish(next.state, next.cookie);
+    expect((await call(signedIn, 'GET', '/api/me')).user.avatar).toBe(15);
+  });
+  it('rejects a locked avatar even if it is inserted into the pending login cookie', async () => {
+    const {state, cookie} = await go('', '/', 21);
+    const pending = JSON.parse(decodeURIComponent(cookie.slice('login='.length)));
+    pending[0].avatar = 34;
+    const changed = 'login=' + encodeURIComponent(JSON.stringify(pending));
+    const r = await app.inject({url: `/auth/callback?code=c&state=${state}`, headers: {cookie: changed}});
+    const sid = r.cookies.find(c => c.name === 'sid')!.value;
+    expect(FREE_AVATARS).toContain((await call('sid=' + sid, 'GET', '/api/me')).user.avatar);
   });
   it('a repeated return with a live session goes back into the app without redeeming the code again', async () => {
     const {state, cookie} = await go();

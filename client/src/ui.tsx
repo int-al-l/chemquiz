@@ -10,7 +10,7 @@ import {WARNING_SECONDS} from './playTimer.ts';
 import avatars from './avatars.json';
 import {AvatarArt, type Mood} from './AvatarArt.tsx';
 import {levelOf} from '../../shared/level.ts';
-import {api, matches} from './api.ts';
+import {api, loginUrl, matches} from './api.ts';
 import type {AllDecks, ApiError, Card, DeckBrief, FolderBrief, Me, Stats} from './api.ts';
 
 export interface Session {user: Me | null; demo: boolean; profileUrl: string; online: boolean; setUser: (u: Me | null) => void;
@@ -22,7 +22,7 @@ export function useHush(on: boolean) {
   const {hush} = useSession();
   useLayoutEffect(() => { if (!on) return; hush(1); return () => hush(-1); }, [on]);
 }
-export const signIn = (to = location.pathname + location.search) => { location.href = `/auth/login?lang=${document.documentElement.lang}&to=${encodeURIComponent(to)}`; };
+export const signIn = (to = location.pathname + location.search) => { location.href = loginUrl(document.documentElement.lang, to); };
 
 // ---- pictures and icons
 const AMBER = ['#ffe9c6', '#7a4300'] as const, BLUE = ['#e1effd', '#0a6ed1'] as const, ORANGE = ['#ffeacd', '#b53d00'] as const, GREEN = ['#d6f1e4', '#146b41'] as const;

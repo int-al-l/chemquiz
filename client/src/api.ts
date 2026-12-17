@@ -1,5 +1,5 @@
 import type {Card} from '../../shared/quiz.ts';
-import {starterAvatar} from '../../shared/level.ts';
+import {FREE_AVATARS, starterAvatar} from '../../shared/level.ts';
 
 export interface Me {id: number; name: string; email: string; avatar: number; sound: boolean; avatarAnimations: boolean; xp: number}
 export interface DeckBrief {id: string; name: string; otherName?: string; icon: number | string; total: number}
@@ -46,10 +46,19 @@ export const store = {
   del(key: string) { try { localStorage.removeItem(key); } catch { /* blocked */ } },
 };
 
+const guestAvatarKey = 'guest-avatar';
+
+export function loginUrl(lang: string, to: string) {
+  const query = new URLSearchParams({lang, to});
+  const saved = store.get<unknown>(guestAvatarKey, null);
+  if (typeof saved === 'number' && FREE_AVATARS.includes(saved)) query.set('avatar', String(saved));
+  return '/auth/login?' + query;
+}
+
 export function guestAvatar() {
-  const saved = store.get<unknown>('guest-avatar', null);
+  const saved = store.get<unknown>(guestAvatarKey, null);
   const avatar = starterAvatar(saved);
-  if (avatar !== saved) store.set('guest-avatar', avatar);
+  if (avatar !== saved) store.set(guestAvatarKey, avatar);
   return avatar;
 }
 

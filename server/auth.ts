@@ -4,7 +4,7 @@ import {createHash, randomBytes} from 'node:crypto';
 import Database from 'better-sqlite3';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
 import * as oidc from 'openid-client';
-import {starterAvatar} from '../shared/level.ts';
+import {FREE_AVATARS, starterAvatar} from '../shared/level.ts';
 import type {DB} from './db.ts';
 import type {User} from './study.ts';
 
@@ -14,7 +14,9 @@ const hash = (t: string) => createHash('sha256').update(t).digest('hex');
 export const safePath = (p: unknown) => (typeof p === 'string' && /^\/(?![/\\])/.test(p) && !/[\x00-\x1f]/.test(p) ? p : '/');
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-type Login = {verifier: string; state: string; nonce: string; to: string; expires: number};
+type LoginParams = {lang?: string; to?: string; avatar?: string};
+const readAvatar = (value: unknown) => FREE_AVATARS.find(id => value === String(id) || value === id);
+type Login = {verifier: string; state: string; nonce: string; to: string; avatar?: number; expires: number};
 const LOGIN_SECONDS = 900;
 const destination = (to: unknown) => {
   const path = safePath(to);
@@ -60,10 +62,11 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
     return (db.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ? AND s.expires_at > ?').get(hash(t), Date.now()) as User) ?? null;
   };
   // Every device gets its own session, so signing in on one does not sign out another.
-  const open = (who: {sub: string; name: string; email: string}) => {
+  const open = (who: {sub: string; name: string; email: string}, guestAvatar?: number) => {
     const name = who.name.trim().slice(0, 80) || 'User';
+    // Only the first sign-in inherits the browser's avatar. Recheck the cookie against the free list.
     db.prepare(`INSERT INTO users (sub, name, email, avatar, created_at) VALUES (?,?,?,?,?)
-      ON CONFLICT (sub) DO UPDATE SET name = excluded.name, email = excluded.email`).run(who.sub, name, who.email, starterAvatar(), Date.now());
+      ON CONFLICT (sub) DO UPDATE SET name = excluded.name, email = excluded.email`).run(who.sub, name, who.email, starterAvatar(guestAvatar), Date.now());
     const u = db.prepare('SELECT * FROM users WHERE sub = ?').get(who.sub) as User;
     const token = randomBytes(32).toString('base64url');
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
@@ -81,21 +84,23 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
   });
 
   if (demo) {
-    app.get('/auth/login', (req, reply) => {
-      const to = safePath((req.query as {to?: string}).to);
-      const ru = (req.query as {lang?: string}).lang === 'ru';
+    app.get<{Querystring: LoginParams}>('/auth/login', (req, reply) => {
+      const to = safePath(req.query.to);
+      const ru = req.query.lang === 'ru';
+      const avatar = readAvatar(req.query.avatar);
       const title = ru ? 'Демонстрационный вход' : 'Demo sign in';
       reply.type('text/html').send(`<!doctype html><html lang="${ru ? 'ru' : 'en'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title>
 <body style="font:16px Inter,Arial,sans-serif;max-width:360px;margin:15vh auto;padding:0 16px"><h1 style="font-size:24px">${title}</h1><p>${ru ? 'В демоверсии вход через Odan отключён. Введите любое имя. Пароль не нужен.' : 'This form stands in for Odan. Any name works, no password is needed.'}</p>
-<form method="post" action="/auth/demo"><input type="hidden" name="to" value="${esc(to)}"><input type="hidden" name="lang" value="${ru ? 'ru' : 'en'}"><label>${ru ? 'Имя' : 'Name'}<br><input name="name" required maxlength="40" autofocus style="font:inherit;width:100%;box-sizing:border-box;height:48px;padding:0 14px;margin:6px 0 12px"></label>
+<form method="post" action="/auth/demo"><input type="hidden" name="to" value="${esc(to)}"><input type="hidden" name="lang" value="${ru ? 'ru' : 'en'}"><input type="hidden" name="avatar" value="${avatar ?? ''}"><label>${ru ? 'Имя' : 'Name'}<br><input name="name" required maxlength="40" autofocus style="font:inherit;width:100%;box-sizing:border-box;height:48px;padding:0 14px;margin:6px 0 12px"></label>
 <button style="font:inherit;font-weight:600;width:100%;height:52px;border:0;border-radius:10px;background:#ffbe5c">${ru ? 'Продолжить' : 'Continue'}</button></form>`);
     });
     app.post('/auth/demo', (req, reply) => {
-      const b = req.body as {name?: string; to?: string; lang?: string};
+      const b = req.body as LoginParams & {name?: string};
       const name = String(b?.name ?? '').trim().slice(0, 40);
-      if (!name) return reply.redirect('/auth/login?' + new URLSearchParams({lang: b?.lang === 'ru' ? 'ru' : 'en', to: safePath(b?.to)}));
+      const avatar = readAvatar(b?.avatar);
+      if (!name) return reply.redirect('/auth/login?' + new URLSearchParams({lang: b?.lang === 'ru' ? 'ru' : 'en', to: safePath(b?.to), avatar: String(avatar ?? '')}));
       const id = name.toLowerCase();
-      return finish(reply, open({sub: `demo:${id}`, name, email: ''}), safePath(b.to));
+      return finish(reply, open({sub: `demo:${id}`, name, email: ''}, avatar), safePath(b.to));
     });
   } else {
     let config: Promise<oidc.Configuration> | null = null;
@@ -112,15 +117,16 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
       return reply.setCookie('login', JSON.stringify(entries), {...loginCookie, maxAge: LOGIN_SECONDS});
     };
     // Even in verbose mode, don't include callback query strings in access logs.
-    app.get('/auth/login', {logLevel: 'warn'}, async (req, reply) => {
+    app.get<{Querystring: LoginParams}>('/auth/login', {logLevel: 'warn'}, async (req, reply) => {
       try {
         const verifier = oidc.randomPKCECodeVerifier(), state = oidc.randomState(), nonce = oidc.randomNonce();
-        const ui_locales = (req.query as {lang?: string}).lang === 'ru' ? 'ru' : 'en';
+        const ui_locales = req.query.lang === 'ru' ? 'ru' : 'en';
         const url = oidc.buildAuthorizationUrl(await conf(), {redirect_uri, ui_locales, scope: env.ODAN_SCOPE ?? 'openid profile email', state, nonce,
           code_challenge: await oidc.calculatePKCECodeChallenge(verifier), code_challenge_method: 'S256'});
-        const path = destination((req.query as {to?: string}).to);
+        const path = destination(req.query.to);
         const to = encodeURIComponent(path).length <= 3000 ? path : '/';
-        savePending(reply, [{verifier, state, nonce, to, expires: Date.now() + LOGIN_SECONDS * 1000}, ...pendingLogins(req.cookies.login)]);
+        const avatar = readAvatar(req.query.avatar);
+        savePending(reply, [{verifier, state, nonce, to, avatar, expires: Date.now() + LOGIN_SECONDS * 1000}, ...pendingLogins(req.cookies.login)]);
         return reply.redirect(url.href);
       } catch (e) { logFailure(req, 'login', failureReason(e)); return reply.redirect('/sign-in-error'); }
     });
@@ -130,7 +136,7 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
     const exchange = async (url: URL, saved: Login) => {
       const t = await oidc.authorizationCodeGrant(await conf(), url, {pkceCodeVerifier: saved.verifier, expectedState: saved.state, expectedNonce: saved.nonce, idTokenExpected: true});
       const c = t.claims()!;
-      return open({sub: `odan:${c.sub}`, name: String(c.name ?? c.preferred_username ?? c.given_name ?? ''), email: String(c.email ?? '')});
+      return open({sub: `odan:${c.sub}`, name: String(c.name ?? c.preferred_username ?? c.given_name ?? ''), email: String(c.email ?? '')}, saved.avatar);
     };
     app.get('/auth/callback', {logLevel: 'warn'}, async (req, reply) => {
       const pending = pendingLogins(req.cookies.login);

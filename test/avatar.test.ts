@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {expect, it, vi} from 'vitest';
-import {guestAvatar} from '../client/src/api.ts';
+import {guestAvatar, loginUrl} from '../client/src/api.ts';
 import {FREE_AVATARS} from '../shared/level.ts';
 import {AvatarArt, type Mood} from '../client/src/AvatarArt.tsx';
 import avatars from '../client/src/avatars.json';
@@ -27,6 +27,25 @@ it('keeps the guest avatar in browser storage across games and repairs invalid v
     random.mockReturnValue(0);
     expect(guestAvatar()).toBe(FREE_AVATARS.at(-1));
   } finally { random.mockRestore(); vi.unstubAllGlobals(); }
+});
+
+it('passes only an existing free guest avatar to sign-in and preserves the return URL', () => {
+  const to = '/d/flasks?save=1&from=play';
+  const login = () => new URL(loginUrl('ru', to), 'https://quiz.example').searchParams;
+  const getItem = vi.fn<(key: string) => string | null>(() => null);
+  vi.stubGlobal('localStorage', {getItem});
+  try {
+    expect(login().has('avatar')).toBe(false);
+    expect(getItem).toHaveBeenCalledWith('guest-avatar');
+    for (const id of FREE_AVATARS) {
+      getItem.mockReturnValue(String(id));
+      expect(Object.fromEntries(login())).toEqual({to, lang: 'ru', avatar: String(id)});
+    }
+    for (const bad of ['"21"', '34', 'null', 'broken']) {
+      getItem.mockReturnValue(bad);
+      expect(login().has('avatar')).toBe(false);
+    }
+  } finally { vi.unstubAllGlobals(); }
 });
 
 it.each(avatars)('$label has motion and a truly still alternative for each pose', (avatar) => {
