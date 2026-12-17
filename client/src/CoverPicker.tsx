@@ -27,7 +27,7 @@ export function CoverPicker({value, onChange}: {value: number | string; onChange
     <button className="cover-trigger" type="button" aria-label={title} title={title} onClick={() => { setError(''); setOpen(true); }}>
       <DeckIcon icon={value} size={48} /><span><Icon data={Pencil} size={13} /></span>
     </button>
-    {open && <Panel open title={title} onClose={() => { if (!busy) setOpen(false); }}>
+    {open && <Panel open kind="cover-panel" title={title} onClose={() => { if (!busy) setOpen(false); }}>
       <div className="cover-grid">
         {labels.map((label, i) => <button key={i} type="button" disabled={busy} aria-label={label} title={label} aria-pressed={i === value} onClick={() => choose(i)}>
           <DeckIcon icon={i} size={44} />
