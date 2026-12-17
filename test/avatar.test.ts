@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {expect, it, vi} from 'vitest';
-import {guestAvatar, loginUrl} from '../client/src/api.ts';
+import {guestAvatar, loginUrl, saveGuestAvatar} from '../client/src/api.ts';
 import {FREE_AVATARS} from '../shared/level.ts';
 import {AvatarArt, type Mood} from '../client/src/AvatarArt.tsx';
 import avatars from '../client/src/avatars.json';
@@ -27,6 +27,20 @@ it('keeps the guest avatar in browser storage across games and repairs invalid v
     random.mockReturnValue(0);
     expect(guestAvatar()).toBe(FREE_AVATARS.at(-1));
   } finally { random.mockRestore(); vi.unstubAllGlobals(); }
+});
+
+it('keeps the guest choice for later games and registration, including the squirrel', () => {
+  const data = new Map<string, string>();
+  vi.stubGlobal('localStorage', {getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value)});
+  try {
+    for (const id of FREE_AVATARS) {
+      saveGuestAvatar(id);
+      expect(guestAvatar()).toBe(id);
+      expect(new URL(loginUrl('ru', '/'), 'https://quiz.example').searchParams.get('avatar')).toBe(String(id));
+      saveGuestAvatar(34);
+      expect(guestAvatar()).toBe(id);
+    }
+  } finally { vi.unstubAllGlobals(); }
 });
 
 it('passes only an existing free guest avatar to sign-in and preserves the return URL', () => {

@@ -3,10 +3,11 @@ import {useEffect, useRef, useState} from 'react';
 import {Navigate, useNavigate, useParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import {AntennaSignal, Check, Display, Persons, Xmark} from '../icons.ts';
-import {api, beep, guestAvatar, store} from '../api.ts';
+import {FREE_AVATARS} from '../../../shared/level.ts';
+import {api, beep, guestAvatar, saveGuestAvatar, store} from '../api.ts';
 import {place, useLeft, useLive} from '../live.ts';
 import type {Live} from '../live.ts';
-import {Ask, Avatar, Countdown, DeckIcon, Failed, IconButton, Main, Names, OPTION, Page, Panel, Pic, Points, QuestionTimer, Second, Steps, Tile, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {AVATARS, Ask, Avatar, Countdown, DeckIcon, Failed, IconButton, Main, Names, OPTION, Page, Panel, Pic, Points, QuestionTimer, Second, Steps, Tile, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {Asked} from './play.tsx';
 
 const tokenKey = (pin: string) => `game-${pin}`;
@@ -34,14 +35,31 @@ export function Multiplayer() {
     <button type="button" className="box host" disabled={!online} onClick={() => go('/host')}><Tile kind="host" size={56} /><b>{tr("Host a game", "Провести игру")}</b></button></Page>;
 }
 
+const guestAvatars = AVATARS.filter(a => FREE_AVATARS.includes(a.id));
+
+function GuestAvatars({value, onChange}: {value: number; onChange: (id: number) => void}) {
+  return <div className="guest-avatars" role="radiogroup" aria-label={tr('Choose an avatar', 'Выберите аватар')}>
+    {guestAvatars.map(a => {
+      const label = tr(a.label, a.ru);
+      return <label key={a.id} title={label}>
+        <input type="radio" name="avatar" value={a.id} aria-label={label} checked={value === a.id} onChange={() => onChange(a.id)} />
+        <Avatar n={a.id} />
+        {value === a.id && <i aria-hidden="true"><Icon data={Check} size={12} /></i>}
+      </label>;
+    })}
+  </div>;
+}
+
 export function Join() {
   const pin = useParams().pin!;
   const {user} = useSession();
+  const wide = useWide();
   const go = useNavigate();
   const saved = store.get(tokenKey(pin), '');
   const l = useLoad(() => api<{title: string; icon: number | string}>(`/api/live/${pin}${saved ? `?token=${saved}` : ''}`), pin);
   const first = user ? (user.name.length > 15 ? user.name.split(/\s+/)[0] : user.name).slice(0, 15) : '';
   const [name, setName] = useState(first);
+  const [avatar, setAvatar] = useState(() => user ? undefined : guestAvatar());
   const [hello, setHello] = useState<object | null>(saved ? {t: 'join', pin, token: saved} : null);
   const [error, setError] = useState('');
   const [ended, setEnded] = useState(false);
@@ -55,9 +73,14 @@ export function Join() {
   if (l.error) return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><Failed error={l.error} again={l.again} title={l.error.status ? currentLabels().errorText(l.error) : undefined} /></Page>;
   if (!l.data || hello) return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><Waiting slow={l.slow} /></Page>;
   const ok = name.trim().length > 0;
-  const enter = () => { if (ok) { setError(''); setHello({t: 'join', pin, name: name.trim(), avatar: user ? undefined : guestAvatar()}); } };
+  const enter = () => { if (ok) { setError(''); setHello({t: 'join', pin, name: name.trim(), avatar}); } };
   return <Page wide title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer" className="nick"><form className="middle" onSubmit={(e) => { e.preventDefault(); enter(); }}><div className="sum"><DeckIcon icon={l.data.icon} size={72} /><b className="t">{l.data.title}</b></div>
-    <div className="fields"><input className={`field pin ${error ? 'bad' : ''}`} autoFocus maxLength={15} autoComplete="off" aria-label={tr("Nickname", "Имя в игре")} aria-invalid={!!error} placeholder={tr("Nickname", "Имя в игре")} value={name} onChange={(e) => { setName(e.target.value); setError(''); }} />{error && <p className="error" role="alert">{error}</p>}<Main disabled={!ok} onClick={enter}>{tr("Enter game", "Войти в игру")}</Main></div></form></Page>;
+    <div className="fields">
+      {avatar !== undefined && <GuestAvatars value={avatar} onChange={id => { setAvatar(id); saveGuestAvatar(id); }} />}
+      <input className={`field pin ${error ? 'bad' : ''}`} autoFocus={!!user || wide} maxLength={15} autoComplete="off" aria-label={tr("Nickname", "Имя в игре")} aria-invalid={!!error} placeholder={tr("Nickname", "Имя в игре")} value={name} onChange={(e) => { setName(e.target.value); setError(''); }} />
+      {error && <p className="error" role="alert">{error}</p>}
+      <Main disabled={!ok} onClick={enter}>{tr("Enter game", "Войти в игру")}</Main>
+    </div></form></Page>;
 }
 
 function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object) => void; leave: () => void}) {

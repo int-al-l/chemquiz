@@ -55,10 +55,14 @@ export function loginUrl(lang: string, to: string) {
   return '/auth/login?' + query;
 }
 
+export function saveGuestAvatar(avatar: number) {
+  if (FREE_AVATARS.includes(avatar)) store.set(guestAvatarKey, avatar);
+}
+
 export function guestAvatar() {
   const saved = store.get<unknown>(guestAvatarKey, null);
   const avatar = starterAvatar(saved);
-  if (avatar !== saved) store.set(guestAvatarKey, avatar);
+  if (avatar !== saved) saveGuestAvatar(avatar);
   return avatar;
 }
 
