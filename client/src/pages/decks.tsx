@@ -8,7 +8,7 @@ import {Book, Bookmark, BookmarkFill, ChevronDown, ChevronLeft, Folder as Folder
 import {api, matches} from '../api.ts';
 import type {DeckBrief, DeckFull, FolderBrief, FolderFull, Stats} from '../api.ts';
 import {MoveDeck, NewFolder, ShareWindow} from './folders.tsx';
-import {paceNote, LessonCard, Ask, Bar, DeckIcon, Due, CardLeft, CardRight, Failed, FolderIcon, Flip, IconButton, InFrame, Main, Page, Panel, Pic, Search, Second, StatsLine, TopBar, Waiting, cards, decksN, loose, signIn, useDecks, useLoad, useSession, useWide} from '../ui.tsx';
+import {CardInfo, InfoButton, paceNote, LessonCard, Ask, Bar, DeckIcon, Due, CardLeft, CardRight, Failed, FolderIcon, Flip, IconButton, InFrame, Main, Page, Panel, Pic, Search, Second, StatsLine, TopBar, Waiting, cards, decksN, loose, signIn, useDecks, useLoad, useSession, useWide} from '../ui.tsx';
 
 const Tag = ({mark}: {mark?: 'new' | 'gone'}) => (mark ? <span className={`tag ${mark}`}>{mark === 'new' ? tr("New", "Новая") : tr("Removed", "Удалена")}</span> : null);
 export const Mine = ({d, mark}: {d: DeckBrief & Stats; mark?: 'new' | 'gone'}) => <Link className={`deck ${mark ?? ''}`} to={`/d/${d.id}`}><DeckIcon icon={d.icon} /><span className="grow"><span className="deck-top"><b>{d.name}</b>{mark ? <Tag mark={mark} /> : <Due n={d.due} />}</span>{!mark && <small>{paceNote(d)}</small>}<span className="deck-bar"><Bar s={d} /><small>{d.learned} / {d.total}</small></span></span></Link>;
@@ -91,6 +91,20 @@ function DeckList({only}: {only?: 'mine' | 'explore'}) {
 }
 
 const useDeck = () => { const {id} = useParams(); const {lang} = useI18n(); return useLoad(() => api<DeckFull>(`/api/decks/${id}`), lang + id); };
+
+function PictureCards({deck}: {deck: DeckFull}) {
+  const [selected, setSelected] = useState<DeckFull['cards'][number] | null>(null);
+  return <>
+    <div className="cards">{deck.cards.map((c, i) => <div className="picture-card" key={c.id}>
+      <Link to={`/d/${deck.id}/cards/${i + 1}`}>
+        <span>{c.images[0] ? <Pic src={c.images[0]} /> : <em>{c.description}</em>}</span>
+        <b>{c.name}</b>
+      </Link>
+      <InfoButton label={tr(`Description of ${c.name}`, `Описание карточки «${c.name}»`)} onClick={() => setSelected(c)} />
+    </div>)}</div>
+    <CardInfo card={selected} onClose={() => setSelected(null)} />
+  </>;
+}
 
 function SafetyQuestions({deck}: {deck: DeckFull}) {
   const {t} = useI18n();
@@ -180,7 +194,7 @@ export function Deck() {
     {d.id === 'safety-ru' ? <>
       <p className="note">{tr('Complete your safety briefing before starting work and follow your lab’s rules. Some examples come from the safety instructions of the Faculty of Chemistry at Moscow State University.', 'Вопросы по российским правилам безопасности и инструкции химфака МГУ. Перед работой пройдите инструктаж и следуйте правилам своей лаборатории.')}</p>
       <SafetyQuestions deck={d} />
-    </> : pics ? <div className="cards">{d.cards.map((c, i) => <Link key={c.id} to={`/d/${d.id}/cards/${i + 1}`}><span>{c.images[0] ? <Pic src={c.images[0]} /> : <em>{c.description}</em>}</span><b>{c.name}</b></Link>)}</div>
+    </> : pics ? <PictureCards key={d.id} deck={d} />
       : <div className="words">{d.cards.map((c, i) => <Link key={c.id} to={`/d/${d.id}/cards/${i + 1}`}><b>{c.name}</b><span>{c.description}</span></Link>)}</div>}
     <ShareWindow open={panel === 'share'} path={`/d/${d.id}`} api={`/api/decks/${d.id}`} isPublic={d.public} onClose={() => setPanel('')} onChange={(v) => l.setData({...d, public: v})} again={l.again} />
     {ask && d.pace && <PaceWindow key={String(ask.only)} ask={ask} what={{kind: 'deck', n: d.pace.n, brings: d.pace.folder ? 0 : d.pace.n, perDay: d.pace.perDay, total: d.total, sample: d.cards[0] ?? null}} onClose={() => setAsk(null)} onSave={pace} />}

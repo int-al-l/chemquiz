@@ -396,3 +396,6 @@ a { color: inherit; text-decoration: none; } b, strong { font-weight: 600; } but
 }
  .side-deck .side-stats { font-size: 12px; }
  .side-stats > span { white-space: nowrap; }
+
+.picture-card { position: relative; min-width: 0; }
+.picture-card .info { position: absolute; top: 3px; right: 3px; background: rgba(255, 255, 255, .9); border-radius: 50%; }
