@@ -1,4 +1,4 @@
-// The starting decks. Runs on every start and only adds or refreshes them; people's progress is kept.
+// Refresh built-in decks on startup, preserving progress for retained cards.
 import {readFileSync} from 'node:fs';
 import {safetyDecks} from './safety.ts';
 import type {DB} from './db.ts';
@@ -17,6 +17,11 @@ export function seed(db: DB, file?: URL) {
     for (const [n, d] of decks.entries()) {
       deck.run(d.id, d.name, d.icon, n, Date.now());
       d.cards.forEach((c, i) => card.run(c.id, d.id, i, c.name, c.description, JSON.stringify(c.images ?? []), c.topic ?? ''));
+    }
+    // Retired scenarios have no translation and would appear in English in every locale.
+    if (!file) {
+      const prune = db.prepare('DELETE FROM cards WHERE deck_id = ? AND id NOT IN (SELECT value FROM json_each(?))');
+      for (const d of safetyDecks) prune.run(d.id, JSON.stringify(d.cards.map(c => c.id)));
     }
     for (const f of folders) {
       const list = decks.filter((d) => d.folder === f.id);

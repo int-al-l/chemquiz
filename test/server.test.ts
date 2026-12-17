@@ -182,6 +182,16 @@ describe('localized responses', () => {
   const russian = async (url: string, cookie = '') =>
     (await app.inject({url, headers: {cookie, 'x-lang': 'ru'}})).json();
 
+  it('removes retired scenarios from both languages on restart', async () => {
+    db.prepare("INSERT INTO cards (id, deck_id, position, name) VALUES ('tb-aid', 'safety-ru', 30, 'First aid')").run();
+    seed(db);
+    const url = '/api/decks/safety-ru';
+    for (const {cards} of [await russian(url), await call('', 'GET', url)]) {
+      expect(cards).toHaveLength(22);
+      expect(cards).not.toContainEqual(expect.objectContaining({id: 'tb-aid'}));
+    }
+  });
+
   it('keeps the scenarios and their hand-written choices together across modes and languages', async () => {
     const cookie = await signIn('Алексей');
     const url = '/api/decks/safety-ru';
