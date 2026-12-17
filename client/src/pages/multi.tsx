@@ -6,7 +6,7 @@ import {AntennaSignal, Check, Display, Persons, Xmark} from '../icons.ts';
 import {api, beep, store} from '../api.ts';
 import {place, useLeft, useLive} from '../live.ts';
 import type {Live} from '../live.ts';
-import {Ask, Avatar, Countdown, DeckIcon, Failed, Main, Names, OPTION, Page, Panel, Pic, Points, Second, Steps, Tile, TimerCross, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {Ask, Avatar, Countdown, DeckIcon, Failed, IconButton, Main, Names, OPTION, Page, Panel, Pic, Points, QuestionTimer, Second, Steps, Tile, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {Asked} from './play.tsx';
 
 const tokenKey = (pin: string) => `game-${pin}`;
@@ -74,13 +74,14 @@ function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object)
   useEffect(() => { if (table) setTimeout(() => row.current?.scrollIntoView({block: 'center'}), 50); }, [table]);
   useEffect(() => { if (s.phase === 'result') beep(me.ok ? 'ok' : 'no', user?.sound ?? true); if (s.phase === 'final' && s.revealed) beep('end', user?.sound ?? true); }, [s.phase, s.revealed]);
   const playing = s.phase === 'question' && me.choice === null;
-  const timed = s.phase === 'question';
   useEffect(() => {
     const f = (e: KeyboardEvent) => { const n = Number(e.key) - 1; if (playing && !ask && !lost && !s.paused && n >= 0 && n < s.q!.options.length) send({t: 'answer', i: s.i, choice: n}); };
     addEventListener('keydown', f); return () => removeEventListener('keydown', f);
   });
   const right = s.phase === 'result' && s.correct != null ? s.q!.options[s.correct] : null;
-  const head = <header className="head"><TimerCross label={tr("Leave game", "Покинуть игру")} left={timed ? left : null} total={s.totalMs} run={!s.paused && !lost} onClick={() => (s.phase === 'final' ? leave() : setAsk(true))} />
+  const head = <header className="head">
+    <IconButton label={tr("Leave game", "Покинуть игру")} icon={Xmark} onClick={() => (s.phase === 'final' ? leave() : setAsk(true))} />
+    {s.phase === 'question' && !lost && <QuestionTimer left={Math.ceil(left / 1000)} seconds={s.seconds} />}
     {s.phase === 'countdown' || s.phase === 'question' || s.phase === 'result' ? <><Steps i={s.i + 1} n={s.n} /><span className="count">{s.i + 1}/{s.n}</span></> : s.phase === 'lobby' ? <span className="count here"><Icon data={Persons} size={18} /> {s.count}</span> : null}</header>;
   let body: React.ReactNode, foot: React.ReactNode = null;
   if (lost || s.paused) body = <div className="center"><span className="round amber spin"><Icon data={AntennaSignal} size={34} /></span><h2 role="status">{tr("Reconnecting…", "Восстанавливаем связь…")}</h2><Points n={me.score} /></div>;

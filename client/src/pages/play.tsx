@@ -1,14 +1,14 @@
-import {tr, useI18n, currentLabels, ruPlural} from '../i18n.tsx';
+import {tr, useI18n, currentLabels} from '../i18n.tsx';
 import {useEffect, useEffectEvent, useRef, useState} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
-import {ChevronRight, Clock, Xmark} from '../icons.ts';
+import {ChevronRight, Xmark} from '../icons.ts';
 import {startCountdown} from '../playTimer.ts';
 import {clampInt, makeQuiz} from '../../../shared/quiz.ts';
 import type {Mode, Question} from '../../../shared/quiz.ts';
 import {api, beep, later, store} from '../api.ts';
 import type {AllDecks, Card, DeckBrief, DeckFull, FolderBrief, FolderFull} from '../api.ts';
-import {Ask, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, Main, Mark, Page, Panel, Pic, Pick, Second, Segments, Steps, Toggle, Waiting, cards, useDecks, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {Ask, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, Main, Mark, Page, Panel, Pic, Pick, QuestionTimer, Second, Segments, Steps, Toggle, Waiting, cards, useDecks, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 
 interface Setup {decks: string[]; mode: Mode; count: number; timer: boolean; seconds: number}
 export function useModes(signs: boolean): [Mode, string][] {
@@ -95,7 +95,6 @@ export function Play() {
 }
 
 function PlayTimer({seconds, paused, onExpire}: {seconds: number; paused: boolean; onExpire: () => void}) {
-  const {t} = useI18n();
   const [left, setLeft] = useState(seconds);
   const remaining = useRef(seconds * 1000);
   const expire = useEffectEvent(onExpire);
@@ -107,10 +106,7 @@ function PlayTimer({seconds, paused, onExpire}: {seconds: number; paused: boolea
     });
     return () => { remaining.current = stop(); };
   }, [paused]);
-  const label = t(`${left} ${left === 1 ? 'second' : 'seconds'} left`, `До конца вопроса ${left} ${ruPlural(left, 'секунда', 'секунды', 'секунд')}`);
-  return <span role="timer" aria-label={label} className={`play-timer${left <= 5 ? ' urgent' : ''}${seconds >= 100 ? ' long' : ''}`}>
-    <Icon data={Clock} size={19} /><span>{left}<span className="unit"> {t('s', 'с')}</span></span>
-  </span>;
+  return <QuestionTimer left={left} seconds={seconds} />;
 }
 
 function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: string; decks: DeckFull[]; seconds: number; again: () => void; exit: () => void}) {

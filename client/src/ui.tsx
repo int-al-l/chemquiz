@@ -2,9 +2,9 @@ import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffec
 import type {CSSProperties, ReactNode} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {Button, Checkbox, Icon, Modal, Popup, Switch, TextInput} from '@gravity-ui/uikit';
-import {Folder as FolderPic, ChevronDown, ChevronRight, Bank, ArrowUpRight, Book, Check, ChevronLeft, CircleInfo, DiamondExclamation, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, ShieldCheck, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
+import {Folder as FolderPic, ChevronDown, ChevronRight, Bank, ArrowUpRight, Book, Check, Clock, ChevronLeft, CircleInfo, DiamondExclamation, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, ShieldCheck, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
 import type {IconData} from '@gravity-ui/uikit';
-import {currentLabels, tr, LanguageSwitch, useI18n} from './i18n.tsx';
+import {currentLabels, tr, LanguageSwitch, ruPlural, useI18n} from './i18n.tsx';
 import {fmt} from './language.ts';
 import avatars from './avatars.json';
 import {levelOf} from '../../shared/level.ts';
@@ -231,6 +231,13 @@ export const Steps = ({i, n}: {i: number; n: number}) => {
   const {t} = useI18n();
   return <div className="steps" role="progressbar" aria-label={t('Progress', 'Прогресс')} aria-valuemin={0} aria-valuemax={n} aria-valuenow={i}><i style={{width: `${(i / n) * 100}%`}} /></div>;
 };
+export function QuestionTimer({left, seconds, iconSize = 19}: {left: number; seconds: number; iconSize?: number}) {
+  const {t} = useI18n();
+  const label = t(`${left} ${left === 1 ? 'second' : 'seconds'} left`, `До конца вопроса ${left} ${ruPlural(left, 'секунда', 'секунды', 'секунд')}`);
+  return <span role="timer" aria-label={label} className={`play-timer${left <= 5 ? ' urgent' : ''}${seconds >= 100 ? ' long' : ''}`}>
+    <Icon data={Clock} size={iconSize} /><span>{left}<span className="unit"> {t('s', 'с')}</span></span>
+  </span>;
+}
 /** The cross with the time ring. Without a timer there is only the cross. */
 export function TimerCross({label, left, total, run, onClick, size = 44}: {label: string; left: number | null; total: number; run: boolean; onClick: () => void; size?: number}) {
   const k = left === null ? 0 : Math.max(0, left / total);

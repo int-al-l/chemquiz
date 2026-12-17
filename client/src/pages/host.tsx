@@ -3,13 +3,13 @@ import {useEffect, useMemo, useState} from 'react';
 import type {CSSProperties, ReactNode} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
-import {AntennaSignal, Check, ChevronLeft, Clock, Persons, Xmark} from '../icons.ts';
+import {AntennaSignal, Check, ChevronLeft, Persons, Xmark} from '../icons.ts';
 import qrcode from 'qrcode-generator';
 import type {Mode} from '../../../shared/quiz.ts';
 import {api, store} from '../api.ts';
 import {useLeft, useLive} from '../live.ts';
 import type {Live, Row} from '../live.ts';
-import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, Main, OPTION, Page, Pic, Points, Second, Segments, Stage, Steps, Tile, TimerCross, Waiting, fmt, useDecks, useHush, useSession} from '../ui.tsx';
+import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, Main, OPTION, Page, Pic, Points, QuestionTimer, Second, Segments, Stage, Steps, Tile, TimerCross, Waiting, fmt, useDecks, useHush, useSession} from '../ui.tsx';
 import {ModePicker} from './play.tsx';
 
 const ALL = 9999;
@@ -65,18 +65,22 @@ export function Board() {
   const dialog = <Ask open={ask} title={tr("Leave game?", "Покинуть игру?")} yes={tr("Leave", "Выйти")} no={tr("Stay", "Остаться")} onYes={leave} onNo={() => setAsk(false)} />;
   if (s.phase === 'lobby') return <><Lobby s={s} start={() => live.send({t: 'start'})} close={() => (s.count ? setAsk(true) : leave())} />{dialog}</>;
   if (s.phase === 'final') return <Final s={s} again={() => live.send({t: 'again'})} close={leave} />;
-  const head = (ring: boolean) => <header><TimerCross size={64} label={tr("Leave game", "Покинуть игру")} left={ring ? left : null} total={s.totalMs} run={!s.paused} onClick={() => setAsk(true)} /><Steps i={s.i + 1} n={s.n} /><span className="of">{s.i + 1}/{s.n}</span></header>;
-  if (s.phase === 'countdown') return <><Stage>{head(false)}<main className="board-count"><Countdown left={left} total={s.totalMs} run={!s.paused} i={s.i + 1} /></main></Stage>{dialog}</>;
-  const q = s.q!;
   const res = s.phase === 'result';
+  const head = <header>
+    <TimerCross size={64} label={tr("Leave game", "Покинуть игру")} left={res ? left : null} total={s.totalMs} run={!s.paused} onClick={() => setAsk(true)} />
+    {s.phase === 'question' && <QuestionTimer left={Math.ceil(left / 1000)} seconds={s.seconds} iconSize={36} />}
+    <Steps i={s.i + 1} n={s.n} /><span className="of">{s.i + 1}/{s.n}</span>
+  </header>;
+  if (s.phase === 'countdown') return <><Stage>{head}<main className="board-count"><Countdown left={left} total={s.totalMs} run={!s.paused} i={s.i + 1} /></main></Stage>{dialog}</>;
+  const q = s.q!;
   const c = s.correct ?? 0;
-  return <><Stage>{head(true)}
+  return <><Stage>{head}
     {res ? <div className="board-result"><div className="right-side">{q.kind === 'find' && <h1>{q.prompt.text}</h1>}{q.kind === 'name' && (q.prompt.image ? <div className="asked"><Pic src={q.prompt.image} /></div> : <div className="asked"><h1>{q.prompt.text}</h1></div>)}
         <div className={`right-one ${q.options[c].image ? 'pic-one' : ''}`}><i className={OPTION[c][1]}><Icon data={OPTION[c][0]} size={36} /></i>{q.options[c].image ? <Pic src={q.options[c].image!} /> : <b>{q.options[c].text}</b>}<Icon className="tick" data={Check} size={36} /></div>
         <p><Icon data={Persons} size={34} /> {s.right} / {s.count}</p></div>
       <ol className="top5">{s.players!.map((p) => <li key={p.id}><span>{p.place}</span><Avatar n={p.avatar} size={48} /><b>{p.name}</b><em className={p.gained ? '' : 'none'}>+{fmt(p.gained)}</em><Points n={p.score} size={24} /></li>)}</ol></div>
       : <div className={`board-q ${q.options.some((o) => o.image) ? 'pics' : ''}`}>{q.options.some((o) => o.image) ? <h1>{q.prompt.text}</h1> : <div className="asked">{q.prompt.image ? <Pic src={q.prompt.image} /> : <h1>{q.prompt.text}</h1>}</div>}
-        <div className="board-side"><div className="board-opts">{q.options.map((o, i) => <div key={i} className={`opt ${OPTION[i][1]}`}><i><Icon data={OPTION[i][0]} size={44} /></i>{o.image ? <Pic src={o.image} /> : <span>{o.text}</span>}</div>)}</div><footer><span aria-label={tr("Seconds left", "Осталось секунд")}><Icon data={Clock} size={36} /> {Math.ceil(left / 1000)}</span><span aria-label={tr(`${s.answered} of ${s.count} answered`, `Ответили ${s.answered} из ${s.count}`)}><Icon data={Persons} size={36} /> {s.answered} / {s.count}</span></footer></div></div>}
+        <div className="board-side"><div className="board-opts">{q.options.map((o, i) => <div key={i} className={`opt ${OPTION[i][1]}`}><i><Icon data={OPTION[i][0]} size={44} /></i>{o.image ? <Pic src={o.image} /> : <span>{o.text}</span>}</div>)}</div><footer><span aria-label={tr(`${s.answered} of ${s.count} answered`, `Ответили ${s.answered} из ${s.count}`)}><Icon data={Persons} size={36} /> {s.answered} / {s.count}</span></footer></div></div>}
     </Stage>{dialog}</>;
 }
 
