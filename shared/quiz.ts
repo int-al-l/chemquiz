@@ -1,7 +1,7 @@
 // Questions for Play (in the browser) and for Multiplayer (on the server).
 export interface Card {
   id: string; name: string; description: string; images: string[]; topic?: string;
-  lesson?: {note: string; ref?: string; url?: string; wrong?: string[]; hazard?: string};
+  lesson?: {note: string; ref?: string; url?: string; wrong?: string[]; hazard?: string; easy?: boolean; round?: string};
 }
 export type Mode = 'mix' | 'name' | 'find';
 export interface Option {cardId: string; text?: string; image?: string}
@@ -57,7 +57,17 @@ export function makeQuestion(card: Card, deck: Card[], mode: Mode): Question {
 
 export function makeQuiz(decks: Card[][], mode: Mode, count: number, only?: string[]): Question[] {
   const all = decks.flatMap((d) => d.map((card) => ({card, d}))).filter((x) => !only || only.includes(x.card.id));
-  return shuffle(all).slice(0, count).map(({card, d}) => makeQuestion(card, d, mode));
+  const pool = shuffle(all);
+  // Alternate only when the whole selection has difficulty labels. A review may have uneven groups.
+  if (pool.length && pool.every(({card}) => card.lesson?.easy !== undefined)) {
+    const easy = pool.filter(({card}) => card.lesson!.easy);
+    const regular = pool.filter(({card}) => !card.lesson!.easy);
+    const [first, second] = easy.length >= regular.length ? [easy, regular] : [regular, easy];
+    for (let i = 0; i < pool.length; i++) {
+      pool[i] = i % 2 === 0 ? first.pop() ?? second.pop()! : second.pop() ?? first.pop()!;
+    }
+  }
+  return pool.slice(0, count).map(({card, d}) => makeQuestion(card, d, mode));
 }
 export const clampInt = (v: unknown, min: number, max: number, or: number) => {
   const n = Math.round(Number(v));

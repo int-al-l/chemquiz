@@ -1,14 +1,17 @@
 // Refresh built-in decks on startup, preserving progress for retained cards.
 import {readFileSync} from 'node:fs';
+import {elementNames} from './elementNames.ts';
 import {safetyDecks} from './safety.ts';
 import type {DB} from './db.ts';
+
+const lessonDecks = [...safetyDecks, elementNames];
 
 interface SeedFile {folders: {id: string; name: string}[]; decks: Seed[]}
 interface Seed {id: string; name: string; icon: number; /** The deck it was cut from. */ was?: string; folder?: string; cards: {id: string; name: string; description: string; images?: string[]; topic?: string}[]}
 
 export function seed(db: DB, file?: URL) {
   const {folders, decks} = JSON.parse(readFileSync(file ?? new URL('../data/decks.json', import.meta.url), 'utf8')) as SeedFile;
-  if (!file) decks.splice(decks.filter((d) => d.folder === 'lab-glassware').length, 0, ...safetyDecks);
+  if (!file) decks.splice(decks.filter((d) => d.folder === 'lab-glassware').length, 0, ...lessonDecks);
   const deck = db.prepare(`INSERT INTO decks (id, owner_id, author, name, icon, public, created_at, updated_at) VALUES (?, NULL, 'OdanQuiz', ?, ?, 1, ?, ?)
     ON CONFLICT (id) DO UPDATE SET author = excluded.author, name = excluded.name, icon = excluded.icon, created_at = excluded.created_at`);
   const card = db.prepare(`INSERT INTO cards (id, deck_id, position, name, description, images, topic) VALUES (?,?,?,?,?,?,?)
@@ -18,10 +21,10 @@ export function seed(db: DB, file?: URL) {
       deck.run(d.id, d.name, d.icon, n, Date.now());
       d.cards.forEach((c, i) => card.run(c.id, d.id, i, c.name, c.description, JSON.stringify(c.images ?? []), c.topic ?? ''));
     }
-    // Retired scenarios have no translation and would appear in English in every locale.
+    // Retired questions have no translation and would appear in English in every locale.
     if (!file) {
       const prune = db.prepare('DELETE FROM cards WHERE deck_id = ? AND id NOT IN (SELECT value FROM json_each(?))');
-      for (const d of safetyDecks) prune.run(d.id, JSON.stringify(d.cards.map(c => c.id)));
+      for (const d of lessonDecks) prune.run(d.id, JSON.stringify(d.cards.map(c => c.id)));
     }
     for (const f of folders) {
       const list = decks.filter((d) => d.folder === f.id);

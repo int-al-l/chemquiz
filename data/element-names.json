@@ -1,0 +1,2000 @@
+[
+  {
+    "id": "ename-moscovium",
+    "topic": "places",
+    "easy": false,
+    "ref": "IUPAC · 2016",
+    "url": "https://iupac.org/iupac-announces-the-names-of-the-elements-113-115-117-and-118/",
+    "ru": {
+      "name": "В честь чего назвали московий?",
+      "description": "Московской области",
+      "note": "Московий назвали в честь Московской области. Именно там, в Дубне, учёные синтезировали элемент № 115. Самой Дубне уже посвятили другой элемент — дубний, № 105.",
+      "wrong": [
+        "Города Москвы",
+        "Города Дубны",
+        "Москвы-реки"
+      ]
+    },
+    "en": {
+      "name": "What was moscovium named after?",
+      "description": "Moscow Region",
+      "note": "IUPAC names Moscow Region as the inspiration. Scientists synthesised element 115 there in the town of Dubna. The town already had an element of its own, dubnium (105).",
+      "wrong": [
+        "The city of Moscow",
+        "The town of Dubna",
+        "The Moskva River"
+      ]
+    }
+  },
+  {
+    "id": "ename-nihonium",
+    "topic": "places",
+    "easy": true,
+    "ref": "RSC · Nh",
+    "url": "https://periodic-table.rsc.org/element/113/Nihonium",
+    "ru": {
+      "name": "Нихоний назвали в честь Страны восходящего солнца. Что это за страна?",
+      "description": "Япония",
+      "note": "Нихон — одно из названий Японии на японском языке. Оно пишется двумя иероглифами 日本, которые означают «солнце» и «начало».",
+      "wrong": [
+        "Китай",
+        "Южная Корея",
+        "Вьетнам"
+      ]
+    },
+    "en": {
+      "name": "Nihonium takes its name from the Land of the Rising Sun. Which country is that?",
+      "description": "Japan",
+      "note": "Nihon is one way to say Japan in Japanese. The two characters in 日本 mean “sun” and “origin”.",
+      "wrong": [
+        "China",
+        "South Korea",
+        "Vietnam"
+      ]
+    }
+  },
+  {
+    "id": "ename-polonium",
+    "topic": "places",
+    "easy": false,
+    "ref": "Science History Institute",
+    "url": "https://www.sciencehistory.org/stories/magazine/how-the-elements-got-their-names/",
+    "ru": {
+      "name": "В 1898 году этот элемент назвали в честь страны, которая тогда была разделена между тремя державами. Что это за элемент?",
+      "description": "Полоний",
+      "note": "Мария и Пьер Кюри назвали элемент в честь родины Марии — Польши. В то время польские земли были разделены между Россией, Германией и Австро-Венгрией.",
+      "wrong": [
+        "Франций",
+        "Германий",
+        "Рутений"
+      ]
+    },
+    "en": {
+      "name": "Which element was named in 1898 after a country then divided between three powers?",
+      "description": "Polonium",
+      "note": "Marie and Pierre Curie named polonium after Marie’s homeland, Poland. At the time, Russia, Germany and Austria-Hungary ruled the partitioned Polish lands.",
+      "wrong": [
+        "Francium",
+        "Germanium",
+        "Ruthenium"
+      ]
+    }
+  },
+  {
+    "id": "ename-germanium",
+    "topic": "places",
+    "easy": true,
+    "ref": "RSC · Ge",
+    "url": "https://periodic-table.rsc.org/element/32/Germanium",
+    "ru": {
+      "name": "Какой элемент Клеменс Винклер назвал в честь родной Германии?",
+      "description": "Германий",
+      "note": "По-немецки Германия — Deutschland. Винклер взял за основу латинское название страны, Germania. Так в 1886 году появилось название «германий».",
+      "wrong": [
+        "Галлий",
+        "Гольмий",
+        "Гадолиний"
+      ]
+    },
+    "en": {
+      "name": "Which element did Clemens Winkler name after his home country, Germany?",
+      "description": "Germanium",
+      "note": "Germans call their country Deutschland. In 1886 Winkler drew on its Latin name, Germania, to name his discovery germanium.",
+      "wrong": [
+        "Gallium",
+        "Holmium",
+        "Gadolinium"
+      ]
+    }
+  },
+  {
+    "id": "ename-ruthenium",
+    "topic": "places",
+    "easy": false,
+    "ref": "GSI",
+    "url": "https://www.gsi.de/en/researchaccelerators/research_an_overview/new_elements/cities_countries_rivers",
+    "ru": {
+      "name": "Какой металл Карл Клаус открыл в Казани в 1844 году и назвал в честь России?",
+      "description": "Рутений",
+      "note": "Клаус выделил рутений из платиновой руды. Имя металла восходит к слову Ruthenia, одному из латинских названий России.",
+      "wrong": [
+        "Рений",
+        "Родий",
+        "Рубидий"
+      ]
+    },
+    "en": {
+      "name": "Which metal did Karl Claus discover in Kazan in 1844 and name after Russia?",
+      "description": "Ruthenium",
+      "note": "Claus isolated ruthenium from platinum ore. The metal takes its name from Ruthenia, a Latin name for Russia.",
+      "wrong": [
+        "Rhenium",
+        "Rhodium",
+        "Rubidium"
+      ]
+    }
+  },
+  {
+    "id": "ename-scandium",
+    "topic": "places",
+    "easy": true,
+    "ref": "RSC · Sc",
+    "url": "https://periodic-table.rsc.org/element/21/Scandium",
+    "ru": {
+      "name": "Какой регион Европы можно узнать в названии скандия?",
+      "description": "Скандинавию",
+      "note": "В 1879 году шведский химик Ларс Нильсон выделил оксид нового металла. Он назвал его scandia в честь Скандинавии. Сам металл стал скандием.",
+      "wrong": [
+        "Саксонию",
+        "Сардинию",
+        "Шотландию"
+      ]
+    },
+    "en": {
+      "name": "Which part of Europe gave scandium its name?",
+      "description": "Scandinavia",
+      "note": "In 1879 Swedish chemist Lars Nilson isolated the oxide of a new metal. He called the oxide scandia after Scandinavia. The metal became known as scandium.",
+      "wrong": [
+        "Saxony",
+        "Sardinia",
+        "Scotland"
+      ]
+    }
+  },
+  {
+    "id": "ename-france",
+    "topic": "places",
+    "easy": false,
+    "ref": "C. R. Chimie",
+    "url": "https://comptes-rendus.academie-sciences.fr/chimie/article/en/10.5802/crchim.21.pdf#page=13",
+    "ru": {
+      "name": "В честь какой страны назвали аж два химических элемента?",
+      "description": "Франции",
+      "note": "Маргарита Перей назвала франций (№ 87) в честь родной Франции. Ей же посвятил галлий (№ 31) Поль Эмиль Лекок де Буабодран. Он взял за основу латинское название страны — Gallia.",
+      "wrong": [
+        "Германии",
+        "Польши",
+        "Японии"
+      ]
+    },
+    "en": {
+      "name": "Which country has two chemical elements named in its honour?",
+      "description": "France",
+      "note": "Gallium (31) and francium (87) both honour France. Paul-Émile Lecoq de Boisbaudran used the Latin name Gallia for gallium. Marguerite Perey named francium after her home country.",
+      "wrong": [
+        "Germany",
+        "Poland",
+        "Japan"
+      ]
+    }
+  },
+  {
+    "id": "ename-darmstadtium",
+    "topic": "places",
+    "easy": true,
+    "ref": "GSI",
+    "url": "https://www.gsi.de/en/researchaccelerators/research_an_overview/new_elements/cities_countries_rivers",
+    "ru": {
+      "name": "Дармштадтий назвали в честь города Дармштадта. В какой стране он находится?",
+      "description": "В Германии",
+      "note": "В 1994 году в Дармштадте на ускорителе центра GSI впервые получили элемент № 110. В честь города его назвали дармштадтием.",
+      "wrong": [
+        "В Австрии",
+        "В Швейцарии",
+        "В Нидерландах"
+      ]
+    },
+    "en": {
+      "name": "Darmstadtium takes its name from the city of Darmstadt. In which country is it?",
+      "description": "Germany",
+      "note": "Researchers first made element 110 in 1994 at the GSI accelerator in Darmstadt. They named it darmstadtium after the city.",
+      "wrong": [
+        "Austria",
+        "Switzerland",
+        "The Netherlands"
+      ]
+    }
+  },
+  {
+    "id": "ename-americium",
+    "topic": "places",
+    "easy": false,
+    "ref": "RSC · Am",
+    "url": "https://periodic-table.rsc.org/element/95/Americium",
+    "ru": {
+      "name": "Какой элемент подсказал химикам название «америций» благодаря своему положению в таблице?",
+      "description": "Европий",
+      "note": "В двух нижних рядах таблицы америций стоит прямо под европием. Первооткрыватели так и объяснили выбор имени. Если сверху Европа, то снизу будет Америка.",
+      "wrong": [
+        "Тербий",
+        "Самарий",
+        "Гадолиний"
+      ]
+    },
+    "en": {
+      "name": "Which element inspired the name of americium because of its position in the periodic table?",
+      "description": "Europium",
+      "note": "The discoverers of americium drew attention to its position just below europium in the two rows at the foot of the table. Europe above, America below.",
+      "wrong": [
+        "Terbium",
+        "Samarium",
+        "Gadolinium"
+      ]
+    }
+  },
+  {
+    "id": "ename-berkelium",
+    "topic": "places",
+    "easy": true,
+    "ref": "GSI",
+    "url": "https://www.gsi.de/en/researchaccelerators/research_an_overview/new_elements/cities_countries_rivers",
+    "ru": {
+      "name": "Берклий назвали в честь города Беркли. Какой штат США дал имя его соседу по таблице, элементу № 98?",
+      "description": "Калифорния",
+      "note": "В городе Беркли учёные впервые получили берклий в 1949 году, а калифорний — в 1950-м. Первый элемент назвали в честь города, второй — в честь штата Калифорния.",
+      "wrong": [
+        "Невада",
+        "Аризона",
+        "Орегон"
+      ]
+    },
+    "en": {
+      "name": "The city of Berkeley gave its name to element 97. Which US state gave its name to its neighbour, element 98?",
+      "description": "California",
+      "note": "Scientists in Berkeley first made berkelium in 1949 and californium in 1950. They named the first element after the city and the second after the state of California.",
+      "wrong": [
+        "Nevada",
+        "Arizona",
+        "Oregon"
+      ]
+    }
+  },
+  {
+    "id": "ename-curium",
+    "topic": "people",
+    "easy": false,
+    "ref": "RSC · Cm",
+    "url": "https://periodic-table.rsc.org/element/96/curium",
+    "ru": {
+      "name": "Какой элемент назвали в честь сразу двух нобелевских лауреатов?",
+      "description": "Кюрий",
+      "note": "Кюрий назвали в честь Марии и Пьера Кюри. В 1903 году супруги разделили Нобелевскую премию по физике с Анри Беккерелем. А нобелий носит имя самого Альфреда Нобеля.",
+      "wrong": [
+        "Нобелий",
+        "Эйнштейний",
+        "Менделевий"
+      ]
+    },
+    "en": {
+      "name": "Which element honours two Nobel laureates at once?",
+      "description": "Curium",
+      "note": "Curium honours Marie and Pierre Curie, who shared the 1903 Nobel Prize in Physics with Henri Becquerel. Nobelium honours Alfred Nobel himself.",
+      "wrong": [
+        "Nobelium",
+        "Einsteinium",
+        "Mendelevium"
+      ]
+    }
+  },
+  {
+    "id": "ename-einsteinium",
+    "topic": "people",
+    "easy": true,
+    "ref": "RSC · Es",
+    "url": "https://periodic-table.rsc.org/element/99/einsteinium",
+    "ru": {
+      "name": "Вместо названия элемента в клетке № 99 написали E=mc². Какое название стёрли?",
+      "description": "Эйнштейний",
+      "note": "Эйнштейний назвали в честь Альберта Эйнштейна. Его знаменитая формула связывает энергию покоя тела с его массой.",
+      "wrong": [
+        "Фермий",
+        "Резерфордий",
+        "Лоуренсий"
+      ]
+    },
+    "en": {
+      "name": "Someone replaced the name of element 99 with E=mc². Which name did they erase?",
+      "description": "Einsteinium",
+      "note": "Einsteinium honours Albert Einstein. His famous equation relates the rest energy of an object to its mass.",
+      "wrong": [
+        "Fermium",
+        "Rutherfordium",
+        "Lawrencium"
+      ]
+    }
+  },
+  {
+    "id": "ename-labs",
+    "topic": "people",
+    "easy": false,
+    "ref": "IUPAC · 2012",
+    "url": "https://publications.iupac.org/pac/pdf/2012/pdf/8407x1669.pdf#page=2",
+    "ru": {
+      "name": "Что, согласно рекомендациям ИЮПАК 2012 года, увековечили в названиях флеровия и ливермория?",
+      "description": "Две лаборатории",
+      "note": "Флеровий назван в честь Лаборатории ядерных реакций имени Г. Н. Флёрова в Дубне, а ливерморий — в честь Ливерморской национальной лаборатории в США.",
+      "wrong": [
+        "Два города",
+        "Две фамилии физиков",
+        "Два университета"
+      ]
+    },
+    "en": {
+      "name": "According to IUPAC’s 2012 recommendations, what do the names flerovium and livermorium honour?",
+      "description": "Two laboratories",
+      "note": "Flerovium honours the Flerov Laboratory of Nuclear Reactions in Dubna, Russia. Livermorium honours Lawrence Livermore National Laboratory in the United States.",
+      "wrong": [
+        "Two cities",
+        "Two physicists",
+        "Two universities"
+      ]
+    }
+  },
+  {
+    "id": "ename-bohrium",
+    "topic": "people",
+    "easy": true,
+    "ref": "RSC · Bh",
+    "url": "https://periodic-table.rsc.org/element/107/bohrium",
+    "ru": {
+      "name": "Какой из этих элементов назвали в честь физика Нильса Бора?",
+      "description": "Борий",
+      "note": "Первооткрыватели предложили название «нильсборий». ИЮПАК оставил только фамилию учёного. А бор получил имя от буры.",
+      "wrong": [
+        "Бор",
+        "Бром",
+        "Барий"
+      ]
+    },
+    "en": {
+      "name": "Which of these elements was named after the Danish physicist Niels Bohr?",
+      "description": "Bohrium",
+      "note": "The discoverers proposed “nielsbohrium”. IUPAC kept just the surname. Boron takes its name from borax.",
+      "wrong": [
+        "Boron",
+        "Bromine",
+        "Barium"
+      ]
+    }
+  },
+  {
+    "id": "ename-lifetime",
+    "topic": "people",
+    "easy": false,
+    "ref": "Oak Ridge National Laboratory",
+    "url": "https://www.ornl.gov/blog/yuri-tsolakovich-oganessian",
+    "ru": {
+      "name": "Какие двое учёных ещё при жизни увидели свои фамилии в официальных названиях элементов?",
+      "description": "Гленн Сиборг и Юрий Оганесян",
+      "note": "Первым был Гленн Сиборг, в честь которого назвали сиборгий, № 106. Вторым стал Юрий Оганесян. В 2016 году ИЮПАК утвердил название «оганесон» для элемента № 118.",
+      "wrong": [
+        "Мария Кюри и Лиза Мейтнер",
+        "Энрико Ферми и Альберт Эйнштейн",
+        "Нильс Бор и Эрнест Резерфорд"
+      ]
+    },
+    "en": {
+      "name": "Which two scientists lived to see elements officially named after them?",
+      "description": "Glenn Seaborg and Yuri Oganessian",
+      "note": "Glenn Seaborg was the first, with seaborgium (106). Yuri Oganessian was the second. In 2016, IUPAC approved the name oganesson for element 118.",
+      "wrong": [
+        "Marie Curie and Lise Meitner",
+        "Enrico Fermi and Albert Einstein",
+        "Niels Bohr and Ernest Rutherford"
+      ]
+    }
+  },
+  {
+    "id": "ename-mendelevium",
+    "topic": "people",
+    "easy": true,
+    "ref": "RSC · Md",
+    "url": "https://periodic-table.rsc.org/element/101/mendelevium",
+    "ru": {
+      "name": "Он оставлял в своей таблице пустые клетки для ещё не открытых элементов. Чьё имя теперь носит элемент № 101?",
+      "description": "Дмитрия Менделеева",
+      "note": "Менделевий назвали в честь Дмитрия Менделеева. Он предсказал даже свойства элементов, для которых оставил место.",
+      "wrong": [
+        "Антуана Лавуазье",
+        "Джона Дальтона",
+        "Михаила Ломоносова"
+      ]
+    },
+    "en": {
+      "name": "He left gaps in his table for elements yet to be discovered. Whose name does element 101 bear today?",
+      "description": "Dmitri Mendeleev",
+      "note": "Mendelevium honours Dmitri Mendeleev. He even predicted the properties of elements that would fill gaps in his table.",
+      "wrong": [
+        "Antoine Lavoisier",
+        "John Dalton",
+        "Mikhail Lomonosov"
+      ]
+    }
+  },
+  {
+    "id": "ename-roentgenium",
+    "topic": "people",
+    "easy": false,
+    "ref": "RSC · Rg",
+    "url": "https://periodic-table.rsc.org/element/111/roentgenium",
+    "ru": {
+      "name": "Какой элемент носит имя самого первого лауреата Нобелевской премии по физике?",
+      "description": "Рентгений",
+      "note": "В 1901 году первую премию по физике получил Вильгельм Конрад Рентген за открытие X-лучей. В его честь назвали элемент № 111.",
+      "wrong": [
+        "Эйнштейний",
+        "Борий",
+        "Фермий"
+      ]
+    },
+    "en": {
+      "name": "Which element takes its name from the very first winner of the Nobel Prize in Physics?",
+      "description": "Roentgenium",
+      "note": "Wilhelm Conrad Röntgen won the first Nobel Prize in Physics in 1901 for discovering X-rays. Element 111 bears his name.",
+      "wrong": [
+        "Einsteinium",
+        "Bohrium",
+        "Fermium"
+      ]
+    }
+  },
+  {
+    "id": "ename-nobelium",
+    "topic": "people",
+    "easy": true,
+    "ref": "RSC · No",
+    "url": "https://periodic-table.rsc.org/element/102/nobelium",
+    "ru": {
+      "name": "Какое изобретение запатентовал в 1867 году человек, в честь которого назван нобелий?",
+      "description": "Динамит",
+      "note": "Элемент № 102 носит имя Альфреда Нобеля. Задолго до учреждения знаменитых премий он запатентовал динамит.",
+      "wrong": [
+        "Телефон",
+        "Фонограф",
+        "Дизельный двигатель"
+      ]
+    },
+    "en": {
+      "name": "What did the man behind the name nobelium patent in 1867?",
+      "description": "Dynamite",
+      "note": "Element 102 honours Alfred Nobel. He patented dynamite long before he established the prizes that bear his name.",
+      "wrong": [
+        "The telephone",
+        "The phonograph",
+        "The diesel engine"
+      ]
+    }
+  },
+  {
+    "id": "ename-samarium",
+    "topic": "people",
+    "easy": false,
+    "ref": "PubChem · Sm",
+    "url": "https://pubchem.ncbi.nlm.nih.gov/element/62",
+    "ru": {
+      "name": "Самарий назван в честь…",
+      "description": "Минерала",
+      "note": "Самарий назвали по минералу самарскиту, в котором его обнаружили. А сам минерал назвали в честь горного инженера Василия Самарского-Быховца.",
+      "wrong": [
+        "Учёного",
+        "Города",
+        "Области"
+      ]
+    },
+    "en": {
+      "name": "What was samarium named after directly?",
+      "description": "A mineral",
+      "note": "Samarium took its name from samarskite, the mineral in which it was found. The mineral itself was named after the mining engineer Vasily Samarsky-Bykhovets.",
+      "wrong": [
+        "A scientist",
+        "A city",
+        "A region"
+      ]
+    }
+  },
+  {
+    "id": "ename-copernicium",
+    "topic": "people",
+    "easy": true,
+    "ref": "RSC · Cn",
+    "url": "https://periodic-table.rsc.org/element/112/copernicium",
+    "ru": {
+      "name": "Какой элемент назвали в честь астронома, в чьей модели Земля обращается вокруг Солнца?",
+      "description": "Коперниций",
+      "note": "В таблице уже были элементы, названные в честь планет. Для элемента № 112 первооткрыватели выбрали имя астронома — Николая Коперника.",
+      "wrong": [
+        "Гелий",
+        "Теллур",
+        "Уран"
+      ]
+    },
+    "en": {
+      "name": "Which element honours the astronomer whose model put Earth in orbit around the Sun?",
+      "description": "Copernicium",
+      "note": "Several planets already had elements named after them. For element 112, the discoverers chose to honour an astronomer, Nicolaus Copernicus.",
+      "wrong": [
+        "Helium",
+        "Tellurium",
+        "Uranium"
+      ]
+    }
+  },
+  {
+    "id": "ename-noble-gases",
+    "topic": "words",
+    "easy": false,
+    "ref": "Wikipedia",
+    "url": "https://ru.wikipedia.org/wiki/Происхождение_названий_химических_элементов",
+    "ru": {
+      "name": "Зашли как-то в бар Лентяй, Новичок и Чужак. Какой из этих газов остался за дверью?",
+      "description": "Криптон",
+      "note": "Если перевести имена с греческого, аргон — «ленивый», неон — «новый», а ксенон — «чужой». Криптон так и остался «скрытым».",
+      "wrong": [
+        "Аргон",
+        "Ксенон",
+        "Неон"
+      ]
+    },
+    "en": {
+      "name": "A slacker, a newcomer and a stranger walk into a bar. Which noble gas is still outside?",
+      "description": "Krypton",
+      "note": "The Greek roots of argon, neon and xenon mean “lazy”, “new” and “strange”, respectively. Krypton stayed “hidden”.",
+      "wrong": [
+        "Argon",
+        "Xenon",
+        "Neon"
+      ]
+    }
+  },
+  {
+    "id": "ename-hydrogen",
+    "topic": "words",
+    "easy": true,
+    "ref": "PubChem · H",
+    "url": "https://pubchem.ncbi.nlm.nih.gov/element/Hydrogen",
+    "ru": {
+      "name": "Какое вещество «рождает» водород, если верить его названию?",
+      "description": "Воду",
+      "note": "При сгорании водорода в кислороде образуется вода. Отсюда греческие корни слова hydrogenium — «вода» и «рождаю». Русское название передаёт тот же смысл.",
+      "wrong": [
+        "Кислоту",
+        "Соль",
+        "Воздух"
+      ]
+    },
+    "en": {
+      "name": "What does hydrogen literally produce, according to its name?",
+      "description": "Water",
+      "note": "Hydrogen burns in oxygen to form water. Its name combines the Greek words for “water” and “forming”.",
+      "wrong": [
+        "Acid",
+        "Salt",
+        "Air"
+      ]
+    }
+  },
+  {
+    "id": "ename-twins",
+    "topic": "words",
+    "easy": false,
+    "ref": "RSC · Pr",
+    "url": "https://periodic-table.rsc.org/element/59/Praseodymium",
+    "ru": {
+      "name": "В 1885 году из одного «элемента» получили двух «близнецов» — зелёного и нового. Как их зовут?",
+      "description": "Празеодим и неодим",
+      "note": "До 1885 года дидим считали одним элементом. Карл Ауэр фон Вельсбах сумел разделить его на два. Оба названия сохранили греческое didymos — «близнец». У празеодима зелёные соли, а неодим стал «новым близнецом».",
+      "wrong": [
+        "Тербий и эрбий",
+        "Церий и лантан",
+        "Самарий и европий"
+      ]
+    },
+    "en": {
+      "name": "In 1885, one supposed element turned out to be a pair of twins, one “green” and one “new”. Who are they?",
+      "description": "Praseodymium and neodymium",
+      "note": "Carl Auer von Welsbach separated didymium into two elements. Both names retain the Greek didymos, “twin”. Green salts gave praseodymium its name. Neodymium is the “new twin”.",
+      "wrong": [
+        "Terbium and erbium",
+        "Cerium and lanthanum",
+        "Samarium and europium"
+      ]
+    }
+  },
+  {
+    "id": "ename-lithium",
+    "topic": "words",
+    "easy": true,
+    "ref": "RSC · Li",
+    "url": "https://periodic-table.rsc.org/element/3/Lithium",
+    "ru": {
+      "name": "У лития, палеолита и литосферы есть общий греческий корень. Что он означает?",
+      "description": "Камень",
+      "note": "Греческое lithos означает «камень». Литий обнаружили в минерале петалите. А палеолит — древний каменный век.",
+      "wrong": [
+        "Землю",
+        "Огонь",
+        "Металл"
+      ]
+    },
+    "en": {
+      "name": "Lithium, the Paleolithic and the lithosphere share a Greek root. What does it mean?",
+      "description": "Stone",
+      "note": "Lithos means “stone” in Greek. Lithium was discovered in a mineral called petalite. The Paleolithic is the Old Stone Age.",
+      "wrong": [
+        "Earth",
+        "Fire",
+        "Metal"
+      ]
+    }
+  },
+  {
+    "id": "ename-azot",
+    "topic": "words",
+    "easy": false,
+    "ref": "МГУ · N",
+    "url": "https://www.chem.msu.ru/rus/history/element/N.html",
+    "ru": {
+      "name": "Какой элемент входит в состав всех белков, хотя его русское название означает «безжизненный»?",
+      "description": "Азот",
+      "note": "Французское слово azote означает «безжизненный». Чистый азот не поддерживает дыхание, хотя атомы азота есть в каждой аминокислоте белка.",
+      "wrong": [
+        "Кислород",
+        "Углерод",
+        "Водород"
+      ]
+    },
+    "en": {
+      "name": "Its French name means “lifeless”, yet every protein contains it. Which element is it?",
+      "description": "Nitrogen",
+      "note": "The French name azote reflects the fact that pure nitrogen cannot sustain breathing. Yet every amino acid in a protein contains nitrogen.",
+      "wrong": [
+        "Oxygen",
+        "Carbon",
+        "Hydrogen"
+      ]
+    }
+  },
+  {
+    "id": "ename-chromium",
+    "topic": "words",
+    "easy": true,
+    "ref": "PubChem · Cr",
+    "url": "https://pubchem.ncbi.nlm.nih.gov/element/Chromium",
+    "ru": {
+      "name": "Что означает общий греческий корень в словах «хром» и «монохромный»?",
+      "description": "Цвет",
+      "note": "Chroma по-гречески означает «цвет». Сам хром серебристый, зато его соединения бывают зелёными, жёлтыми и оранжевыми.",
+      "wrong": [
+        "Блеск",
+        "Свет",
+        "Отражение"
+      ]
+    },
+    "en": {
+      "name": "Chromium and monochrome share a Greek root. What does it mean?",
+      "description": "Colour",
+      "note": "Chroma means “colour” in Greek. Chromium metal is silvery, but its compounds can be green, yellow or orange.",
+      "wrong": [
+        "Shine",
+        "Light",
+        "Reflection"
+      ]
+    }
+  },
+  {
+    "id": "ename-cities",
+    "topic": "words",
+    "easy": false,
+    "ref": "Wikipedia",
+    "url": "https://ru.wikipedia.org/wiki/Происхождение_названий_химических_элементов",
+    "ru": {
+      "name": "Маршрут по трём столицам зашифровали символами Lu → Hf → Ho. Куда едем?",
+      "description": "Париж → Копенгаген → Стокгольм",
+      "note": "Ключ — латинские имена городов. Лютеций назван в честь Парижа (Lutetia), гафний — Копенгагена (Hafnia), а гольмий — Стокгольма (Holmia).",
+      "wrong": [
+        "Париж → Стокгольм → Копенгаген",
+        "Копенгаген → Париж → Стокгольм",
+        "Стокгольм → Копенгаген → Париж"
+      ]
+    },
+    "en": {
+      "name": "Lu → Hf → Ho is a coded itinerary through three capitals. Where are we going?",
+      "description": "Paris → Copenhagen → Stockholm",
+      "note": "The key is the Latin names of the cities. Lutetium honours Paris (Lutetia), hafnium honours Copenhagen (Hafnia) and holmium honours Stockholm (Holmia).",
+      "wrong": [
+        "Paris → Stockholm → Copenhagen",
+        "Copenhagen → Paris → Stockholm",
+        "Stockholm → Copenhagen → Paris"
+      ]
+    }
+  },
+  {
+    "id": "ename-phosphorus",
+    "topic": "words",
+    "easy": true,
+    "ref": "Wikipedia",
+    "url": "https://ru.wikipedia.org/wiki/Происхождение_названий_химических_элементов",
+    "ru": {
+      "name": "Название какого элемента можно перевести как «светоносец»? Подсказка — «светофор».",
+      "description": "Фосфор",
+      "note": "В греческом названии фосфора первая часть означает «свет», а вторая — «несущий». В слове «светофор» первая часть русская, а греческое «-фор» имеет тот же смысл.",
+      "wrong": [
+        "Неон",
+        "Радий",
+        "Гелий"
+      ]
+    },
+    "en": {
+      "name": "Which element’s Greek name means “light-bearer”? Its white form glows in the dark.",
+      "description": "Phosphorus",
+      "note": "The Greek phōs means “light” and -phoros means “bearing”. White phosphorus gives off a faint glow as it reacts with oxygen.",
+      "wrong": [
+        "Neon",
+        "Radium",
+        "Helium"
+      ]
+    }
+  },
+  {
+    "id": "ename-ytterby",
+    "topic": "words",
+    "easy": false,
+    "ref": "RSC · Ytterby",
+    "url": "https://periodic-table.rsc.org/podcast/65/terbium",
+    "ru": {
+      "name": "Сколько элементов получили имена от названия одной шведской деревни Иттербю?",
+      "description": "Четыре",
+      "note": "Иттрий, тербий, эрбий и иттербий. Для каждого названия химики взяли разную часть одного и того же слова — Ytterby.",
+      "wrong": [
+        "Два",
+        "Три",
+        "Семь"
+      ]
+    },
+    "en": {
+      "name": "How many elements take their names from the Swedish village of Ytterby?",
+      "description": "Four",
+      "note": "Chemists took different parts of the name Ytterby to form four element names — yttrium, terbium, erbium and ytterbium.",
+      "wrong": [
+        "Two",
+        "Three",
+        "Seven"
+      ]
+    }
+  },
+  {
+    "id": "ename-carbon",
+    "topic": "words",
+    "easy": true,
+    "ref": "PubChem · C",
+    "url": "https://pubchem.ncbi.nlm.nih.gov/element/Carbon",
+    "ru": {
+      "name": "Углерод по-английски — carbon. Что означало латинское слово carbo?",
+      "description": "Древесный уголь",
+      "note": "В обоих языках элемент назван по углю. Латинское carbo означает «древесный уголь». Алмаз и графит тоже состоят из углерода.",
+      "wrong": [
+        "Сажу",
+        "Алмаз",
+        "Графит"
+      ]
+    },
+    "en": {
+      "name": "The name carbon comes from the Latin carbo. What did that word mean?",
+      "description": "Charcoal",
+      "note": "Carbo meant “charcoal” in Latin. Diamond and graphite are other familiar forms of carbon.",
+      "wrong": [
+        "Soot",
+        "Diamond",
+        "Graphite"
+      ]
+    }
+  },
+  {
+    "id": "ename-serbian-olovo",
+    "topic": "words",
+    "easy": true,
+    "ref": "Периодни систем елемената",
+    "url": "https://remis.rs/wp-content/uploads/2024/03/8.razred-Hemija-Periodni-sistem-elemenata-srpski.pdf",
+    "ru": {
+      "name": "Русский химик наклеил этикетку «Олово» на банку с Sn, а сербский — на банку с Pb. Кто ошибся?",
+      "description": "Никто",
+      "note": "Оба подписали банки правильно, каждый на своём языке. По-русски «олово» — это Sn, а по-сербски «олово» — свинец (Pb). Олово (Sn) по-сербски называется «калај».",
+      "wrong": [
+        "Только русский химик",
+        "Только сербский химик",
+        "Оба"
+      ]
+    },
+    "en": {
+      "name": "A Russian chemist put the label “Олово” on a jar of Sn. A Serbian chemist put the same label on a jar of Pb. Who got it wrong?",
+      "description": "Neither",
+      "note": "Both labels are correct in their own language. The word “олово” means tin (Sn) in Russian and lead (Pb) in Serbian. The Serbian word for tin is “калај”.",
+      "wrong": [
+        "Only the Russian chemist",
+        "Only the Serbian chemist",
+        "Both"
+      ]
+    }
+  },
+  {
+    "id": "ename-tungsten",
+    "topic": "metals",
+    "easy": false,
+    "ref": "RSC · W",
+    "url": "https://periodic-table.rsc.org/element/74/Tungsten",
+    "ru": {
+      "name": "Какой металл «съедал» волк из названия вольфрама?",
+      "description": "Олово",
+      "note": "Когда в оловянной руде попадался вольфрамит, часть олова уходила в шлак. Плавильщики говорили, что минерал пожирает олово, как волк овцу. Так в слове Wolfram появился немецкий Wolf — «волк».",
+      "wrong": [
+        "Серебро",
+        "Свинец",
+        "Медь"
+      ]
+    },
+    "en": {
+      "name": "Tungsten is called Wolfram in German. Which metal did the “wolf” in that name devour?",
+      "description": "Tin",
+      "note": "When tin ore contained wolframite, some of the tin ended up in the slag. Smelters said the mineral devoured tin like a wolf devouring a sheep.",
+      "wrong": [
+        "Silver",
+        "Lead",
+        "Copper"
+      ]
+    }
+  },
+  {
+    "id": "ename-beryllium",
+    "topic": "metals",
+    "easy": true,
+    "ref": "RSC · Be",
+    "url": "https://periodic-table.rsc.org/element/4/Beryllium",
+    "ru": {
+      "name": "Изумруд и аквамарин — разновидности берилла. Какому элементу этот минерал дал имя?",
+      "description": "Бериллию",
+      "note": "Бериллий назвали по минералу бериллу. В 1798 году Луи Воклен обнаружил в берилле и изумруде оксид одного и того же нового металла.",
+      "wrong": [
+        "Барию",
+        "Бору",
+        "Берклию"
+      ]
+    },
+    "en": {
+      "name": "Emerald and aquamarine are varieties of beryl. Which element got its name from this mineral?",
+      "description": "Beryllium",
+      "note": "Beryllium took its name from beryl. In 1798 Louis Vauquelin identified the oxide of the same new metal in beryl and emerald.",
+      "wrong": [
+        "Barium",
+        "Boron",
+        "Berkelium"
+      ]
+    }
+  },
+  {
+    "id": "ename-spirits",
+    "topic": "metals",
+    "easy": false,
+    "ref": "Wikipedia",
+    "url": "https://ru.wikipedia.org/wiki/Происхождение_названий_химических_элементов",
+    "ru": {
+      "name": "У какой пары соседей по таблице названия связаны с проделками горных духов?",
+      "description": "Кобальт и никель",
+      "note": "Кобальту дал имя кобольд, подземный проказник. А руду, которая выглядела как медная, но не давала меди, горняки прозвали Kupfernickel — «дьявольская медь». Никель унаследовал вторую часть прозвища.",
+      "wrong": [
+        "Железо и кобальт",
+        "Никель и медь",
+        "Медь и цинк"
+      ]
+    },
+    "en": {
+      "name": "Which two neighbours in the periodic table owe their names to mischievous spirits in the mines?",
+      "description": "Cobalt and nickel",
+      "note": "Cobalt takes its name from the kobold, a mischievous underground spirit. One ore looked like copper ore but yielded no copper. Miners dubbed it Kupfernickel, “devil’s copper”. The second half stuck.",
+      "wrong": [
+        "Iron and cobalt",
+        "Nickel and copper",
+        "Copper and zinc"
+      ]
+    }
+  },
+  {
+    "id": "ename-rhodium",
+    "topic": "metals",
+    "easy": true,
+    "ref": "RSC · Rh",
+    "url": "https://periodic-table.rsc.org/element/45/Rhodium",
+    "ru": {
+      "name": "В названии родия спрятан тот же цветок, что и в слове «рододендрон». Какой?",
+      "description": "Роза",
+      "note": "По-гречески rhodon — «роза». Уильям Волластон получил кристаллы соли родия розово-красного цвета. Оттенок и подсказал ему название металла.",
+      "wrong": [
+        "Лилия",
+        "Фиалка",
+        "Гвоздика"
+      ]
+    },
+    "en": {
+      "name": "Rhodium and rhododendron both take their names from the same flower. Which one?",
+      "description": "Rose",
+      "note": "Rhodon is Greek for “rose”. The rose-red crystals of a salt that William Wollaston obtained suggested the name rhodium.",
+      "wrong": [
+        "Lily",
+        "Violet",
+        "Carnation"
+      ]
+    }
+  },
+  {
+    "id": "ename-silver",
+    "topic": "metals",
+    "easy": false,
+    "ref": "Wikipedia",
+    "url": "https://ru.wikipedia.org/wiki/Происхождение_названий_химических_элементов",
+    "ru": {
+      "name": "Какой металл в названии платины стал «маленьким», а в старом названии ртути — «жидким»?",
+      "description": "Серебро",
+      "note": "Испанское platina — уменьшительное от plata, «серебро». А латинское название ртути hydrargyrum означает «жидкое серебро». От него и остался символ Hg.",
+      "wrong": [
+        "Свинец",
+        "Олово",
+        "Золото"
+      ]
+    },
+    "en": {
+      "name": "Which metal is “little” in the name of platinum and “liquid” in an old name for mercury?",
+      "description": "Silver",
+      "note": "The Spanish word platina is a diminutive of plata, “silver”. Mercury’s Latin name, hydrargyrum, means “liquid silver” and gives us the symbol Hg.",
+      "wrong": [
+        "Lead",
+        "Tin",
+        "Gold"
+      ]
+    }
+  },
+  {
+    "id": "ename-zirconium",
+    "topic": "metals",
+    "easy": true,
+    "ref": "RSC · Zr",
+    "url": "https://periodic-table.rsc.org/element/40/Zirconium",
+    "ru": {
+      "name": "Какой минерал дал имя цирконию?",
+      "description": "Циркон",
+      "note": "В 1789 году Мартин Клапрот исследовал циркон с острова Цейлон и выделил из него оксид нового элемента. Минерал дал имя и самому металлу.",
+      "wrong": [
+        "Кварц",
+        "Корунд",
+        "Цинкит"
+      ]
+    },
+    "en": {
+      "name": "Which mineral gave zirconium its name?",
+      "description": "Zircon",
+      "note": "In 1789 Martin Klaproth examined zircon from Ceylon and isolated the oxide of a new element. The mineral gave the metal its name.",
+      "wrong": [
+        "Quartz",
+        "Corundum",
+        "Zincite"
+      ]
+    }
+  },
+  {
+    "id": "ename-barium",
+    "topic": "metals",
+    "easy": false,
+    "ref": "PubChem · Ba",
+    "url": "https://pubchem.ncbi.nlm.nih.gov/element/56",
+    "ru": {
+      "name": "Барий и минерал барит получили имена от греческого barys. Что означает это слово?",
+      "description": "Тяжёлый",
+      "note": "Barys по-гречески значит «тяжёлый». Это слово дало имя и барию, и его плотному минералу бариту, который ещё называют тяжёлым шпатом.",
+      "wrong": [
+        "Мягкий",
+        "Блестящий",
+        "Хрупкий"
+      ]
+    },
+    "en": {
+      "name": "The name barium comes from the Greek barys. What does it mean?",
+      "description": "Heavy",
+      "note": "Barys means “heavy”. The same word gave its name to barite, a dense barium mineral also known as heavy spar.",
+      "wrong": [
+        "Soft",
+        "Shiny",
+        "Brittle"
+      ]
+    }
+  },
+  {
+    "id": "ename-iridium",
+    "topic": "metals",
+    "easy": true,
+    "ref": "RSC · Ir",
+    "url": "https://periodic-table.rsc.org/element/77/Iridium",
+    "ru": {
+      "name": "Соли иридия бывают самых разных цветов. Какое явление природы дало металлу имя?",
+      "description": "Радуга",
+      "note": "Ирида в греческой мифологии олицетворяла радугу. Смитсон Теннант вспомнил о ней, когда увидел, сколько разных цветов дают соединения иридия.",
+      "wrong": [
+        "Молния",
+        "Северное сияние",
+        "Закат"
+      ]
+    },
+    "en": {
+      "name": "Iridium salts come in many colours. Which natural phenomenon inspired the metal’s name?",
+      "description": "A rainbow",
+      "note": "Iris personified the rainbow in Greek mythology. The striking range of colours in iridium compounds inspired Smithson Tennant to name the metal after her.",
+      "wrong": [
+        "Lightning",
+        "The northern lights",
+        "A sunset"
+      ]
+    }
+  },
+  {
+    "id": "ename-molybdenum",
+    "topic": "metals",
+    "easy": false,
+    "ref": "PubChem · Mo",
+    "url": "https://pubchem.ncbi.nlm.nih.gov/element/42",
+    "ru": {
+      "name": "Какому металлу по ошибке досталось древнегреческое название свинца?",
+      "description": "Молибдену",
+      "note": "Греческое molybdos означает «свинец». Мягкий тёмный минерал молибденит долго принимали за свинцовую руду. А его формула — MoS₂.",
+      "wrong": [
+        "Олову",
+        "Сурьме",
+        "Висмуту"
+      ]
+    },
+    "en": {
+      "name": "Which metal inherited the ancient Greek name for lead through a case of mistaken identity?",
+      "description": "Molybdenum",
+      "note": "The Greek word molybdos means “lead”. People long mistook molybdenite, a soft, dark mineral, for a lead ore. Its formula is MoS₂.",
+      "wrong": [
+        "Tin",
+        "Antimony",
+        "Bismuth"
+      ]
+    }
+  },
+  {
+    "id": "ename-copper",
+    "topic": "metals",
+    "easy": true,
+    "ref": "RSC · Cu",
+    "url": "https://periodic-table.rsc.org/element/29/Copper",
+    "ru": {
+      "name": "Латинское название меди cuprum напоминает об острове, где добывали медь. О каком?",
+      "description": "О Кипре",
+      "note": "Римляне называли медь с Кипра aes Cyprium — «кипрский металл». Со временем появилось слово cuprum. Отсюда и символ Cu.",
+      "wrong": [
+        "О Крите",
+        "О Корсике",
+        "О Сицилии"
+      ]
+    },
+    "en": {
+      "name": "The Latin name for copper, cuprum, recalls an island where it was mined. Which one?",
+      "description": "Cyprus",
+      "note": "The Romans called the metal from Cyprus aes Cyprium, “metal of Cyprus”. This became cuprum, which gives copper its symbol Cu.",
+      "wrong": [
+        "Crete",
+        "Corsica",
+        "Sicily"
+      ]
+    }
+  },
+  {
+    "id": "ename-indium",
+    "topic": "lab",
+    "easy": false,
+    "ref": "RSC · In",
+    "url": "https://periodic-table.rsc.org/element/49/Indium",
+    "ru": {
+      "name": "Один из открывателей индия был дальтоником. Где его коллега увидел цвет индиго, давший элементу имя?",
+      "description": "В спектре",
+      "note": "Фердинанд Райх попросил Иеронима Рихтера взглянуть в спектроскоп. Тот заметил яркую сине-фиолетовую линию. Индий назвали по цвету индиго.",
+      "wrong": [
+        "В кристаллах соли",
+        "В осадке",
+        "В пламени горелки"
+      ]
+    },
+    "en": {
+      "name": "One of indium’s discoverers was colour-blind. Where did his colleague see the indigo colour that gave indium its name?",
+      "description": "In a spectrum",
+      "note": "Ferdinand Reich asked Hieronymus Richter to look through a spectroscope. Richter spotted a bright blue-violet line. Its indigo colour gave indium its name.",
+      "wrong": [
+        "In salt crystals",
+        "In a precipitate",
+        "In a burner flame"
+      ]
+    }
+  },
+  {
+    "id": "ename-chlorine",
+    "topic": "lab",
+    "easy": true,
+    "ref": "RSC · Cl",
+    "url": "https://periodic-table.rsc.org/element/17/Chlorine",
+    "ru": {
+      "name": "На какой цвет намекают названия хлора и хлорофилла?",
+      "description": "Зелёный",
+      "note": "Греческое chlōros означает «бледно-зелёный». Газообразный хлор жёлто-зелёный, а хлорофилл придаёт листьям зелёный цвет.",
+      "wrong": [
+        "Красный",
+        "Синий",
+        "Фиолетовый"
+      ]
+    },
+    "en": {
+      "name": "Which colour do the names chlorine and chlorophyll have in common?",
+      "description": "Green",
+      "note": "The Greek chlōros means “pale green”. Chlorine gas is yellow-green, and chlorophyll gives leaves their green colour.",
+      "wrong": [
+        "Red",
+        "Blue",
+        "Violet"
+      ]
+    }
+  },
+  {
+    "id": "ename-oxygen",
+    "topic": "lab",
+    "easy": false,
+    "ref": "RSC · O",
+    "url": "https://periodic-table.rsc.org/element/8/",
+    "ru": {
+      "name": "Формула HCl опровергает теорию Лавуазье о составе кислот. В названии какого элемента эта теория сохранилась?",
+      "description": "Кислорода",
+      "note": "Лавуазье считал, что в состав любой кислоты входит кислород. Отсюда oxygène — «рождающий кислоты». В молекуле HCl есть только водород и хлор.",
+      "wrong": [
+        "Серы",
+        "Азота",
+        "Фосфора"
+      ]
+    },
+    "en": {
+      "name": "The formula HCl disproves Lavoisier’s theory about what acids contain. Which element’s name keeps that theory alive?",
+      "description": "Oxygen",
+      "note": "Lavoisier thought every acid contained oxygen. His French name for the element, oxygène, means “acid former”. A molecule of HCl contains only hydrogen and chlorine.",
+      "wrong": [
+        "Sulfur",
+        "Nitrogen",
+        "Phosphorus"
+      ]
+    }
+  },
+  {
+    "id": "ename-rubidium",
+    "topic": "lab",
+    "easy": true,
+    "ref": "RSC · Rb",
+    "url": "https://periodic-table.rsc.org/element/37/Rubidium",
+    "ru": {
+      "name": "Какой цвет объединяет рубин и спектральные линии, давшие имя рубидию?",
+      "description": "Красный",
+      "note": "В спектре нового элемента Роберт Бунзен и Густав Кирхгоф увидели две яркие красные линии. Латинское rubidus означает «тёмно-красный».",
+      "wrong": [
+        "Синий",
+        "Зелёный",
+        "Жёлтый"
+      ]
+    },
+    "en": {
+      "name": "What colour do rubies share with the spectral lines that gave rubidium its name?",
+      "description": "Red",
+      "note": "Robert Bunsen and Gustav Kirchhoff saw two vivid red lines in the spectrum of the new element. The Latin rubidus means “deep red”.",
+      "wrong": [
+        "Blue",
+        "Green",
+        "Yellow"
+      ]
+    }
+  },
+  {
+    "id": "ename-thallium",
+    "topic": "lab",
+    "easy": false,
+    "ref": "RSC · Tl",
+    "url": "https://periodic-table.rsc.org/element/81/Thallium",
+    "ru": {
+      "name": "В спектроскопе Уильям Крукс увидел зелёную линию. Какой образ он выбрал для названия таллия?",
+      "description": "Молодой побег",
+      "note": "Греческое thallos — «зелёный побег» или «молодая веточка». Именно так Крукс описал цвет, который заметил в спектре.",
+      "wrong": [
+        "Хвойная иголка",
+        "Кристалл изумруда",
+        "Морская волна"
+      ]
+    },
+    "en": {
+      "name": "William Crookes saw a green line in a spectroscope. What image did he choose for the name thallium?",
+      "description": "A young shoot",
+      "note": "The Greek thallos means “green shoot” or “young twig”. Crookes used it to capture the colour of the spectral line.",
+      "wrong": [
+        "A pine needle",
+        "An emerald crystal",
+        "A sea wave"
+      ]
+    }
+  },
+  {
+    "id": "ename-astatine",
+    "topic": "lab",
+    "easy": true,
+    "ref": "RSC · At",
+    "url": "https://periodic-table.rsc.org/element/85/Astatine",
+    "ru": {
+      "name": "У астата нет ни одного стабильного изотопа. Что означает его название в переводе с греческого?",
+      "description": "Неустойчивый",
+      "note": "По-гречески astatos означает «неустойчивый». Это свойство общее для всех известных изотопов астата — каждый из них радиоактивен.",
+      "wrong": [
+        "Невидимый",
+        "Тяжёлый",
+        "Ядовитый"
+      ]
+    },
+    "en": {
+      "name": "Astatine has no stable isotopes. What does its name mean in Greek?",
+      "description": "Unstable",
+      "note": "The Greek astatos means “unstable”. All known isotopes of astatine are radioactive.",
+      "wrong": [
+        "Invisible",
+        "Heavy",
+        "Poisonous"
+      ]
+    }
+  },
+  {
+    "id": "ename-technetium",
+    "topic": "lab",
+    "easy": false,
+    "ref": "Caltech · NED",
+    "url": "https://vo.ned.ipac.caltech.edu/level5/Glossary/Jaschek/Tc.html",
+    "ru": {
+      "name": "Какой элемент назвали «искусственным», а в 1952 году обнаружили в звёздах?",
+      "description": "Технеций",
+      "note": "Технеций открыли, когда исследовали облучённый образец молибдена. За это он и получил имя от греческого слова «искусственный». А в 1952 году астроном Пол Меррилл нашёл линии технеция в спектрах звёзд.",
+      "wrong": [
+        "Прометий",
+        "Астат",
+        "Нептуний"
+      ]
+    },
+    "en": {
+      "name": "Which element got a name meaning “artificial”, only to turn up in stars in 1952?",
+      "description": "Technetium",
+      "note": "Scientists first identified technetium in an irradiated sample of molybdenum and named it after the Greek word for “artificial”. In 1952, astronomer Paul Merrill spotted its spectral lines in starlight.",
+      "wrong": [
+        "Promethium",
+        "Astatine",
+        "Neptunium"
+      ]
+    }
+  },
+  {
+    "id": "ename-caesium",
+    "topic": "lab",
+    "easy": true,
+    "ref": "RSC · Cs",
+    "url": "https://periodic-table.rsc.org/element/55/Caesium",
+    "ru": {
+      "name": "Цезий получил «небесное» имя за две линии в спектре. Какого они цвета?",
+      "description": "Голубого",
+      "note": "Цезий назвали по латинскому слову caesius — «небесно-голубой». Две голубые линии заметили, исследуя минеральную воду.",
+      "wrong": [
+        "Красного",
+        "Зелёного",
+        "Жёлтого"
+      ]
+    },
+    "en": {
+      "name": "Caesium has a “sky-coloured” name thanks to two lines in its spectrum. What colour were they?",
+      "description": "Blue",
+      "note": "The Latin caesius means “sky blue”. Two blue lines appeared in the spectrum of a sample obtained from mineral water.",
+      "wrong": [
+        "Red",
+        "Green",
+        "Yellow"
+      ]
+    }
+  },
+  {
+    "id": "ename-osmium",
+    "topic": "lab",
+    "easy": false,
+    "ref": "RSC · Os",
+    "url": "https://periodic-table.rsc.org/element/76/osmium",
+    "ru": {
+      "name": "Название брома означает «зловоние». А какой металл получил имя за резкий запах собственного оксида?",
+      "description": "Осмий",
+      "note": "По-гречески bromos означает «зловоние», а osmē — «запах». Имя осмию дал резкий запах его летучего оксида OsO₄.",
+      "wrong": [
+        "Иридий",
+        "Родий",
+        "Рутений"
+      ]
+    },
+    "en": {
+      "name": "Bromine takes its name from the Greek for “stench”. Which metal owes its name to the pungent smell of its oxide?",
+      "description": "Osmium",
+      "note": "In Greek, bromos means “stench” and osmē means “smell”. Osmium owes its name to the sharp smell of its volatile oxide, OsO₄.",
+      "wrong": [
+        "Iridium",
+        "Rhodium",
+        "Ruthenium"
+      ]
+    }
+  },
+  {
+    "id": "ename-iodine",
+    "topic": "lab",
+    "easy": true,
+    "ref": "PubChem · I",
+    "url": "https://pubchem.ncbi.nlm.nih.gov/element/53",
+    "ru": {
+      "name": "Аптечный раствор йода бурый. А какого цвета пары, которым йод обязан своим названием?",
+      "description": "Фиолетовые",
+      "note": "Греческое слово iōdēs значит «фиалкового цвета». Имя элементу дали по цвету паров. Кристаллы йода при этом почти чёрные.",
+      "wrong": [
+        "Бурые",
+        "Жёлтые",
+        "Зелёные"
+      ]
+    },
+    "en": {
+      "name": "Tincture of iodine is brown. What colour is the vapour that gave iodine its name?",
+      "description": "Violet",
+      "note": "The Greek word iōdēs means “violet-coloured”. It describes the vapour. Solid iodine forms almost black crystals.",
+      "wrong": [
+        "Brown",
+        "Yellow",
+        "Green"
+      ]
+    }
+  },
+  {
+    "id": "ename-comet",
+    "topic": "myths",
+    "easy": false,
+    "ref": "Wikipedia",
+    "url": "https://ru.wikipedia.org/wiki/Происхождение_названий_химических_элементов",
+    "ru": {
+      "name": "В честь чего не назван ни один из 118 химических элементов?",
+      "description": "Кометы",
+      "note": "Штат Теннесси дал имя теннессину, астероид Паллада — палладию, а шведская деревня Иттербю — иттрию. Ни одна комета пока не дала имени элементу.",
+      "wrong": [
+        "Деревни",
+        "Штата США",
+        "Астероида"
+      ]
+    },
+    "en": {
+      "name": "Which of these has never given its name to any of the 118 elements?",
+      "description": "A comet",
+      "note": "Tennessine takes its name from the US state of Tennessee, palladium from the asteroid Pallas and yttrium from the Swedish village of Ytterby. No comet has had the honour yet.",
+      "wrong": [
+        "A village",
+        "A US state",
+        "An asteroid"
+      ]
+    }
+  },
+  {
+    "id": "ename-thorium",
+    "topic": "myths",
+    "easy": true,
+    "ref": "RSC · Th",
+    "url": "https://periodic-table.rsc.org/element/90/Thorium",
+    "ru": {
+      "name": "Какой элемент назвали в честь скандинавского бога грома?",
+      "description": "Торий",
+      "note": "Торий (Th) назвали в честь Тора, бога грома в скандинавских мифах.",
+      "wrong": [
+        "Титан",
+        "Тантал",
+        "Теллур"
+      ]
+    },
+    "en": {
+      "name": "Which element was named after the Norse god of thunder?",
+      "description": "Thorium",
+      "note": "Thorium (Th) was named after Thor, the god of thunder in Norse mythology.",
+      "wrong": [
+        "Titanium",
+        "Tantalum",
+        "Tellurium"
+      ]
+    }
+  },
+  {
+    "id": "ename-niobium",
+    "topic": "myths",
+    "easy": false,
+    "ref": "RSC · Nb",
+    "url": "https://periodic-table.rsc.org/element/41/",
+    "ru": {
+      "name": "Над каким элементом в таблице Менделеева стоит его мифологическая дочь?",
+      "description": "Над танталом",
+      "note": "Над танталом стоит ниобий. Ниоба в греческих мифах — дочь Тантала. Имя выбрали из-за химического сходства двух металлов. Даже в рудах они часто встречаются вместе.",
+      "wrong": [
+        "Над цирконием",
+        "Над вольфрамом",
+        "Над титаном"
+      ]
+    },
+    "en": {
+      "name": "Which element sits directly below its mythological daughter in the periodic table?",
+      "description": "Tantalum",
+      "note": "Niobium sits above tantalum. In Greek myth, Niobe was the daughter of Tantalus. The family connection reflects the metals’ similar chemistry. They often occur in the same ores.",
+      "wrong": [
+        "Zirconium",
+        "Tungsten",
+        "Titanium"
+      ]
+    }
+  },
+  {
+    "id": "ename-helium",
+    "topic": "myths",
+    "easy": true,
+    "ref": "RSC · He",
+    "url": "https://periodic-table.rsc.org/element/2/Helium",
+    "ru": {
+      "name": "Гелий нашли в спектре этого небесного тела раньше, чем на Земле. Какое светило дало ему имя?",
+      "description": "Солнце",
+      "note": "Hēlios по-гречески означает «Солнце». В 1868 году во время солнечного затмения астрономы заметили в спектре незнакомую жёлтую линию.",
+      "wrong": [
+        "Луна",
+        "Марс",
+        "Венера"
+      ]
+    },
+    "en": {
+      "name": "Helium was first detected in the spectrum of the object it was named after. Which object was it?",
+      "description": "The Sun",
+      "note": "Hēlios means “Sun” in Greek. An unfamiliar yellow line appeared in the solar spectrum during an eclipse in 1868.",
+      "wrong": [
+        "The Moon",
+        "Mars",
+        "Venus"
+      ]
+    }
+  },
+  {
+    "id": "ename-cerium",
+    "topic": "myths",
+    "easy": false,
+    "ref": "RSC · Ce",
+    "url": "https://periodic-table.rsc.org/element/58/Cerium",
+    "ru": {
+      "name": "Чему именно церий обязан своим названием?",
+      "description": "Карликовая планета Церера",
+      "note": "Церий назвали в честь Цереры, которую астрономы открыли всего двумя годами раньше. А сама Церера получила имя римской богини земледелия.",
+      "wrong": [
+        "Римская богиня Церера",
+        "Храм Цереры в Риме",
+        "Город в Италии"
+      ]
+    },
+    "en": {
+      "name": "Ceres is both a Roman goddess and a dwarf planet. What directly inspired the name cerium in 1803?",
+      "description": "The celestial body",
+      "note": "Chemists named cerium after the recently discovered celestial body Ceres. It already bore the name of the Roman goddess of agriculture.",
+      "wrong": [
+        "The goddess herself",
+        "Her temple in Rome",
+        "An Italian town"
+      ]
+    }
+  },
+  {
+    "id": "ename-vanadium",
+    "topic": "myths",
+    "easy": true,
+    "ref": "RSC · V",
+    "url": "https://periodic-table.rsc.org/element/23/Vanadium",
+    "ru": {
+      "name": "Ванадий назвали в честь богини красоты ещё до того, как получили чистый металл. Чем любовались химики?",
+      "description": "Окраской растворов",
+      "note": "Цвета соединений ванадия подсказали химикам имя Ванадис — так называли богиню Фрейю. При восстановлении ванадия(V) в кислой среде жёлтый раствор становится синим, затем зелёным и наконец фиолетовым.",
+      "wrong": [
+        "Блеском руды",
+        "Формой кристаллов",
+        "Цветом пламени"
+      ]
+    },
+    "en": {
+      "name": "Vanadium was named after a goddess of beauty before anyone isolated the pure metal. What did chemists admire?",
+      "description": "The colours of its solutions",
+      "note": "The colours of vanadium compounds inspired the name Vanadis, another name for the goddess Freyja. As vanadium(V) is reduced in acidic solution, the colour changes from yellow to blue, then green and finally violet.",
+      "wrong": [
+        "The lustre of the ore",
+        "The shape of its crystals",
+        "The colour of a flame"
+      ]
+    }
+  },
+  {
+    "id": "ename-selenium",
+    "topic": "myths",
+    "easy": false,
+    "ref": "RSC · Se",
+    "url": "https://periodic-table.rsc.org/element/34/Selenium",
+    "ru": {
+      "name": "Теллур назвали в честь Земли. Какой элемент Берцелиус выбрал ей в «спутники»?",
+      "description": "Селен",
+      "note": "Сначала Берцелиус принял новое вещество за теллур. Для похожего элемента он выбрал «лунное» имя. По-латыни tellus — Земля, по-гречески selēnē — Луна.",
+      "wrong": [
+        "Гелий",
+        "Палладий",
+        "Церий"
+      ]
+    },
+    "en": {
+      "name": "Tellurium was named after Earth. Which element did Berzelius name after Earth’s satellite?",
+      "description": "Selenium",
+      "note": "Berzelius initially mistook the new substance for tellurium. He chose a lunar name for its chemical cousin. Tellus is Latin for Earth, and selēnē is Greek for the Moon.",
+      "wrong": [
+        "Helium",
+        "Palladium",
+        "Cerium"
+      ]
+    }
+  },
+  {
+    "id": "ename-promethium",
+    "topic": "myths",
+    "easy": true,
+    "ref": "RSC · Pm",
+    "url": "https://periodic-table.rsc.org/element/61/Promethium",
+    "ru": {
+      "name": "По мифу, он украл огонь у богов и отдал его людям. Какой элемент носит его имя?",
+      "description": "Прометий",
+      "note": "Прометей принёс людям огонь. В таблице Менделеева его имя носит прометий, элемент № 61.",
+      "wrong": [
+        "Торий",
+        "Тантал",
+        "Гелий"
+      ]
+    },
+    "en": {
+      "name": "In Greek myth he stole fire from the gods and gave it to humans. Which element bears his name?",
+      "description": "Promethium",
+      "note": "Prometheus brought fire to humanity. His name lives on in promethium, element 61.",
+      "wrong": [
+        "Thorium",
+        "Tantalum",
+        "Helium"
+      ]
+    }
+  },
+  {
+    "id": "ename-planets",
+    "topic": "myths",
+    "easy": false,
+    "ref": "Wikipedia",
+    "url": "https://ru.wikipedia.org/wiki/Происхождение_названий_химических_элементов",
+    "ru": {
+      "name": "№ 92 — уран, № 93 — нептуний, № 94 — плутоний. В честь какой планеты назвали бы № 91, если продолжить ряд назад?",
+      "description": "Сатурна",
+      "note": "Когда называли плутоний, Плутон ещё считался планетой. Уран, Нептун и Плутон занимали седьмое, восьмое и девятое места по удалённости от Солнца. Шестой — Сатурн. А настоящее имя элемента № 91 — протактиний.",
+      "wrong": [
+        "Юпитера",
+        "Марса",
+        "Венеры"
+      ]
+    },
+    "en": {
+      "name": "92 is uranium, 93 is neptunium and 94 is plutonium. Going backwards, which planet would give element 91 its name?",
+      "description": "Saturn",
+      "note": "When plutonium was named, Pluto still counted as a planet. Uranus, Neptune and Pluto came seventh, eighth and ninth from the Sun. Saturn is sixth. Element 91 is actually called protactinium.",
+      "wrong": [
+        "Jupiter",
+        "Mars",
+        "Venus"
+      ]
+    }
+  },
+  {
+    "id": "ename-titanium",
+    "topic": "myths",
+    "easy": true,
+    "ref": "RSC · Ti",
+    "url": "https://periodic-table.rsc.org/element/22/Titanium",
+    "ru": {
+      "name": "Есть металл титан, есть спутник Сатурна Титан. В честь кого или чего назвали металл?",
+      "description": "Титанов из греческих мифов",
+      "note": "Химик Мартин Клапрот выбрал имя в честь титанов из древнегреческих мифов. Совпадение со спутником Сатурна легко сбивает с толку.",
+      "wrong": [
+        "Спутника Сатурна",
+        "Римского императора Тита",
+        "Горы Титано"
+      ]
+    },
+    "en": {
+      "name": "Saturn has a moon called Titan. Who or what was the metal titanium named after?",
+      "description": "The Titans of Greek myth",
+      "note": "Martin Klaproth named the metal after the Titans of Greek mythology. Saturn’s moon makes a tempting alternative.",
+      "wrong": [
+        "Saturn’s moon",
+        "The Roman emperor Titus",
+        "Mount Titano"
+      ]
+    }
+  },
+  {
+    "id": "ename-seaborg-post",
+    "topic": "chgk",
+    "easy": false,
+    "ref": "ЧГК · Артём Семёнов",
+    "url": "https://gotquestions.online/question/375224",
+    "ru": {
+      "name": "Sg, Lr, Bk, Cf, Am. Что журналист в шутку зашифровал этими пятью символами для химика Гленна Сиборга?",
+      "description": "Его почтовый адрес",
+      "note": "Сиборгий — адресат, лоуренсий — лаборатория имени Лоуренса. А дальше как на конверте. Берклий — город Беркли, калифорний — штат Калифорния, америций — Америка.",
+      "wrong": [
+        "Его научные звания",
+        "Имена его соавторов",
+        "Маршрут его поездки"
+      ]
+    },
+    "en": {
+      "name": "Sg, Lr, Bk, Cf, Am. What did a journalist jokingly write out for Glenn Seaborg using these five symbols?",
+      "description": "His mailing address",
+      "note": "Seaborgium gives the recipient, lawrencium the Lawrence laboratory. Berkelium, californium and americium give Berkeley, California, America.",
+      "wrong": [
+        "His academic titles",
+        "His co-authors’ names",
+        "His travel itinerary"
+      ]
+    }
+  },
+  {
+    "id": "ename-tatar-mercury",
+    "topic": "chgk",
+    "easy": true,
+    "ref": "ТВ-ЧГК · Ирек Галимуллин",
+    "url": "https://xn----etbqgrg5bs.xn--p1ai/igry-2020-yh/sezon-2023/19032023-pervaya-igra-vesenney-serii",
+    "ru": {
+      "name": "По-татарски «тере» значит «живой», а «көмеш» — «серебро». Какой металл зовут «терекөмеш»?",
+      "description": "Ртуть",
+      "note": "«Терекөмеш» — ртуть. При комнатной температуре она жидкая, и её серебристые капли так легко перекатываются, что кажутся живыми.",
+      "wrong": [
+        "Платину",
+        "Олово",
+        "Галлий"
+      ]
+    },
+    "en": {
+      "name": "In Tatar, tere means “alive” and kömeş means “silver”. Which metal goes by the name терекөмеш?",
+      "description": "Mercury",
+      "note": "The Tatar word терекөмеш means mercury. Liquid at room temperature, its silvery droplets roll about as if they were alive.",
+      "wrong": [
+        "Platinum",
+        "Tin",
+        "Gallium"
+      ]
+    }
+  },
+  {
+    "id": "ename-rhine-gold",
+    "topic": "chgk",
+    "easy": false,
+    "ref": "ЧГК · Михаил Перлин",
+    "url": "https://gotquestions.online/question/333099",
+    "ru": {
+      "name": "Рихард Вагнер написал оперу о золоте одной реки. Какой металл назван в честь самой реки?",
+      "description": "Рений",
+      "note": "Опера называется «Золото Рейна». От латинского названия Рейна, Rhenus, произошло название рения. Отсюда и символ Re.",
+      "wrong": [
+        "Рутений",
+        "Родий",
+        "Радий"
+      ]
+    },
+    "en": {
+      "name": "Richard Wagner wrote an opera about the gold of a certain river. Which metal was named after the river itself?",
+      "description": "Rhenium",
+      "note": "The opera is Das Rheingold, or The Rhine Gold. The Latin name of the Rhine, Rhenus, gave rhenium its name and its symbol, Re.",
+      "wrong": [
+        "Ruthenium",
+        "Rhodium",
+        "Radium"
+      ]
+    }
+  },
+  {
+    "id": "ename-nobelium-no",
+    "topic": "chgk",
+    "easy": true,
+    "ref": "ЧГК · Мишель Матвеев",
+    "url": "https://gotquestions.online/question/66764",
+    "ru": {
+      "name": "«Ты вообще существуешь?» У какого элемента сам химический символ даёт отрицательный ответ по-английски?",
+      "description": "Нобелий",
+      "note": "Нобелий назвали в честь Альфреда Нобеля. Его символ No выглядит как английское «нет». У остальных вариантов символы Ne, N и Na.",
+      "wrong": [
+        "Неон",
+        "Азот",
+        "Натрий"
+      ]
+    },
+    "en": {
+      "name": "“Do you even exist?” Which element can answer that question in the negative just by signing its symbol?",
+      "description": "Nobelium",
+      "note": "Nobelium honours Alfred Nobel. Its chemical symbol spells out the answer “No”. The other three symbols are Ne, N and Na.",
+      "wrong": [
+        "Neon",
+        "Nitrogen",
+        "Sodium"
+      ]
+    }
+  },
+  {
+    "id": "ename-tantalus",
+    "topic": "chgk",
+    "easy": false,
+    "ref": "ЧГК · Александр Коробейников",
+    "url": "https://gotquestions.online/question/494882",
+    "ru": {
+      "name": "Химик погрузил оксид нового металла в кислоту, а тот словно не мог «напиться». В честь кого назвали металл?",
+      "description": "Тантала",
+      "note": "По мифу, Тантал стоял в воде, но стоило ему наклониться, как вода отступала. Андерсу Экебергу это напомнил оксид, который не растворялся даже в избытке кислоты.",
+      "wrong": [
+        "Сизифа",
+        "Прометея",
+        "Икара"
+      ]
+    },
+    "en": {
+      "name": "An oxide of a new metal sat in acid but seemed unable to “drink”. Which mythical figure gave the metal its name?",
+      "description": "Tantalus",
+      "note": "Tantalus stood in water that receded whenever he bent down to drink. Anders Ekeberg thought of him when an oxide would not dissolve even in excess acid. He named the metal tantalum.",
+      "wrong": [
+        "Sisyphus",
+        "Prometheus",
+        "Icarus"
+      ]
+    }
+  },
+  {
+    "id": "ename-oganesson-letter",
+    "topic": "chgk",
+    "easy": true,
+    "ref": "ЧГК · Владимир Исаев",
+    "url": "https://gotquestions.online/question/52376",
+    "ru": {
+      "name": "Одну букву в фамилии Оганесян заменили, и получилось название элемента из группы благородных газов. Какую замену сделали?",
+      "description": "Я на О",
+      "note": "Оганесян → оганесон. Так в названии элемента соединились фамилия физика Юрия Оганесяна и окончание «-он», общее для неона, аргона и других его соседей по группе.",
+      "wrong": [
+        "А на Е",
+        "С на З",
+        "Н на Й"
+      ]
+    },
+    "en": {
+      "name": "One Cyrillic letter in Yuri Oganessian’s surname, Оганесян, changed to form the Russian name of a group 18 element. Which one?",
+      "description": "Я (ya) to О (o)",
+      "note": "In Cyrillic, Оганесян becomes оганесон. The Russian letter я (ya) changes to о. The English name oganesson also ends in -on, like neon and argon.",
+      "wrong": [
+        "А (a) to Е (e)",
+        "С (s) to З (z)",
+        "Н (n) to Й (y)"
+      ]
+    }
+  },
+  {
+    "id": "ename-chekhov-dogs",
+    "topic": "chgk",
+    "easy": false,
+    "ref": "ЧГК · Владимир Ковалев",
+    "url": "https://gotquestions.online/question/173360",
+    "ru": {
+      "name": "Одну таксу Чехова звали Хина Марковна. Кличка второй в переводе с греческого означает «зловоние». Как звали пса?",
+      "description": "Бром Исаевич",
+      "note": "Бром получил имя от греческого brōmos — «зловоние». Клички Хина и Бром придумала сестра Чехова Мария Павловна. Сам писатель добавил отчества.",
+      "wrong": [
+        "Йод Исаевич",
+        "Хлор Исаевич",
+        "Фтор Исаевич"
+      ]
+    },
+    "en": {
+      "name": "One of Anton Chekhov’s dachshunds was called Khina Markovna. The other had a chemical name derived from the Greek for “stench”. What was it?",
+      "description": "Bromine",
+      "note": "The dog was Brom Isayevich. Brom is Russian for bromine, from the Greek brōmos, “stench”. Chekhov’s sister Maria picked the names and he added patronymics.",
+      "wrong": [
+        "Iodine",
+        "Chlorine",
+        "Fluorine"
+      ]
+    }
+  },
+  {
+    "id": "ename-gliny",
+    "topic": "chgk",
+    "easy": true,
+    "ref": "ЧГК · Дмитрий Смирнов",
+    "url": "https://gotquestions.online/question/147237",
+    "ru": {
+      "name": "Какой металл в «Основах химии» Менделеева назывался ещё и «глинием»? Его оксид до сих пор зовут глинозёмом.",
+      "description": "Алюминий",
+      "note": "Глинозём — оксид алюминия Al₂O₃. В первом издании у Менделеева встречаются оба названия металла, «алюминий» и «глиний». В следующих изданиях «глиний» исчез.",
+      "wrong": [
+        "Магний",
+        "Кальций",
+        "Титан"
+      ]
+    },
+    "en": {
+      "name": "Mendeleev once called this light metal gliniy, after the Russian word for clay. Its oxide is still called glinozyom. Which metal is it?",
+      "description": "Aluminium",
+      "note": "Glinozyom is alumina, Al₂O₃. In the first edition of his Principles of Chemistry, Mendeleev used both aluminium and gliniy. The latter disappeared from later editions.",
+      "wrong": [
+        "Magnesium",
+        "Calcium",
+        "Titanium"
+      ]
+    }
+  },
+  {
+    "id": "ename-gallus",
+    "topic": "chgk",
+    "easy": false,
+    "ref": "ЧГК · Дмитрий Осипов",
+    "url": "https://gotquestions.online/question/223814",
+    "ru": {
+      "name": "Лекок де Буабодран посвятил галлий Франции. Из-за какой птицы его заподозрили в том, что он увековечил ещё и себя?",
+      "description": "Петуха",
+      "note": "По-французски петух — le coq, по-латыни — gallus. Отсюда и шутка о фамилии Лекок. Сам химик писал, что взял за основу Gallia — латинское название Франции.",
+      "wrong": [
+        "Орла",
+        "Павлина",
+        "Гуся"
+      ]
+    },
+    "en": {
+      "name": "Lecoq de Boisbaudran named gallium after France. Which bird prompted the joke that he had also named it after himself?",
+      "description": "A rooster",
+      "note": "A rooster is le coq in French and gallus in Latin. The wordplay links Lecoq to gallium. The chemist himself credited Gallia, the Latin name for France.",
+      "wrong": [
+        "An eagle",
+        "A peacock",
+        "A goose"
+      ]
+    }
+  },
+  {
+    "id": "ename-herschel",
+    "topic": "chgk",
+    "easy": true,
+    "ref": "ЧГК · Михаил Зильберштейн",
+    "url": "https://gotquestions.online/question/253539",
+    "ru": {
+      "name": "В 1781 году Гершель открыл его в телескоп, а в 1789-м Клапрот — в руде. Что это?",
+      "description": "Уран",
+      "note": "Уильям Гершель открыл планету Уран. Восемь лет спустя Мартин Клапрот обнаружил в руде новый элемент и дал ему имя недавно открытой планеты.",
+      "wrong": [
+        "Нептун",
+        "Плутон",
+        "Сатурн"
+      ]
+    },
+    "en": {
+      "name": "Herschel found a planet through a telescope in 1781. Eight years later Klaproth borrowed its name for a metal. Which one?",
+      "description": "Uranium",
+      "note": "William Herschel discovered Uranus. In 1789 Martin Klaproth identified a new element in pitchblende and named it uranium after the planet.",
+      "wrong": [
+        "Neptunium",
+        "Plutonium",
+        "Mercury"
+      ]
+    }
+  },
+  {
+    "id": "ename-mendeleev-eka",
+    "topic": "chgk",
+    "easy": false,
+    "ref": "ТВ-ЧГК · Ирина Прошина",
+    "url": "https://xn----etbqgrg5bs.xn--p1ai/irina-proshina-ob-ukrepitelyah-periodicheskogo-zakona",
+    "ru": {
+      "name": "С какой общей приставки начинались названия, которые Менделеев дал скандию, галлию и германию ещё до их открытия?",
+      "description": "Эка-",
+      "note": "Экабор, экаалюминий и экасилиций. На санскрите eka означает «один». Первооткрывателей этих элементов Менделеев назвал «укрепителями периодического закона».",
+      "wrong": [
+        "Прото-",
+        "Нео-",
+        "Пра-"
+      ]
+    },
+    "en": {
+      "name": "Before scandium, gallium and germanium were discovered, Mendeleev gave them temporary names. Which prefix did they share?",
+      "description": "Eka-",
+      "note": "Mendeleev called them eka-boron, eka-aluminium and eka-silicon. Their properties confirmed his predictions. Eka means “one” in Sanskrit.",
+      "wrong": [
+        "Proto-",
+        "Neo-",
+        "Pre-"
+      ]
+    }
+  },
+  {
+    "id": "ename-silver-medal",
+    "topic": "chgk",
+    "easy": true,
+    "ref": "ТВ-ЧГК · Дмитрий Геймур",
+    "url": "https://xn----etbqgrg5bs.xn--p1ai/dmitriy-geymur-o-shifrovke-pro-argentinu",
+    "ru": {
+      "name": "В чёрном ящике — медаль за второе место. Какой сборной Южной Америки она положена уже по названию страны?",
+      "description": "Аргентины",
+      "note": "За второе место дают серебро. На латыни серебро — argentum. Отсюда и символ Ag, и название Аргентины.",
+      "wrong": [
+        "Бразилии",
+        "Уругвая",
+        "Колумбии"
+      ]
+    },
+    "en": {
+      "name": "The black box holds a medal for second place. Judging by its country’s name, which South American team should always get it?",
+      "description": "Argentina",
+      "note": "Second place earns silver. Its Latin name, argentum, gave us both the symbol Ag and the name Argentina.",
+      "wrong": [
+        "Brazil",
+        "Uruguay",
+        "Colombia"
+      ]
+    }
+  },
+  {
+    "id": "ename-half-life",
+    "topic": "chgk",
+    "easy": false,
+    "ref": "ЧГК · Кирилл Карташов",
+    "url": "https://gotquestions.online/question/396908",
+    "ru": {
+      "name": "В газетах 1930-х мелькнуло название «муссолиний». Какое свойство предполагаемого элемента сочли дурной приметой для режима?",
+      "description": "Короткий период полураспада",
+      "note": "Физик Орсо Корбино пошутил, что режиму могут предсказать столь же недолгую жизнь. «Муссолиний» был газетной выдумкой. Группа Энрико Ферми такого названия не предлагала.",
+      "wrong": [
+        "Высокую плотность",
+        "Большой заряд ядра",
+        "Сходство с ураном"
+      ]
+    },
+    "en": {
+      "name": "In the 1930s the press floated “mussolinium” for a supposed new element. Which property sounded like a bad omen for the regime?",
+      "description": "A short half-life",
+      "note": "Physicist Orso Corbino joked that people might expect the regime to be just as short-lived. “Mussolinium” was a press invention, never a proposal by Enrico Fermi’s team.",
+      "wrong": [
+        "High density",
+        "A large nuclear charge",
+        "Similarity to uranium"
+      ]
+    }
+  }
+]

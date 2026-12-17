@@ -1,3 +1,4 @@
+import {elementNameText} from './elementNames.ts';
 import {safetyText} from './safety.ts';
 import lab from '../data/lab.ru.json' with {type: 'json'};
 
@@ -7,6 +8,7 @@ const decks = new Map([
   ['lab-glassware', 'Лабораторная посуда и оборудование'],
   ['safety-ru', 'Техника безопасности в химической лаборатории'],
   ['ghs', 'Знаки опасности на этикетках реактивов'],
+  ['element-names', 'Происхождение названий элементов'],
   ['irregular-verbs', 'Неправильные глаголы английского языка'],
   ['world-capitals', 'Столицы мира'],
 ]);
@@ -63,8 +65,8 @@ export function deckName(deck: {id: string; name: string}, ru: boolean) {
 }
 
 export function localCard<T extends {id: string; name: string; description: string; topic?: string}>(card: T, ru: boolean): T {
-  const safety = safetyText(card.id, ru);
-  if (safety) return {...card, ...safety};
+  const lesson = safetyText(card.id, ru) ?? elementNameText(card.id, ru);
+  if (lesson) return {...card, ...lesson};
   const text = ru && cards.get(card.id);
   if (!text) return card;
   return {...card, ...text, ...(card.topic && {topic: topics.get(card.topic) ?? card.topic})};

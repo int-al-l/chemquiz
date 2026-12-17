@@ -9,7 +9,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {openDb} from '../server/db.ts';
 import {FREE_AVATARS} from '../shared/level.ts';
 import avatars from '../shared/avatars.json' with {type: 'json'};
-import {makeQuestion} from '../shared/quiz.ts';
+import {makeQuestion, makeQuiz} from '../shared/quiz.ts';
 import type {Card} from '../shared/quiz.ts';
 import {seed} from '../server/seed.ts';
 import {buildApp} from '../server/app.ts';
@@ -279,6 +279,59 @@ describe('localized responses', () => {
     const group = (await russian('/api/study', cookie)).groups[0];
     expect(group.cards[0]).toMatchObject(ru[0]);
     expect(group.cards[0].intervals).toHaveLength(4);
+  });
+
+  it('keeps element-name questions, sources and choices together in both languages', async () => {
+    const url = '/api/decks/element-names';
+    const ru = await russian(url), en = await call('', 'GET', url);
+    expect(ru.name).toBe('Происхождение названий элементов');
+    expect(en.name).toBe('How the elements got their names');
+    expect(ru.cards[0]).toMatchObject({name: 'В честь чего назвали московий?', description: 'Московской области'});
+    expect(ru.cards).toContainEqual(expect.objectContaining({id: 'ename-comet', description: 'Кометы'}));
+    expect(en.cards.map((c: Card) => c.id)).toEqual(ru.cards.map((c: Card) => c.id));
+    for (const deck of [ru.cards, en.cards] as Card[][]) {
+      expect(deck).toHaveLength(74);
+      expect(new Set(deck.map(c => c.topic)).size).toBe(7);
+      for (const c of deck) {
+        expect(c.lesson?.url).toMatch(/^https:\/\//);
+        expect(c.lesson?.ref).toBeTruthy();
+        const answers = [c.description, ...c.lesson!.wrong!];
+        expect(new Set(answers).size).toBe(4);
+        for (const text of [c.topic, c.name, c.lesson?.note, ...answers])
+          expect(text).toMatch(deck === ru.cards ? /[а-яё]/i : /[a-z]/i);
+        for (const mode of ['mix', 'find', 'name'] as const) {
+          const q = makeQuestion(c, deck, mode);
+          expect(q.prompt).toEqual({text: c.name});
+          expect(q.options.map(o => o.text).sort()).toEqual([...answers].sort());
+          expect(q.options[q.correct].text).toBe(c.description);
+        }
+      }
+    }
+  });
+
+  it('alternates difficulty in element-name rounds and keeps uneven review sets intact', async () => {
+    const cards: Card[] = (await russian('/api/decks/element-names')).cards;
+    const easy = new Set(cards.filter(c => c.lesson?.easy).map(c => c.id));
+    expect(easy.size).toBe(37);
+    for (const n of [10, 20, cards.length]) {
+      const ids = makeQuiz([cards], 'mix', n).map(q => q.cardId);
+      expect(new Set(ids).size).toBe(n);
+      expect(ids.map(id => easy.has(id))).toEqual(Array.from({length: n}, (_, i) => i % 2 === 0));
+    }
+    const only = [...easy].slice(0, 3).concat('ename-moscovium');
+    expect(makeQuiz([cards], 'find', 10, only).map(q => q.cardId).sort()).toEqual(only.sort());
+  });
+
+  it('plays only the sourced ChGK cards in the bonus round, alternating all 13 questions', async () => {
+    for (const data of [await russian('/api/decks/element-names'), await call('', 'GET', '/api/decks/element-names')]) {
+      const cards = (data.cards as Card[]).filter(c => c.lesson?.round === 'chgk');
+      expect(cards).toHaveLength(13);
+      expect(new Set(cards.map(c => c.lesson?.url)).size).toBe(13);
+      const questions = makeQuiz([cards], 'find', cards.length);
+      expect(questions.map(q => q.cardId).sort()).toEqual(cards.map(c => c.id).sort());
+      const easy = new Set(cards.filter(c => c.lesson?.easy).map(c => c.id));
+      expect(questions.map(q => easy.has(q.cardId))).toEqual(questions.map((_, i) => i % 2 === 1));
+    }
   });
 
   it('asks about the hazard in both directions and serves all nine local pictograms', async () => {

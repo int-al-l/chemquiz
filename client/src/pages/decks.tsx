@@ -106,7 +106,7 @@ function PictureCards({deck}: {deck: DeckFull}) {
   </>;
 }
 
-function SafetyQuestions({deck}: {deck: DeckFull}) {
+function QuestionTopics({deck}: {deck: DeckFull}) {
   const {t} = useI18n();
   const topics = new Map<string, number[]>();
   deck.cards.forEach((card, i) => {
@@ -186,12 +186,15 @@ export function Deck() {
       {panel === 'menu' && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setPanel('')} /><nav className="menu" aria-label={tr("Deck menu", "Меню колоды")}><Link to={`/d/${d.id}/edit`}>{tr("Edit", "Редактировать")}</Link><button type="button" onClick={() => setPanel('move')}>{tr("Move to folder", "Переместить в папку")}</button><button type="button" className="danger" onClick={() => setPanel('delete')}>{tr("Delete", "Удалить")}</button></nav></>}</span></span>
       : <span className="acts deck-move">{d.saved && <IconButton label={tr("Move to folder", "Переместить в папку")} icon={FolderPic} onClick={() => setPanel('move')} />}</span>}>
     <DeckActions key={d.id} item={d} total={d.total} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')} />
+    {d.cards.some(c => c.lesson?.round === 'chgk') && <Second to={`/d/${d.id}/play/chgk`}>
+      <Icon data={CircleQuestion} size={20} />{tr('Play the What? Where? When? round', 'Сыграть раунд ЧГК')}
+    </Second>}
     {d.pace && <PaceLine text={deckPaceText(d.pace)} onInfo={() => setAsk({how: true, only: true})} onChange={() => (d.pace!.folder ? go(`/f/${d.pace!.folder.id}`, {state: {ask: {how: false}}}) : setAsk({how: false}))} />}
     {!list && <div className="row browse-row"><h2 className="section">{tr("Cards", "Карточки")}</h2>
       <Link className="link" to={`/d/${d.id}/cards/1`}><Icon data={CardsIcon} size={18} />{tr("Browse cards", "Листать")}</Link>
     </div>}
     {d.id === 'ghs' && <p className="note">{tr('Before handling a chemical, check the label and read its safety data sheet.', 'Перед работой с веществом проверьте этикетку и прочитайте паспорт безопасности химической продукции.')}</p>}
-    {d.id === 'safety-ru' ? <SafetyQuestions deck={d} /> : pics ? <PictureCards key={d.id} deck={d} />
+    {d.cards[0]?.lesson?.wrong ? <QuestionTopics deck={d} /> : pics ? <PictureCards key={d.id} deck={d} />
       : <div className="words">{d.cards.map((c, i) => <Link key={c.id} to={`/d/${d.id}/cards/${i + 1}`}><b>{c.name}</b><span>{c.description}</span></Link>)}</div>}
     <ShareWindow open={panel === 'share'} path={`/d/${d.id}`} api={`/api/decks/${d.id}`} isPublic={d.public} onClose={() => setPanel('')} onChange={(v) => l.setData({...d, public: v})} again={l.again} />
     {ask && d.pace && <PaceWindow key={String(ask.only)} ask={ask} what={{kind: 'deck', n: d.pace.n, brings: d.pace.folder ? 0 : d.pace.n, perDay: d.pace.perDay, total: d.total, sample: d.cards[0] ?? null}} onClose={() => setAsk(null)} onSave={pace} />}

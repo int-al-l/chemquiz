@@ -16,7 +16,7 @@ import {Browse, Deck, Decks, DecksFrame} from './pages/decks.tsx';
 import {Changes, Folder} from './pages/folders.tsx';
 import {NewAvatar, NewLevel} from './pages/avatars.tsx';
 import {Study} from './pages/study.tsx';
-import {Play} from './pages/play.tsx';
+import {Play, PlayRound} from './pages/play.tsx';
 import {Join, Multiplayer} from './pages/multi.tsx';
 import {Board, Host} from './pages/host.tsx';
 import {initLanguage, useI18n} from './i18n.tsx';
@@ -55,6 +55,7 @@ function App() {
       <Route path="/d/:id" element={<Deck />} /><Route path="/d/:id/cards/:n" element={<Browse />} /><Route path="/f/:id" element={<Folder />} /><Route path="/f/:id/changes" element={<Changes />} /></Route>
       <Route path="/f/:id/new-cards" element={<EachDeck />} /><Route path="/d/lab-glassware" element={<Navigate to="/f/lab-glassware" replace />} /><Route path="/d/:id/edit" element={editor} /><Route path="/new" element={editor} />
       <Route path="/study" element={<Study />} /><Route path="/play" element={<Play />} />
+      <Route path="/d/:id/play/:round" element={<PlayRound />} />
       <Route path="/multiplayer" element={<Multiplayer />} /><Route path="/join" element={<Multiplayer />} /><Route path="/join/:pin" element={<Join />} />
       <Route path="/host" element={<Host />} /><Route path="/host/:pin" element={<Board />} /><Route path="*" element={<NotFound />} />
     </Routes>
