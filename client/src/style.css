@@ -22,7 +22,7 @@ a { color: inherit; text-decoration: none; } b, strong { font-weight: 600; } but
 /* page */
 .page { min-height: 100dvh; display: flex; flex-direction: column; }
 .top { display: none; height: 64px; padding: 0 32px; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
-.logo { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; } .logo span { width: 28px; height: 28px; border-radius: 6px; background: #ffbe5c; display: grid; place-items: center; font-size: 15px; }
+.logo { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; color: #b75004; }
 .col { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; } .col > main { flex: 1; min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .head { min-height: 56px; padding: 0 8px; display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); } .head h1 { flex: 1; min-width: 0; font-size: 20px; line-height: 24px; font-weight: 600; } .head h1:first-child { padding-left: 8px; }
 .foot { position: sticky; bottom: 0; padding: 12px 16px calc(20px + env(safe-area-inset-bottom)); background: #fff; } .foot.stack { display: flex; flex-direction: column; gap: 10px; } .foot.keep { min-height: 84px; }

@@ -126,7 +126,10 @@ export function TopBar() {
   const {t} = useI18n();
   const {user, online} = useSession();
   return <div className="top">
-    <Link to="/" className="logo" aria-label="OdanQuiz"><span>Q</span><b>OdanQuiz</b></Link>
+    <Link to="/" className="logo" aria-label="OdanQuiz">
+      <img src="/odanquiz.svg" alt="" width={28} height={28} />
+      <b>OdanQuiz</b>
+    </Link>
     <div className="top-actions">
       <LanguageSwitch />
       {user ? <PlayerSummary user={user} /> : <button className="link" disabled={!online} onClick={() => signIn()}>{t('Sign in', 'Войти')}</button>}
