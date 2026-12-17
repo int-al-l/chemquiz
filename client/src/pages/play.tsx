@@ -65,7 +65,7 @@ export function Play() {
   const chosen = all.filter((d) => s.decks.includes(d.id));
   const whole = wholeFolder(folders, chosen.map((d) => d.id));
   const title = chosen.length === 1 ? chosen[0].name : whole?.name ?? (chosen.length ? currentLabels().decks(chosen.length) : tr('No decks', 'Нет колод'));
-  const icons = (size: number) => <span className="icons">{whole && chosen.length > 1 ? <FolderIcon size={size} /> : chosen.slice(0, 3).map((d) => <DeckIcon key={d.id} icon={d.icon} size={size} />)}</span>;
+  const icons = (size: number) => <span className="icons">{whole && chosen.length > 1 ? <FolderIcon icon={whole.icon} size={size} /> : chosen.slice(0, 3).map((d) => <DeckIcon key={d.id} icon={d.icon} size={size} />)}</span>;
   const total = chosen.reduce((n, d) => n + d.total, 0);
   const start = async (only?: string[]) => {
     setBusy(true); setError('');

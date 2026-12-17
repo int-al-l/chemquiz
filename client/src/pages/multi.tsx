@@ -39,7 +39,7 @@ export function Join() {
   const {user} = useSession();
   const go = useNavigate();
   const saved = store.get(tokenKey(pin), '');
-  const l = useLoad(() => api<{title: string; icon: number}>(`/api/live/${pin}${saved ? `?token=${saved}` : ''}`), pin);
+  const l = useLoad(() => api<{title: string; icon: number | string}>(`/api/live/${pin}${saved ? `?token=${saved}` : ''}`), pin);
   const first = user ? (user.name.length > 15 ? user.name.split(/\s+/)[0] : user.name).slice(0, 15) : '';
   const [name, setName] = useState(first);
   const [hello, setHello] = useState<object | null>(saved ? {t: 'join', pin, token: saved} : null);

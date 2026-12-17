@@ -1,7 +1,7 @@
 import type {Card} from '../../shared/quiz.ts';
 
 export interface Me {id: number; name: string; email: string; avatar: number; sound: boolean; xp: number}
-export interface DeckBrief {id: string; name: string; otherName?: string; icon: number; total: number}
+export interface DeckBrief {id: string; name: string; otherName?: string; icon: number | string; total: number}
 /** pace: the deck's own number of new cards per day; ruled: a folder's number counts instead. */
 export interface Stats {total: number; learned: number; learning: number; due: number; pace: number; ruled: boolean}
 export interface Pace {n: number; folder: {id: string; name: string; n: number} | null; /** New cards a day from all decks. */ perDay: number}
@@ -9,15 +9,15 @@ export interface Pace {n: number; folder: {id: string; name: string; n: number} 
 export interface FolderPace {n: number; sum: number; perDay: number}
 /** movable: own or saved on its own, so it can be put into own folders. */
 export type MyDeck = DeckBrief & Stats & {own: boolean; movable: boolean};
-export interface FolderBrief {id: string; name: string; otherName?: string; author: string; own: boolean; update: boolean; decks: string[]}
+export interface FolderBrief {icon: number | string; id: string; name: string; otherName?: string; author: string; own: boolean; update: boolean; decks: string[]}
 export interface AllDecks {mine: MyDeck[]; explore: DeckBrief[]; folders: FolderBrief[]; exploreFolders: FolderBrief[]; perDay: number}
-export interface FolderFull {id: string; name: string; author: string; own: boolean; saved: boolean; public: boolean; decks: (DeckBrief & {stats: Stats | null})[]; changes: {added: DeckBrief[]; removed: string[]; decks: string[]} | null; pace: FolderPace | null; sample: Card | null}
+export interface FolderFull {icon: number | string; id: string; name: string; author: string; own: boolean; saved: boolean; public: boolean; decks: (DeckBrief & {stats: Stats | null})[]; changes: {added: DeckBrief[]; removed: string[]; decks: string[]} | null; pace: FolderPace | null; sample: Card | null}
 export interface DeckFull extends DeckBrief {author: string; own: boolean; saved: boolean; inFolder: boolean; folder: {id: string; own: boolean} | null; public: boolean; cards: Card[]; stats: Stats | null; pace: Pace | null}
 /** Where a card stands today; the order is that of the buttons Again, Hard, Good, Easy. */
 export const KINDS = ['forgot', 'learn', 'review', 'new'] as const;
 export type Kind = (typeof KINDS)[number];
 export interface StudyCard extends Card {intervals: number[]; kind: Kind; deck?: string}
-export interface StudyGroup {deckId: string; name: string; icon: number; cards: StudyCard[]}
+export interface StudyGroup {deckId: string; name: string; icon: number | string; cards: StudyCard[]}
 export interface Study {folder?: string; decks?: string[] | null; groups: StudyGroup[]; /** New cards not started yet in the chosen decks. */ fresh: number; /** Cards left for today in all decks. */ left: number; hasDecks: boolean; inStudy: boolean; next: {inDays: number; cards: number} | null}
 export type {Card};
 
@@ -77,15 +77,18 @@ export function matches(name: string, q: string, otherName?: string) {
 }
 
 /** Photos are made smaller before sending: phones take pictures of 5–10 MB. */
-export async function uploadPhoto(file: File): Promise<string> {
+export async function uploadPhoto(file: File, cover = false): Promise<string> {
   const img = await createImageBitmap(file, {imageOrientation: 'from-image'}).catch(() => {
     throw new Error('This picture cannot be read');
   });
-  const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const side = Math.min(img.width, img.height);
+  const w = cover ? side : img.width, h = cover ? side : img.height;
+  const k = Math.min(1, (cover ? 384 : 1200) / Math.max(w, h));
   const c = document.createElement('canvas');
-  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
   const g = c.getContext('2d')!;
-  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, c.width, c.height);
+  img.close();
   const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.86));
   if (!blob) throw new Error('This picture cannot be read');
   return (await api<{image: string}>('/api/uploads', 'POST', blob)).image;

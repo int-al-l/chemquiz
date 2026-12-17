@@ -1,3 +1,4 @@
+import {CoverPicker} from '../CoverPicker.tsx';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Navigate, useNavigate, useParams} from 'react-router-dom';
 import {Checkbox, Icon} from '@gravity-ui/uikit';
@@ -29,6 +30,8 @@ function Form({deck}: {deck: DeckFull | null}) {
   const go = useNavigate();
   const {online, refresh} = useSession();
   const back = deck ? `/d/${deck.id}` : '/decks';
+  const [initialIcon] = useState(() => deck?.icon ?? Math.floor(Math.random() * 8));
+  const [icon, setIcon] = useState(initialIcon);
   const [name, setName] = useState(deck?.name ?? '');
   const [list, setList] = useState<Draft[]>(() => (deck?.cards ?? []).map((c) => ({...c, wide: !!c.description})));
   const [ask, setAsk] = useState(false);
@@ -37,7 +40,7 @@ function Form({deck}: {deck: DeckFull | null}) {
   const [panel, setPanel] = useState<'' | 'library' | 'import'>('');
   const [edit, setEdit] = useState<Draft | null>(null);
   const start = useRef(JSON.stringify([deck?.name ?? '', (deck?.cards ?? []).map((c) => [c.id, c.name, c.description, c.images])]));
-  const dirty = useMemo(() => JSON.stringify([name, list.map((c) => [c.id, c.name, c.description, c.images])]) !== start.current, [name, list]);
+  const dirty = useMemo(() => icon !== initialIcon || JSON.stringify([name, list.map((c) => [c.id, c.name, c.description, c.images])]) !== start.current, [name, list, icon, initialIcon]);
   const photos = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const focus = useRef('');
@@ -53,7 +56,7 @@ function Form({deck}: {deck: DeckFull | null}) {
   const save = async () => {
     setBusy('save'); setError(undefined);
     try {
-      const body = {name: name.trim(), cards: list.map(({id, name: n, description, images}) => ({id, name: n, description, images}))};
+      const body = {icon, name: name.trim(), cards: list.map(({id, name: n, description, images}) => ({id, name: n, description, images}))};
       const r = await api<{id: string}>(deck ? `/api/decks/${deck.id}` : '/api/decks', deck ? 'PUT' : 'POST', body);
       go(`/d/${r.id}`, {replace: true, state: deck ? undefined : {ask: {how: true}}});
       refresh();
@@ -68,7 +71,7 @@ function Form({deck}: {deck: DeckFull | null}) {
   const saveBtn = <Main disabled={!ready || !!busy || !online} onClick={save}>{t('Save', 'Сохранить')} {cards(list.length, true)}</Main>;
   const addBtn = (t: string, icon: typeof Plus, f: () => void) => <button type="button" className="add" disabled={!!busy} onClick={f}><Icon data={icon} size={20} />{t}</button>;
   return <Page wide className="editor" title={deck ? t('Edit deck', 'Изменить колоду') : t('New deck', 'Новая колода')} back={() => (dirty ? setAsk(true) : go(back))} right={<div className="save-top">{saveBtn}</div>} foot={<div className="save-bottom">{saveBtn}</div>}>
-    <input className="field deck-name" placeholder={t('Deck name', 'Название колоды')} aria-label={t('Deck name', 'Название колоды')} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+    <div className="cover-name"><CoverPicker value={icon} onChange={setIcon} /><input className="field deck-name" placeholder={t('Deck name', 'Название колоды')} aria-label={t('Deck name', 'Название колоды')} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></div>
     <div className="adds">{addBtn(t('Card', 'Карточка'), Plus, () => add([{}]))}{addBtn(t('Photos', 'Фото'), Picture, () => photos.current?.click())}{addBtn(t('Library', 'Каталог'), Layers, () => setPanel('library'))}{addBtn(t('Import', 'Импорт'), FileArrowDown, () => setPanel('import'))}</div>
     <input ref={photos} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} />
     {error && <p className="error" role="alert">{error.file && `${error.file} — `}{errorText(error.cause)}</p>}

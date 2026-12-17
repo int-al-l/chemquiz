@@ -8,8 +8,9 @@ import {dropFolderDecks, setDeckPace, setFolderPace} from './pace.ts';
 import {deckStats, planOf} from './study.ts';
 import type {User} from './study.ts';
 
-export interface Folder {id: string; owner_id: number | null; author: string; name: string; public: number; deleted: number}
-export interface Brief {id: string; name: string; icon: number; total: number}
+import {iconSchema} from './icon.ts';
+export interface Folder {icon: string | number; id: string; owner_id: number | null; author: string; name: string; public: number; deleted: number}
+export interface Brief {id: string; name: string; icon: number | string; total: number}
 interface Tools {
   need: (req: FastifyRequest, reply: FastifyReply) => User | null;
   /** The person, if there is one: pages of folders open for guests too. */
@@ -38,12 +39,12 @@ export function folderStore(db: DB) {
   const mine = (u: User) => (db.prepare(`SELECT * FROM folders WHERE (owner_id = @u AND deleted = 0) OR id IN (SELECT folder_id FROM saved_folders WHERE user_id = @u)
     ORDER BY name COLLATE NOCASE, id`).all({u: u.id}) as Folder[]).map((f) => {
     const own = f.owner_id === u.id;
-    return {id: f.id, name: f.name, author: f.author, own, update: !own && update(f, u), decks: decks(f, u)};
+    return {id: f.id, icon: f.icon, name: f.name, author: f.author, own, update: !own && update(f, u), decks: decks(f, u)};
   });
   /** Folders of Explore, the most saved first; empty ones are not shown. */
   const explore = (u: User | null) => (db.prepare(`SELECT f.*, (SELECT COUNT(*) FROM saved_folders s WHERE s.folder_id = f.id) n FROM folders f
     WHERE f.public = 1 AND f.deleted = 0 ORDER BY n DESC, f.created_at`).all() as Folder[]).filter((f) => !u || (f.owner_id !== u.id && !saved(u, f.id)))
-    .map((f) => ({id: f.id, name: f.name, author: f.author, own: false, update: false, decks: current(f.id, u)})).filter((f) => f.decks.length);
+    .map((f) => ({id: f.id, icon: f.icon, name: f.name, author: f.author, own: false, update: false, decks: current(f.id, u)})).filter((f) => f.decks.length);
   /** Is the deck shown to everybody inside a folder of Explore? */
   const inPublic = (deck: string) => !!db.prepare('SELECT 1 FROM folder_decks x JOIN folders f ON f.id = x.folder_id WHERE x.deck_id = ? AND f.public = 1 AND f.deleted = 0').get(deck);
   /** Only own decks and decks saved one by one can be put into own folders. */
@@ -90,24 +91,25 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     const sum = () => has.reduce((n, d) => n + ((plan!.ruler.get(d)?.id ?? x.id) === x.id ? plan!.own.get(d) ?? 0 : 0), 0);
     const pace = mine ? {n: [...plan!.ruler.values()].find((r) => r.id === x.id)?.n ?? 0, sum: sum(), perDay: plan!.perDay} : null;
     const first = has.length ? db.prepare('SELECT id, name, description, images FROM cards WHERE deck_id = ? ORDER BY position LIMIT 1').get(has[0]) as {images: string} | undefined : undefined;
-    reply.send({...localFolder({id: x.id, name: x.name}, ru), author: x.author, own: isOwn, saved, public: !!x.public, decks: has.map(full), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
+    reply.send({...localFolder({id: x.id, icon: x.icon, name: x.name}, ru), author: x.author, own: isOwn, saved, public: !!x.public, decks: has.map(full), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
   });
-  app.post('/api/folders', body({name, deck: {type: 'string'}}, ['name']), (req, reply) => {
+  app.post('/api/folders', body({name, icon: iconSchema, deck: {type: 'string'}}, ['name']), (req, reply) => {
     const u = need(req, reply); if (!u) return;
-    const b = req.body as {name: string; deck?: string};
+    const b = req.body as {name: string; icon?: number | string; deck?: string};
     if (!b.name.trim()) return reply.code(400).send({error: 'Enter a name'});
     const id = randomBytes(8).toString('base64url'), t = Date.now();
     db.transaction(() => {
-      db.prepare('INSERT INTO folders (id, owner_id, author, name, created_at) VALUES (?,?,?,?,?)').run(id, u.id, u.name, b.name.trim(), t);
+      db.prepare('INSERT INTO folders (id, owner_id, author, name, icon, created_at) VALUES (?,?,?,?,?,?)').run(id, u.id, u.name, b.name.trim(), b.icon ?? 29, t);
       if (b.deck && f.movable(u, b.deck)) f.put(u, id, b.deck);
     })();
     reply.code(201).send({id});
   });
-  app.put('/api/folders/:id', body({name}), (req, reply) => {
+  app.put('/api/folders/:id', body({name, icon: iconSchema}, ['name']), (req, reply) => {
     const o = own(req, reply); if (!o) return;
-    const n = (req.body as {name: string}).name.trim();
+    const {name, icon} = req.body as {name: string; icon?: number | string};
+    const n = name.trim();
     if (!n) return reply.code(400).send({error: 'Enter a name'});
-    db.prepare('UPDATE folders SET name = ? WHERE id = ?').run(n, o.x.id);
+    db.prepare('UPDATE folders SET name = ?, icon = ? WHERE id = ?').run(n, icon ?? o.x.icon, o.x.id);
     reply.send({ok: true});
   });
   /** The whole list at once: the window shows all decks with ticks. */

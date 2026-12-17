@@ -78,6 +78,7 @@ export function openDb(file: string): DB {
   `);
   // Columns that came after the table.
   const has = new Set((db.pragma('table_info(games)') as {name: string}[]).map((c) => c.name));
+  if (!(db.pragma('table_info(folders)') as {name: string}[]).some((c) => c.name === 'icon')) db.exec('ALTER TABLE folders ADD COLUMN icon INTEGER NOT NULL DEFAULT 29');
   if (!has.has('title')) db.exec("ALTER TABLE games ADD COLUMN title TEXT NOT NULL DEFAULT ''; ALTER TABLE games ADD COLUMN score INTEGER NOT NULL DEFAULT 1; UPDATE games SET score = 0 WHERE place IS NULL");
   if (!(db.pragma('table_info(users)') as {name: string}[]).some((c) => c.name === 'level_seen')) db.exec('ALTER TABLE users ADD COLUMN level_seen INTEGER');
   // The simple icons 1–11 are gone: their owners have the first avatar.

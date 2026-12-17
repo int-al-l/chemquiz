@@ -790,3 +790,19 @@ describe('experience', () => {
     expect((await call(a, 'GET', '/api/me')).newLevel).toBeNull();
   });
 });
+it('stores presets and uploaded covers for decks and folders', async () => {
+  const me = await signIn('Anna');
+  const image = '/uploads/11111111-2222-3333-4444-555555555555.jpg';
+  for (const kind of ['decks', 'folders']) {
+    const body = {name: 'Lab', ...(kind === 'decks' && {cards: words(1)})};
+    const {id} = await call(me, 'POST', '/api/' + kind, {...body, icon: 28});
+    const url = '/api/' + kind + '/' + id;
+    expect((await call(me, 'GET', url)).icon).toBe(28);
+    await call(me, 'PUT', url, {...body, icon: image});
+    await call(me, 'PUT', url, {...body, name: 'Lab II'});
+    expect(await call(me, 'GET', url)).toMatchObject({name: 'Lab II', icon: image});
+    for (const icon of [30, -1, 'https://example.com/image.jpg']) {
+      expect((await call(me, 'PUT', url, {...body, icon})).code).toBe(400);
+    }
+  }
+});

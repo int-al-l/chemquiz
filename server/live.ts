@@ -20,7 +20,7 @@ interface Player {
 type Phase = 'lobby' | 'countdown' | 'question' | 'result' | 'final';
 
 export interface Settings {mode: Mode; count: number; seconds: number}
-export interface Source {id: string; name: string; icon: number; cards: Card[]}
+export interface Source {id: string; name: string; icon: number | string; cards: Card[]}
 
 export class Room {
   players = new Map<string, Player>();

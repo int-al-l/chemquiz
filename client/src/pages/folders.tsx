@@ -1,3 +1,4 @@
+import {CoverPicker} from '../CoverPicker.tsx';
 import {PaceLine, PaceWindow, askNow, folderPaceText} from './pace.tsx';
 import type {Ask as Asking} from './pace.tsx';
 import {currentLabels, tr, useI18n} from '../i18n.tsx';
@@ -12,7 +13,7 @@ import {DeckActions, List, Mine, Other} from './decks.tsx';
 
 const useFolder = () => { const {id} = useParams(); const {lang} = useI18n(); return useLoad(() => api<FolderFull>(`/api/folders/${id}`), lang + id); };
 const Row = ({d, mark}: {d: DeckBrief & {stats?: Stats | null}; mark?: 'new' | 'gone'}) => (d.stats ? <Mine d={{...d, ...d.stats}} mark={mark} /> : <Other d={d} mark={mark} />);
-const Title = ({name, children}: {name: string; children: React.ReactNode}) => <span className="deck-title"><FolderIcon size={64} /><span><span className="t">{name}</span>{children}</span></span>;
+const Title = ({icon, name, children}: {icon: number | string; name: string; children: React.ReactNode}) => <span className="deck-title"><FolderIcon icon={icon} size={64} /><span><span className="t">{name}</span>{children}</span></span>;
 
 export function Folder() {
   const l = useFolder();
@@ -37,18 +38,18 @@ export function Folder() {
   const change = (then: boolean) => (!f.own && !p0!.n && p0!.sum ? go(each, {state: {then}}) : setAsk(then && !f.own ? askNow(true) : {how: false, then}));
   const study = () => (!user ? setPanel('signin') : !p0 ? void save(true, true) : p0.n || p0.sum ? go(to) : change(true));
   const pace = async (n: number) => { await api(`/api/folders/${f.id}/pace`, 'PUT', {n}); if (ask?.then && (n || (f.own && p0!.sum))) return void go(to); setAsk(null); l.again(); list?.again(); };
-  return <Page wide className="deck-page folder-page" back="/decks" title={<Title name={f.name}>{f.own && total > 0 ? <StatsLine s={{total, learned: sum('learned'), learning: sum('learning'), due: sum('due')}} /> : <small>{decksN(f.decks.length)}{!f.own && ` · ${tr('by', 'автор')} ${f.author}`}</small>}</Title>}
+  return <Page wide className="deck-page folder-page" back="/decks" title={<Title icon={f.icon} name={f.name}>{f.own && total > 0 ? <StatsLine s={{total, learned: sum('learned'), learning: sum('learning'), due: sum('due')}} /> : <small>{decksN(f.decks.length)}{!f.own && ` · ${tr('by', 'автор')} ${f.author}`}</small>}</Title>}
     right={f.own && <span className="acts"><button className="link" onClick={() => setPanel('share')}><Icon data={Share} size={18} />{tr("Share", "Поделиться")}</button><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
-      {panel === 'menu' && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setPanel('')} /><nav className="menu" aria-label={tr("Folder menu", "Меню папки")}><button type="button" onClick={() => setPanel('decks')}>{tr("Choose decks", "Выбрать колоды")}</button><button type="button" onClick={() => setPanel('name')}>{tr("Rename", "Переименовать")}</button><button type="button" className="danger" onClick={() => setPanel('delete')}>{tr("Delete", "Удалить")}</button></nav></>}</span></span>}>
+      {panel === 'menu' && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setPanel('')} /><nav className="menu" aria-label={tr("Folder menu", "Меню папки")}><button type="button" onClick={() => setPanel('decks')}>{tr("Choose decks", "Выбрать колоды")}</button><button type="button" onClick={() => setPanel('name')}>{tr("Edit", "Изменить")}</button><button type="button" className="danger" onClick={() => setPanel('delete')}>{tr("Delete", "Удалить")}</button></nav></>}</span></span>}>
     {f.changes && <div className="update-bar"><span>{tr("Update available", "Доступно обновление")}</span><button type="button" onClick={() => go(`/f/${f.id}/changes`)}>{tr("View changes", "Посмотреть изменения")}</button></div>}
     {(!f.own || f.decks.length > 0) && <DeckActions key={f.id} item={f} total={total} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')} />}
       {p0 && <PaceLine text={folderPaceText(p0, f.own)} onInfo={() => setAsk({how: true, only: true})} onChange={() => change(false)} />}
     {f.decks.length ? <div className="grid3">{f.decks.map((d) => <Row key={d.id} d={d} />)}</div>
-      : <div className="center"><FolderIcon size={112} /><h2>{tr("No decks yet", "Пока нет колод")}</h2>{f.own && <Main onClick={() => setPanel('decks')}>{tr("Choose decks", "Выбрать колоды")}</Main>}</div>}
+      : <div className="center"><FolderIcon icon={f.icon} size={112} /><h2>{tr("No decks yet", "Пока нет колод")}</h2>{f.own && <Main onClick={() => setPanel('decks')}>{tr("Choose decks", "Выбрать колоды")}</Main>}</div>}
     <ShareWindow open={panel === 'share'} path={`/f/${f.id}`} api={`/api/folders/${f.id}`} isPublic={f.public} onClose={() => setPanel('')} onChange={(v) => l.setData({...f, public: v})} again={l.again} />
     {ask && p0 && f.decks.length > 0 && <PaceWindow key={String(ask.only)} ask={ask} what={{kind: f.own ? 'own' : 'folder', n: p0.n, brings: p0.n || p0.sum, perDay: p0.perDay, total, sum: p0.sum, sample: f.sample}} onClose={() => setAsk(null)} onSave={pace} onEach={f.own ? undefined : () => go(each, {state: {then: ask.then}})} />}
     {panel === 'decks' && <ChooseDecks folder={f} onClose={() => setPanel('')} onDone={again} />}
-    {panel === 'name' && <NameWindow title={tr("Rename folder", "Переименовать папку")} button={tr("Save", "Сохранить")} name={f.name} onClose={() => setPanel('')} onSave={async (name) => { await api(`/api/folders/${f.id}`, 'PUT', {name}); again(); }} />}
+    {panel === 'name' && <NameWindow title={tr("Edit folder", "Изменить папку")} button={tr("Save", "Сохранить")} initial={f.icon} name={f.name} onClose={() => setPanel('')} onSave={async (name, icon) => { await api(`/api/folders/${f.id}`, 'PUT', {name, icon}); again(); }} />}
     <Panel open={panel === 'signin'} title={tr("Sign in to save decks", "Войдите, чтобы сохранять колоды")} onClose={() => setPanel('')}><Main disabled={!online} onClick={() => signIn(`/f/${f.id}?save=1`)}>{tr("Continue with Odan", "Войти через Odan")}</Main></Panel>
     <Ask open={panel === 'delete'} title={tr("Delete folder?", "Удалить папку?")} note={tr("Decks will stay", "Колоды сохранятся")} yes={tr("Delete", "Удалить")} no={tr("Cancel", "Отмена")} onNo={() => setPanel('')} onYes={async () => { await api(`/api/folders/${f.id}`, 'DELETE', {}); list?.again(); go('/decks', {replace: true}); }} />
   </Page>;
@@ -73,7 +74,7 @@ export function Changes() {
     catch (e) { setError(currentLabels().errorText(e as ApiError)); l.again(); }
   };
   const foot = <div className="foot two">{error && <p className="error" role="alert">{error}</p>}<Second onClick={() => go(back, {replace: true})}>{tr("Not now", "Позже")}</Second><Main disabled={!online} onClick={() => void update()}>{tr("Update", "Обновить")}</Main></div>;
-  return <Page wide className="deck-page folder-page changes" back={back} title={<Title name={f.name}><small>{tr("by", "Автор —")} {f.author}</small></Title>}>
+  return <Page wide className="deck-page folder-page changes" back={back} title={<Title icon={f.icon} name={f.name}><small>{tr("by", "Автор —")} {f.author}</small></Title>}>
     <div className="grid3">{added.map((d) => <Row key={d.id} d={d} mark="new" />)}{f.decks.filter((d) => !removed.includes(d.id)).map((d) => <Row key={d.id} d={d} />)}{f.decks.filter((d) => removed.includes(d.id)).map((d) => <Row key={d.id} d={d} mark="gone" />)}</div>
     {inFrame && <span className="grow" />}{foot}
   </Page>;
@@ -89,17 +90,18 @@ export function ShareWindow({open, path, api: url, isPublic, onClose, onChange, 
     <div className="line top-line"><span><b>{tr("Show in Explore", "Показывать в каталоге")}</b><small>{isPublic ? tr("Anyone can find it", "Колоду может найти любой пользователь") : tr("Only people with the link", "Доступ только по ссылке")}</small></span><Toggle label={tr("Show in Explore", "Показывать в каталоге")} checked={isPublic} onChange={async (v) => { onChange(v); try { await api(`${url}/public`, 'PUT', {public: v}); } catch { again(); } }} /></div>
   </Panel>;
 }
-function NameWindow({title, button, name = '', onClose, onSave}: {title: string; button: string; name?: string; onClose: () => void; onSave: (name: string) => Promise<void>}) {
+function NameWindow({initial = 29, title, button, name = '', onClose, onSave}: {title: string; button: string; initial?: number | string; name?: string; onClose: () => void; onSave: (name: string, icon: number | string) => Promise<void>}) {
+  const [icon, setIcon] = useState(initial);
   const [v, setV] = useState(name);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const save = async () => { setBusy(true); setError(''); try { await onSave(v.trim()); } catch (e) { setError(currentLabels().errorText(e as Error)); setBusy(false); } };
+  const save = async () => { setBusy(true); setError(''); try { await onSave(v.trim(), icon); } catch (e) { setError(currentLabels().errorText(e as Error)); setBusy(false); } };
   return <Panel open title={title} onClose={onClose}><form onSubmit={(e) => { e.preventDefault(); if (v.trim() && !busy) void save(); }}>
-    <input className="field" autoFocus maxLength={80} placeholder={tr("Name", "Название")} aria-label={tr("Name", "Название")} value={v} onChange={(e) => setV(e.target.value)} />
+    <div className="cover-name"><CoverPicker value={icon} onChange={setIcon} /><input className="field" autoFocus maxLength={80} placeholder={tr("Name", "Название")} aria-label={tr("Name", "Название")} value={v} onChange={(e) => setV(e.target.value)} /></div>
     {error && <p className="error" role="alert">{error}</p>}<Main disabled={!v.trim() || busy} onClick={() => void save()}>{button}</Main></form></Panel>;
 }
 export const NewFolder = ({deck, onClose, onDone}: {deck?: string; onClose: () => void; onDone: (id: string) => void}) =>
-  <NameWindow title={tr("New folder", "Новая папка")} button={tr("Create", "Создать")} onClose={onClose} onSave={async (name) => onDone((await api<{id: string}>('/api/folders', 'POST', {name, ...(deck ? {deck} : {})})).id)} />;
+  <NameWindow title={tr("New folder", "Новая папка")} button={tr("Create", "Создать")} onClose={onClose} onSave={async (name, icon) => onDone((await api<{id: string}>('/api/folders', 'POST', {name, icon, ...(deck ? {deck} : {})})).id)} />;
 
 function ChooseDecks({folder, onClose, onDone}: {folder: FolderFull; onClose: () => void; onDone: () => void}) {
   const l = useDecks();
@@ -117,8 +119,8 @@ export function MoveDeck({deck, now, onClose, onDone}: {deck: string; now: strin
   const [error, setError] = useState('');
   if (naming) return <NewFolder deck={deck} onClose={onClose} onDone={onDone} />;
   const save = async () => { try { if (v !== now) await api(`/api/decks/${deck}/folder`, 'PUT', {folder: v}); onDone(); } catch (e) { setError(currentLabels().errorText(e as Error)); } };
-  const row = (id: string | null, name: string) => <label className="pick-row" key={id ?? ''}>{id && <FolderIcon />}<span className="grow"><b>{name}</b></span><input type="radio" name="folder" checked={v === id} onChange={() => setV(id)} /></label>;
+  const row = (id: string | null, name: string, icon?: number | string) => <label className="pick-row" key={id ?? ''}>{id && <FolderIcon icon={icon} />}<span className="grow"><b>{name}</b></span><input type="radio" name="folder" checked={v === id} onChange={() => setV(id)} /></label>;
   return <Panel open title={tr("Move to folder", "Переместить в папку")} onClose={onClose} foot={<>{error && <p className="error" role="alert">{error}</p>}<Main disabled={!l.data} onClick={() => void save()}>{tr("Done", "Готово")}</Main></>}>
-    {l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <div className="rows" role="radiogroup" aria-label={tr("Folder", "Папка")}>{l.data.folders.filter((f) => f.own).map((f) => row(f.id, f.name))}{row(null, tr("No folder", "Без папки"))}
+    {l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <div className="rows" role="radiogroup" aria-label={tr("Folder", "Папка")}>{l.data.folders.filter((f) => f.own).map((f) => row(f.id, f.name, f.icon))}{row(null, tr("No folder", "Без папки"))}
       <button type="button" className="pick-row link" onClick={() => setNaming(true)}><Icon data={Plus} size={22} />{tr("New folder", "Новая папка")}</button></div>}</Panel>;
 }

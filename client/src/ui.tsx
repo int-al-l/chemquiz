@@ -25,16 +25,25 @@ export const signIn = (to = location.pathname + location.search) => { location.h
 
 // ---- pictures and icons
 const AMBER = ['#ffe9c6', '#7a4300'] as const, BLUE = ['#e1effd', '#0a6ed1'] as const, ORANGE = ['#ffeacd', '#b53d00'] as const, GREEN = ['#d6f1e4', '#146b41'] as const;
+const drawing = (path: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="${path}"/></svg>`;
 const DECK: [IconData, string, string][] = [
   [Flask, ...AMBER], [Font, ...BLUE], [Bank, ...GREEN], [Molecule, ...ORANGE], [Flag, ...BLUE], [Heart, ...ORANGE], [Planet, ...GREEN], [Star, ...AMBER],
   [RoundFlask, ...AMBER], [Condenser, ...BLUE], [FilterFunnel, ...GREEN], [Adapter, ...ORANGE], [Droplet, ...BLUE], [Gauge, ...ORANGE], [Column, ...GREEN], [Stopper, ...AMBER], [TestTube, ...BLUE], [Cylinder, ...GREEN], [Flame, ...ORANGE], [Shield, ...AMBER], [Spectrum, ...BLUE],
   [ShieldCheck, '#dcf3e7', '#146b41'], [DiamondExclamation, '#ffeef2', '#b0002a'],
+  [drawing('M12 2l9 5v10l-9 5-9-5V7z M7 9v6m4 3 6-3m0-6-5-3'), ...GREEN],
+  [drawing('M5 3c0 9 14 9 14 18M19 3c0 9-14 9-14 18M6 6h12M6 18h12M9 9h6M9 15h6'), ...BLUE],
+  [drawing('M3 3h16v16q0 2-2 2H7q-2 0-2-2V6z M5 12q4-2 7 0t7 0M15 7h4m-3 3h3m-4 6h4'), ...AMBER],
+  [drawing('M4 20 17 7M6 18C0 5 15 6 21 3c-1 10-2 18-15 15Z'), ...GREEN],
+  [drawing('M10 14V4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0ZM12 17v-6m6-6h2m-2 4h1'), ...ORANGE],
+  [drawing('M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5m-9 5v10M8 5l9 5'), ...BLUE],
+  [FolderPic, 'rgba(0,0,0,.06)', 'rgba(0,0,0,.7)'],
 ];
-export function DeckIcon({icon, size = 52}: {icon: number; size?: number}) {
+export function DeckIcon({icon, size = 52}: {icon: number | string; size?: number}) {
+  if (typeof icon === "string") return <img className="deck-icon" style={{width: size, height: size, objectFit: "cover"}} src={icon} alt="" />;
   const [d, bg, color] = DECK[icon % DECK.length];
   return <span className="deck-icon" style={{width: size, height: size, background: bg, color}}><Icon data={d} size={Math.round(size * (String(d).includes('0 0 64 64') ? 0.62 : 0.5))} /></span>;
 }
-export const FolderIcon = ({size = 52}: {size?: number}) => <span className="deck-icon folder" style={{width: size, height: size}}><Icon data={FolderPic} size={Math.round(size * 0.54)} /></span>;
+export const FolderIcon = ({icon = 29, size = 52}: {icon?: number | string; size?: number}) => icon !== 29 ? <DeckIcon icon={icon} size={size} /> : <span className="deck-icon folder" style={{width: size, height: size}}><Icon data={FolderPic} size={Math.round(size * 0.54)} /></span>;
 export const TILES: Record<string, [IconData, string, string]> = {
   users: [Persons, ...GREEN], play: [Play, ...ORANGE], book: [Book, ...AMBER], decks: [Layers, ...BLUE], host: [Display, ...BLUE],
 };
@@ -331,7 +340,7 @@ export function DeckTiles({groups, value, onChange, size}: {groups: Group[]; val
   const c = useChoice(groups, value, onChange);
   const tick = <Icon className="tick" data={Check} size={22} />;
   return <div className="decks-side"><Search value={c.q} onChange={c.setQ} /><div className="decks-list">{c.shown.map((g, i) => <section key={g.title ?? i}><h2>{c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : g.title}</h2><div className="pick-tiles">
-    {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div key={f.id}><button type="button" aria-pressed={on} className={n ? 'some' : ''} onClick={() => c.flip(f.decks)}><FolderIcon size={size} /><span><b>{f.name}</b><small>{n && !on ? `${n} ${tr('of', 'из')} ${decksN(f.decks.length)}` : decksN(f.decks.length)}</small></span>{on && tick}</button><IconButton label={tr('Open ', 'Открыть ') + f.name} icon={ChevronRight} size={20} onClick={() => c.enter(f.id)} /></div>; })}
+    {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div key={f.id}><button type="button" aria-pressed={on} className={n ? 'some' : ''} onClick={() => c.flip(f.decks)}><FolderIcon icon={f.icon} size={size} /><span><b>{f.name}</b><small>{n && !on ? `${n} ${tr('of', 'из')} ${decksN(f.decks.length)}` : decksN(f.decks.length)}</small></span>{on && tick}</button><IconButton label={tr('Open ', 'Открыть ') + f.name} icon={ChevronRight} size={20} onClick={() => c.enter(f.id)} /></div>; })}
     {g.decks.map((d) => { const on = value.includes(d.id); return <div key={d.id}><button type="button" aria-pressed={on} onClick={() => c.flip([d.id])}><DeckIcon icon={d.icon} size={size} /><span><b>{d.name}</b><small>{cards(d.total)}</small></span>{on && tick}</button></div>; })}</div></section>)}
     {!c.shown.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</div></div>;
 }
@@ -359,7 +368,7 @@ export function Pick({label, groups, value, onChange, note, folderNote = (f) => 
   return <div className="pick"><Search value={c.q} onChange={c.setQ} label={label} />
     {c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : all && c.idle && <label className="pick-row all"><span>{tr('All decks', 'Все колоды')}</span><Checkbox size="l" checked={full} onUpdate={() => onChange(full ? [] : c.all.map((d) => d.id))} /></label>}
     {c.shown.map((g, i) => <div className="rows" key={g.title ?? i}>{g.title && <h3>{g.title}</h3>}
-      {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div className="pick-row" key={f.id}><button type="button" className="grow open" aria-label={tr('Open ', 'Открыть ') + f.name} onClick={() => c.enter(f.id)}><FolderIcon /><span className="grow"><b>{f.name}</b><small>{n && !on ? `${n} ${tr('of', 'из')} ${decksN(f.decks.length)}` : folderNote(f)}</small></span><Icon data={ChevronRight} size={18} /></button>
+      {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div className="pick-row" key={f.id}><button type="button" className="grow open" aria-label={tr('Open ', 'Открыть ') + f.name} onClick={() => c.enter(f.id)}><FolderIcon icon={f.icon} /><span className="grow"><b>{f.name}</b><small>{n && !on ? `${n} ${tr('of', 'из')} ${decksN(f.decks.length)}` : folderNote(f)}</small></span><Icon data={ChevronRight} size={18} /></button>
         <Checkbox size="l" checked={on} indeterminate={n > 0 && !on} onUpdate={() => c.flip(f.decks)} controlProps={{'aria-label': `${f.name}, whole folder`}} /></div>; })}
       {g.decks.map((d) => <label className="pick-row" key={d.id}><DeckIcon icon={d.icon} /><span className="grow"><b>{d.name}</b>{note && <small>{note(d)}</small>}</span><Checkbox size="l" checked={value.includes(d.id)} onUpdate={() => c.flip([d.id])} /></label>)}</div>)}
     {!c.shown.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</div>;

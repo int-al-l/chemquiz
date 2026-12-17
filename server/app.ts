@@ -14,6 +14,7 @@ import type {DB} from './db.ts';
 import {achievements} from './achievements.ts';
 import {levelOf} from '../shared/level.ts';
 import {PERFECT_QUESTIONS} from '../shared/achievements.ts';
+import {iconSchema} from './icon.ts';
 import {folderRoutes, folderStore} from './folders.ts';
 import {Rooms} from './live.ts';
 import type {Source} from './live.ts';
@@ -22,7 +23,7 @@ import {setDeckPace} from './pace.ts';
 import {addNew, deckStats, myDeckIds, planOf, playMistakes, profile, saveAnswers, studyQueue, xpOf} from './study.ts';
 import type {Answer, User} from './study.ts';
 
-interface Deck {id: string; owner_id: number | null; author: string; name: string; icon: number; public: number; deleted: number; updated_at: number}
+interface Deck {id: string; owner_id: number | null; author: string; name: string; icon: number | string; public: number; deleted: number; updated_at: number}
 interface CardRow {id: string; name: string; description: string; images: string; topic: string}
 const inRussian = (req: FastifyRequest) => req.headers['x-lang'] === 'ru';
 const readCard = (c: CardRow) => ({id: c.id, name: c.name, description: c.description, images: JSON.parse(c.images) as string[], topic: c.topic});
@@ -136,11 +137,11 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
 
   const imagePattern = '^/(uploads/[a-f0-9-]{36}\\.(webp|jpg|png)|img/[a-z0-9-]+\\.webp)$';
   const deckBody = {schema: {body: {type: 'object', required: ['name', 'cards'], properties: {
-    name: {type: 'string', minLength: 1, maxLength: 80},
+    icon: iconSchema, name: {type: 'string', minLength: 1, maxLength: 80},
     cards: {type: 'array', minItems: 1, maxItems: MAX_CARDS, items: {type: 'object', required: ['name'], properties: {
       id: {type: 'string', maxLength: 40}, name: {type: 'string', minLength: 1, maxLength: 200}, description: {type: 'string', maxLength: 2000, default: ''},
       images: {type: 'array', maxItems: 10, default: [], items: {type: 'string', pattern: imagePattern}}}}}}}}};
-  type Body = {name: string; cards: {id?: string; name: string; description: string; images: string[]}[]};
+  type Body = {icon?: number | string; name: string; cards: {id?: string; name: string; description: string; images: string[]}[]};
   const wrong = (b: Body) => !b.name.trim() || b.cards.some((c) => !c.name.trim() || (!c.images.length && !c.description.trim()));
   const writeCards = (deckId: string, cards: Body['cards']) => {
     const old = new Set((db.prepare('SELECT id FROM cards WHERE deck_id = ?').all(deckId) as {id: string}[]).map((r) => r.id));
@@ -161,7 +162,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     if (wrong(b)) return reply.code(400).send({error: 'Every card needs a name and a picture or a description'});
     const id = randomBytes(8).toString('base64url'), now = Date.now();
     db.transaction(() => {
-      db.prepare('INSERT INTO decks (id, owner_id, author, name, icon, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(id, u.id, u.name, b.name.trim(), id.charCodeAt(0) % ICONS, now, now);
+      db.prepare('INSERT INTO decks (id, owner_id, author, name, icon, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(id, u.id, u.name, b.name.trim(), b.icon ?? (id.charCodeAt(0) % ICONS), now, now);
       writeCards(id, b.cards);
     })();
     reply.code(201).send({id});
@@ -177,7 +178,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const d = own(req, reply); if (!d) return;
     const b = req.body as Body;
     if (wrong(b)) return reply.code(400).send({error: 'Every card needs a name and a picture or a description'});
-    db.transaction(() => { db.prepare('UPDATE decks SET name = ?, updated_at = ? WHERE id = ?').run(b.name.trim(), Date.now(), d.id); writeCards(d.id, b.cards); })();
+    db.transaction(() => { db.prepare('UPDATE decks SET name = ?, icon = ?, updated_at = ? WHERE id = ?').run(b.name.trim(), b.icon ?? d.icon, Date.now(), d.id); writeCards(d.id, b.cards); })();
     reply.send({id: d.id});
   });
   app.delete('/api/decks/:id', (req, reply) => {

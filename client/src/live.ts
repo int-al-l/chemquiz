@@ -4,7 +4,7 @@ import {startCountdown} from './playTimer.ts';
 
 export interface Row {id: number; name: string; avatar: number; score: number; gained: number; place: number}
 export interface Live {
-  phase: 'lobby' | 'countdown' | 'question' | 'result' | 'final'; title: string; icon: number; count: number; paused: boolean; leftMs: number; totalMs: number; seconds: number;
+  phase: 'lobby' | 'countdown' | 'question' | 'result' | 'final'; title: string; icon: number | string; count: number; paused: boolean; leftMs: number; totalMs: number; seconds: number;
   i: number; n: number; answered: number; revealed: boolean; at: number;
   q: {kind: 'name' | 'find'; prompt: {text?: string; image?: string}; options: {text?: string; image?: string}[]} | null;
   correct?: number | null;
