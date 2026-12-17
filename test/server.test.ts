@@ -187,7 +187,7 @@ describe('localized responses', () => {
     seed(db);
     const url = '/api/decks/safety-ru';
     for (const {cards} of [await russian(url), await call('', 'GET', url)]) {
-      expect(cards).toHaveLength(22);
+      expect(cards).toHaveLength(20);
       expect(cards).not.toContainEqual(expect.objectContaining({id: 'tb-aid'}));
     }
   });
@@ -197,7 +197,7 @@ describe('localized responses', () => {
     const url = '/api/decks/safety-ru';
     const ru: Card[] = (await russian(url, cookie)).cards;
     const en: Card[] = (await call(cookie, 'GET', url)).cards;
-    expect(ru).toHaveLength(22);
+    expect(ru).toHaveLength(20);
     expect(new Set(ru.map((c) => c.topic)).size).toBe(5);
     expect(en.map((c) => c.id)).toEqual(ru.map((c) => c.id));
     for (const deck of [ru, en]) {

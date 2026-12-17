@@ -442,58 +442,6 @@
     }
   },
   {
-    "id": "tb-spill",
-    "topic": "incident",
-    "source": "work",
-    "clause": "83–84",
-    "ru": {
-      "name": "На стол пролился неизвестный реактив. Каковы первые действия?",
-      "description": "Прекратить работу, предупредить людей и преподавателя",
-      "note": "Отойдите в безопасное место и действуйте по аварийной инструкции. Уборку проводят обученные сотрудники в подходящих СИЗ. Без знания состава способ нейтрализации выбирать нельзя.",
-      "wrong": [
-        "Сначала определить объём пролитого вещества",
-        "Сначала найти запись в журнале",
-        "Попросить соседа закончить опыт"
-      ]
-    },
-    "en": {
-      "name": "An unknown reagent spills on the bench. What should you do first?",
-      "description": "Stop work and alert others and the instructor",
-      "note": "Move to safety and follow the emergency procedure. Trained personnel need appropriate PPE. A neutralization method depends on the chemical involved.",
-      "wrong": [
-        "Measure the volume of the spill first",
-        "Check the logbook first",
-        "Have a classmate finish the experiment"
-      ]
-    }
-  },
-  {
-    "id": "tb-solvent",
-    "topic": "incident",
-    "source": "labfire",
-    "clause": "90",
-    "ru": {
-      "name": "Куда собрать отработанный легковоспламеняющийся растворитель в конце работы?",
-      "description": "В специальную закрывающуюся тару для этих отходов",
-      "note": "Сверьте маркировку сборника и совместимость отходов. В конце рабочего дня ответственный за пожарную безопасность организует их сбор в закрытую тару и удаление из лаборатории.",
-      "wrong": [
-        "В исходную склянку с чистым растворителем",
-        "В открытый стакан под вытяжкой",
-        "В любую свободную бутыль"
-      ]
-    },
-    "en": {
-      "name": "Where does used flammable solvent go at the end of the session?",
-      "description": "In the designated closable waste container",
-      "note": "Check the container label and waste compatibility. At the end of the day the person responsible for fire safety arranges collection in closed containers and removal from the lab.",
-      "wrong": [
-        "Back in the fresh solvent bottle",
-        "In an open beaker in the hood",
-        "In any available bottle"
-      ]
-    }
-  },
-  {
     "id": "tb-waste",
     "topic": "incident",
     "source": "work",
