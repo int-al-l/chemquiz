@@ -3,7 +3,7 @@ import {useEffect, useRef, useState} from 'react';
 import {Navigate, useNavigate, useParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import {AntennaSignal, Check, Display, Persons, Xmark} from '../icons.ts';
-import {api, beep, store} from '../api.ts';
+import {api, beep, guestAvatar, store} from '../api.ts';
 import {place, useLeft, useLive} from '../live.ts';
 import type {Live} from '../live.ts';
 import {Ask, Avatar, Countdown, DeckIcon, Failed, IconButton, Main, Names, OPTION, Page, Panel, Pic, Points, QuestionTimer, Second, Steps, Tile, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
@@ -55,7 +55,7 @@ export function Join() {
   if (l.error) return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><Failed error={l.error} again={l.again} title={l.error.status ? currentLabels().errorText(l.error) : undefined} /></Page>;
   if (!l.data || hello) return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><Waiting slow={l.slow} /></Page>;
   const ok = name.trim().length > 0;
-  const enter = () => { if (ok) { setError(''); setHello({t: 'join', pin, name: name.trim()}); } };
+  const enter = () => { if (ok) { setError(''); setHello({t: 'join', pin, name: name.trim(), avatar: user ? undefined : guestAvatar()}); } };
   return <Page wide title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer" className="nick"><form className="middle" onSubmit={(e) => { e.preventDefault(); enter(); }}><div className="sum"><DeckIcon icon={l.data.icon} size={72} /><b className="t">{l.data.title}</b></div>
     <div className="fields"><input className={`field pin ${error ? 'bad' : ''}`} autoFocus maxLength={15} autoComplete="off" aria-label={tr("Nickname", "Имя в игре")} aria-invalid={!!error} placeholder={tr("Nickname", "Имя в игре")} value={name} onChange={(e) => { setName(e.target.value); setError(''); }} />{error && <p className="error" role="alert">{error}</p>}<Main disabled={!ok} onClick={enter}>{tr("Enter game", "Войти в игру")}</Main></div></form></Page>;
 }

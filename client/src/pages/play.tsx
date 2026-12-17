@@ -6,7 +6,7 @@ import {ChevronRight, Xmark} from '../icons.ts';
 import {startCountdown} from '../playTimer.ts';
 import {clampInt, makeQuiz} from '../../../shared/quiz.ts';
 import type {Mode, Question} from '../../../shared/quiz.ts';
-import {api, beep, later, store} from '../api.ts';
+import {api, beep, guestAvatar, later, store} from '../api.ts';
 import type {AllDecks, Card, DeckBrief, DeckFull, FolderBrief, FolderFull} from '../api.ts';
 import {Ask, Avatar, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, Main, Mark, Page, Panel, Pic, Pick, QuestionTimer, Second, Segments, Steps, Toggle, Waiting, cards, useDecks, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 
@@ -111,6 +111,7 @@ function PlayTimer({seconds, paused, onExpire}: {seconds: number; paused: boolea
 
 function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: string; decks: DeckFull[]; seconds: number; again: () => void; exit: () => void}) {
   const {user, refresh} = useSession();
+  const [avatar] = useState(() => user?.avatar ?? guestAvatar());
   const go = useNavigate();
   const [i, setI] = useState(0);
   const [choice, setChoice] = useState<number | null>(null); // -1: the time is up
@@ -137,7 +138,7 @@ function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: st
   });
   if (!x) {
     const list = wrong.map(find);
-    return <div className={`page focus big res play-res ${list.length ? '' : 'alone'}`}><div className="col"><header className="head"><IconButton label={tr("Close", "Закрыть")} icon={Xmark} onClick={() => go('/')} /></header><main><div className="result">{user && <Avatar n={user.avatar} size={84} mood={wrong.length * 2 <= q.length ? 'victory' : 'sad'} />}<span>{title}</span><strong className="score">{q.length - wrong.length} / {q.length}</strong></div>
+    return <div className={`page focus big res play-res ${list.length ? '' : 'alone'}`}><div className="col"><header className="head"><IconButton label={tr("Close", "Закрыть")} icon={Xmark} onClick={() => go('/')} /></header><main><div className="result"><Avatar n={avatar} size={84} mood={wrong.length * 2 <= q.length ? 'victory' : 'sad'} /><span>{title}</span><strong className="score">{q.length - wrong.length} / {q.length}</strong></div>
       {list.length > 0 && <div className="miss"><h2 className="sub">{tr("Mistakes", "Ошибки")}</h2><div className="box mistakes">{list.map((c) => <div className="line" key={c.id}>{c.images[0] && <span className="mini"><Pic src={c.images[0]} /></span>}<b className="grow">{c.name}</b>{c.description && <InfoButton onClick={() => setInfo(c)} />}</div>)}</div></div>}</main>
       <div className="foot stack">{list.length > 0 ? <><Main onClick={() => go('/study', {state: {local: {cards: list}}})}>{tr("Study mistakes", "Разобрать ошибки")}</Main><Second onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Second></> : <Main onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Main>}</div><CardInfo card={info} onClose={() => setInfo(null)} /></div></div>;
   }

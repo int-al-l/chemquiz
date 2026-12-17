@@ -12,3 +12,9 @@ export function levelOf(xp: number) {
 export const LEVEL_AVATARS = [[3, 26], [5, 27], [7, 28], [10, 29], [12, 30], [15, 31], [20, 32], [25, 33], [30, 34]].map(([level, avatar]) => ({level, avatar}));
 /** Avatars open to everybody. */
 export const FREE_AVATARS = [0, 21, 22, 23, 24, 25];
+
+/** Reuse a guest's saved avatar only if it is still available to everyone. */
+export function starterAvatar(saved?: unknown): number {
+  if (typeof saved === 'number' && FREE_AVATARS.includes(saved)) return saved;
+  return FREE_AVATARS[Math.floor(Math.random() * FREE_AVATARS.length)];
+}

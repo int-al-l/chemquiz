@@ -4,6 +4,7 @@ import {createHash, randomBytes} from 'node:crypto';
 import Database from 'better-sqlite3';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
 import * as oidc from 'openid-client';
+import {starterAvatar} from '../shared/level.ts';
 import type {DB} from './db.ts';
 import type {User} from './study.ts';
 
@@ -61,8 +62,8 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
   // Every device gets its own session, so signing in on one does not sign out another.
   const open = (who: {sub: string; name: string; email: string}) => {
     const name = who.name.trim().slice(0, 80) || 'User';
-    db.prepare(`INSERT INTO users (sub, name, email, created_at) VALUES (?,?,?,?)
-      ON CONFLICT (sub) DO UPDATE SET name = excluded.name, email = excluded.email`).run(who.sub, name, who.email, Date.now());
+    db.prepare(`INSERT INTO users (sub, name, email, avatar, created_at) VALUES (?,?,?,?,?)
+      ON CONFLICT (sub) DO UPDATE SET name = excluded.name, email = excluded.email`).run(who.sub, name, who.email, starterAvatar(), Date.now());
     const u = db.prepare('SELECT * FROM users WHERE sub = ?').get(who.sub) as User;
     const token = randomBytes(32).toString('base64url');
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());

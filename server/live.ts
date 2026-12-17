@@ -1,6 +1,7 @@
 // Multiplayer. The server owns the clock, the order of questions and the points.
 import {randomBytes, randomInt} from 'node:crypto';
 import type {WebSocket} from 'ws';
+import {starterAvatar} from '../shared/level.ts';
 import {clampInt, makeQuiz} from '../shared/quiz.ts';
 import type {Card, Mode, Question} from '../shared/quiz.ts';
 import {badName} from './names.ts';
@@ -101,7 +102,7 @@ export class Room {
   // ---- players
   get active() { return [...this.players.values()].filter((p) => p.ws); }
 
-  join(ws: WebSocket, m: {token?: string; name?: string}, user: {id: number; avatar: number} | null): {token: string} | {error: string} {
+  join(ws: WebSocket, m: {token?: string; name?: string; avatar?: unknown}, user: {id: number; avatar: number} | null): {token: string} | {error: string} {
     let p = m.token ? this.players.get(m.token) : undefined;
     if (!p && user) {
       const mine = [...this.players.values()].find((x) => x.userId === user.id);
@@ -113,7 +114,7 @@ export class Room {
       const name = String(m.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 15);
       if (!name || badName(name)) return {error: 'Choose another name'};
       if ([...this.players.values()].some((x) => x.name.toLowerCase() === name.toLowerCase())) return {error: 'Name is taken'};
-      p = {token: randomBytes(18).toString('base64url'), id: this.nextId++, name, avatar: user?.avatar ?? 0, userId: user?.id ?? null,
+      p = {token: randomBytes(18).toString('base64url'), id: this.nextId++, name, avatar: user?.avatar ?? starterAvatar(m.avatar), userId: user?.id ?? null,
         ws: null, score: 0, right: 0, gained: 0, choice: null, place: 0, wrong: []};
       this.players.set(p.token, p);
     }
@@ -301,7 +302,7 @@ export class Rooms {
         // The same account may bring the board to another screen: the new one takes over.
         if (m.t === 'host' && (m.key === room.key || (user && user.id === room.hostUser))) { role = 'host'; room.attachHost(ws); }
         else if (m.t === 'join') {
-          const r = room.join(ws, {token: m.token as string, name: m.name as string}, user);
+          const r = room.join(ws, {token: m.token as string, name: m.name as string, avatar: m.avatar}, user);
           if ('error' in r) return send(ws, {t: 'error', error: r.error});
           role = 'player'; token = r.token; send(ws, {t: 'joined', token});
         } else send(ws, {t: 'error', error: 'Game not found'});

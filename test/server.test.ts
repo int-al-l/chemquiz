@@ -7,6 +7,7 @@ import {SignJWT, exportJWK, generateKeyPair} from 'jose';
 import WebSocket from 'ws';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {openDb} from '../server/db.ts';
+import {FREE_AVATARS} from '../shared/level.ts';
 import {makeQuestion} from '../shared/quiz.ts';
 import type {Card} from '../shared/quiz.ts';
 import {seed} from '../server/seed.ts';
@@ -22,6 +23,21 @@ const signIn = async (name: string) => { const r = await app.inject({method: 'PO
 const call = async (cookie: string, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, payload?: object) => { const r = await app.inject({method, url, headers: {cookie, 'x-tz': 'UTC'}, payload}); return {...r.json(), code: r.statusCode}; };
 const words = (n: number) => Array.from({length: n}, (_, i) => ({name: `w${i}`, description: `d${i}`}));
 const answer = (cardId: string, rating: number, id = Math.random().toString(), extra = false) => ({id, cardId, rating, at: Date.now(), extra});
+
+it('draws a starter avatar for new accounts and keeps the saved one on later sign-ins', async () => {
+  const avatar = async (name: string) => (await call(await signIn(name), 'GET', '/api/me')).user.avatar;
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+  try {
+    expect(await avatar('Anna')).toBe(FREE_AVATARS.at(-1));
+    random.mockReturnValue(0);
+    expect(await avatar('Ben')).toBe(0);
+    expect(await avatar('Anna')).toBe(FREE_AVATARS.at(-1));
+    await call(await signIn('Anna'), 'PATCH', '/api/me', {avatar: 15});
+    random.mockReturnValue(0.5);
+    expect(await avatar('Anna')).toBe(15);
+    expect(await avatar('Ben')).toBe(0);
+  } finally { random.mockRestore(); }
+});
 
 it('saves avatar animation per account, independently of sound', async () => {
   const a = await signIn('Anna');
@@ -366,6 +382,22 @@ describe('multiplayer', () => {
     return {ws, got, say: (m: object) => ws.send(JSON.stringify(m)), until: (f: (m: any) => boolean) => vi.waitFor(() => { const m = got.findLast(f); if (!m) throw new Error(`no message: ${JSON.stringify(got.at(-1))?.slice(0, 300)}`); return m; }, {timeout: 4500, interval: 15})};
   };
   const game = async (cookie = '', o = {}) => call(cookie, 'POST', '/api/live', {decks: ['world-capitals'], mode: 'name', count: 2, seconds: 20, ...o});
+  it('accepts only free guest avatars, keeps them on reconnect and respects account avatars', async () => {
+    const {pin, key} = await game();
+    const board = await line({t: 'host', pin, key});
+    const guest = await line({t: 'join', pin, name: 'Guest', avatar: 23});
+    const {token} = await guest.until((m) => m.t === 'joined');
+    expect((await guest.until((m) => m.me)).me.avatar).toBe(23);
+    expect((await board.until((m) => m.count === 1)).players[0].avatar).toBe(23);
+    const back = await line({t: 'join', pin, token, avatar: 24});
+    expect((await back.until((m) => m.me)).me.avatar).toBe(23);
+    const other = await line({t: 'join', pin, name: 'Other', avatar: 34});
+    expect(FREE_AVATARS).toContain((await other.until((m) => m.me)).me.avatar);
+    const cookie = await signIn('Anna');
+    await call(cookie, 'PATCH', '/api/me', {avatar: 15});
+    const player = await line({t: 'join', pin, name: 'Anna', avatar: 21}, cookie);
+    expect((await player.until((m) => m.me)).me.avatar).toBe(15);
+  });
   it('a finished game is written down for those who are signed in, a stopped one is not', async () => {
     const h = await signIn('Host'), u = await signIn('Anna');
     const run = async (stop: boolean) => {

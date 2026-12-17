@@ -1,4 +1,5 @@
 import type {Card} from '../../shared/quiz.ts';
+import {starterAvatar} from '../../shared/level.ts';
 
 export interface Me {id: number; name: string; email: string; avatar: number; sound: boolean; avatarAnimations: boolean; xp: number}
 export interface DeckBrief {id: string; name: string; otherName?: string; icon: number | string; total: number}
@@ -44,6 +45,13 @@ export const store = {
   set(key: string, v: unknown) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* full or blocked */ } },
   del(key: string) { try { localStorage.removeItem(key); } catch { /* blocked */ } },
 };
+
+export function guestAvatar() {
+  const saved = store.get<unknown>('guest-avatar', null);
+  const avatar = starterAvatar(saved);
+  if (avatar !== saved) store.set('guest-avatar', avatar);
+  return avatar;
+}
 
 // ---- answers given without a connection wait on the device and go out later
 interface Job {id: string; user: number; path: string; body: unknown}
