@@ -221,7 +221,10 @@ export const Due = ({n}: {n: number}) => {
   const {t} = useI18n();
   return n ? <span className="due">{t(`${n} due`, `На сегодня · ${n}`)}</span> : null;
 };
-export const StatsLine = ({s}: {s: Stats}) => <span className="stats"><Bar s={s} /><span>{s.learned} / {s.total}</span><Due n={s.due} /></span>;
+type Pick4 = {total: number; learned: number; learning: number; due: number};
+export const inStudy = (s: Stats) => s.ruled || s.pace > 0;
+export const paceNote = (s: Stats) => (s.ruled ? 'set by folder' : s.pace ? `${s.pace} new a day` : 'not in Study');
+export const StatsLine = ({s}: {s: Pick4}) => <span className="stats"><Bar s={s} /><span>{s.learned} / {s.total}</span><Due n={s.due} /></span>;
 export const decksN = (n: number, acc = false) => currentLabels().decks(n, acc);
 export const cards = (n: number, acc = false) => currentLabels().cards(n, acc);
 export {fmt};

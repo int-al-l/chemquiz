@@ -14,7 +14,7 @@ export function openDb(file: string): DB {
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY, sub TEXT UNIQUE NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL DEFAULT '',
     avatar INTEGER NOT NULL DEFAULT 0, sound INTEGER NOT NULL DEFAULT 1, tz TEXT NOT NULL DEFAULT 'UTC',
-    new_per_day INTEGER, new_next INTEGER, new_next_from INTEGER, created_at INTEGER NOT NULL);
+    created_at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS sessions (
     hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS decks (
@@ -43,6 +43,14 @@ export function openDb(file: string): DB {
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
     deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE, position INTEGER NOT NULL, PRIMARY KEY (user_id, folder_id, deck_id));
   CREATE INDEX IF NOT EXISTS saved_folder_decks_deck ON saved_folder_decks(deck_id);
+  -- New cards per day: of a deck, or one number for a whole folder, which then counts instead of those of its decks.
+  -- A deck with no number is not in Study.
+  CREATE TABLE IF NOT EXISTS deck_pace (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+    n INTEGER NOT NULL, PRIMARY KEY (user_id, deck_id));
+  CREATE TABLE IF NOT EXISTS folder_pace (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+    n INTEGER NOT NULL, PRIMARY KEY (user_id, folder_id));
   CREATE TABLE IF NOT EXISTS opened (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
     at INTEGER NOT NULL, PRIMARY KEY (user_id, deck_id));
@@ -74,7 +82,7 @@ export function openDb(file: string): DB {
   if (!(db.pragma('table_info(users)') as {name: string}[]).some((c) => c.name === 'level_seen')) db.exec('ALTER TABLE users ADD COLUMN level_seen INTEGER');
   // The simple icons 1–11 are gone: their owners have the first avatar.
   db.exec('UPDATE users SET avatar = 0 WHERE avatar BETWEEN 1 AND 11');
-  // New cards a person has added for one day, over the daily number.
+  // New cards a person has added for one day, over the daily numbers.
   if (!(db.pragma('table_info(users)') as {name: string}[]).some((c) => c.name === 'extra_new')) db.exec('ALTER TABLE users ADD COLUMN extra_new INTEGER NOT NULL DEFAULT 0; ALTER TABLE users ADD COLUMN extra_day INTEGER');
   // Cards studied before there was experience count too.
   db.prepare(`INSERT INTO xp SELECT user_id, card_id, interval >= ? FROM progress WHERE true

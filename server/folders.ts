@@ -4,7 +4,8 @@ import {localFolder} from './catalog.ts';
 import {randomBytes} from 'node:crypto';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
 import type {DB} from './db.ts';
-import {deckStats} from './study.ts';
+import {dropFolderDecks, setDeckPace, setFolderPace} from './pace.ts';
+import {deckStats, planOf} from './study.ts';
 import type {User} from './study.ts';
 
 export interface Folder {id: string; owner_id: number | null; author: string; name: string; public: number; deleted: number}
@@ -81,10 +82,15 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     if (!x) return reply.code(404).send({error: 'Folder not found'});
     const isOwn = !!u && x.owner_id === u.id, saved = f.saved(u, x.id);
     const ru = req.headers['x-lang'] === 'ru';
-    const full = (id: string) => ({...brief(id, ru)!, stats: u && (isOwn || saved) ? deckStats(db, u, id) : null});
+    const mine = u && (isOwn || saved), plan = mine ? planOf(db, u) : null;
+    const full = (id: string) => ({...brief(id, ru)!, stats: mine ? deckStats(db, u, id, undefined, plan!) : null});
     const has = f.decks(x, u), cur = f.current(x.id, u);
     const changes = saved && !x.deleted && !same(has, cur) ? {added: cur.filter((d) => !has.includes(d)).map((d) => brief(d, ru)), removed: has.filter((d) => !cur.includes(d)), decks: cur} : null;
-    reply.send({...localFolder({id: x.id, name: x.name}, ru), author: x.author, own: isOwn, saved, public: !!x.public, decks: has.map(full), changes});
+    // What its decks bring a day by themselves; those ruled by another folder bring nothing here.
+    const sum = () => has.reduce((n, d) => n + ((plan!.ruler.get(d)?.id ?? x.id) === x.id ? plan!.own.get(d) ?? 0 : 0), 0);
+    const pace = mine ? {n: [...plan!.ruler.values()].find((r) => r.id === x.id)?.n ?? 0, sum: sum(), perDay: plan!.perDay} : null;
+    const first = has.length ? db.prepare('SELECT id, name, description, images FROM cards WHERE deck_id = ? ORDER BY position LIMIT 1').get(has[0]) as {images: string} | undefined : undefined;
+    reply.send({...localFolder({id: x.id, name: x.name}, ru), author: x.author, own: isOwn, saved, public: !!x.public, decks: has.map(full), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
   });
   app.post('/api/folders', body({name, deck: {type: 'string'}}, ['name']), (req, reply) => {
     const u = need(req, reply); if (!u) return;
@@ -117,7 +123,7 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
   app.delete('/api/folders/:id', (req, reply) => {
     const o = own(req, reply); if (!o) return;
     const kept = db.prepare('SELECT 1 FROM saved_folders WHERE folder_id = ?').get(o.x.id);
-    if (kept) db.transaction(() => { db.prepare('UPDATE folders SET deleted = 1, public = 0 WHERE id = ?').run(o.x.id); db.prepare('DELETE FROM folder_decks WHERE folder_id = ?').run(o.x.id); })();
+    if (kept) db.transaction(() => { db.prepare('UPDATE folders SET deleted = 1, public = 0 WHERE id = ?').run(o.x.id); db.prepare('DELETE FROM folder_decks WHERE folder_id = ?').run(o.x.id); setFolderPace(db, o.u.id, o.x.id, 0); })();
     else db.prepare('DELETE FROM folders WHERE id = ?').run(o.x.id);
     reply.send({ok: true});
   });
@@ -137,9 +143,23 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     })();
     reply.send({ok: true});
   });
+  /** One number for the folder, or numbers of its decks. 0 for an own folder leaves the numbers of decks, 0 for a saved one takes it out of Study. */
+  app.put('/api/folders/:id/pace', {schema: {body: {type: 'object', properties: {n: {type: 'integer', minimum: 0, maximum: 999},
+    decks: {type: 'array', maxItems: 500, items: {type: 'object', required: ['id', 'n'], properties: {id: {type: 'string'}, n: {type: 'integer', minimum: 0, maximum: 999}}}}}}}}, (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const x = f.visible(idOf(req), u), own = x?.owner_id === u.id;
+    if (!x || (!own && !f.saved(u, x.id))) return reply.code(404).send({error: 'Folder not found'});
+    const b = req.body as {n?: number; decks?: {id: string; n: number}[]}, has = f.decks(x, u);
+    db.transaction(() => {
+      setFolderPace(db, u.id, x.id, b.n ?? 0);
+      if (b.decks) for (const d of b.decks) { if (has.includes(d.id)) setDeckPace(db, u.id, d.id, d.n); }
+      else if (!own) dropFolderDecks(db, u.id, x.id);
+    })();
+    reply.send({ok: true});
+  });
   app.delete('/api/folders/:id/saved', (req, reply) => {
     const u = need(req, reply); if (!u) return;
-    db.transaction(() => { f.accept(u.id, idOf(req), []); db.prepare('DELETE FROM saved_folders WHERE user_id = ? AND folder_id = ?').run(u.id, idOf(req)); })();
+    db.transaction(() => { dropFolderDecks(db, u.id, idOf(req)); setFolderPace(db, u.id, idOf(req), 0); f.accept(u.id, idOf(req), []); db.prepare('DELETE FROM saved_folders WHERE user_id = ? AND folder_id = ?').run(u.id, idOf(req)); })();
     reply.send({ok: true});
   });
   /** The person agrees to the list they have seen. If the author has changed it since, they look again. */

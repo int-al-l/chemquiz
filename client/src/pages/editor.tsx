@@ -55,7 +55,7 @@ function Form({deck}: {deck: DeckFull | null}) {
     try {
       const body = {name: name.trim(), cards: list.map(({id, name: n, description, images}) => ({id, name: n, description, images}))};
       const r = await api<{id: string}>(deck ? `/api/decks/${deck.id}` : '/api/decks', deck ? 'PUT' : 'POST', body);
-      go(`/d/${r.id}`, {replace: true});
+      go(`/d/${r.id}`, {replace: true, state: deck ? undefined : {ask: {how: true}}});
       refresh();
     } catch (e) { setError({cause: e as Error}); setBusy(''); }
   };

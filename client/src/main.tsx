@@ -10,7 +10,8 @@ import {api, flush} from './api.ts';
 import type {Me} from './api.ts';
 import type {AchievementKey} from '../../shared/achievements.ts';
 import {Failed, SessionCtx, Waiting} from './ui.tsx';
-import {Home, NotFound, Profile, Settings, SignInError, Welcome} from './pages/home.tsx';
+import {EachDeck} from './pages/pace.tsx';
+import {Home, NotFound, Profile, Settings, SignInError} from './pages/home.tsx';
 import {Browse, Deck, Decks, DecksFrame} from './pages/decks.tsx';
 import {Changes, Folder} from './pages/folders.tsx';
 import {NewAvatar, NewLevel} from './pages/avatars.tsx';
@@ -48,11 +49,11 @@ function App() {
   return <SessionCtx.Provider value={{...s, online, refresh, hush, setUser: (user) => setS((x) => ({...x!, user}))}}>
     {!online && <div className="offline" role="status">{t('No connection', 'Нет соединения')}</div>}
     <Routes>
-      <Route path="/" element={<Home />} /><Route path="/welcome" element={<Welcome />} /><Route path="/sign-in-error" element={<SignInError />} />
+      <Route path="/" element={<Home />} /><Route path="/sign-in-error" element={<SignInError />} />
       <Route path="/profile" element={<Profile />} /><Route path="/settings" element={<Settings />} />
       <Route element={<DecksFrame />}><Route path="/decks" element={<Decks />} /><Route path="/decks/mine" element={<Decks only="mine" />} /><Route path="/decks/explore" element={<Decks only="explore" />} />
       <Route path="/d/:id" element={<Deck />} /><Route path="/d/:id/cards/:n" element={<Browse />} /><Route path="/f/:id" element={<Folder />} /><Route path="/f/:id/changes" element={<Changes />} /></Route>
-      <Route path="/d/lab-glassware" element={<Navigate to="/f/lab-glassware" replace />} /><Route path="/d/:id/edit" element={editor} /><Route path="/new" element={editor} />
+      <Route path="/f/:id/new-cards" element={<EachDeck />} /><Route path="/d/lab-glassware" element={<Navigate to="/f/lab-glassware" replace />} /><Route path="/d/:id/edit" element={editor} /><Route path="/new" element={editor} />
       <Route path="/study" element={<Study />} /><Route path="/play" element={<Play />} />
       <Route path="/multiplayer" element={<Multiplayer />} /><Route path="/join" element={<Multiplayer />} /><Route path="/join/:pin" element={<Join />} />
       <Route path="/host" element={<Host />} /><Route path="/host/:pin" element={<Board />} /><Route path="*" element={<NotFound />} />

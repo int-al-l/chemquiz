@@ -71,7 +71,7 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
   };
   const finish = (reply: FastifyReply, {u, token}: ReturnType<typeof open>, to: string) => {
     reply.setCookie('sid', token, {...cookie, maxAge: SESSION_DAYS * 86_400});
-    return reply.redirect(after(u, to), demo ? 303 : 302);
+    return reply.redirect(to, demo ? 303 : 302);
   };
 
   app.post('/auth/logout', (req, reply) => {
@@ -148,7 +148,7 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
           // alone and rely solely on a live session, never on this code.
           if (!error && typeof state === 'string' && state && typeof code === 'string' && code) {
             const current = user(req);
-            if (current) return reply.redirect(after(current, '/'));
+            if (current) return reply.redirect('/');
           }
           return fail('callback', pending.length ? 'state_mismatch' : req.cookies.login ? 'invalid_login' : 'missing_login');
         }
@@ -168,5 +168,3 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
   }
   return {user, demo};
 }
-/** The first sign-in asks for the number of new cards per day before anything else. */
-const after = (u: User, to: string) => (u.new_per_day === null ? `/welcome?to=${encodeURIComponent(to)}` : to);

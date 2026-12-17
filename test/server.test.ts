@@ -27,9 +27,11 @@ describe('study', () => {
   let me: string, deck: string;
   beforeEach(async () => {
     vi.useFakeTimers({toFake: ['Date'], now: Date.parse('2026-12-16T10:00:00Z')});
-    me = await signIn('Anna'); await call(me, 'PATCH', '/api/me', {newPerDay: 5});
+    me = await signIn('Anna');
     deck = (await call(me, 'POST', '/api/decks', {name: 'Words', cards: words(12)})).id;
+    await pace(deck, 5);
   });
+  const pace = (id: string, n: number) => call(me, 'PUT', `/api/decks/${id}/pace`, {n});
   const today = async () => (await call(me, 'GET', '/api/study')).groups.flatMap((g: {cards: {id: string}[]}) => g.cards.map((c) => c.id)) as string[];
   it('gives the daily number of new cards and stops', async () => {
     const q = await today();
@@ -69,11 +71,11 @@ describe('study', () => {
     expect((await kinds())[b]).toBe('forgot');
   });
   it('counts what is left today in all decks, whatever decks are chosen', async () => {
-    const other = (await call(me, 'POST', '/api/decks', {name: 'Other', cards: words(2)})).id;
+    const other = (await call(me, 'POST', '/api/decks', {name: 'Other', cards: words(2)})).id; await pace(other, 5);
     const q = (await call(me, 'GET', `/api/study?decks=${other}`));
-    expect(q.left).toBe(5);
+    expect(q.left).toBe(7);
     await call(me, 'POST', '/api/study/answers', {answers: q.groups[0].cards.map((c: {id: string}) => answer(c.id, 3))});
-    expect(await call(me, 'GET', `/api/study?decks=${other}`)).toMatchObject({groups: [], left: 3});
+    expect(await call(me, 'GET', `/api/study?decks=${other}`)).toMatchObject({groups: [], left: 5});
     const rest = (await today()) as string[];
     await call(me, 'POST', '/api/study/answers', {answers: rest.map((id, i) => answer(id, i ? 3 : 1))});
     expect((await call(me, 'GET', '/api/study')).left).toBe(1);
@@ -81,7 +83,7 @@ describe('study', () => {
   it('reviews have no limit', async () => {
     const big = (await call(me, 'POST', '/api/decks', {name: 'Big', cards: words(80)})).id, u = (db.prepare('SELECT id FROM users').get() as {id: number}).id;
     const state = (db.prepare('SELECT 1').get(), (await import('../server/srs.ts')).grade(null, 3, 20000).state);
-    db.prepare('INSERT INTO progress SELECT ?, id, ?, 20003, 3, NULL, 20000, 20000 FROM cards WHERE deck_id = ?').run(u, state, big);
+    db.prepare('INSERT INTO progress SELECT ?, id, ?, 20003, 3, NULL, 20000, 20000 FROM cards WHERE deck_id = ?').run(u, state, big); await pace(big, 1);
     expect((await call(me, 'GET', `/api/study?decks=${big}`)).groups[0].cards).toHaveLength(80);
   });
   it('a repeated send changes nothing', async () => {
@@ -111,11 +113,61 @@ describe('study', () => {
     vi.setSystemTime(Date.parse('2026-12-17T10:00:00Z'));
     expect(await today()).toContain(id);
   });
-  it('a new daily number works from the next day', async () => {
-    await call(me, 'PATCH', '/api/me', {newPerDay: 2});
+  it('a new number works at once; a deck out of Study keeps its progress', async () => {
+    const [id] = await today();
+    await call(me, 'POST', '/api/study/answers', {answers: [answer(id, 3)]});
+    await pace(deck, 2); expect(await today()).toHaveLength(1);
+    await pace(deck, 0); expect(await today()).toEqual([]);
+    expect(await call(me, 'GET', '/api/study')).toMatchObject({hasDecks: true, inStudy: false, next: null, left: 0});
+    await pace(deck, 8); expect(await today()).toHaveLength(7);
+    expect((await call(me, 'GET', `/api/decks/${deck}`)).stats.learning).toBe(1);
+    expect((await pace(deck, 1000)).code).toBe(400);
+    const b = await signIn('Boris'); expect((await call(b, 'PUT', `/api/decks/${deck}/pace`, {n: 5})).code).toBe(404);
+  });
+  it('every deck has its own number; a new deck is not in Study until it gets one', async () => {
+    const other = (await call(me, 'POST', '/api/decks', {name: 'Other', cards: words(30)})).id;
     expect(await today()).toHaveLength(5);
-    vi.setSystemTime(Date.parse('2026-12-17T10:00:00Z'));
-    expect(await today()).toHaveLength(2);
+    expect((await call(me, 'GET', `/api/decks/${other}`)).pace).toEqual({n: 0, folder: null, perDay: 5});
+    await pace(other, 20); expect(await today()).toHaveLength(25);
+    expect((await call(me, 'GET', '/api/decks')).perDay).toBe(25);
+    expect((await call(me, 'GET', '/api/study')).next).toEqual({inDays: 1, cards: 25});
+  });
+  it('one number for an own folder replaces those of its decks, which come back with "As set in decks"', async () => {
+    const other = (await call(me, 'POST', '/api/decks', {name: 'Other', cards: words(30)})).id; await pace(other, 10);
+    const {id} = await call(me, 'POST', '/api/folders', {name: 'F'});
+    await call(me, 'PUT', `/api/folders/${id}/decks`, {decks: [deck, other]});
+    const f = () => call(me, 'GET', `/api/folders/${id}`);
+    expect((await f()).pace).toEqual({n: 0, sum: 15, perDay: 15});
+    await call(me, 'PUT', `/api/folders/${id}/pace`, {n: 6});
+    expect((await f()).pace).toEqual({n: 6, sum: 15, perDay: 6});
+    expect((await f()).decks[0].stats).toMatchObject({pace: 5, ruled: true});
+    const q = await today(); expect(q).toHaveLength(6);
+    // The number is common: what one deck takes, the other cannot.
+    await call(me, 'POST', '/api/study/answers', {answers: q.slice(0, 4).map((x) => answer(x, 3))});
+    expect((await call(me, 'GET', `/api/study?decks=${other}`)).groups[0].cards).toHaveLength(2);
+    expect((await call(me, 'GET', `/api/decks/${deck}`)).pace.folder).toEqual({id, name: 'F', n: 6});
+    await call(me, 'PUT', `/api/folders/${id}/pace`, {n: 0});
+    expect((await f()).pace).toEqual({n: 0, sum: 15, perDay: 15}); expect(await today()).toHaveLength(11);
+    await call(me, 'PUT', `/api/folders/${id}/pace`, {n: 6});
+    await call(me, 'DELETE', `/api/folders/${id}`);
+    expect((await call(me, 'GET', '/api/decks')).perDay).toBe(15);
+  });
+  it('a saved folder: one number or numbers of its decks, and nothing is left after it is removed', async () => {
+    const b = await signIn('Boris'), ids: string[] = [];
+    for (const n of ['A', 'B', 'C']) ids.push((await call(b, 'POST', '/api/decks', {name: n, cards: words(20)})).id);
+    const {id} = await call(b, 'POST', '/api/folders', {name: 'Set'});
+    await call(b, 'PUT', `/api/folders/${id}/decks`, {decks: ids});
+    const set = (body: object) => call(me, 'PUT', `/api/folders/${id}/pace`, body), per = async () => (await call(me, 'GET', '/api/decks')).perDay;
+    expect((await set({n: 5})).code).toBe(404);
+    await call(me, 'PUT', `/api/folders/${id}/saved`);
+    expect(await call(me, 'GET', `/api/folders/${id}`)).toMatchObject({pace: {n: 0, sum: 0, perDay: 5}, sample: {images: []}});
+    await set({n: 10}); expect(await per()).toBe(15); expect(await today()).toHaveLength(15);
+    await set({decks: [{id: ids[0], n: 3}, {id: ids[1], n: 0}, {id: ids[2], n: 4}, {id: deck, n: 50}]});
+    expect((await call(me, 'GET', `/api/folders/${id}`)).pace).toEqual({n: 0, sum: 7, perDay: 12});
+    await set({n: 10}); await set({n: 0}); expect(await per()).toBe(5);
+    await set({decks: ids.map((x) => ({id: x, n: 2}))}); expect(await per()).toBe(11);
+    await call(me, 'DELETE', `/api/folders/${id}/saved`); await call(me, 'PUT', `/api/folders/${id}/saved`);
+    expect((await call(me, 'GET', `/api/folders/${id}`)).pace.sum).toBe(0); expect(await per()).toBe(5);
   });
   it('an edit keeps the schedule of the cards that stay', async () => {
     const [id] = await today();
@@ -157,6 +209,7 @@ describe('localized responses', () => {
       }
     }
     await call(cookie, 'PUT', url + '/saved');
+    expect((await call(cookie, 'PUT', url + '/pace', {n: 10})).code).toBe(200);
     seed(db);
     const group = (await russian('/api/study', cookie)).groups[0];
     expect(group.cards[0]).toMatchObject(ru[0]);
@@ -200,6 +253,7 @@ describe('localized responses', () => {
     const d = await russian(url, cookie);
     expect(d.cards[0].name).toBe('Круглодонная колба');
     expect((await russian('/api/decks', cookie)).mine[0].name).toBe(d.name);
+    expect((await call(cookie, 'PUT', url + '/pace', {n: 10})).code).toBe(200);
     const group = (await russian('/api/study', cookie)).groups[0];
     expect(group.name).toBe(d.name);
     expect(group.cards[0].name).toBe(d.cards[0].name);
@@ -410,11 +464,11 @@ describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
     const url = new URL(r.headers.location!); nonce = url.searchParams.get('nonce');
     return {state: url.searchParams.get('state'), url, cookie: `login=${encodeURIComponent(r.cookies[0].value)}`};
   };
-  it('signs in, asks a new person for the daily number, and has no demo form', async () => {
+  it('signs in, asks a new person nothing, and has no demo form', async () => {
     const {state, url, cookie} = await go();
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
     const back = await app.inject({url: `/auth/callback?code=c&state=${state}`, headers: {cookie}});
-    expect(back.headers.location).toBe('/welcome?to=%2Fdecks');
+    expect(back.headers.location).toBe('/decks');
     const sid = back.cookies.find((c) => c.name === 'sid')!;
     expect(sid.httpOnly).toBe(true);
     expect((await call(`sid=${sid.value}`, 'GET', '/api/me')).user).toMatchObject({name: 'Anna Petrova', email: 'a@odan.org'});
@@ -426,9 +480,8 @@ describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
     const first = await app.inject({url, headers: {cookie}});
     const sid = 'sid=' + first.cookies.find(c => c.name === 'sid')!.value;
     const repeat = await app.inject({url, headers: {cookie: sid}});
-    expect(repeat.headers.location).toBe('/welcome?to=%2F');
+    expect(repeat.headers.location).toBe('/');
     expect(repeat.cookies.some(c => c.name === 'sid')).toBe(false);
-    await call(sid, 'PATCH', '/api/me', {newPerDay: 10});
     expect((await app.inject({url, headers: {cookie: sid}})).headers.location).toBe('/');
     expect(errors).toEqual([]);
     await call(sid, 'POST', '/auth/logout');
@@ -439,7 +492,7 @@ describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
     const {state, cookie} = await go();
     const back = () => app.inject({url: `/auth/callback?code=c&state=${state}`, headers: {cookie}});
     const replies = await Promise.all([back(), back()]);
-    expect(replies.map(r => r.headers.location)).toEqual(['/welcome?to=%2Fdecks', '/welcome?to=%2Fdecks']);
+    expect(replies.map(r => r.headers.location)).toEqual(['/decks', '/decks']);
     const ids = replies.map(r => r.cookies.find(c => c.name === 'sid')!.value);
     expect(ids[0]).toBe(ids[1]);
     expect(grants).toBe(1);
@@ -452,7 +505,7 @@ describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
     const sid = 'sid=' + done.cookies.find(c => c.name === 'sid')!.value;
     const other = await go(sid, '/study');
     const repeat = await back(`${sid}; ${other.cookie}`);
-    expect(repeat.headers.location).toBe('/welcome?to=%2F');
+    expect(repeat.headers.location).toBe('/');
     expect(repeat.cookies).toEqual([]);
     expect(grants).toBe(1);
     expect(errors).toEqual([]);
@@ -464,7 +517,7 @@ describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
     expect(cancel.headers.location).toBe('/decks');
     const cookie = 'login=' + encodeURIComponent(cancel.cookies.find(c => c.name === 'login')!.value);
     const done = await app.inject({url: `/auth/callback?code=c&state=${second.state}`, headers: {cookie}});
-    expect(done.headers.location).toBe('/welcome?to=%2Fstudy');
+    expect(done.headers.location).toBe('/study');
     expect(errors).toEqual([]);
   });
   it('a stale state does not erase another login or leak query values into error logs', async () => {
@@ -517,7 +570,7 @@ describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
   it('does not reissue a completed session if an old login cookie is replayed', async () => {
     const {state, cookie} = await go();
     const back = () => app.inject({url: `/auth/callback?code=c&state=${state}`, headers: {cookie}});
-    expect((await back()).headers.location).toBe('/welcome?to=%2Fdecks');
+    expect((await back()).headers.location).toBe('/decks');
     const replay = await back();
     expect(replay.headers.location).toBe('/sign-in-error?to=%2Fdecks');
     expect(replay.cookies.some(c => c.name === 'sid')).toBe(false);
@@ -525,7 +578,7 @@ describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
   it('a successful retry from the error page cannot return to the same error', async () => {
     const {state, cookie} = await go('', '/sign-in-error?to=%2F');
     const done = await app.inject({url: `/auth/callback?code=c&state=${state}`, headers: {cookie}});
-    expect(done.headers.location).toBe('/welcome?to=%2F');
+    expect(done.headers.location).toBe('/');
   });
   it('refuses a wrong state, returns quietly after Cancel', async () => {
     const {cookie} = await go();
@@ -640,10 +693,12 @@ describe('achievements', () => {
   const done = async (c: string) => ((await call(c, 'GET', '/api/achievements')).list as {key: string; done: boolean}[]).filter((a) => a.done).map((a) => a.key);
   const fresh = async (c: string) => (await call(c, 'GET', '/api/me')).fresh as string[];
   const userId = (name: string) => (db.prepare('SELECT id FROM users WHERE name = ?').get(name) as {id: number}).id;
-  it('the first one comes with the sign-in and is shown once', async () => {
+  it('the first one comes with the sign-in; the others are shown once', async () => {
     const a = await signIn('Anna');
-    expect(await fresh(a)).toEqual(['welcome']);
-    expect(await fresh(a)).toEqual(['welcome']);
+    // The sign-in opens an avatar with no window.
+    expect(await fresh(a)).toEqual([]); expect(await done(a)).toEqual(['welcome']);
+    await call(a, 'POST', '/api/decks', {name: 'Big', cards: words(10)});
+    expect(await fresh(a)).toEqual(['author']); expect(await fresh(a)).toEqual(['author']);
     await call(a, 'POST', '/api/achievements/seen', {});
     expect(await fresh(a)).toEqual([]);
     expect((await call('', 'GET', '/api/me')).fresh).toEqual([]);

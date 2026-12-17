@@ -1,3 +1,5 @@
+import {PaceLine, PaceWindow, askNow, deckPaceText} from './pace.tsx';
+import type {Ask as Asking} from './pace.tsx';
 import {tr, useI18n, LanguageSwitch} from '../i18n.tsx';
 import {createContext, useContext, useEffect, useState} from 'react';
 import {Link, Navigate, Outlet, useLocation, useMatch, useNavigate, useParams, useSearchParams} from 'react-router-dom';
@@ -6,10 +8,10 @@ import {Book, Bookmark, BookmarkFill, ChevronDown, ChevronLeft, Folder as Folder
 import {api, matches} from '../api.ts';
 import type {DeckBrief, DeckFull, FolderBrief, FolderFull, Stats} from '../api.ts';
 import {MoveDeck, NewFolder, ShareWindow} from './folders.tsx';
-import {LessonCard, Ask, Bar, DeckIcon, Due, CardLeft, CardRight, Failed, FolderIcon, Flip, IconButton, InFrame, Main, Page, Panel, Pic, Search, Second, StatsLine, TopBar, Waiting, cards, decksN, loose, signIn, useDecks, useLoad, useSession, useWide} from '../ui.tsx';
+import {paceNote, LessonCard, Ask, Bar, DeckIcon, Due, CardLeft, CardRight, Failed, FolderIcon, Flip, IconButton, InFrame, Main, Page, Panel, Pic, Search, Second, StatsLine, TopBar, Waiting, cards, decksN, loose, signIn, useDecks, useLoad, useSession, useWide} from '../ui.tsx';
 
 const Tag = ({mark}: {mark?: 'new' | 'gone'}) => (mark ? <span className={`tag ${mark}`}>{mark === 'new' ? tr("New", "Новая") : tr("Removed", "Удалена")}</span> : null);
-export const Mine = ({d, mark}: {d: DeckBrief & Stats; mark?: 'new' | 'gone'}) => <Link className={`deck ${mark ?? ''}`} to={`/d/${d.id}`}><DeckIcon icon={d.icon} /><span className="grow"><span className="deck-top"><b>{d.name}</b>{mark ? <Tag mark={mark} /> : <Due n={d.due} />}</span><span className="deck-bar"><Bar s={d} /><small>{d.learned} / {d.total}</small></span></span></Link>;
+export const Mine = ({d, mark}: {d: DeckBrief & Stats; mark?: 'new' | 'gone'}) => <Link className={`deck ${mark ?? ''}`} to={`/d/${d.id}`}><DeckIcon icon={d.icon} /><span className="grow"><span className="deck-top"><b>{d.name}</b>{mark ? <Tag mark={mark} /> : <Due n={d.due} />}</span>{!mark && <small>{paceNote(d)}</small>}<span className="deck-bar"><Bar s={d} /><small>{d.learned} / {d.total}</small></span></span></Link>;
 export const Other = ({d, mark}: {d: DeckBrief; mark?: 'new' | 'gone'}) => <Link className={`deck ${mark ?? ''}`} to={`/d/${d.id}`}><DeckIcon icon={d.icon} /><span className="grow"><span className="deck-top"><b>{d.name}</b><Tag mark={mark} /></span><small>{cards(d.total)}</small></span></Link>;
 const FolderRow = ({f}: {f: FolderBrief}) => <Link className="deck" to={`/f/${f.id}`}><FolderIcon /><span className="grow"><b>{f.name}</b><small>{decksN(f.decks.length)}</small></span>{f.update && <span className="update">{tr("Update", "Обновить")}</span>}<Icon data={ChevronRight} size={18} /></Link>;
 const Head = ({t, to}: {t: string; to?: string}) => <h2 className="section">{to ? <Link to={to}>{t}<Icon data={ChevronRight} size={18} /></Link> : t}</h2>;
@@ -32,7 +34,7 @@ function Frame() {
   useEffect(() => { if (holder) setOpen((x) => (x.includes(holder) ? x : [...x, holder])); }, [holder, id]);
   const mine = (d ? (idle ? loose({folders: d.folders, decks: d.mine}) : d.mine) : []).filter((x) => matches(x.name, q, x.otherName)), expl = (d ? (idle ? loose({folders: d.exploreFolders, decks: d.explore}) : d.explore) : []).filter((x) => matches(x.name, q, x.otherName));
   const row = (x: DeckBrief, sub = false) => { const m = d!.mine.find((y) => y.id === x.id); return <Link key={x.id} className={`side-deck ${x.id === id ? 'on' : ''} ${sub ? 'sub' : ''}`} aria-current={x.id === id ? 'page' : undefined} to={`/d/${x.id}`}><DeckIcon icon={x.icon} size={sub ? 36 : 44} /><span className="grow"><b>{x.name}</b>
-    {m ? <span className="deck-bar"><Bar s={m} /><small>{m.due ? tr(`${m.due} due`, `На сегодня · ${m.due}`) : `${m.learned} / ${m.total}`}</small></span> : <small>{cards(x.total)}</small>}</span></Link>; };
+    {m ? <><small>{paceNote(m)} · {m.due ? `${m.due} due` : `${m.learned} / ${m.total}`}</small><span className="deck-bar"><Bar s={m} /></span></> : <small>{cards(x.total)}</small>}</span></Link>; };
   const folder = (f: FolderBrief) => { const on = open.includes(f.id) && idle; return <div key={f.id} className="side-folder"><div className={`side-deck ${f.id === fid ? 'on' : ''}`}><Link to={`/f/${f.id}`} aria-current={f.id === fid ? 'page' : undefined}><FolderIcon size={44} /><span className="grow"><b>{f.name}</b>{f.update ? <small className="upd">{tr("Update available", "Доступно обновление")}</small> : <small>{decksN(f.decks.length)}</small>}</span></Link>
     {idle && f.decks.length > 0 && <IconButton label={tr('Decks of ', 'Колоды в папке ') + f.name} icon={on ? ChevronDown : ChevronRight} size={18} onClick={() => setOpen(on ? open.filter((x) => x !== f.id) : [...open, f.id])} />}</div>
     {on && f.decks.map((x) => [...d!.mine, ...d!.explore].find((y) => y.id === x)).map((x) => x && row(x, true))}</div>; };
@@ -41,7 +43,7 @@ function Frame() {
     <div className="head"><IconButton label={tr("Back", "Назад")} icon={ChevronLeft} onClick={() => go('/')} /><h1>{tr("Decks", "Колоды")}</h1></div><Search value={q} onChange={setQ} />
     <div className="side-rows">{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <>
       {user ? <><div className="side-title"><h2>{tr("My decks", "Мои колоды")}</h2><span className="menu-wrap"><button type="button" className="link" aria-expanded={menu} onClick={() => setMenu(true)}><Icon data={Plus} size={18} />{tr("Create", "Создать")}</button>
-        {menu && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setMenu(false)} /><nav className="menu" aria-label={tr("Create", "Создать")}><Link to="/new"><Icon data={Layers} size={20} />{tr("Deck", "Колода")}</Link><button type="button" onClick={() => { setMenu(false); setNaming(true); }}><Icon data={FolderPic} size={20} />{tr("Folder", "Папка")}</button></nav></>}</span></div>{myF.map(folder)}{mine.map((x) => row(x))}</>
+        {menu && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setMenu(false)} /><nav className="menu" aria-label={tr("Create", "Создать")}><Link to="/new"><Icon data={Layers} size={20} />{tr("Deck", "Колода")}</Link><button type="button" onClick={() => { setMenu(false); setNaming(true); }}><Icon data={FolderPic} size={20} />{tr("Folder", "Папка")}</button></nav></>}</span></div>{d!.mine.length > 0 && <p className="per-day">{d!.perDay} new a day in total</p>}{myF.map(folder)}{mine.map((x) => row(x))}</>
         : <div className="side-title off"><span><Icon data={Plus} size={18} />{tr("Create a deck", "Создать колоду")}</span><button className="link" onClick={() => signIn('/new')}>{tr("Sign in", "Войти")}</button></div>}
       {expl.length + exF.length > 0 && <><div className="side-title"><h2>{tr("Explore", "Каталог")}</h2></div>{exF.map(folder)}{expl.map((x) => row(x))}</>}
       {!idle && !(mine.length + expl.length + myF.length + exF.length) && <p className="nothing">{tr("Nothing found", "Ничего не найдено")}</p>}</>}</div></nav>
@@ -78,7 +80,7 @@ function DeckList({only}: {only?: 'mine' | 'explore'}) {
   return <Page wide title={only === 'mine' ? tr("My decks", "Мои колоды") : only === 'explore' ? tr("Explore", "Каталог") : tr("Decks", "Колоды")} back={only ? '/decks' : '/'} className="decks">
     <Search value={q} onChange={(v) => setP(v ? {q: v} : {}, {replace: true})} />
     {l.error && !d ? <Failed error={l.error} again={l.again} /> : !d ? <Waiting slow={l.slow} /> : <>
-      {only !== 'explore' && (user ? (idle || mine.length > 0) && <>{!only && <Head t={tr("My decks", "Мои колоды")} to={idle && mine.length > 0 ? '/decks/mine' : undefined} />}<div className="grid3">{idle && create}{M.map(show)}</div></> : idle && create)}
+      {only !== 'explore' && (user ? (idle || mine.length > 0) && <>{!only && <Head t={tr("My decks", "Мои колоды")} to={idle && mine.length > 0 ? '/decks/mine' : undefined} />}{idle && mine.length > 0 && <p className="per-day">{d.perDay} new a day in total</p>}<div className="grid3">{idle && create}{M.map(show)}</div></> : idle && create)}
       {expl.length > 0 && <>{!only && <Head t={tr("Explore", "Каталог")} to={idle ? '/decks/explore' : undefined} />}<div className="grid3">{E.map(show)}</div></>}
       {!mine.length && !expl.length && !idle && <div className="center"><h2>{tr("Nothing found", "Ничего не найдено")}</h2>{user ? <Second to="/new">{tr("Create a deck", "Создать колоду")}</Second> : <Second onClick={() => signIn('/new')}>{tr("Sign in", "Войти")}</Second>}</div>}</>}
     {naming && <NewFolder onClose={() => setNaming(false)} onDone={(x) => go(`/f/${x}`)} />}
@@ -151,17 +153,23 @@ export function Deck() {
   const go = useNavigate();
   const [panel, setPanel] = useState<'' | 'share' | 'menu' | 'move' | 'delete' | 'signin'>('');
   const [p, setP] = useSearchParams();
-  const save = async (on: boolean) => { l.setData({...d!, saved: on}); try { await api(`/api/decks/${d!.id}/saved`, on ? 'PUT' : 'DELETE', {}); } finally { l.again(); list?.again(); } };
+  const [ask, setAsk] = useState<Asking | null>(null);
+  const loc = useLocation();
+  // A new deck or a press on Study elsewhere brings the question along; it is asked once.
+  useEffect(() => { const a = (loc.state as {ask?: Asking} | null)?.ask; if (a) { setAsk(a); go(loc.pathname + loc.search, {replace: true, state: null}); } }, [loc.state]);
+  const save = async (on: boolean, then = false) => { l.setData({...d!, saved: on}); try { await api(`/api/decks/${d!.id}/saved`, on ? 'PUT' : 'DELETE', {}); if (on) setAsk({how: true, then}); } finally { l.again(); list?.again(); } };
   // Back from the sign-in: the deck is saved by itself.
   useEffect(() => { if (user && d && p.get('save')) { setP({}, {replace: true}); if (!d.own && !d.saved && !d.inFolder) void save(true); } }, [user, d?.id]);
   if (!d) return <Page wide back="/decks" title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
-  const study = () => (user && (d.own || d.saved || d.inFolder) ? go(`/study?decks=${d.id}`) : user ? save(true).then(() => go(`/study?decks=${d.id}`)) : setPanel('signin'));
+  const study = () => (!user ? setPanel('signin') : !d.pace ? void save(true, true) : d.pace.folder || d.pace.n ? go(`/study?decks=${d.id}`) : setAsk(askNow(true)));
+  const pace = async (n: number) => { await api(`/api/decks/${d.id}/pace`, 'PUT', {n}); if (ask?.then && n) return void go(`/study?decks=${d.id}`); setAsk(null); l.again(); list?.again(); };
   const pics = d.cards.some((c) => c.images.length);
   return <Page wide className="deck-page" back={d.folder ? `/f/${d.folder.id}` : '/decks'} title={<span className="deck-title"><DeckIcon icon={d.icon} size={64} /><span><span className="t">{d.name}</span>{d.own && d.stats ? <StatsLine s={d.stats} /> : <small>{cards(d.total)}{!d.own && ` · ${tr('by', 'автор')} ${d.author}`}</small>}</span></span>}
     right={d.own ? <span className="acts"><button className="link" onClick={() => setPanel('share')}><Icon data={Share} size={18} />{tr("Share", "Поделиться")}</button><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
       {panel === 'menu' && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setPanel('')} /><nav className="menu" aria-label={tr("Deck menu", "Меню колоды")}><Link to={`/d/${d.id}/edit`}>{tr("Edit", "Редактировать")}</Link><button type="button" onClick={() => setPanel('move')}>{tr("Move to folder", "Переместить в папку")}</button><button type="button" className="danger" onClick={() => setPanel('delete')}>{tr("Delete", "Удалить")}</button></nav></>}</span></span>
       : <span className="acts deck-move">{d.saved && <IconButton label={tr("Move to folder", "Переместить в папку")} icon={FolderPic} onClick={() => setPanel('move')} />}</span>}>
     <DeckActions key={d.id} item={d} total={d.total} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')} />
+    {d.pace && <PaceLine text={deckPaceText(d.pace)} onInfo={() => setAsk({how: true, only: true})} onChange={() => (d.pace!.folder ? go(`/f/${d.pace!.folder.id}`, {state: {ask: {how: false}}}) : setAsk({how: false}))} />}
     {!list && <div className="row browse-row"><h2 className="section">{tr("Cards", "Карточки")}</h2>
       <Link className="link" to={`/d/${d.id}/cards/1`}><Icon data={CardsIcon} size={18} />{tr("Browse cards", "Листать")}</Link>
     </div>}
@@ -172,6 +180,7 @@ export function Deck() {
     </> : pics ? <div className="cards">{d.cards.map((c, i) => <Link key={c.id} to={`/d/${d.id}/cards/${i + 1}`}><span>{c.images[0] ? <Pic src={c.images[0]} /> : <em>{c.description}</em>}</span><b>{c.name}</b></Link>)}</div>
       : <div className="words">{d.cards.map((c, i) => <Link key={c.id} to={`/d/${d.id}/cards/${i + 1}`}><b>{c.name}</b><span>{c.description}</span></Link>)}</div>}
     <ShareWindow open={panel === 'share'} path={`/d/${d.id}`} api={`/api/decks/${d.id}`} isPublic={d.public} onClose={() => setPanel('')} onChange={(v) => l.setData({...d, public: v})} again={l.again} />
+    {ask && d.pace && <PaceWindow key={String(ask.only)} ask={ask} what={{kind: 'deck', n: d.pace.n, brings: d.pace.folder ? 0 : d.pace.n, perDay: d.pace.perDay, total: d.total, sample: d.cards[0] ?? null}} onClose={() => setAsk(null)} onSave={pace} />}
     {panel === 'move' && <MoveDeck deck={d.id} now={d.folder?.own ? d.folder.id : null} onClose={() => setPanel('')} onDone={() => { setPanel(''); l.again(); list?.again(); }} />}
     <Panel open={panel === 'signin'} title={tr("Sign in to save decks", "Войдите, чтобы сохранять колоды")} onClose={() => setPanel('')}><Main disabled={!online} onClick={() => signIn(`/d/${d.id}?save=1`)}>{tr("Continue with Odan", "Войти через Odan")}</Main></Panel>
     <Ask open={panel === 'delete'} title={tr("Delete deck?", "Удалить колоду?")} note={cards(d.total)} yes={tr("Delete", "Удалить")} no={tr("Cancel", "Отмена")} onNo={() => setPanel('')} onYes={async () => { await api(`/api/decks/${d.id}`, 'DELETE', {}); list?.again(); go('/decks', {replace: true}); }} />

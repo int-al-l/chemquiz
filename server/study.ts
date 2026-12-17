@@ -1,10 +1,12 @@
 import type {DB} from './db.ts';
+import {makePlan} from './pace.ts';
+import type {Plan} from './pace.ts';
 import {XP_FIRST, XP_LEARNED} from '../shared/level.ts';
 import {LEARNED_DAYS, dayOf, grade, preview, recall} from './srs.ts';
 
 export interface User {
   id: number; name: string; email: string; avatar: number; sound: number; tz: string;
-  new_per_day: number | null; new_next: number | null; new_next_from: number | null; level_seen: number | null; extra_new: number; extra_day: number | null;
+  level_seen: number | null; extra_new: number; extra_day: number | null;
 }
 export interface Answer {id: string; cardId: string; rating: number; at: number; showMs?: number; extra?: boolean}
 
@@ -16,24 +18,16 @@ interface Row {
 export type Kind = 'forgot' | 'learn' | 'review' | 'new';
 const kindOf = (r: Row, day: number): Kind => (!r.state ? 'new' : r.again_day !== day ? 'review' : r.intro_day === day ? 'learn' : 'forgot');
 
-export const newPerDay = (u: User, day: number) =>
-  (u.new_next !== null && u.new_next_from !== null && day >= u.new_next_from ? u.new_next : u.new_per_day) ?? 10;
-
 export const myDeckIds = (db: DB, userId: number) =>
   (db.prepare(`SELECT id FROM decks WHERE owner_id = ? AND deleted = 0
     UNION SELECT deck_id FROM saved WHERE user_id = ?
     UNION SELECT deck_id FROM saved_folder_decks WHERE user_id = ?`).all(userId, userId, userId) as {id: string}[]).map((r) => r.id);
 
-/** New cards left for today. Reviews have no limit: Study ends when everything due is done. */
-function newLeft(db: DB, u: User, day: number) {
-  const {c} = db.prepare('SELECT COUNT(*) c FROM progress WHERE user_id = ? AND intro_day = ?').get(u.id, day) as {c: number};
-  return Math.max(0, newPerDay(u, day) + (u.extra_day === day ? u.extra_new : 0) - c);
-}
-/** Exactly n more new cards today, however many of the daily number have been used. */
+export const planOf = (db: DB, u: User, day = dayOf(Date.now(), u.tz)) => makePlan(db, u, day, myDeckIds(db, u.id));
+/** Exactly n more new cards today, however many of the daily numbers have been used. */
 export function addNew(db: DB, u: User, n: number) {
   const day = dayOf(Date.now(), u.tz);
-  const {c} = db.prepare('SELECT COUNT(*) c FROM progress WHERE user_id = ? AND intro_day = ?').get(u.id, day) as {c: number};
-  db.prepare('UPDATE users SET extra_new = ?, extra_day = ? WHERE id = ?').run(Math.max(0, c + n - newPerDay(u, day)), day, u.id);
+  db.prepare('UPDATE users SET extra_new = ?, extra_day = ? WHERE id = ?').run(planOf(db, u, day).over + n, day, u.id);
 }
 
 const rowsOf = (db: DB, userId: number, deckId: string) => db.prepare(`SELECT c.*, p.state, p.due_day, p.interval, p.again_day, p.intro_day
@@ -50,52 +44,54 @@ function pick(rows: Row[], day: number, left: number) {
   return {list: [...out, ...again], usedNew: fresh.length};
 }
 
-/** Cards left for today in all decks of a person. New cards over the daily number are offered only at 0. */
+/** Cards left for today in all decks of Study. New cards over the daily numbers are offered only at 0. */
 function leftToday(db: DB, u: User, day: number) {
-  let left = newLeft(db, u, day), n = 0;
-  for (const id of myDeckIds(db, u.id)) { const p = pick(rowsOf(db, u.id, id), day, left); left -= p.usedNew; n += p.list.length; }
+  const plan = planOf(db, u, day);
+  let n = 0;
+  for (const id of plan.active) { const p = pick(rowsOf(db, u.id, id), day, plan.room(id)); plan.take(id, p.usedNew); n += p.list.length; }
   return n;
 }
 
-export function deckStats(db: DB, u: User, deckId: string, day = dayOf(Date.now(), u.tz)) {
+export function deckStats(db: DB, u: User, deckId: string, day = dayOf(Date.now(), u.tz), plan: Plan = planOf(db, u, day)) {
   const rows = rowsOf(db, u.id, deckId);
   const learned = rows.filter((r) => r.state && r.interval! >= LEARNED_DAYS).length;
   const seen = rows.filter((r) => r.state).length;
-  return {total: rows.length, learned, learning: seen - learned, due: pick(rows, day, newLeft(db, u, day)).list.length};
+  return {total: rows.length, learned, learning: seen - learned, due: plan.active.has(deckId) ? pick(rows, day, plan.room(deckId)).list.length : 0,
+    pace: plan.own.get(deckId) ?? 0, ruled: plan.ruler.has(deckId)};
 }
 
 export function studyQueue(db: DB, u: User, deckIds: string[] | null, extra: boolean, only?: string[]) {
   const day = dayOf(Date.now(), u.tz);
-  const all = myDeckIds(db, u.id);
-  const ids = deckIds ?? all;
-  let left = newLeft(db, u, day);
+  const all = myDeckIds(db, u.id), plan = makePlan(db, u, day, all);
+  // The schedule is only for decks in Study; practice is for any.
+  const ids = extra || only ? deckIds ?? all : (deckIds ?? all).filter((id) => plan.active.has(id));
   const decks = ids.map((id) => ({id, rows: rowsOf(db, u.id, id)})).filter((d) => d.rows.length)
-    .map((d) => ({...d, due: pick(d.rows, day, left).list.length})).sort((a, b) => b.due - a.due);
+    .map((d) => ({...d, due: pick(d.rows, day, plan.room(d.id)).list.length})).sort((a, b) => b.due - a.due);
   const groups = [];
   for (const d of decks) {
     let list: Row[];
     if (only) list = d.rows.filter((r) => only.includes(r.id));
     else if (extra) list = [...d.rows].sort((a, b) => (a.state ? recall(a.state, day) : 2) - (b.state ? recall(b.state, day) : 2)).slice(0, 20);
     else {
-      const p = pick(d.rows, day, left);
-      list = p.list; left -= p.usedNew;
+      const p = pick(d.rows, day, plan.room(d.id));
+      list = p.list; plan.take(d.id, p.usedNew);
     }
     if (list.length) groups.push({deckId: d.id, cards: list.map((r) => ({id: r.id, name: r.name, description: r.description, images: JSON.parse(r.images), intervals: preview(r.state, day), kind: kindOf(r, day)}))});
   }
-  return {groups, fresh: decks.reduce((n, d) => n + d.rows.filter((r) => !r.state).length, 0), left: leftToday(db, u, day), hasDecks: all.length > 0, next: nextDay(db, u, day)};
+  return {groups, fresh: decks.reduce((n, d) => n + d.rows.filter((r) => !r.state).length, 0), left: leftToday(db, u, day), hasDecks: all.length > 0, inStudy: plan.active.size > 0, next: nextDay(db, u, day)};
 }
 
 /** When there is something to study again, and how many cards. */
 function nextDay(db: DB, u: User, day: number) {
-  const ids = myDeckIds(db, u.id);
+  // Tomorrow's plan: nothing is used yet and nothing is added.
+  const plan = planOf(db, u, day + 1), ids = [...plan.active];
   if (!ids.length) return null;
-  const q = ids.map(() => '?').join(',');
-  const fresh = (db.prepare(`SELECT COUNT(*) c FROM cards c LEFT JOIN progress p ON p.card_id = c.id AND p.user_id = ?
-    WHERE c.deck_id IN (${q}) AND p.card_id IS NULL`).get(u.id, ...ids) as {c: number}).c;
+  let fresh = 0;
+  const unseen = db.prepare('SELECT COUNT(*) c FROM cards c LEFT JOIN progress p ON p.card_id = c.id AND p.user_id = ? WHERE c.deck_id = ? AND p.card_id IS NULL');
+  for (const id of ids) { const n = Math.min(plan.room(id), (unseen.get(u.id, id) as {c: number}).c); plan.take(id, n); fresh += n; }
   const due = db.prepare(`SELECT MAX(p.due_day, ?) d, COUNT(*) c FROM progress p JOIN cards c ON c.id = p.card_id
-    WHERE p.user_id = ? AND c.deck_id IN (${q}) GROUP BY d ORDER BY d LIMIT 1`).get(day + 1, u.id, ...ids) as {d: number; c: number} | undefined;
-  const n = newPerDay(u, day + 1);
-  if (fresh) return {inDays: 1, cards: Math.min(fresh, n) + (due?.d === day + 1 ? due.c : 0)};
+    WHERE p.user_id = ? AND c.deck_id IN (${ids.map(() => '?').join(',')}) GROUP BY d ORDER BY d LIMIT 1`).get(day + 1, u.id, ...ids) as {d: number; c: number} | undefined;
+  if (fresh) return {inDays: 1, cards: fresh + (due?.d === day + 1 ? due.c : 0)};
   return due ? {inDays: due.d - day, cards: due.c} : null;
 }
 
@@ -144,7 +140,8 @@ export function profile(db: DB, u: User) {
   const day = dayOf(Date.now(), u.tz);
   const monday = day - ((day + 3) % 7); // day 0 is a Thursday
   const days = new Set((db.prepare('SELECT DISTINCT day FROM reviews WHERE user_id = ? AND day >= ?').all(u.id, monday) as {day: number}[]).map((r) => r.day - monday));
-  const t = myDeckIds(db, u.id).map((id) => deckStats(db, u, id, day))
+  const plan = planOf(db, u, day);
+  const t = myDeckIds(db, u.id).map((id) => deckStats(db, u, id, day, plan))
     .reduce((a, s) => ({total: a.total + s.total, learned: a.learned + s.learned, learning: a.learning + s.learning}), {total: 0, learned: 0, learning: 0});
   return {week: Array.from({length: 7}, (_, i) => days.has(i)), ...t};
 }

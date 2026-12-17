@@ -5,7 +5,7 @@ import {Icon} from '@gravity-ui/uikit';
 import {Check, ChevronDown, Xmark} from '../icons.ts';
 import {KINDS, api, flush, later, newId} from '../api.ts';
 import type {Card, Kind, Study as Data, StudyCard} from '../api.ts';
-import {LessonCard, CardLeft, CardRight, DeckIcon, Failed, Flip, IconButton, Main, Panel, Pick, Second, Segments, Steps, Waiting, cards, decksN, useDecks, wholeFolder, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {inStudy, LessonCard, CardLeft, CardRight, DeckIcon, Failed, Flip, IconButton, Main, Panel, Pick, Second, Segments, Steps, Waiting, cards, decksN, useDecks, wholeFolder, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 
 const rateOptions = () => [[tr("Again", "Снова"), 'red'], [tr("Hard", "Трудно"), 'orange'], [tr("Good", "Хорошо"), 'green'], [tr("Easy", "Легко"), 'blue']] as const;
 const dayCount = (n: number) => `${n} ${ruPlural(n, 'день', 'дня', 'дней')}`;
@@ -24,8 +24,8 @@ export function Study() {
   const key = `${loc.key}${p}`;
   const load = () => api<Data>(`/api/study?${new URLSearchParams({...(folder ? {folder} : ids ? {decks: ids} : {}), ...(extra ? {extra: '1'} : {}), ...(only ? {cards: only} : {})})}`);
   const l = useLoad<Data>(async () => {
-    if (local) return {groups: [{deckId: '', name: tr("Mistakes", "Ошибки"), icon: 0, cards: local.cards.map((c) => ({...c, intervals: [], kind: 'review' as const}))}], fresh: 0, left: 0, hasDecks: true, next: null};
-    if (!user) return {groups: [], fresh: 0, left: 0, hasDecks: false, next: null};
+    if (local) return {groups: [{deckId: '', name: tr("Mistakes", "Ошибки"), icon: 0, cards: local.cards.map((c) => ({...c, intervals: [], kind: 'review' as const}))}], fresh: 0, left: 0, hasDecks: true, inStudy: true, next: null};
+    if (!user) return {groups: [], fresh: 0, left: 0, hasDecks: false, inStudy: false, next: null};
     return load();
   }, key);
   if (!l.data) return <Shell>{l.error ? <main><Failed error={l.error} again={l.again} /></main> : <main><Waiting slow={l.slow} /></main>}</Shell>;
@@ -90,6 +90,7 @@ function Session({data, load, free, ids, local}: {data: Data; load: () => Promis
   const picker = <Chooser open={pick} onClose={() => setPick(false)} ids={ids} onPick={(v, extra, folder) => { setPick(false); go(`/study?${new URLSearchParams({...(folder ? {folder} : {decks: v.join(',')}), ...(extra ? {extra: '1'} : {})})}`); }} />;
 
   if (!data.hasDecks) return <Shell kind="calm"><main><div className="center"><DeckIcon icon={0} size={72} /><h2>{tr("No decks yet", "Пока нет колод")}</h2></div></main><div className="foot"><Main to="/decks/explore">{tr("Explore", "Каталог")}</Main></div></Shell>;
+  if (!data.inStudy && !free) return <Shell kind="calm"><main><div className="center"><DeckIcon icon={0} size={72} /><h2>No decks in Study</h2></div></main><div className="foot"><Main to="/decks/mine">Decks</Main></div></Shell>;
   if (!card && (!free || !total)) return <End data={data} load={load} rates={[...done.values()]} one={ids?.length === 1} chooser={chooser} picker={picker} anyway={() => setPick(true)} />;
   if (!card) {
     // Practice without a schedule: the result and another round.
@@ -136,7 +137,8 @@ function End({data, load, rates, one, chooser, picker, anyway}: {data: Data; loa
 
 function Chooser({open, onClose, ids, onPick}: {open: boolean; onClose: () => void; ids: string[] | null; onPick: (v: string[], extra: boolean, folder?: string) => void}) {
   const d = useDecks();
-  const mine = d.data?.mine ?? [], folders = d.data?.folders ?? [];
+  // Only decks in Study.
+  const mine = (d.data?.mine ?? []).filter(inStudy), folders = (d.data?.folders ?? []).map((f) => ({...f, decks: f.decks.filter((x) => mine.some((y) => y.id === x))}));
   const dueOf = (ids: string[]) => mine.filter((x) => ids.includes(x.id)).reduce((n, x) => n + x.due, 0);
   const [v, setV] = useState<string[]>([]);
   useEffect(() => { if (open) { d.again(); setV(ids ?? mine.map((x) => x.id)); } }, [open]);

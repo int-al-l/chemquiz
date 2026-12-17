@@ -28,7 +28,8 @@ export function achievements(db: DB) {
     author: biggest, week: (u) => runs(u).best, cards: (u) => learned(u, LEARNED_DAYS), champion: (u) => wins(u, MIN_PLAYERS),
   };
   const got = (u: User) => new Map((db.prepare('SELECT key, seen FROM achievements WHERE user_id = ?').all(u.id) as {key: string; seen: number}[]).map((r) => [r.key, !!r.seen]));
-  const give = (u: User, key: AchievementKey) => { db.prepare('INSERT OR IGNORE INTO achievements (user_id, key, at) VALUES (?,?,?)').run(u.id, key, Date.now()); };
+  // The sign-in itself shows no window: nothing is asked before the first use.
+  const give = (u: User, key: AchievementKey) => { db.prepare('INSERT OR IGNORE INTO achievements (user_id, key, at, seen) VALUES (?,?,?,?)').run(u.id, key, Date.now(), key === 'welcome' ? 1 : 0); };
   /** Gives what has been reached since the last look. What is given stays for good. */
   const check = (u: User) => { const g = got(u); for (const a of ACHIEVEMENTS) if (!g.has(a.key) && have[a.key](u) >= a.need) give(u, a.key); };
   return {

@@ -2,14 +2,14 @@ import {ruPlural, tr, LanguageSwitch} from '../i18n.tsx';
 import {useState} from 'react';
 import {Link, Navigate, useNavigate, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
-import {ArrowUpRight, Check, ChevronRight, Gear, Pencil} from '../icons.ts';
+import {ArrowUpRight, Check, Gear, Pencil} from '../icons.ts';
 import {api} from '../api.ts';
 import type {Me, Study} from '../api.ts';
 import {XP_FIRST, XP_LEARNED, levelOf} from '../../../shared/level.ts';
 import {place} from '../live.ts';
 import {JoinBox} from './multi.tsx';
 import {AvatarPanel} from './avatars.tsx';
-import {Ask, Avatar, Bar, Failed, IconButton, InfoButton, LevelProgress, Main, Page, Panel, Second, Segments, Tile, Toggle, Waiting, cards, signIn, useLoad, useHush, useSession, useWide} from '../ui.tsx';
+import {Ask, Avatar, Bar, Failed, IconButton, InfoButton, LevelProgress, Main, Page, Panel, Second, Tile, Toggle, Waiting, cards, signIn, useLoad, useSession, useWide} from '../ui.tsx';
 
 export function Home() {
   const {user} = useSession();
@@ -20,31 +20,7 @@ export function Home() {
   return <Page className="home"><div className="tiles">{T.map(([n, k, to]) => <Link key={n} to={to} className="tile"><Tile kind={k} size={56} /><b>{n}</b></Link>)}</div></Page>;
 }
 
-function NewCards({value, onChange}: {value: number; onChange: (n: number) => void}) {
-  const std = [5, 10, 20];
-  const [custom, setCustom] = useState(!std.includes(value));
-  const [text, setText] = useState(String(value));
-  return <div className="choices" role="radiogroup" aria-label={tr("New cards per day", "Новых карточек в день")}>
-    {std.map((n) => <button type="button" role="radio" key={n} aria-checked={!custom && value === n} onClick={() => { setCustom(false); onChange(n); }}><b>{n}</b><span>{tr("about", "около")} {n} {tr("min a day", "мин в день")}</span></button>)}
-    {custom ? <div className="choice-input"><input autoFocus inputMode="numeric" maxLength={3} aria-label={tr("New cards per day, custom", "Новых карточек в день, своё значение")} value={text}
-      onChange={(e) => { const t = e.target.value.replace(/\D/g, ''); setText(t); if (+t) onChange(Math.min(999, +t)); }} onBlur={() => setText(String(value))} /><span>{tr("about", "около")} {value} {tr("min a day", "мин в день")}</span></div>
-      : <button type="button" role="radio" aria-checked={false} onClick={() => { setCustom(true); setText(String(value)); }}><b>{tr("Custom", "Своё")}</b></button>}
-  </div>;
-}
 const local = (p: string | null) => (p && /^\/(?![/\\])/.test(p) ? p : '/');
-
-export function Welcome() {
-  const {user, setUser} = useSession();
-  useHush(true);
-  const go = useNavigate();
-  const to = local(useSearchParams()[0].get('to'));
-  const [n, setN] = useState(10);
-  const [busy, setBusy] = useState(false);
-  if (!user) return <Navigate to="/" replace />;
-  if (user.newPerDay !== null && !busy) return <Navigate to={to} replace />;
-  const save = async () => { setBusy(true); try { const r = await api<{user: Me}>('/api/me', 'PATCH', {newPerDay: n}); go(to, {replace: true}); setUser(r.user); } catch { setBusy(false); } };
-  return <Page wide className="calm first" foot={<Main disabled={busy} onClick={save}>{tr("Continue", "Продолжить")}</Main>}><div className="middle"><h1 className="big-title">{tr("New cards per day", "Новых карточек в день")}</h1><p className="note c">{tr("You can change this in Profile", "Лимит можно изменить в профиле")}<span className="phone-only"> {tr("→ Settings", "→ Настройки")}</span></p><NewCards value={n} onChange={setN} /></div></Page>;
-}
 export function SignInError() {
   const to = local(useSearchParams()[0].get('to'));
   return <Page wide className="calm" back={to} title="" foot={<Main onClick={() => signIn(to)}>{tr("Try again", "Попробовать ещё раз")}</Main>}><div className="center" role="alert"><span className="round red">!</span><h2>{tr("Couldn't sign in", "Не удалось войти")}</h2></div></Page>;
@@ -100,7 +76,7 @@ export function Profile() {
       <div className="stat"><h2 className="sub row"><span className="with-info">{tr("Progress", "Прогресс")}<InfoButton label={tr("How Study works", "Как устроено обучение")} onClick={() => setInfo('study')} /></span><small>{p.total ? `${p.learned} / ` : ''}{cards(p.total)}</small></h2>
       <div className="big-bar"><Bar s={p} /></div>
       {p.total > 0 && <div className="legend"><span className="g">{p.learned} {tr("learned", "выучено")}</span><span className="y">{p.learning} {tr("learning", "в работе")}</span><span>{p.total - p.learned - p.learning} {tr("new", "новых")}</span></div>}</div><History g={p.multiplayer} /></>}
-      {wide && <div className="stat sets"><div><b>{tr("New cards per day", "Новых карточек в день")}</b><Segments label={tr("New cards per day", "Новых карточек в день")} value={user.newPerDay ?? 10} options={[[5, '5'], [10, '10'], [20, '20']]} custom={{min: 1, max: 999}} onChange={(newPerDay) => void patch({newPerDay})} /></div><div><b>{tr("Sound", "Звук")}</b><Toggle label={tr("Sound", "Звук")} checked={user.sound} onChange={(sound) => void patch({sound})} /></div></div>}</div>
+      {wide && <div className="stat sets"><div><b>{tr("Sound", "Звук")}</b><Toggle label={tr("Sound", "Звук")} checked={user.sound} onChange={(sound) => void patch({sound})} /></div></div>}</div>
     <StudyInfo open={info === 'study'} onClose={() => setInfo('')} /><LevelInfo open={info === 'levels'} onClose={() => setInfo('')} />
     <AvatarPanel open={pick} onClose={() => setPick(false)} /><LogOut open={out} onClose={() => setOut(false)} />
   </Page>;
@@ -108,19 +84,16 @@ export function Profile() {
 const LogOut = ({open, onClose}: {open: boolean; onClose: () => void}) => <Ask open={open} title={tr("Log out?", "Выйти из аккаунта?")} yes={tr("Log out", "Выйти")} no={tr("Stay", "Остаться")} onNo={onClose} onYes={async () => { await api('/auth/logout', 'POST', {}); location.href = '/'; }} />;
 export function Settings() {
   const {user, setUser} = useSession();
-  const [open, setOpen] = useState(false);
-  const [n, setN] = useState(user?.newPerDay ?? 10);
   const [out, setOut] = useState(false);
   if (useWide()) return <Navigate to="/profile" replace />;
   if (!user) return <Navigate to="/" replace />;
   const patch = async (b: object) => setUser((await api<{user: Me}>('/api/me', 'PATCH', b)).user);
   return <Page className="settings" title={tr("Settings", "Настройки")} back="/profile" foot={<Second danger onClick={() => setOut(true)}>{tr("Log out", "Выйти")}</Second>}>
-    <div className="box"><button type="button" className="line" onClick={() => { setN(user.newPerDay ?? 10); setOpen(true); }}><span>{tr("New cards per day", "Новых карточек в день")}</span><em>{user.newPerDay}<Icon data={ChevronRight} size={16} /></em></button>
+    <div className="box">
       <div className="line"><span>{tr('Language', 'Язык')}</span><LanguageSwitch full /></div>
       <div className="line"><span>{tr("Sound", "Звук")}</span><Toggle label={tr("Sound", "Звук")} checked={user.sound} onChange={(sound) => void patch({sound})} /></div></div>
     <div className="box"><div className="line"><span>{tr("Name", "Имя")}</span><em>{user.name}</em></div>{user.email && <div className="line"><span>{tr("Email", "Электронная почта")}</span><em>{user.email}</em></div>}
       <AccountSettingsLink className="line" /></div>
-    <Panel open={open} title={tr("New cards per day", "Новых карточек в день")} onClose={() => setOpen(false)} foot={<Main onClick={async () => { if (n !== user.newPerDay) await patch({newPerDay: n}); setOpen(false); }}>{tr("Done", "Готово")}</Main>}>{open && <NewCards value={n} onChange={setN} />}</Panel>
     <LogOut open={out} onClose={() => setOut(false)} />
   </Page>;
 }

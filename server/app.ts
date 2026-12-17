@@ -17,8 +17,9 @@ import {PERFECT_QUESTIONS} from '../shared/achievements.ts';
 import {folderRoutes, folderStore} from './folders.ts';
 import {Rooms} from './live.ts';
 import type {Source} from './live.ts';
-import {dayOf, validTz} from './srs.ts';
-import {addNew, deckStats, myDeckIds, newPerDay, playMistakes, profile, saveAnswers, studyQueue, xpOf} from './study.ts';
+import {validTz} from './srs.ts';
+import {setDeckPace} from './pace.ts';
+import {addNew, deckStats, myDeckIds, planOf, playMistakes, profile, saveAnswers, studyQueue, xpOf} from './study.ts';
 import type {Answer, User} from './study.ts';
 
 interface Deck {id: string; owner_id: number | null; author: string; name: string; icon: number; public: number; deleted: number; updated_at: number}
@@ -78,10 +79,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   };
 
   // ---- person
-  const me = (u: User) => {
-    const day = dayOf(Date.now(), u.tz);
-    return {id: u.id, name: u.name, email: u.email, avatar: u.avatar, sound: !!u.sound, xp: xpOf(db, u.id), newPerDay: u.new_per_day === null ? null : u.new_next ?? newPerDay(u, day)};
-  };
+  const me = (u: User) => ({id: u.id, name: u.name, email: u.email, avatar: u.avatar, sound: !!u.sound, xp: xpOf(db, u.id)});
   /** A level that has been reached, but not shown yet. The first look only remembers where the person is. */
   const newLevel = (u: User) => {
     const {level} = levelOf(xpOf(db, u.id));
@@ -91,18 +89,12 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   app.post('/api/level/seen', (req, reply) => { const u = need(req, reply); if (!u) return; db.prepare('UPDATE users SET level_seen = ? WHERE id = ?').run(levelOf(xpOf(db, u.id)).level, u.id); reply.send({ok: true}); });
   app.get('/api/me', (req, reply) => { const u = user(req); reply.send({user: u ? me(u) : null, fresh: u ? prizes.fresh(u) : [], newLevel: u ? newLevel(u) : null, demo, profileUrl: env.ODAN_PROFILE_URL ?? 'https://odanchem.org/settings/security'}); });
   app.patch('/api/me', {schema: {body: {type: 'object', additionalProperties: false, properties: {
-    avatar: {type: 'integer', minimum: 0, maximum: AVATARS - 1}, sound: {type: 'boolean'}, newPerDay: {type: 'integer', minimum: 1, maximum: 999}}}}}, (req, reply) => {
+    avatar: {type: 'integer', minimum: 0, maximum: AVATARS - 1}, sound: {type: 'boolean'}}}}}, (req, reply) => {
     const u = need(req, reply); if (!u) return;
-    const b = req.body as {avatar?: number; sound?: boolean; newPerDay?: number};
+    const b = req.body as {avatar?: number; sound?: boolean};
     if (b.avatar !== undefined && !prizes.mayUse(u, b.avatar)) return reply.code(403).send({error: 'This avatar is locked'});
     if (b.avatar !== undefined) db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(b.avatar, u.id);
     if (b.sound !== undefined) db.prepare('UPDATE users SET sound = ? WHERE id = ?').run(b.sound ? 1 : 0, u.id);
-    if (b.newPerDay !== undefined) {
-      const day = dayOf(Date.now(), u.tz);
-      if (u.new_per_day === null) db.prepare('UPDATE users SET new_per_day = ? WHERE id = ?').run(b.newPerDay, u.id);
-      // A change in Settings works from the next day.
-      else db.prepare('UPDATE users SET new_per_day = ?, new_next = ?, new_next_from = ? WHERE id = ?').run(newPerDay(u, day), b.newPerDay, day + 1, u.id);
-    }
     reply.send({user: me(user(req)!)});
   });
   app.get('/api/achievements', (req, reply) => { const u = need(req, reply); if (u) reply.send({list: prizes.list(u)}); });
@@ -112,16 +104,16 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   // ---- decks
   app.get('/api/decks', (req, reply) => {
     const u = who(req, reply);
-    const mineIds = new Set(u ? myDeckIds(db, u.id) : []);
+    const mineIds = new Set(u ? myDeckIds(db, u.id) : []), plan = u && planOf(db, u);
     const opened = new Map(u ? (db.prepare('SELECT deck_id, at FROM opened WHERE user_id = ?').all(u.id) as {deck_id: string; at: number}[]).map((r) => [r.deck_id, r.at]) : []);
-    const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d, inRussian(req)), ...deckStats(db, u!, id), own: d.owner_id === u!.id, movable: folders.movable(u!, id), at: opened.get(id) ?? d.updated_at}; })
+    const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d, inRussian(req)), ...deckStats(db, u!, id, undefined, plan!), own: d.owner_id === u!.id, movable: folders.movable(u!, id), at: opened.get(id) ?? d.updated_at}; })
       .sort((a, b) => Number(b.due > 0) - Number(a.due > 0) || b.at - a.at);
     const explore = (db.prepare(`SELECT d.*, (SELECT COUNT(*) FROM saved s WHERE s.deck_id = d.id) n FROM decks d
       WHERE d.public = 1 AND d.deleted = 0 ORDER BY n DESC, d.created_at`).all() as Deck[]).filter((d) => !mineIds.has(d.id)).map((d) => brief(d, inRussian(req)));
     const myFolders = u ? folders.mine(u) : [], other = folders.explore(u);
     // A folder of Explore can hold decks that are not there one by one.
     for (const id of new Set(other.flatMap((f) => f.decks))) if (!mineIds.has(id) && !explore.some((d) => d.id === id)) explore.push(brief(deckRow(id)!, inRussian(req)));
-    reply.send({mine, explore, folders: myFolders.map((f) => localFolder(f, inRussian(req))), exploreFolders: other.map((f) => localFolder(f, inRussian(req)))});
+    reply.send({mine, explore, perDay: plan?.perDay ?? 0, folders: myFolders.map((f) => localFolder(f, inRussian(req))), exploreFolders: other.map((f) => localFolder(f, inRussian(req)))});
   });
   app.get('/api/decks/:id', (req, reply) => {
     const u = who(req, reply);
@@ -129,7 +121,17 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     if (!d) return reply.code(404).send({error: 'Deck not found'});
     const own = !!u && d.owner_id === u.id, saved = isSaved(u, d.id);
     if (u) db.prepare('INSERT INTO opened VALUES (?,?,?) ON CONFLICT (user_id, deck_id) DO UPDATE SET at = excluded.at').run(u.id, d.id, Date.now());
-    reply.send({...brief(d, inRussian(req)), author: d.author, own, saved, inFolder: !own && !saved && inSavedFolder(u, d.id), folder: folders.holding(d.id, u), public: !!d.public, cards: cardsOf(d.id, inRussian(req)), stats: u && (own || has(u, d.id)) ? deckStats(db, u, d.id) : null});
+    reply.send({...brief(d, inRussian(req)), author: d.author, own, saved, inFolder: !own && !saved && inSavedFolder(u, d.id), folder: folders.holding(d.id, u), public: !!d.public, cards: cardsOf(d.id, inRussian(req)), stats: u && (own || has(u, d.id)) ? deckStats(db, u, d.id) : null, pace: u && (own || has(u, d.id)) ? paceOf(u, d.id) : null});
+  });
+
+  const paceOf = (u: User, id: string) => { const p = planOf(db, u); return {n: p.own.get(id) ?? 0, folder: p.ruler.get(id) ?? null, perDay: p.perDay}; };
+  /** 0 takes the deck out of Study; its progress stays. */
+  app.put('/api/decks/:id/pace', {schema: {body: {type: 'object', required: ['n'], properties: {n: {type: 'integer', minimum: 0, maximum: 999}}}}}, (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const id = (req.params as {id: string}).id;
+    if (!myDeckIds(db, u.id).includes(id)) return reply.code(404).send({error: 'Deck not found'});
+    setDeckPace(db, u.id, id, (req.body as {n: number}).n);
+    reply.send({ok: true});
   });
 
   const imagePattern = '^/(uploads/[a-f0-9-]{36}\\.(webp|jpg|png)|img/[a-z0-9-]+\\.webp)$';
@@ -203,7 +205,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   app.delete('/api/decks/:id/saved', (req, reply) => {
     const u = need(req, reply); if (!u) return;
     const id = (req.params as {id: string}).id;
-    if (db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(u.id, id).changes) folders.takeOut(u.id, id);
+    if (db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(u.id, id).changes) { folders.takeOut(u.id, id); if (!has(u, id)) setDeckPace(db, u.id, id, 0); }
     reply.send({ok: true});
   });
   folderRoutes(app, db, folders, {need, who, brief: (id, ru) => { const d = deckRow(id); return d && brief(d, ru); }});
