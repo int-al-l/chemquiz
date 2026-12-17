@@ -168,7 +168,12 @@ a { color: inherit; text-decoration: none; } b, strong { font-weight: 600; } but
 .choices { display: flex; flex-direction: column; gap: 8px; } .choices > * { min-height: 60px; padding: 0 16px; border: 1px solid rgba(0, 0, 0, .2); border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: space-between; } .choices b, .choices input { font-size: 20px; line-height: 24px; font-weight: 600; } .choices span { color: var(--soft); } .choices [aria-checked=true], .choice-input { border: 2px solid var(--sel); } .choices input { width: 90px; border: 0; outline: 0; }
 
 /* multiplayer */
-.multi .box { padding: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; } .multi main { display: grid; grid-template-rows: repeat(2, minmax(min-content, 1fr)); gap: 12px; padding-bottom: 24px; } .multi .box { justify-content: center; } .join { width: 100%; display: flex; flex-direction: column; gap: 14px; } .join .error { text-align: center; } .box.host { justify-content: center; font-size: 20px; line-height: 24px; } .pin { text-align: center; font-size: 22px; font-weight: 600; min-height: 56px; } .nick .middle { align-items: center; } .nick .t { text-align: center; }
+.multi .box { padding: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; } .multi main { display: grid; grid-template-rows: repeat(2, minmax(min-content, 1fr)); gap: 12px; padding-bottom: 24px; } .multi .box { justify-content: center; } .join { width: 100%; display: flex; flex-direction: column; gap: 14px; } .join .error { text-align: center; } .box.host { justify-content: center; font-size: 20px; line-height: 24px; } .pin { text-align: center; font-size: 22px; font-weight: 600; min-height: 56px; }
+.pin:placeholder-shown { font-size: 20px; font-weight: 500; }
+.pin:focus::placeholder { opacity: 0; }
+.pin:focus-visible { outline-offset: -2px; }
+.pin.bad:focus-visible { outline-color: var(--red); }
+.nick .middle { align-items: center; } .nick .t { text-align: center; }
 .names { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 8px; min-height: 0; overflow: hidden; } .names span { padding: 6px 14px; border-radius: 16px; background: rgba(0, 0, 0, .06); font-weight: 500; } .points { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; } .points svg { color: #b86e00; } .score.pts .points { gap: 12px; } .score.pts .points::after { content: none; } .score.place { font-size: 64px; line-height: 72px; } .count svg, .note svg { vertical-align: -3px; }
 .table li, .full-table li { min-height: 52px; padding: 0 10px; display: flex; align-items: center; gap: 12px; font-size: 16px; } .table li > span:first-child, .full-table li > span:first-child { min-width: 28px; color: var(--soft); } .table .me { border-radius: 10px; background: #ffe9c7; } .table b { font-weight: 500; }
 .spin { animation: pulse 1.4s ease-in-out infinite alternate; } @keyframes pulse { to { opacity: .45; } }
@@ -177,7 +182,7 @@ a { color: inherit; text-decoration: none; } b, strong { font-weight: 600; } but
 
 .tile .kind { width: 56px !important; height: 56px !important; } .kind svg { width: 54%; height: 54%; }
 
-:is(.second-btn, .search) { --g-color-line-generic: rgba(0, 0, 0, .2); --g-color-line-generic-hover: rgba(0, 0, 0, .35); } .second-btn.g-button:disabled { --g-button-background-color: #fff; --g-button-border-width: 1px; --g-button-border-color: rgba(0, 0, 0, .13); } .pin::placeholder { font-size: 20px; font-weight: 500; } .rates .red { border-color: #f48ca5; } .rates .orange { border-color: #ffb866; } .rates .green { border-color: #84d6ac; } .rates .blue { border-color: #86c1f7; }
+:is(.second-btn, .search) { --g-color-line-generic: rgba(0, 0, 0, .2); --g-color-line-generic-hover: rgba(0, 0, 0, .35); } .second-btn.g-button:disabled { --g-button-background-color: #fff; --g-button-border-width: 1px; --g-button-border-color: rgba(0, 0, 0, .13); } .rates .red { border-color: #f48ca5; } .rates .orange { border-color: #ffb866; } .rates .green { border-color: #84d6ac; } .rates .blue { border-color: #86c1f7; }
 
 @media (hover: none) { .second-btn.g-button { --g-button-background-color-hover: #fff; } .main-btn.g-button { --g-color-base-brand-hover: #ffbe5c; } } /* no grey left after a tap */
 
