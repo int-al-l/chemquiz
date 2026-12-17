@@ -66,7 +66,7 @@ export function Page({title, back, right, wide, children, className = '', foot, 
         {(title !== undefined || back || right) && <header className="head">
           {back && <IconButton label={t('Back', 'Назад')} icon={ChevronLeft} onClick={() => (typeof back === 'string' ? go(back) : back())} />}
           <h1>{title}</h1>
-          {(!right || className === 'deck-page' || className === 'editor') && className !== 'settings' && <div className="mobile-lang"><LanguageSwitch /></div>}
+          {(!right || className.split(' ').includes('deck-page') || className === 'editor') && className !== 'settings' && <div className="mobile-lang"><LanguageSwitch /></div>}
           {right}
         </header>}
         <main>{children}</main>
@@ -79,7 +79,7 @@ export function TopBar() {
   const {t} = useI18n();
   const {user, online} = useSession();
   return <div className="top"><Link to="/" className="logo"><span>Q</span>ChemQuiz</Link>
-    <div className="top-actions"><LanguageSwitch />{user ? <Link to="/profile" className="me-link" aria-label={t('Your profile, level ', 'Профиль, уровень ') + levelOf(user.xp).level}><b>{t("Level", "Уровень")} {levelOf(user.xp).level}</b><Avatar n={user.avatar} /></Link> : <button className="link" disabled={!online} onClick={() => signIn()}>{t('Sign in', 'Войти')}</button>}</div></div>;
+    <div className="top-actions"><LanguageSwitch />{user ? <Link to="/profile" className="me-link" aria-label={t('Your profile, level ', 'Профиль, уровень ') + levelOf(user.xp).level}><b><span>{t("Level", "Уровень")} </span>{levelOf(user.xp).level}</b><Avatar n={user.avatar} /></Link> : <button className="link" disabled={!online} onClick={() => signIn()}>{t('Sign in', 'Войти')}</button>}</div></div>;
 }
 export const IconButton = ({label, icon, onClick, className = '', size = 22}: {label: string; icon: IconData; onClick?: () => void; className?: string; size?: number}) =>
   <button type="button" className={`icon-btn ${className}`} aria-label={label} onClick={onClick}><Icon data={icon} size={size} /></button>;
@@ -226,11 +226,27 @@ export function Stage({className = '', children}: {className?: string; children?
   return <div className="board-box" ref={box}><div className={`board ${className}`} style={{zoom: z, width: v.w / z, height: v.h / z}}>{children}</div></div>;
 }
 /** A card on a phone: a tap turns it over. */
-export const Flip = ({on, onTurn, front, back}: {on: boolean; onTurn: () => void; front: ReactNode; back: ReactNode}) => <button type="button" className={`flip ${on ? 'on' : ''}`} aria-label={tr('Turn the card', 'Перевернуть карточку')} onClick={onTurn}><span className="flip-in"><span className="face-a" aria-hidden={on}>{front}</span><span className="face-a back" aria-hidden={!on}>{back}</span></span></button>;
-export const cardFront = (c: Card) => (c.images[0] ? <span className="flip-pic"><Pic src={c.images[0]} /></span> : <b className="word">{c.name}</b>);
-export const cardBack = (c: Card) => (c.images[0] ? <><span className="flip-pic"><Pic src={c.images[0]} /></span><b>{c.name}</b>{c.description && <span className="descr">{c.description}</span>}</> : <><span className="word-small">{c.name}</span><b className={c.description.length > 120 ? 'long' : 'word'}>{c.description}</b></>);
+export function Flip({on, onTurn, card, shot = 0}: {on: boolean; onTurn: () => void; card: Card; shot?: number}) {
+  const {t} = useI18n();
+  const label = t('Turn the card', 'Перевернуть карточку');
+  // A single photo stays in place. Only text cards have two different faces.
+  if (card.images.length) return <button type="button" className="flip study-photo" aria-label={label} aria-pressed={on} onClick={onTurn}>
+    <span className="face-a"><span className="flip-pic"><Pic src={card.images[shot] ?? card.images[0]} /></span>
+      <span className="photo-caption" style={{visibility: on ? 'visible' : 'hidden'}}>
+        <b>{card.name}</b>{card.description && <span className="descr">{card.description}</span>}
+      </span>
+    </span>
+  </button>;
+  return <button type="button" className={`flip ${on ? 'on' : ''}`} aria-label={label} onClick={onTurn}>
+    <span className="flip-in"><span className="face-a" aria-hidden={on}><b className="word">{card.name}</b></span>
+      <span className="face-a back" aria-hidden={!on}><span className="word-small">{card.name}</span>
+        <b className={card.description.length > 120 ? 'long' : 'word'}>{card.description}</b>
+      </span>
+    </span>
+  </button>;
+}
 /** The same card on a computer: the picture or the word on the left, the answer on the right. */
-export const CardLeft = ({c}: {c: Card}) => (c.images[0] ? <div className="half"><Pic src={c.images[0]} alt={c.name} /></div> : <div className="half word">{c.name}</div>);
+export const CardLeft = ({c, shot = 0}: {c: Card; shot?: number}) => (c.images[0] ? <div className="half"><Pic src={c.images[shot] ?? c.images[0]} /></div> : <div className="half word">{c.name}</div>);
 export const CardRight = ({c}: {c: Card}) => <div className={`half right ${c.description.length > 400 ? 'long' : ''}`}>{c.images[0] ? <div><h1>{c.name}</h1>{c.description && <p>{c.description}</p>}</div> : <div className={c.description.length > 120 ? '' : 'word'}>{c.description}</div>}</div>;
 export const Mark = ({ok}: {ok: boolean}) => <Icon data={ok ? Check : Xmark} size={20} />;
 

@@ -271,3 +271,16 @@ a { color: inherit; text-decoration: none; } b, strong { font-weight: 600; } but
 @media (max-width: 639px) {
   .study .foot .main-btn.g-button { --g-button-height: 60px; }
 }
+
+.next-photo { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 400px) {
+  .home .me-link b span { display: none; }
+  .home .me-link { gap: 5px; }
+  .cards-one .head { gap: 4px; padding-inline: 4px; }
+  .cards-one .next-photo { font-size: 14px; padding-inline: 3px; }
+}
+@media (min-width: 640px) and (max-width: 900px) {
+  .deck-page .head { flex-wrap: wrap; }
+  .deck-page .head h1 { flex-basis: 100%; }
+  .deck-title .t { font-size: 22px; line-height: 1.2; hyphens: auto; }
+}

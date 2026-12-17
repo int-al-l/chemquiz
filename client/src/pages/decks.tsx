@@ -6,7 +6,7 @@ import {Book, Bookmark, BookmarkFill, ChevronDown, ChevronLeft, Folder as Folder
 import {api, matches} from '../api.ts';
 import type {DeckBrief, DeckFull, FolderBrief, Stats} from '../api.ts';
 import {MoveDeck, NewFolder, ShareWindow} from './folders.tsx';
-import {LessonCard, Ask, Bar, DeckIcon, Due, CardLeft, CardRight, Failed, FolderIcon, Flip, IconButton, InFrame, Main, Page, Panel, Pic, Search, Second, StatsLine, TopBar, Waiting, cardBack, cardFront, cards, decksN, loose, signIn, useDecks, useLoad, useSession, useWide} from '../ui.tsx';
+import {LessonCard, Ask, Bar, DeckIcon, Due, CardLeft, CardRight, Failed, FolderIcon, Flip, IconButton, InFrame, Main, Page, Panel, Pic, Search, Second, StatsLine, TopBar, Waiting, cards, decksN, loose, signIn, useDecks, useLoad, useSession, useWide} from '../ui.tsx';
 
 const Tag = ({mark}: {mark?: 'new' | 'gone'}) => (mark ? <span className={`tag ${mark}`}>{mark === 'new' ? tr("New", "Новая") : tr("Removed", "Удалена")}</span> : null);
 export const Mine = ({d, mark}: {d: DeckBrief & Stats; mark?: 'new' | 'gone'}) => <Link className={`deck ${mark ?? ''}`} to={`/d/${d.id}`}><DeckIcon icon={d.icon} /><span className="grow"><span className="deck-top"><b>{d.name}</b>{mark ? <Tag mark={mark} /> : <Due n={d.due} />}</span><span className="deck-bar"><Bar s={d} /><small>{d.learned} / {d.total}</small></span></span></Link>;
@@ -145,8 +145,9 @@ export function Browse() {
   const d = l.data;
   const i = Number(n) - 1;
   const [open, setOpen] = useState(false);
+  const [shot, setShot] = useState(0);
   const to = (k: number) => { setOpen(false); go(`/d/${id}/cards/${k + 1}`, {replace: true, state: from.state}); };
-  useEffect(() => setOpen(false), [id, i]);
+  useEffect(() => { setOpen(false); setShot(0); }, [id, i]);
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if (!d || (e.target as HTMLElement).closest('input,textarea')) return;
@@ -159,9 +160,12 @@ export function Browse() {
   if (!d) return <Page back={`/d/${id}`} title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
   const c = d.cards[i];
   if (!c) return <Navigate to={`/d/${id}`} replace />;
+  const nextPhoto = c.images.length > 1 && <button type="button" className="link next-photo" aria-label={tr('Next photo', 'Следующее фото')} onClick={() => setShot((shot + 1) % c.images.length)}>
+    {tr('Photo', 'Фото')} {(shot % c.images.length) + 1}/{c.images.length}
+  </button>;
   const turn = <div className="foot two"><Second disabled={i === 0} onClick={() => to(i - 1)}><Icon data={ChevronLeft} size={18} />{tr("Previous", "Назад")}</Second><Second disabled={i === d.cards.length - 1} onClick={() => to(i + 1)}>{tr("Next", "Далее")}<Icon data={ChevronRight} size={18} /></Second></div>;
-  if (inFrame) return <section className="pane one-card"><div className="one-head"><Link className="link" to={`/d/${id}`}><Icon data={ChevronLeft} size={20} />{d.name}</Link><span className="count">{i + 1} / {d.cards.length}</span></div>
-    {c.lesson ? <LessonCard key={c.id} card={c} shown /> : <article className="hf" key={c.id}><CardLeft c={c} />{open ? <CardRight c={c} /> : <button type="button" className="half show" onClick={() => setOpen(true)}><span>{tr("Show answer", "Показать ответ")}</span></button>}</article>}{turn}</section>;
-  return <div className="page focus cards-one"><div className="col"><header className="head"><IconButton label={tr("Close", "Закрыть")} icon={Xmark} onClick={() => go(`/d/${id}`)} /><span className="count">{i + 1} / {d.cards.length}</span><div className="mobile-lang"><LanguageSwitch /></div><span className="ghost" /></header>
-    <main>{c.lesson ? <LessonCard key={c.id} card={c} shown /> : <Flip key={c.id} on={open} onTurn={() => setOpen(!open)} front={cardFront(c)} back={cardBack(c)} />}</main>{turn}</div></div>;
+  if (inFrame) return <section className="pane one-card"><div className="one-head"><Link className="link" to={`/d/${id}`}><Icon data={ChevronLeft} size={20} />{d.name}</Link>{nextPhoto}<span className="count">{i + 1} / {d.cards.length}</span></div>
+    {c.lesson ? <LessonCard key={c.id} card={c} shown /> : <article className="hf" key={c.id}><CardLeft c={c} shot={shot} />{open ? <CardRight c={c} /> : <button type="button" className="half show" onClick={() => setOpen(true)}><span>{tr("Show answer", "Показать ответ")}</span></button>}</article>}{turn}</section>;
+  return <div className="page focus cards-one"><div className="col"><header className="head"><IconButton label={tr("Close", "Закрыть")} icon={Xmark} onClick={() => go(`/d/${id}`)} />{nextPhoto}<span className="count">{i + 1} / {d.cards.length}</span><div className="mobile-lang"><LanguageSwitch /></div><span className="ghost" /></header>
+    <main>{c.lesson ? <LessonCard key={c.id} card={c} shown /> : <Flip key={c.id} on={open} onTurn={() => setOpen(!open)} card={c} shot={shot} />}</main>{turn}</div></div>;
 }

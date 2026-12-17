@@ -5,7 +5,7 @@ import {Icon} from '@gravity-ui/uikit';
 import {Check, ChevronDown, Xmark} from '../icons.ts';
 import {KINDS, api, flush, later, newId} from '../api.ts';
 import type {Card, Kind, Study as Data, StudyCard} from '../api.ts';
-import {Pic, LessonCard, CardLeft, CardRight, DeckIcon, Failed, Flip, IconButton, Main, Panel, Pick, Second, Segments, Steps, Waiting, cardBack, cardFront, cards, decksN, useDecks, wholeFolder, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {LessonCard, CardLeft, CardRight, DeckIcon, Failed, Flip, IconButton, Main, Panel, Pick, Second, Segments, Steps, Waiting, cards, decksN, useDecks, wholeFolder, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 
 const rateOptions = () => [[tr("Again", "Снова"), 'red'], [tr("Hard", "Трудно"), 'orange'], [tr("Good", "Хорошо"), 'green'], [tr("Easy", "Легко"), 'blue']] as const;
 const dayCount = (n: number) => `${n} ${ruPlural(n, 'день', 'дня', 'дней')}`;
@@ -103,11 +103,7 @@ function Session({data, load, free, ids, local}: {data: Data; load: () => Promis
   return <Shell kind="big study" mid={local ? <b>{tr("Mistakes", "Ошибки")}</b> : chooser} count={free ? `${at}/${total}` : undefined}><div className="steps-row"><Steps i={total - queue.length} n={total} />{wide && count}</div>
     <main><span className="deck-name-small"><span>{card.deck}</span>{!wide && !free && count}</span>
       {card.lesson ? <LessonCard key={step} card={card} shown={shown} /> : wide ? <article className="hf" aria-live="polite"><CardLeft c={card} />{shown ? <CardRight c={card} /> : <button type="button" className="half" aria-label={tr("Show answer", "Показать ответ")} tabIndex={-1} onClick={show} />}</article>
-        : card.images[0] ? <button type="button" className="flip study-photo" aria-label={turned ? card.name : tr("Show answer", "Показать ответ")} onClick={() => shown ? setTurned(!turned) : show()}>
-          <span className="face-a"><span className="flip-pic"><Pic src={card.images[0]} /></span>
-            <span className="photo-caption" style={{visibility: turned ? 'visible' : 'hidden'}}><b>{card.name}</b>{card.description && <span className="descr">{card.description}</span>}</span>
-          </span></button>
-        : <Flip key={step} on={turned} onTurn={() => (shown ? setTurned(!turned) : show())} front={cardFront(card)} back={cardBack(card)} />}
+        : <Flip key={step} on={turned} onTurn={() => (shown ? setTurned(!turned) : show())} card={card} />}
     <div className="foot">{shown ? <div className="rates">{rateOptions().map(([n, c], i) => <button type="button" key={n} className={c} onClick={() => rate(i + 1)}><b>{n}</b>{!free && card.intervals.length > 0 && <span>{days(card.intervals[i])}</span>}</button>)}</div> : <Main onClick={show}>{tr("Show answer", "Показать ответ")}</Main>}</div></main>
     {picker}</Shell>;
 }
