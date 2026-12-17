@@ -89,7 +89,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     return u.level_seen !== null && level > u.level_seen ? {level, from: u.level_seen} : null;
   };
   app.post('/api/level/seen', (req, reply) => { const u = need(req, reply); if (!u) return; db.prepare('UPDATE users SET level_seen = ? WHERE id = ?').run(levelOf(xpOf(db, u.id)).level, u.id); reply.send({ok: true}); });
-  app.get('/api/me', (req, reply) => { const u = user(req); reply.send({user: u ? me(u) : null, fresh: u ? prizes.fresh(u) : [], newLevel: u ? newLevel(u) : null, demo, profileUrl: env.ODAN_PROFILE_URL ?? 'https://odanchem.org'}); });
+  app.get('/api/me', (req, reply) => { const u = user(req); reply.send({user: u ? me(u) : null, fresh: u ? prizes.fresh(u) : [], newLevel: u ? newLevel(u) : null, demo, profileUrl: env.ODAN_PROFILE_URL ?? 'https://odanchem.org/settings/security'}); });
   app.patch('/api/me', {schema: {body: {type: 'object', additionalProperties: false, properties: {
     avatar: {type: 'integer', minimum: 0, maximum: AVATARS - 1}, sound: {type: 'boolean'}, newPerDay: {type: 'integer', minimum: 1, maximum: 999}}}}}, (req, reply) => {
     const u = need(req, reply); if (!u) return;

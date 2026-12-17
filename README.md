@@ -44,7 +44,7 @@ npm start
 | `ODAN_CLIENT_ID` | идентификатор приложения Odan |
 | `ODAN_CLIENT_SECRET` | только для конфиденциального клиента |
 | `ODAN_SCOPE` | по умолчанию `openid profile email` |
-| `ODAN_PROFILE_URL` | куда ведёт Edit in Odan |
+| `ODAN_PROFILE_URL` | адрес настроек аккаунта, по умолчанию `https://odanchem.org/settings/security` |
 | `PUBLIC_URL` | адрес сайта, например `https://quiz.example.org` |
 
 Вход использует Authorization Code с PKCE S256. Для публичного клиента оставьте `ODAN_CLIENT_SECRET` незаданным. На сервере задайте `NODE_ENV=production` и `ODAN_ISSUER`. Не включайте `ALLOW_DEMO_SIGN_IN`.

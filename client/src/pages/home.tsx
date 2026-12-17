@@ -70,6 +70,13 @@ const LevelInfo = ({open, onClose}: {open: boolean; onClose: () => void}) => <Pa
   <dl><div><dt className="blue">+{XP_FIRST} XP</dt><dd>{tr("First answer to a card in Study", "Первый ответ на карточку при обучении")}</dd></div><div><dt className="blue">+{XP_LEARNED} XP</dt><dd>{tr("The card is learned", "Карточка выучена")}</dd></div></dl>
   <p>{tr("Level 2 needs 20 XP, and every next level needs 20 XP more than the one before. XP is never taken away.", "Для второго уровня нужно 20 XP, а для каждого следующего — на 20 XP больше. Набранные очки сохраняются.")}</p><p>{tr("Study anyway is only practice, it brings no XP.", "За дополнительную тренировку очки не начисляются.")}</p></Panel>;
 
+function AccountSettingsLink({className}: {className: string}) {
+  const {profileUrl} = useSession();
+  return <a className={className} href={profileUrl} target="_blank" rel="noreferrer">
+    {tr("OdanChem account settings", "Настройки аккаунта в OdanChem")}<Icon data={ArrowUpRight} size={20} />
+  </a>;
+}
+
 export function Profile() {
   const {user, setUser} = useSession();
   const go = useNavigate();
@@ -77,7 +84,6 @@ export function Profile() {
   const [pick, setPick] = useState(false);
   const [info, setInfo] = useState<'' | 'study' | 'levels'>('');
   const [out, setOut] = useState(false);
-  const {profileUrl} = useSession();
   const wide = useWide();
   if (!user) return <Navigate to="/" replace />;
   const p = d.data;
@@ -86,7 +92,7 @@ export function Profile() {
   return <Page wide className="profile" title={tr("Profile", "Профиль")} back="/" right={wide ? undefined : <IconButton label={tr("Settings", "Настройки")} icon={Gear} onClick={() => go('/settings')} />}>
     <div className="who-box"><button type="button" className="who" aria-label={tr("Change avatar", "Сменить аватар")} onClick={() => setPick(true)}><span><Avatar n={user.avatar} size={72} /><i><Icon data={Pencil} size={14} /></i></span>{wide && <b>{user.name}</b>}</button>
       <div className="lv">{!wide && <b>{user.name}</b>}<LevelProgress lv={lv}><InfoButton label={tr("About levels", "Об уровнях")} onClick={() => setInfo('levels')} /></LevelProgress></div>
-      {wide && <>{user.email && <span className="note">{user.email}</span>}<a className="link" href={profileUrl} target="_blank" rel="noreferrer">{tr("Edit in Odan", "Изменить в Odan")}<Icon data={ArrowUpRight} size={20} /></a><Second danger onClick={() => setOut(true)}>{tr("Log out", "Выйти")}</Second></>}</div>
+      {wide && <>{user.email && <span className="note">{user.email}</span>}<AccountSettingsLink className="link" /><Second danger onClick={() => setOut(true)}>{tr("Log out", "Выйти")}</Second></>}</div>
     <div className="stats-box">
     {d.error && !p ? <Failed error={d.error} again={d.again} /> : !p ? <Waiting slow={d.slow} /> : <>
       <div className="stat"><h2 className="sub">{tr("This week", "На этой неделе")}</h2>
@@ -101,7 +107,7 @@ export function Profile() {
 }
 const LogOut = ({open, onClose}: {open: boolean; onClose: () => void}) => <Ask open={open} title={tr("Log out?", "Выйти из аккаунта?")} yes={tr("Log out", "Выйти")} no={tr("Stay", "Остаться")} onNo={onClose} onYes={async () => { await api('/auth/logout', 'POST', {}); location.href = '/'; }} />;
 export function Settings() {
-  const {user, setUser, profileUrl} = useSession();
+  const {user, setUser} = useSession();
   const [open, setOpen] = useState(false);
   const [n, setN] = useState(user?.newPerDay ?? 10);
   const [out, setOut] = useState(false);
@@ -113,7 +119,7 @@ export function Settings() {
       <div className="line"><span>{tr('Language', 'Язык')}</span><LanguageSwitch full /></div>
       <div className="line"><span>{tr("Sound", "Звук")}</span><Toggle label={tr("Sound", "Звук")} checked={user.sound} onChange={(sound) => void patch({sound})} /></div></div>
     <div className="box"><div className="line"><span>{tr("Name", "Имя")}</span><em>{user.name}</em></div>{user.email && <div className="line"><span>{tr("Email", "Электронная почта")}</span><em>{user.email}</em></div>}
-      <a className="line" href={profileUrl} target="_blank" rel="noreferrer">{tr("Edit in Odan", "Изменить в Odan")}<Icon data={ArrowUpRight} size={20} /></a></div>
+      <AccountSettingsLink className="line" /></div>
     <Panel open={open} title={tr("New cards per day", "Новых карточек в день")} onClose={() => setOpen(false)} foot={<Main onClick={async () => { if (n !== user.newPerDay) await patch({newPerDay: n}); setOpen(false); }}>{tr("Done", "Готово")}</Main>}>{open && <NewCards value={n} onChange={setN} />}</Panel>
     <LogOut open={out} onClose={() => setOut(false)} />
   </Page>;
