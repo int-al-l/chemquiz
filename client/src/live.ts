@@ -2,7 +2,7 @@ import {tr} from './i18n.tsx';
 import {useEffect, useRef, useState} from 'react';
 import {startCountdown} from './playTimer.ts';
 
-export interface Row {id: number; name: string; avatar: number; score: number; gained: number; place: number}
+export interface Row {id: number; name: string; avatar: number; avatarNumber?: number; score: number; gained: number; place: number}
 export interface Live {
   phase: 'lobby' | 'countdown' | 'question' | 'result' | 'final'; title: string; icon: number | string; count: number; paused: boolean; leftMs: number; totalMs: number; seconds: number;
   i: number; n: number; answered: number; revealed: boolean; at: number;
@@ -11,7 +11,7 @@ export interface Live {
   // board
   pin?: string; players?: Row[]; right?: number;
   // player
-  me?: {id: number; name: string; avatar: number; score: number; choice: number | null; gained: number; right: number; ok: boolean | null; place: number};
+  me?: {id: number; name: string; avatar: number; avatarNumber?: number; score: number; choice: number | null; gained: number; right: number; ok: boolean | null; place: number};
   others?: string[]; wrong?: {id: string; name: string; description: string; images: string[]}[]; table?: Row[];
 }
 /** A connection that repairs itself. `hello` is sent every time the line opens. */

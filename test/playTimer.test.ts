@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {startCountdown} from '../client/src/playTimer.ts';
+import {startCountdown, startScoreExample} from '../client/src/playTimer.ts';
 
 describe('Play question timer', () => {
   beforeEach(() => { vi.useFakeTimers(); });
@@ -37,5 +37,26 @@ describe('Play question timer', () => {
     vi.spyOn(performance, 'now').mockReturnValueOnce(8250);
     vi.advanceTimersByTime(1000);
     expect(tick.mock.calls).toEqual([[10], [2]]);
+  });
+
+  it('counts down the example from ten, briefly shows zero, then starts over', () => {
+    const tick = vi.fn();
+    const stop = startScoreExample(tick);
+    vi.advanceTimersByTime(10_999);
+    expect(tick.mock.calls.flat()).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+    vi.advanceTimersByTime(1001);
+    expect(tick.mock.calls.slice(-2)).toEqual([[10], [9]]);
+    stop();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each([3500, 10500])('cancels the example when the host starts at %i ms', (at) => {
+    const tick = vi.fn();
+    const stop = startScoreExample(tick);
+    vi.advanceTimersByTime(at);
+    stop();
+    tick.mockClear();
+    vi.advanceTimersByTime(30_000);
+    expect(tick).not.toHaveBeenCalled();
   });
 });

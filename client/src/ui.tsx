@@ -7,7 +7,7 @@ import type {IconData} from '@gravity-ui/uikit';
 import {currentLabels, tr, LanguageSwitch, ruPlural, useI18n} from './i18n.tsx';
 import {fmt} from './language.ts';
 import {WARNING_SECONDS} from './playTimer.ts';
-import avatars from './avatars.json';
+import avatars from '../../shared/avatars.json';
 import {AvatarArt, type Mood} from './AvatarArt.tsx';
 import {levelOf} from '../../shared/level.ts';
 import {api, loginUrl, matches} from './api.ts';
@@ -53,10 +53,13 @@ export function Tile({kind, size = 64}: {kind: string; size?: number}) {
   return <span className="deck-icon kind" style={{width: size, height: size, background: bg, color, borderRadius: 12}}><Icon data={d} size={Math.round(size * 0.54)} /></span>;
 }
 export const AVATARS = avatars;
-export function Avatar({n, size = 44, mood}: {n: number; size?: number; mood?: Mood}) {
+export function Avatar({n, size = 44, mood, avatarNumber}: {n: number; size?: number; mood?: Mood; avatarNumber?: number}) {
   const {user} = useSession();
   const a = AVATARS.find((x) => x.id === n) ?? AVATARS[0];
-  return <span className="avatar" style={{width: size, height: size}}><AvatarArt avatar={a} mood={mood} animate={user?.avatarAnimations !== false} /></span>;
+  return <span className="avatar" style={{width: size, height: size}}>
+    <AvatarArt avatar={a} mood={mood} animate={user?.avatarAnimations !== false} />
+    {avatarNumber && <i className="avatar-number">{avatarNumber}</i>}
+  </span>;
 }
 export const Pic = ({src, alt = ''}: {src: string; alt?: string}) => <img className="pic" src={src} alt={alt} draggable={false} />;
 export const OPTION: [IconData, string][] = [[Droplet, 'blue'], [Thunderbolt, 'amber'], [Star, 'orange'], [Bulb, 'green']];
@@ -264,13 +267,16 @@ export function TimerCross({label, left, total, run, onClick, size = 44}: {label
       <circle key={`${run}-${total}-${Math.round(left)}`} className={run ? 'run' : ''} cx="22" cy="22" r="19" stroke="#ffbe5c" pathLength={100} strokeDasharray="100" style={{strokeDashoffset: -100 * (1 - k), '--from': -100 * (1 - k), animationDuration: `${left}ms`} as CSSProperties} /></svg>}
     <Icon data={Xmark} size={Math.round(size * 0.5)} /></button>;
 }
+export function CountdownRing({left, total, run}: {left: number; total: number; run: boolean}) {
+  const k = Math.max(0, left / total);
+  return <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46.5" stroke="rgba(0,0,0,.08)" />
+    <circle key={`${run}-${Math.round(left)}`} className={run ? 'run' : ''} cx="50" cy="50" r="46.5" stroke="#ffbe5c" pathLength={100} strokeDasharray="100" style={{strokeDashoffset: -100 * (1 - k), '--from': -100 * (1 - k), animationDuration: `${left}ms`} as CSSProperties} /></svg>;
+}
 /** 3, 2, 1 before a question. Server time, so the board and the phones show the same number. */
 export function Countdown({left, total, run, i}: {left: number; total: number; run: boolean; i: number}) {
   const {t} = useI18n();
-  const k = Math.max(0, left / total);
   return <div className="countdown" role="timer" aria-label={t(`Question ${i} starts in ${Math.ceil(left / 1000)} seconds`, `До вопроса № ${i} осталось ${Math.ceil(left / 1000)} с`)}>
-    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46.5" stroke="rgba(0,0,0,.08)" />
-      <circle key={`${run}-${Math.round(left)}`} className={run ? 'run' : ''} cx="50" cy="50" r="46.5" stroke="#ffbe5c" pathLength={100} strokeDasharray="100" style={{strokeDashoffset: -100 * (1 - k), '--from': -100 * (1 - k), animationDuration: `${left}ms`} as CSSProperties} /></svg>
+    <CountdownRing left={left} total={total} run={run} />
     <b>{Math.min(3, Math.max(1, Math.ceil(left / 1000)))}</b></div>;
 }
 /** The board is laid out for 1280 × 720 and grows or shrinks with the window; the spare side becomes part of the picture. */

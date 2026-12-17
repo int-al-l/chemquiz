@@ -2,13 +2,14 @@ import {currentLabels, tr} from '../i18n.tsx';
 import {useEffect, useRef, useState} from 'react';
 import {Navigate, useNavigate, useParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
-import {AntennaSignal, Check, Display, Persons, Xmark} from '../icons.ts';
+import {AntennaSignal, Check, Display, Xmark} from '../icons.ts';
 import {FREE_AVATARS} from '../../../shared/level.ts';
 import {api, beep, guestAvatar, saveGuestAvatar, store} from '../api.ts';
 import {place, useLeft, useLive} from '../live.ts';
 import type {Live} from '../live.ts';
-import {AVATARS, Ask, Avatar, Countdown, DeckIcon, Failed, IconButton, Main, Names, OPTION, Page, Panel, Pic, Points, QuestionTimer, Second, Steps, Tile, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {AVATARS, Ask, Avatar, Countdown, DeckIcon, Failed, IconButton, Main, OPTION, Page, Panel, Pic, Points, QuestionTimer, Second, Steps, Tile, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {Asked} from './play.tsx';
+import {PlayerLobby} from './player-lobby.tsx';
 
 const tokenKey = (pin: string) => `game-${pin}`;
 
@@ -86,13 +87,13 @@ export function Join() {
 function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object) => void; leave: () => void}) {
   const {user, refresh} = useSession();
   const go = useNavigate();
+  const [table, setTable] = useState(false);
   const over = s.phase === 'final' && !!s.revealed;
   useHush(!over);
-  useEffect(() => { if (over && user) refresh(); }, [over]);
+  useEffect(() => { if (!over) setTable(false); else if (user) refresh(); }, [over]);
   const me = s.me!;
   const left = useLeft(s);
   const [ask, setAsk] = useState(false);
-  const [table, setTable] = useState(false);
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => { if (table) setTimeout(() => row.current?.scrollIntoView({block: 'center'}), 50); }, [table]);
   useEffect(() => { if (s.phase === 'result') beep(me.ok ? 'ok' : 'no', user?.sound ?? true); if (s.phase === 'final' && s.revealed) beep('end', user?.sound ?? true); }, [s.phase, s.revealed]);
@@ -102,25 +103,29 @@ function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object)
     addEventListener('keydown', f); return () => removeEventListener('keydown', f);
   });
   const right = s.phase === 'result' && s.correct != null ? s.q!.options[s.correct] : null;
+  const exit = <IconButton label={tr("Leave game", "Покинуть игру")} icon={Xmark} onClick={() => (s.phase === 'final' ? leave() : setAsk(true))} />;
+  const dialog = <Ask open={ask} title={tr("Leave game?", "Покинуть игру?")} yes={tr("Leave", "Выйти")} no={tr("Stay", "Остаться")} onYes={leave} onNo={() => setAsk(false)} />;
+  if (s.phase === 'lobby' && !lost && !s.paused) {
+    return <div className="page focus quiz game big in-lobby"><div className="col"><PlayerLobby s={s} exit={exit} />{dialog}</div></div>;
+  }
   const head = <header className="head">
-    <IconButton label={tr("Leave game", "Покинуть игру")} icon={Xmark} onClick={() => (s.phase === 'final' ? leave() : setAsk(true))} />
+    {exit}
     {s.phase === 'question' && !lost && <QuestionTimer left={Math.ceil(left / 1000)} seconds={s.seconds} />}
-    {s.phase === 'countdown' || s.phase === 'question' || s.phase === 'result' ? <><Steps i={s.i + 1} n={s.n} /><span className="count">{s.i + 1}/{s.n}</span></> : s.phase === 'lobby' ? <span className="count here"><Icon data={Persons} size={18} /> {s.count}</span> : null}</header>;
+    {s.phase === 'countdown' || s.phase === 'question' || s.phase === 'result' ? <><Steps i={s.i + 1} n={s.n} /><span className="count">{s.i + 1}/{s.n}</span></> : null}</header>;
   let body: React.ReactNode, foot: React.ReactNode = null;
   if (lost || s.paused) body = <div className="center"><span className="round amber spin"><Icon data={AntennaSignal} size={34} /></span><h2 role="status">{tr("Reconnecting…", "Восстанавливаем связь…")}</h2><Points n={me.score} /></div>;
-  else if (s.phase === 'lobby') body = <div className="lobby"><div className="sum"><Avatar n={me.avatar} size={120} /><h2>{me.name}</h2><p className="note">{tr("Waiting for host…", "Ждём ведущего…")}</p></div><div className="others"><div className="total" aria-label={tr(`${s.count} players`, `Игроков: ${s.count}`)}><Icon data={Persons} size={52} />{s.count}</div><Names list={s.others!} total={s.count - 1} /></div></div>;
   else if (s.phase === 'countdown') body = <div className="center"><Countdown left={left} total={s.totalMs} run={!s.paused} i={s.i + 1} /></div>;
   else if (playing) body = <><Asked q={s.q!} /><div className="answers"><div className={s.q!.options.some((o) => o.image) ? 'opts pics live' : 'opts live'}>{s.q!.options.map((o, i) => <button type="button" key={i} className={`opt ${OPTION[i][1]}`} aria-label={o.text ?? tr('Picture ', 'Фото ') + (i + 1)} onClick={() => send({t: 'answer', i: s.i, choice: i})}><i><Icon data={OPTION[i][0]} size={28} /></i>{o.image ? <Pic src={o.image} /> : <span className="grow">{o.text}</span>}</button>)}</div></div></>;
-  else if (s.phase === 'question') body = <div className="center"><Avatar n={me.avatar} size={72} mood="thinking" /><strong className="score">{s.answered} / {s.count}</strong><p className="note">{tr("Waiting for others…", "Ждём остальных…")}</p></div>;
-  else if (s.phase === 'result') body = <div className="center" role="status"><div className="answer-avatar"><Avatar n={me.avatar} size={84} mood={me.ok ? 'victory' : 'sad'} /><span className={`round big ${me.ok ? 'green' : 'red'}`}><Icon data={me.ok ? Check : Xmark} size={44} /></span></div><strong className="score pts"><Points plus n={me.gained} size={40} /></strong><p className="note t">{place(me.place)} {tr("place", "место")}</p></div>;
-  else if (!s.revealed) body = <div className="center"><Avatar n={me.avatar} size={120} /><h2>{me.name}</h2></div>;
-  else { body = <div className="center"><div className="sum"><Avatar n={me.avatar} size={120} mood={me.right * 2 >= s.n ? 'victory' : 'sad'} /><b>{me.name}</b></div><div className="fin"><strong className="score place">{place(me.place)}</strong><Points n={me.score} size={24} /><p className="note"><Icon data={Check} size={16} /> {me.right} / {s.n}</p></div></div>;
+  else if (s.phase === 'question') body = <div className="center"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={72} mood="thinking" /><strong className="score">{s.answered} / {s.count}</strong><p className="note">{tr("Waiting for others…", "Ждём остальных…")}</p></div>;
+  else if (s.phase === 'result') body = <div className="center" role="status"><div className="answer-avatar"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={84} mood={me.ok ? 'victory' : 'sad'} /><span className={`round big ${me.ok ? 'green' : 'red'}`}><Icon data={me.ok ? Check : Xmark} size={44} /></span></div><strong className="score pts"><Points plus n={me.gained} size={40} /></strong><p className="note t">{place(me.place)} {tr("place", "место")}</p></div>;
+  else if (!s.revealed) body = <div className="center"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={120} /><h2>{me.name}</h2></div>;
+  else { body = <div className="center"><div className="sum"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={120} mood={me.right * 2 >= s.n ? 'victory' : 'sad'} /><b>{me.name}</b></div><div className="fin"><strong className="score place">{place(me.place)}</strong><Points n={me.score} size={24} /><p className="note"><Icon data={Check} size={16} /> {me.right} / {s.n}</p></div></div>;
     foot = <>{s.wrong!.length > 0 && <Main onClick={() => go('/study', {state: {local: {cards: s.wrong}}})}>{tr("Study mistakes", "Разобрать ошибки")}</Main>}<Second onClick={() => setTable(true)}>{tr("Leaderboard", "Рейтинг")}</Second></>; }
   const shown = right && (s.q!.prompt.image ?? right.image), named = right && (right.text ?? s.q!.prompt.text);
   // A computer also shows the question with the right answer.
   if (right && body && !lost && !s.paused) body = <div className="hf">{body}<div className="right-half">{shown ? <div className="right-pic"><Pic src={shown} /></div> : <b>{s.q!.prompt.text}</b>}<div className="right-answer" role="img" aria-label={tr('Right answer: ', 'Правильный ответ — ') + named}><i className={OPTION[s.correct!][1]}><Icon data={OPTION[s.correct!][0]} size={30} /></i><span>{named}</span><Icon className="tick" data={Check} size={28} /></div></div></div>;
-  const size = s.phase === 'lobby' ? 'big in-lobby' : s.phase === 'final' && s.revealed ? 'big res game-res' : !playing && s.phase !== 'countdown' ? 'big calm-game' : playing && s.q!.options.some((o) => o.image) ? 'mid' : playing ? 'big side' : 'big';
+  const size = s.phase === 'final' && s.revealed ? 'big res game-res' : !playing && s.phase !== 'countdown' ? 'big calm-game' : playing && s.q!.options.some((o) => o.image) ? 'mid' : playing ? 'big side' : 'big';
   return <div className={`page focus quiz game ${lost || s.paused ? 'big calm-game' : size}`}><div className="col">{head}<main>{body}</main>{foot && <div className="foot stack">{foot}</div>}
-    <Ask open={ask} title={tr("Leave game?", "Покинуть игру?")} yes={tr("Leave", "Выйти")} no={tr("Stay", "Остаться")} onYes={leave} onNo={() => setAsk(false)} />
-    <Panel tall open={table} title={tr("Leaderboard", "Рейтинг")} onClose={() => setTable(false)}><ol className="table">{s.table!.map((p) => <li key={p.id} ref={p.id === me.id ? row : undefined} className={p.id === me.id ? 'me' : ''}><span>{p.place}</span><Avatar n={p.avatar} size={34} /><b className="grow">{p.name}</b><Points n={p.score} size={16} /></li>)}</ol></Panel></div></div>;
+    {dialog}
+    <Panel tall open={over && table} title={tr("Leaderboard", "Рейтинг")} onClose={() => setTable(false)}><ol className="table">{s.table!.map((p) => <li key={p.id} ref={p.id === me.id ? row : undefined} className={p.id === me.id ? 'me' : ''}><span>{p.place}</span><Avatar n={p.avatar} avatarNumber={p.avatarNumber} size={34} /><b className="grow">{p.name}</b><Points n={p.score} size={16} /></li>)}</ol></Panel></div></div>;
 }

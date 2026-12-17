@@ -8,6 +8,7 @@ import WebSocket from 'ws';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {openDb} from '../server/db.ts';
 import {FREE_AVATARS} from '../shared/level.ts';
+import avatars from '../shared/avatars.json' with {type: 'json'};
 import {makeQuestion} from '../shared/quiz.ts';
 import type {Card} from '../shared/quiz.ts';
 import {seed} from '../server/seed.ts';
@@ -416,6 +417,69 @@ describe('multiplayer', () => {
     await call(cookie, 'PATCH', '/api/me', {avatar: 15});
     const player = await line({t: 'join', pin, name: 'Anna', avatar: 21}, cookie);
     expect((await player.until((m) => m.me)).me.avatar).toBe(15);
+  });
+  it('reserves the profile avatar across reconnects and frees it on leaving the lobby', async () => {
+    const {pin, key} = await game();
+    const board = await line({t: 'host', pin, key});
+    const anna = await signIn('Anna'), ben = await signIn('Ben');
+    for (const cookie of [anna, ben]) await call(cookie, 'PATCH', '/api/me', {avatar: 21});
+    const a = await line({t: 'join', pin, name: 'Anna'}, anna);
+    expect((await a.until((m) => m.me)).me.avatar).toBe(21);
+    board.got.length = 0;
+    a.ws.terminate();
+    await board.until((m) => m.count === 0);
+    const b = await line({t: 'join', pin, name: 'Ben'}, ben);
+    expect((await b.until((m) => m.me)).me.avatar).not.toBe(21);
+    expect((await call(ben, 'GET', '/api/me')).user.avatar).toBe(21);
+    const back = await line({t: 'join', pin}, anna);
+    expect((await back.until((m) => m.me)).me.avatar).toBe(21);
+    b.got.length = 0;
+    back.say({t: 'leave'});
+    await b.until((m) => m.count === 1 && m.others.length === 0);
+    const c = await signIn('Cara');
+    await call(c, 'PATCH', '/api/me', {avatar: 21});
+    const next = await line({t: 'join', pin, name: 'Cara'}, c);
+    expect((await next.until((m) => m.me)).me.avatar).toBe(21);
+  });
+  it('resolves matching saved guest avatars in this room only', async () => {
+    const {pin} = await game();
+    const join = async (room: string, name: string) => {
+      const connection = await line({t: 'join', pin: room, name, avatar: 23});
+      return (await connection.until((m) => m.me)).me.avatar;
+    };
+    expect(await join(pin, 'Anna')).toBe(23);
+    const other = await join(pin, 'Ben');
+    expect(other).not.toBe(23);
+    expect(FREE_AVATARS).toContain(other);
+    expect(await join((await game()).pin, 'Ben')).toBe(23);
+  });
+  it('uses the entire avatar catalogue before repeating, with stable numbers on all screens', async () => {
+    const {pin, key} = await game(), n = avatars.length;
+    const board = await line({t: 'host', pin, key});
+    const guest = (i: number) => line({t: 'join', pin, name: `Guest ${i}`});
+    const guests = await Promise.all(Array.from({length: 3 * n}, (_, i) => guest(i)));
+    const {players} = await board.until((m) => m.count === 3 * n);
+    const ids = new Set(avatars.map((a) => a.id));
+    for (let i = 0; i < 3; i++) {
+      const group = players.slice(i * n, (i + 1) * n);
+      expect(new Set(group.map((p: {avatar: number}) => p.avatar))).toEqual(ids);
+      for (const p of group) expect(p.avatarNumber).toBe(i ? i + 1 : undefined);
+    }
+    const {avatar, id, avatarNumber, name} = players.at(-1);
+    const extra = guests[Number(name.split(' ')[1])];
+    const {token} = await extra.until((m) => m.t === 'joined');
+    extra.ws.terminate();
+    const back = await line({t: 'join', pin, token});
+    expect((await back.until((m) => m.me)).me).toMatchObject({id, avatar, avatarNumber});
+    const second = players.find((p: {avatar: number; avatarNumber?: number}) => p.avatar === avatar && p.avatarNumber === 2);
+    guests[Number(second.name.split(' ')[1])].say({t: 'leave'});
+    await back.until((m) => m.count === 3 * n - 1);
+    const replacement = await guest(3 * n);
+    expect((await replacement.until((m) => m.me)).me).toMatchObject({avatar, avatarNumber: 2});
+    board.say({t: 'start'});
+    await board.until((m) => m.phase === 'countdown');
+    board.say({t: 'leave'});
+    expect((await back.until((m) => m.phase === 'final')).table).toContainEqual(expect.objectContaining({id, avatar, avatarNumber}));
   });
   it('a finished game is written down for those who are signed in, a stopped one is not', async () => {
     const h = await signIn('Host'), u = await signIn('Anna');

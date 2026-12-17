@@ -35,3 +35,13 @@
 /* Keep the reveal order, without moving the players up the podium. */
 .podium[data-static=true]:not(.shown) .step { animation-name: av-reveal; animation-duration: 0s; }
 @keyframes av-reveal { from { visibility: hidden; } to { visibility: visible; } }
+
+/* Only a second (or later) copy of an avatar in the same room needs a number. */
+.avatar:has(.avatar-number) { container-type: inline-size; overflow: visible; }
+.avatar:has(.avatar-number) img { border-radius: 50%; }
+.avatar .avatar-number {
+  position: absolute; top: -2%; right: -2%; display: grid; place-items: center;
+  min-width: 1.55em; height: 1.55em; padding-inline: .2em; border-radius: 1em;
+  font: 700 clamp(10px, 20cqw, 22px)/1 var(--g-font-family-sans);
+  background: var(--ink); color: white; box-shadow: 0 0 0 1.5px white;
+}

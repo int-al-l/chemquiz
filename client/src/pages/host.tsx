@@ -96,7 +96,7 @@ export function Board() {
     {res ? <div className="board-result"><div className="right-side">{q.kind === 'find' && <h1>{q.prompt.text}</h1>}{q.kind === 'name' && (q.prompt.image ? <div className="asked"><Pic src={q.prompt.image} /></div> : <div className="asked"><h1>{q.prompt.text}</h1></div>)}
         <div className={`right-one ${q.options[c].image ? 'pic-one' : ''}`}><i className={OPTION[c][1]}><Icon data={OPTION[c][0]} size={36} /></i>{q.options[c].image ? <Pic src={q.options[c].image!} /> : <b>{q.options[c].text}</b>}<Icon className="tick" data={Check} size={36} /></div>
         <p><Icon data={Persons} size={34} /> {s.right} / {s.count}</p></div>
-      <ol className="top5">{s.players!.map((p) => <li key={p.id}><span>{p.place}</span><Avatar n={p.avatar} size={48} /><b>{p.name}</b><em className={p.gained ? '' : 'none'}>+{fmt(p.gained)}</em><Points n={p.score} size={24} /></li>)}</ol></div>
+      <ol className="top5">{s.players!.map((p) => <li key={p.id}><span>{p.place}</span><Avatar n={p.avatar} avatarNumber={p.avatarNumber} size={48} /><b>{p.name}</b><em className={p.gained ? '' : 'none'}>+{fmt(p.gained)}</em><Points n={p.score} size={24} /></li>)}</ol></div>
       : <div className={`board-q ${q.options.some((o) => o.image) ? 'pics' : ''}`}>{q.options.some((o) => o.image) ? <h1>{q.prompt.text}</h1> : <div className="asked">{q.prompt.image ? <Pic src={q.prompt.image} /> : <h1>{q.prompt.text}</h1>}</div>}
         <div className="board-side"><div className="board-opts">{q.options.map((o, i) => <div key={i} className={`opt ${OPTION[i][1]}`}><i><Icon data={OPTION[i][0]} size={44} /></i>{o.image ? <Pic src={o.image} /> : <span>{o.text}</span>}</div>)}</div><footer><span aria-label={tr(`${s.answered} of ${s.count} answered`, `Ответили ${s.answered} из ${s.count}`)}><Icon data={Persons} size={36} /> {s.answered} / {s.count}</span></footer></div></div>}
     </Stage>{dialog}</>;
@@ -111,7 +111,7 @@ function Ring({r, children}: {r: number; children: ReactNode}) {
 }
 function Seat({p, angle}: {p: Row; angle: number}) {
   const [t] = useState(turnAt);
-  return <span className="seat" style={{'--a': `${angle}deg`, '--t': t} as CSSProperties}><span className="level"><span className="face"><Avatar n={p.avatar} size={56} /></span><b>{p.name}</b></span></span>;
+  return <span className="seat" style={{'--a': `${angle}deg`, '--t': t} as CSSProperties}><span className="level"><span className="face"><Avatar n={p.avatar} avatarNumber={p.avatarNumber} size={56} /></span><b>{p.name}</b></span></span>;
 }
 function Lobby({s, start, close}: {s: Live; start: () => void; close: () => void}) {
   const {user} = useSession();
@@ -134,8 +134,8 @@ function Final({s, again, close}: {s: Live; again: () => void; close: () => void
   const p = s.players!;
   const pod = [p[1], p[0], p[2]];
   return <Stage className="final"><header><button type="button" className="cross plain" aria-label={table ? tr("Back", "Назад") : tr("Leave game", "Покинуть игру")} onClick={() => (table ? setTable(false) : close())}><Icon data={Xmark} size={28} /></button><h1>{table && tr("Leaderboard", "Рейтинг")}</h1><span /></header>
-    {table ? <ol className="full-table">{p.map((x) => <li key={x.id}><span>{x.place}</span><Avatar n={x.avatar} size={32} /><b>{x.name}</b><Points n={x.score} size={18} /></li>)}</ol>
-      : <div className="final-split"><div data-static={user?.avatarAnimations === false} className={`podium ${s.revealed ? 'shown' : ''}`}>{pod.map((x, i) => x ? <div key={x.id} className={`step s${[2, 1, 3][i]}`}><Avatar n={x.avatar} mood="victory" size={i === 1 ? 120 : 92} /><b>{x.name}</b><Points n={x.score} size={24} /><span>{x.place}</span></div> : <div key={i} className="step none" />)}</div>
-        <div className={`rest ${s.revealed ? 'on' : ''}`}><ol className="top5">{p.slice(3, 10).map((x) => <li key={x.id}><span>{x.place}</span><Avatar n={x.avatar} size={40} /><b>{x.name}</b><Points n={x.score} size={22} /></li>)}</ol>
+    {table ? <ol className="full-table">{p.map((x) => <li key={x.id}><span>{x.place}</span><Avatar n={x.avatar} avatarNumber={x.avatarNumber} size={32} /><b>{x.name}</b><Points n={x.score} size={18} /></li>)}</ol>
+      : <div className="final-split"><div data-static={user?.avatarAnimations === false} className={`podium ${s.revealed ? 'shown' : ''}`}>{pod.map((x, i) => x ? <div key={x.id} className={`step s${[2, 1, 3][i]}`}><Avatar n={x.avatar} avatarNumber={x.avatarNumber} mood="victory" size={i === 1 ? 120 : 92} /><b>{x.name}</b><Points n={x.score} size={24} /><span>{x.place}</span></div> : <div key={i} className="step none" />)}</div>
+        <div className={`rest ${s.revealed ? 'on' : ''}`}><ol className="top5">{p.slice(3, 10).map((x) => <li key={x.id}><span>{x.place}</span><Avatar n={x.avatar} avatarNumber={x.avatarNumber} size={40} /><b>{x.name}</b><Points n={x.score} size={22} /></li>)}</ol>
           <div className="two">{p.length > 3 && <Second onClick={() => setTable(true)}>{tr("Leaderboard", "Рейтинг")}</Second>}<Main onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Main></div></div></div>}</Stage>;
 }

@@ -1,7 +1,7 @@
 import {levelOf} from '../shared/level.ts';
 import {describe, expect, it} from 'vitest';
 import {dayOf, grade, preview} from '../server/srs.ts';
-import {points} from '../server/live.ts';
+import {points} from '../shared/points.ts';
 import {badName} from '../server/names.ts';
 import {safePath} from '../server/auth.ts';
 import {clampInt, makeQuestion, makeQuiz} from '../shared/quiz.ts';
@@ -55,6 +55,9 @@ describe('questions', () => {
   it('custom numbers are kept inside the limits', () => expect([clampInt('0', 5, 120, 20), clampInt('999', 5, 120, 20), clampInt('', 5, 120, 20), clampInt('abc', 5, 120, 20)]).toEqual([5, 120, 20, 20]));
 });
 it('points go from 1000 down to 500', () => expect([points(20000, 20000), points(10000, 20000), points(0, 20000)]).toEqual([1000, 750, 500]));
+it.each([[10, 1000], [9, 950], [5, 750], [1, 550]])('a correct answer with %i of 10 seconds left earns %i points', (left, score) => {
+  expect(points(left * 1000, 10_000)).toBe(score);
+});
 it('nicknames are filtered, ordinary ones are not', () => {
   expect(['fuck', 'сука', 'f u c k', 'sh1t'].filter((n) => !badName(n))).toEqual([]);
   expect(['Anna', 'Scunthorpe', 'Классик', 'Cassandra', 'Хлебников', 'Петя'].filter(badName)).toEqual([]);

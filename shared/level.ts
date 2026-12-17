@@ -8,7 +8,7 @@ export function levelOf(xp: number) {
   while (xp >= levelStart(level + 1)) level++;
   return {level, have: xp - levelStart(level), need: levelStart(level + 1) - levelStart(level)};
 }
-/** Some levels open an avatar: the level and the id in client/src/avatars.json. */
+/** Some levels open an avatar: the level and the id in shared/avatars.json. */
 export const LEVEL_AVATARS = [[3, 26], [5, 27], [7, 28], [10, 29], [12, 30], [15, 31], [20, 32], [25, 33], [30, 34]].map(([level, avatar]) => ({level, avatar}));
 /** Avatars open to everybody. */
 export const FREE_AVATARS = [0, 21, 22, 23, 24, 25];

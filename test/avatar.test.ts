@@ -5,7 +5,7 @@ import {expect, it, vi} from 'vitest';
 import {guestAvatar, loginUrl, saveGuestAvatar} from '../client/src/api.ts';
 import {FREE_AVATARS} from '../shared/level.ts';
 import {AvatarArt, type Mood} from '../client/src/AvatarArt.tsx';
-import avatars from '../client/src/avatars.json';
+import avatars from '../shared/avatars.json';
 
 const asset = (path: string) => readFileSync('client/public' + path);
 const moods: (Mood | undefined)[] = [undefined, 'thinking', 'victory', 'sad'];

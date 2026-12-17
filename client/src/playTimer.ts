@@ -1,4 +1,5 @@
 export const WARNING_SECONDS = 5;
+export const EXAMPLE_SECONDS = 10;
 
 /** Tick at second boundaries. Stopping returns the exact time left for a later resume. */
 export function startCountdown(milliseconds: number, tick: (seconds: number) => void) {
@@ -16,4 +17,18 @@ export function startCountdown(milliseconds: number, tick: (seconds: number) => 
     clearTimeout(timer);
     return remaining();
   };
+}
+
+/** Local demonstration in the lobby. Show the empty dial for one beat, then replay. */
+export function startScoreExample(tick: (seconds: number) => void) {
+  let stop: () => void;
+  let replay: ReturnType<typeof setTimeout>;
+  function start() {
+    stop = startCountdown(EXAMPLE_SECONDS * 1000, (left) => {
+      tick(left);
+      if (!left) replay = setTimeout(start, 1000);
+    });
+  }
+  start();
+  return () => { stop(); clearTimeout(replay); };
 }

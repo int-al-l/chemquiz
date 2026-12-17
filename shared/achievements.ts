@@ -1,4 +1,4 @@
-/** Every achievement opens one avatar. `avatar` is the id in client/src/avatars.json. */
+/** Every achievement opens one avatar. `avatar` is the id in shared/avatars.json. */
 export const ACHIEVEMENTS = [
   {key: 'welcome', avatar: 15, name: 'Welcome', text: 'Sign in', need: 1},
   {key: 'game', avatar: 18, name: 'First game', text: 'Finish a multiplayer game', need: 1},

@@ -1,7 +1,9 @@
 // Multiplayer. The server owns the clock, the order of questions and the points.
 import {randomBytes, randomInt} from 'node:crypto';
 import type {WebSocket} from 'ws';
-import {starterAvatar} from '../shared/level.ts';
+import {FREE_AVATARS, starterAvatar} from '../shared/level.ts';
+import avatars from '../shared/avatars.json' with {type: 'json'};
+import {points} from '../shared/points.ts';
 import {clampInt, makeQuiz} from '../shared/quiz.ts';
 import type {Card, Mode, Question} from '../shared/quiz.ts';
 import {badName} from './names.ts';
@@ -15,9 +17,10 @@ const FINISHED_MS = 15 * 60_000;
 const LOBBY_MS = 6 * 3_600_000;
 
 interface Player {
-  token: string; id: number; name: string; avatar: number; userId: number | null; ws: WebSocket | null;
+  token: string; id: number; name: string; avatar: number; avatarNumber?: number; userId: number | null; ws: WebSocket | null;
   score: number; right: number; gained: number; choice: number | null; place: number; wrong: string[];
 }
+const playerInfo = ({id, name, avatar, avatarNumber, score}: Player) => ({id, name, avatar, avatarNumber, score});
 type Phase = 'lobby' | 'countdown' | 'question' | 'result' | 'final';
 
 export interface Settings {mode: Mode; count: number; seconds: number}
@@ -102,6 +105,23 @@ export class Room {
   // ---- players
   get active() { return [...this.players.values()].filter((p) => p.ws); }
 
+  private gameAvatar(preferred: number) {
+    // Keep disconnected players' numbers reserved until they leave the room.
+    const taken = new Map(avatars.map(({id}) => [id, new Set<number>()]));
+    for (const p of this.players.values()) taken.get(p.avatar)!.add(p.avatarNumber ?? 1);
+    if (taken.get(preferred)?.size === 0) return {avatar: preferred};
+
+    const fewest = Math.min(...Array.from(taken.values(), (numbers) => numbers.size));
+    const choices = [...taken].filter(([, numbers]) => numbers.size === fewest);
+    // Use starter avatars first. Larger groups borrow other artwork for this room only.
+    const starters = choices.filter(([id]) => FREE_AVATARS.includes(id));
+    const pool = starters.length ? starters : choices;
+    const [avatar, numbers] = choices.find(([id]) => id === preferred) ?? pool[randomInt(pool.length)];
+    let avatarNumber = 1;
+    while (numbers.has(avatarNumber)) avatarNumber++;
+    return avatarNumber === 1 ? {avatar} : {avatar, avatarNumber};
+  }
+
   join(ws: WebSocket, m: {token?: string; name?: string; avatar?: unknown}, user: {id: number; avatar: number} | null): {token: string} | {error: string} {
     let p = m.token ? this.players.get(m.token) : undefined;
     if (!p && user) {
@@ -114,7 +134,7 @@ export class Room {
       const name = String(m.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 15);
       if (!name || badName(name)) return {error: 'Choose another name'};
       if ([...this.players.values()].some((x) => x.name.toLowerCase() === name.toLowerCase())) return {error: 'Name is taken'};
-      p = {token: randomBytes(18).toString('base64url'), id: this.nextId++, name, avatar: user?.avatar ?? starterAvatar(m.avatar), userId: user?.id ?? null,
+      p = {token: randomBytes(18).toString('base64url'), id: this.nextId++, name, ...this.gameAvatar(user?.avatar ?? starterAvatar(m.avatar)), userId: user?.id ?? null,
         ws: null, score: 0, right: 0, gained: 0, choice: null, place: 0, wrong: []};
       this.players.set(p.token, p);
     }
@@ -231,7 +251,7 @@ export class Room {
     };
   }
   private forHost() {
-    const row = (p: Player) => ({id: p.id, name: p.name, avatar: p.avatar, score: p.score, gained: p.gained, place: p.place});
+    const row = (p: Player) => ({...playerInfo(p), gained: p.gained, place: p.place});
     const s = this.phase === 'lobby' ? this.active : this.sorted();
     return {
       ...this.common(), pin: this.pin, revealed: this.revealed,
@@ -243,13 +263,13 @@ export class Room {
   private forPlayer(p: Player, common: object) {
     const over = this.phase === 'final' && this.revealed;
     return {
-      ...common, me: {id: p.id, name: p.name, avatar: p.avatar, score: p.score, choice: p.choice, gained: p.gained, right: p.right,
+      ...common, me: {...playerInfo(p), choice: p.choice, gained: p.gained, right: p.right,
         ok: this.phase === 'result' ? p.choice === this.questions[this.i].correct : null, place: this.phase === 'result' || over ? p.place : 0},
       ...(this.phase === 'result' ? {correct: this.questions[this.i].correct} : {}),
       others: this.phase === 'lobby' ? this.active.filter((x) => x !== p).slice(-60).map((x) => x.name) : [],
       revealed: this.revealed,
       wrong: over ? this.mistakes(p) : [],
-      table: over ? this.sorted().map((x) => ({id: x.id, name: x.name, avatar: x.avatar, score: x.score, place: x.place})) : [],
+      table: over ? this.sorted().map((x) => ({...playerInfo(x), place: x.place})) : [],
     };
   }
   private mistakes(p: Player): Card[] {
@@ -257,9 +277,6 @@ export class Room {
     return this.decks.flatMap((d) => d.cards).filter((c) => ids.has(c.id));
   }
 }
-
-/** A right answer brings 1000 points at once and 500 at the last moment. */
-export const points = (leftMs: number, totalMs: number) => 500 + Math.round(500 * Math.min(1, Math.max(0, leftMs / totalMs)));
 
 const send = (ws: WebSocket, m: object) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 
