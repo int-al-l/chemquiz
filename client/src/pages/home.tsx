@@ -9,7 +9,7 @@ import {XP_FIRST, XP_LEARNED, levelOf} from '../../../shared/level.ts';
 import {place} from '../live.ts';
 import {JoinBox} from './multi.tsx';
 import {AvatarPanel} from './avatars.tsx';
-import {Ask, Avatar, Bar, Failed, IconButton, InfoButton, Main, Page, Panel, Second, Segments, Tile, Toggle, Waiting, cards, signIn, useLoad, useHush, useSession, useWide} from '../ui.tsx';
+import {Ask, Avatar, Bar, Failed, IconButton, InfoButton, LevelProgress, Main, Page, Panel, Second, Segments, Tile, Toggle, Waiting, cards, signIn, useLoad, useHush, useSession, useWide} from '../ui.tsx';
 
 export function Home() {
   const {user} = useSession();
@@ -85,7 +85,7 @@ export function Profile() {
   const patch = async (b: object) => setUser((await api<{user: Me}>('/api/me', 'PATCH', b)).user);
   return <Page wide className="profile" title={tr("Profile", "Профиль")} back="/" right={wide ? undefined : <IconButton label={tr("Settings", "Настройки")} icon={Gear} onClick={() => go('/settings')} />}>
     <div className="who-box"><button type="button" className="who" aria-label={tr("Change avatar", "Сменить аватар")} onClick={() => setPick(true)}><span><Avatar n={user.avatar} size={72} /><i><Icon data={Pencil} size={14} /></i></span>{wide && <b>{user.name}</b>}</button>
-      <div className="lv">{!wide && <b>{user.name}</b>}<span><strong>{tr("Level", "Уровень")} {lv.level}<InfoButton label={tr("About levels", "Об уровнях")} onClick={() => setInfo('levels')} /></strong><em>{lv.have} / {lv.need} XP</em></span><i><i style={{width: `${(100 * lv.have) / lv.need}%`}} /></i></div>
+      <div className="lv">{!wide && <b>{user.name}</b>}<LevelProgress lv={lv}><InfoButton label={tr("About levels", "Об уровнях")} onClick={() => setInfo('levels')} /></LevelProgress></div>
       {wide && <>{user.email && <span className="note">{user.email}</span>}<a className="link" href={profileUrl} target="_blank" rel="noreferrer">{tr("Edit in Odan", "Изменить в Odan")}<Icon data={ArrowUpRight} size={20} /></a><Second danger onClick={() => setOut(true)}>{tr("Log out", "Выйти")}</Second></>}</div>
     <div className="stats-box">
     {d.error && !p ? <Failed error={d.error} again={d.again} /> : !p ? <Waiting slow={d.slow} /> : <>

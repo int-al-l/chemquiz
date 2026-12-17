@@ -1,8 +1,8 @@
 import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import type {CSSProperties, ReactNode} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
-import {Button, Checkbox, Icon, Modal, Switch, TextInput} from '@gravity-ui/uikit';
-import {Folder as FolderPic, ChevronRight, Bank, ArrowUpRight, Book, Check, ChevronLeft, CircleInfo, DiamondExclamation, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, ShieldCheck, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
+import {Button, Checkbox, Icon, Modal, Popup, Switch, TextInput} from '@gravity-ui/uikit';
+import {Folder as FolderPic, ChevronDown, ChevronRight, Bank, ArrowUpRight, Book, Check, ChevronLeft, CircleInfo, DiamondExclamation, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, ShieldCheck, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
 import type {IconData} from '@gravity-ui/uikit';
 import {currentLabels, tr, LanguageSwitch, useI18n} from './i18n.tsx';
 import {fmt} from './language.ts';
@@ -75,11 +75,51 @@ export function Page({title, back, right, wide, children, className = '', foot, 
     </div>
   );
 }
+export function LevelProgress({lv, children}: {lv: ReturnType<typeof levelOf>; children?: ReactNode}) {
+  const {t} = useI18n();
+  const label = t(`Level ${lv.level}`, `Уровень ${lv.level}`);
+  return <>
+    <span><strong>{label}{children}</strong><em>{lv.have} / {lv.need} XP</em></span>
+    <i role="progressbar" aria-label={label} aria-valuenow={lv.have} aria-valuemax={lv.need}>
+      <i style={{width: `${100 * lv.have / lv.need}%`}} />
+    </i>
+  </>;
+}
+
+function PlayerSummary({user}: {user: Me}) {
+  const {t} = useI18n();
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const lv = levelOf(user.xp);
+  const left = lv.need - lv.have;
+  return <div className="top-player">
+    <div className="player-details">
+      <Link to="/profile" className="player-name" dir="auto" title={user.name}>{user.name}</Link>
+      <button ref={button} type="button" className="level-toggle" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
+        {t('Level', 'Уровень')} {lv.level}<Icon data={ChevronDown} size={14} />
+      </button>
+    </div>
+    <Link to="/profile" className="me-link" aria-label={t('Your profile', 'Профиль')}><Avatar n={user.avatar} /></Link>
+    <Popup open={open} anchorElement={button.current} onOpenChange={setOpen} placement="bottom-end" hasArrow offset={12}
+      role="dialog" initialFocus={0} aria-label={t('Level progress', 'Прогресс уровня')} className="level-popup">
+      <div className="lv">
+        <LevelProgress lv={lv} />
+        <small>{t(`${left} XP to level ${lv.level + 1}`, `До уровня ${lv.level + 1} осталось ${left} XP`)}</small>
+      </div>
+    </Popup>
+  </div>;
+}
+
 export function TopBar() {
   const {t} = useI18n();
   const {user, online} = useSession();
-  return <div className="top"><Link to="/" className="logo"><span>Q</span>ChemQuiz</Link>
-    <div className="top-actions"><LanguageSwitch />{user ? <Link to="/profile" className="me-link" aria-label={t('Your profile, level ', 'Профиль, уровень ') + levelOf(user.xp).level}><b><span>{t("Level", "Уровень")} </span>{levelOf(user.xp).level}</b><Avatar n={user.avatar} /></Link> : <button className="link" disabled={!online} onClick={() => signIn()}>{t('Sign in', 'Войти')}</button>}</div></div>;
+  return <div className="top">
+    <Link to="/" className="logo" aria-label="ChemQuiz"><span>Q</span><b>ChemQuiz</b></Link>
+    <div className="top-actions">
+      <LanguageSwitch />
+      {user ? <PlayerSummary user={user} /> : <button className="link" disabled={!online} onClick={() => signIn()}>{t('Sign in', 'Войти')}</button>}
+    </div>
+  </div>;
 }
 export const IconButton = ({label, icon, onClick, className = '', size = 22}: {label: string; icon: IconData; onClick?: () => void; className?: string; size?: number}) =>
   <button type="button" className={`icon-btn ${className}`} aria-label={label} onClick={onClick}><Icon data={icon} size={size} /></button>;
