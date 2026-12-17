@@ -1,3 +1,5 @@
+export const WARNING_SECONDS = 5;
+
 /** Tick at second boundaries. Stopping returns the exact time left for a later resume. */
 export function startCountdown(milliseconds: number, tick: (seconds: number) => void) {
   const deadline = performance.now() + milliseconds;

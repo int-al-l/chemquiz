@@ -1,12 +1,13 @@
 import {currentLabels, tr, LanguageSwitch} from '../i18n.tsx';
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import type {CSSProperties, ReactNode} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import {AntennaSignal, Check, ChevronLeft, Persons, Xmark} from '../icons.ts';
 import qrcode from 'qrcode-generator';
 import type {Mode} from '../../../shared/quiz.ts';
-import {api, store} from '../api.ts';
+import {api, beep, prepareSound, store} from '../api.ts';
+import {WARNING_SECONDS} from '../playTimer.ts';
 import {useLeft, useLive} from '../live.ts';
 import type {Live, Row} from '../live.ts';
 import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, Main, OPTION, Page, Pic, Points, QuestionTimer, Second, Segments, Stage, Steps, Tile, TimerCross, Waiting, fmt, useDecks, useHush, useSession} from '../ui.tsx';
@@ -58,17 +59,33 @@ export function Board() {
   const live = useLive({t: 'host', pin, key}, (m) => { if (m.t === 'moved') setGone(tr("This game is on another screen", "Игра открыта на другом экране")); if (m.t === 'error' || m.t === 'ended') setGone(tr("The game is over", "Игра окончена")); });
   const s = live.state;
   const left = useLeft(s);
+  const secondsLeft = Math.ceil(left / 1000);
+  const sound = user?.sound ?? true;
+  const lastTick = useRef(WARNING_SECONDS + 1);
+  useEffect(() => {
+    if (s?.phase !== 'question') {
+      lastTick.current = WARNING_SECONDS + 1;
+      return;
+    }
+    // A new server snapshot or reconnect can show the same second again.
+    if (live.line !== 'open' || s.paused || secondsLeft < 1 || secondsLeft >= lastTick.current) return;
+    lastTick.current = secondsLeft;
+    beep('tick', sound);
+  }, [s?.phase, s?.paused, live.line, secondsLeft, sound]);
   if (gone) return <Stage><div className="board-mid"><h1>{gone}</h1><Main to="/host">{tr("Host a game", "Провести игру")}</Main></div></Stage>;
   if (!s) return <Stage />;
   if (live.line === 'lost') return <Stage><div className="board-mid"><span className="round amber big spin"><Icon data={AntennaSignal} size={72} /></span><h1 role="status">{tr("Reconnecting…", "Восстанавливаем связь…")}</h1></div></Stage>;
   const leave = () => { live.send({t: 'leave'}); store.del(`host-${pin}`); go('/multiplayer', {replace: true}); };
   const dialog = <Ask open={ask} title={tr("Leave game?", "Покинуть игру?")} yes={tr("Leave", "Выйти")} no={tr("Stay", "Остаться")} onYes={leave} onNo={() => setAsk(false)} />;
-  if (s.phase === 'lobby') return <><Lobby s={s} start={() => live.send({t: 'start'})} close={() => (s.count ? setAsk(true) : leave())} />{dialog}</>;
+  if (s.phase === 'lobby') return <><Lobby s={s} start={() => {
+    if (sound) prepareSound();
+    live.send({t: 'start'});
+  }} close={() => (s.count ? setAsk(true) : leave())} />{dialog}</>;
   if (s.phase === 'final') return <Final s={s} again={() => live.send({t: 'again'})} close={leave} />;
   const res = s.phase === 'result';
   const head = <header>
     <TimerCross size={64} label={tr("Leave game", "Покинуть игру")} left={res ? left : null} total={s.totalMs} run={!s.paused} onClick={() => setAsk(true)} />
-    {s.phase === 'question' && <QuestionTimer left={Math.ceil(left / 1000)} seconds={s.seconds} iconSize={36} />}
+    {s.phase === 'question' && <QuestionTimer left={secondsLeft} seconds={s.seconds} iconSize={36} />}
     <Steps i={s.i + 1} n={s.n} /><span className="of">{s.i + 1}/{s.n}</span>
   </header>;
   if (s.phase === 'countdown') return <><Stage>{head}<main className="board-count"><Countdown left={left} total={s.totalMs} run={!s.paused} i={s.i + 1} /></main></Stage>{dialog}</>;

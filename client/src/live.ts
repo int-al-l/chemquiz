@@ -1,5 +1,6 @@
 import {tr} from './i18n.tsx';
 import {useEffect, useRef, useState} from 'react';
+import {startCountdown} from './playTimer.ts';
 
 export interface Row {id: number; name: string; avatar: number; score: number; gained: number; place: number}
 export interface Live {
@@ -32,7 +33,7 @@ export function useLive(hello: object | null, onMessage?: (m: {t: string; token?
       s.onopen = () => s.send(JSON.stringify(say.current));
       s.onmessage = (e) => {
         const m = JSON.parse(e.data);
-        if (m.t === 'state') { wait = 500; setLine('open'); setState({...m, at: Date.now()}); return; }
+        if (m.t === 'state') { wait = 500; setLine('open'); setState({...m, at: performance.now()}); return; }
         if (m.t === 'error' || m.t === 'moved' || m.t === 'ended') { stop = true; setLine('over'); s.close(); }
         cb.current?.(m);
       };
@@ -45,10 +46,16 @@ export function useLive(hello: object | null, onMessage?: (m: {t: string; token?
   }, [on]);
   return {state, line, send: (m: object) => { if (ws.current?.readyState === 1) ws.current.send(JSON.stringify(m)); }};
 }
-/** Seconds left, counted between the server's messages. */
+const remaining = (s: Live) => Math.max(0, s.leftMs - (s.paused ? 0 : performance.now() - s.at));
+
+/** Milliseconds left. Align updates with the next displayed second even after a player answers. */
 export function useLeft(s: Live | null) {
   const [, tick] = useState(0);
-  useEffect(() => { if (!s || s.paused || s.phase === 'lobby' || s.phase === 'final') return; const t = setInterval(() => tick((n) => n + 1), 200); return () => clearInterval(t); }, [s]);
-  return s ? Math.max(0, s.leftMs - (s.paused ? 0 : Date.now() - s.at)) : 0;
+  useEffect(() => {
+    if (!s || s.paused || s.phase === 'lobby' || s.phase === 'final') return;
+    const stop = startCountdown(remaining(s), () => tick((n) => n + 1));
+    return () => { stop(); };
+  }, [s]);
+  return s ? remaining(s) : 0;
 }
 export const place = (n: number) => tr(`${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`, `${n}-е`);

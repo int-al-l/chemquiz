@@ -88,13 +88,23 @@ export async function uploadPhoto(file: File): Promise<string> {
 }
 
 let ctx: AudioContext | null = null;
+/** Unlock Web Audio during the host's Start click, before the first timed sound. */
+export function prepareSound() {
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+  } catch { /* audio is optional */ }
+}
+
 /** Short sounds made in the browser, no files needed. */
-export function beep(kind: 'ok' | 'no' | 'end', on: boolean) {
+export function beep(kind: 'ok' | 'no' | 'end' | 'tick', on: boolean) {
   if (!on) return;
   try {
     ctx ??= new AudioContext();
+    // Never queue a countdown sound that would play after the clock has moved on.
+    if (kind === 'tick' && ctx.state !== 'running') return;
     const t = ctx.currentTime;
-    const notes = {ok: [660, 880], no: [220, 180], end: [523, 659, 784]}[kind];
+    const notes = {ok: [660, 880], no: [220, 180], end: [523, 659, 784], tick: [880]}[kind];
     notes.forEach((f, i) => {
       const o = ctx!.createOscillator(), g = ctx!.createGain();
       o.frequency.value = f; o.type = kind === 'no' ? 'triangle' : 'sine';

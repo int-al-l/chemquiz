@@ -6,6 +6,7 @@ import {Folder as FolderPic, ChevronDown, ChevronRight, Bank, ArrowUpRight, Book
 import type {IconData} from '@gravity-ui/uikit';
 import {currentLabels, tr, LanguageSwitch, ruPlural, useI18n} from './i18n.tsx';
 import {fmt} from './language.ts';
+import {WARNING_SECONDS} from './playTimer.ts';
 import avatars from './avatars.json';
 import {levelOf} from '../../shared/level.ts';
 import {api, matches} from './api.ts';
@@ -234,7 +235,7 @@ export const Steps = ({i, n}: {i: number; n: number}) => {
 export function QuestionTimer({left, seconds, iconSize = 19}: {left: number; seconds: number; iconSize?: number}) {
   const {t} = useI18n();
   const label = t(`${left} ${left === 1 ? 'second' : 'seconds'} left`, `До конца вопроса ${left} ${ruPlural(left, 'секунда', 'секунды', 'секунд')}`);
-  return <span role="timer" aria-label={label} className={`play-timer${left <= 5 ? ' urgent' : ''}${seconds >= 100 ? ' long' : ''}`}>
+  return <span role="timer" aria-label={label} className={`play-timer${left <= WARNING_SECONDS ? ' urgent' : ''}${seconds >= 100 ? ' long' : ''}`}>
     <Icon data={Clock} size={iconSize} /><span>{left}<span className="unit"> {t('s', 'с')}</span></span>
   </span>;
 }
