@@ -18,6 +18,23 @@ const Head = ({t, to}: {t: string; to?: string}) => <h2 className="section">{to 
 
 /** On a computer the list of decks stays on the left while decks and cards open on the right. */
 export const List = createContext<ReturnType<typeof useDecks> | null>(null);
+const PREVIEW_ROWS = 2;
+
+function DeckPreview<T>({items, render, limited}: {
+  items: T[]; render: (item: T) => React.ReactNode; limited: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const hidden = items.length - PREVIEW_ROWS;
+  if (!limited || hidden <= 0) return <>{items.map(render)}</>;
+  return <>
+    {(expanded ? items : items.slice(0, PREVIEW_ROWS)).map(render)}
+    <button type="button" className="deck-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      {expanded ? tr('Show less', 'Свернуть') : tr(`${hidden} more`, `Ещё ${hidden}`)}
+      <Icon data={ChevronDown} size={16} />
+    </button>
+  </>;
+}
+
 export function DecksFrame() { return useWide() ? <Frame /> : <Outlet />; }
 function Frame() {
   const l = useDecks();
@@ -46,9 +63,9 @@ function Frame() {
     <div className="head"><IconButton className="back-button" label={tr("Back", "Назад")} icon={ChevronLeft} onClick={() => go('/')} /><h1>{tr("Decks", "Колоды")}</h1></div><Search value={q} onChange={setQ} />
     <div className="side-rows">{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <>
       {user ? <><div className="side-title"><h2>{tr("My decks", "Мои колоды")}</h2><span className="menu-wrap"><button type="button" className="link" aria-expanded={menu} onClick={() => setMenu(true)}><Icon data={Plus} size={18} />{tr("Create", "Создать")}</button>
-        {menu && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setMenu(false)} /><nav className="menu" aria-label={tr("Create", "Создать")}><Link to="/new"><Icon data={Layers} size={20} />{tr("Deck", "Колода")}</Link><button type="button" onClick={() => { setMenu(false); setNaming(true); }}><Icon data={FolderPic} size={20} />{tr("Folder", "Папка")}</button></nav></>}</span></div>{d!.mine.length > 0 && <p className="per-day">{tr(`${d!.perDay} new a day in total`, `Всего новых карточек в день · ${d!.perDay}`)}</p>}{myF.map(folder)}{mine.map((x) => row(x))}</>
+        {menu && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setMenu(false)} /><nav className="menu" aria-label={tr("Create", "Создать")}><Link to="/new"><Icon data={Layers} size={20} />{tr("Deck", "Колода")}</Link><button type="button" onClick={() => { setMenu(false); setNaming(true); }}><Icon data={FolderPic} size={20} />{tr("Folder", "Папка")}</button></nav></>}</span></div>{d!.mine.length > 0 && <p className="per-day">{tr(`${d!.perDay} new a day in total`, `Всего новых карточек в день · ${d!.perDay}`)}</p>}<DeckPreview limited={idle} items={[...myF, ...mine]} render={(x) => 'decks' in x ? folder(x) : row(x)} /></>
         : <div className="side-title off"><span><Icon data={Plus} size={18} />{tr("Create a deck", "Создать колоду")}</span><button className="link" onClick={() => signIn('/new')}>{tr("Sign in", "Войти")}</button></div>}
-      {expl.length + exF.length > 0 && <><div className="side-title"><h2>{tr("Explore", "Каталог")}</h2></div>{exF.map(folder)}{expl.map((x) => row(x))}</>}
+      {expl.length + exF.length > 0 && <><div className="side-title"><h2>{tr("Explore", "Каталог")}</h2></div><DeckPreview limited={idle} items={[...exF, ...expl]} render={(x) => 'decks' in x ? folder(x) : row(x)} /></>}
       {!idle && !(mine.length + expl.length + myF.length + exF.length) && <p className="nothing">{tr("Nothing found", "Ничего не найдено")}</p>}</>}</div></nav>
     <InFrame.Provider value><List.Provider value={l}><Outlet /></List.Provider></InFrame.Provider></div>{naming && <NewFolder onClose={() => setNaming(false)} onDone={(x) => { setNaming(false); l.again(); go(`/f/${x}`); }} />}</div>;
 }
@@ -76,15 +93,14 @@ function DeckList({only}: {only?: 'mine' | 'explore'}) {
   const expl = only === 'mine' || !d ? [] : items(d.exploreFolders, d.explore);
   const show = (x: Item) => ('f' in x ? <FolderRow key={x.f.id} f={x.f} /> : 'due' in x.d ? <Mine key={x.d.id} d={x.d as DeckBrief & Stats} /> : <Other key={x.d.id} d={x.d} />);
   const cut = idle && !only;
-  const M = cut ? mine.slice(0, 3) : mine, E = cut ? expl.slice(0, user ? 4 : 9) : expl;
   const create = user ? <div className="creates"><Link className="deck create" to="/new"><Icon data={Plus} size={20} />{tr("Create a deck", "Создать колоду")}</Link><button type="button" className="deck create" aria-label={tr("New folder", "Новая папка")} onClick={() => setNaming(true)}><Icon data={FolderPic} size={22} /><Icon data={Plus} size={16} /></button></div>
     : <div className="deck create off"><span><Icon data={Plus} size={20} />{tr("Create a deck", "Создать колоду")}</span><button className="link" onClick={() => signIn('/new')}>{tr("Sign in", "Войти")}</button></div>;
   if (only === 'mine' && !user) return <Navigate to="/decks" replace />;
   return <Page wide title={only === 'mine' ? tr("My decks", "Мои колоды") : only === 'explore' ? tr("Explore", "Каталог") : tr("Decks", "Колоды")} back={only ? '/decks' : '/'} className="decks">
     <Search value={q} onChange={(v) => setP(v ? {q: v} : {}, {replace: true})} />
     {l.error && !d ? <Failed error={l.error} again={l.again} /> : !d ? <Waiting slow={l.slow} /> : <>
-      {only !== 'explore' && (user ? (idle || mine.length > 0) && <>{!only && <Head t={tr("My decks", "Мои колоды")} to={idle && mine.length > 0 ? '/decks/mine' : undefined} />}{idle && mine.length > 0 && <p className="per-day">{tr(`${d.perDay} new a day in total`, `Всего новых карточек в день · ${d.perDay}`)}</p>}<div className="grid3">{idle && create}{M.map(show)}</div></> : idle && create)}
-      {expl.length > 0 && <>{!only && <Head t={tr("Explore", "Каталог")} to={idle ? '/decks/explore' : undefined} />}<div className="grid3">{E.map(show)}</div></>}
+      {only !== 'explore' && (user ? (idle || mine.length > 0) && <>{!only && <Head t={tr("My decks", "Мои колоды")} to={idle && mine.length > 0 ? '/decks/mine' : undefined} />}{idle && mine.length > 0 && <p className="per-day">{tr(`${d.perDay} new a day in total`, `Всего новых карточек в день · ${d.perDay}`)}</p>}<div className="grid3">{idle && create}<DeckPreview limited={cut} items={mine} render={show} /></div></> : idle && create)}
+      {expl.length > 0 && <>{!only && <Head t={tr("Explore", "Каталог")} to={idle ? '/decks/explore' : undefined} />}<div className="grid3"><DeckPreview limited={cut} items={expl} render={show} /></div></>}
       {!mine.length && !expl.length && !idle && <div className="center"><h2>{tr("Nothing found", "Ничего не найдено")}</h2>{user ? <Second to="/new">{tr("Create a deck", "Создать колоду")}</Second> : <Second onClick={() => signIn('/new')}>{tr("Sign in", "Войти")}</Second>}</div>}</>}
     {naming && <NewFolder onClose={() => setNaming(false)} onDone={(x) => go(`/f/${x}`)} />}
   </Page>;
