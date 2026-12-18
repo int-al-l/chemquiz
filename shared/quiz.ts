@@ -1,7 +1,7 @@
 // Questions for Play (in the browser) and for Multiplayer (on the server).
 export interface Card {
   id: string; name: string; description: string; images: string[]; topic?: string;
-  lesson?: {note: string; ref?: string; url?: string; wrong?: string[]; hazard?: string; easy?: boolean; round?: string};
+  lesson?: {note: string; ref?: string; url?: string; wrong?: string[]; hazard?: string; easy?: boolean};
 }
 export type Mode = 'mix' | 'name' | 'find';
 export interface Option {cardId: string; text?: string; image?: string}

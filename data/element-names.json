@@ -216,6 +216,33 @@
     }
   },
   {
+    "id": "ename-rhine-gold",
+    "topic": "places",
+    "easy": false,
+    "ref": "ЧГК · Михаил Перлин",
+    "url": "https://gotquestions.online/question/333099",
+    "ru": {
+      "name": "Рихард Вагнер написал оперу о золоте одной реки. Какой металл назван в честь самой реки?",
+      "description": "Рений",
+      "note": "Опера называется «Золото Рейна». От латинского названия Рейна, Rhenus, произошло название рения. Отсюда и символ Re.",
+      "wrong": [
+        "Рутений",
+        "Родий",
+        "Радий"
+      ]
+    },
+    "en": {
+      "name": "Richard Wagner wrote an opera about the gold of a certain river. Which metal was named after the river itself?",
+      "description": "Rhenium",
+      "note": "The opera is Das Rheingold, or The Rhine Gold. The Latin name of the Rhine, Rhenus, gave rhenium its name and its symbol, Re.",
+      "wrong": [
+        "Ruthenium",
+        "Rhodium",
+        "Radium"
+      ]
+    }
+  },
+  {
     "id": "ename-americium",
     "topic": "places",
     "easy": false,
@@ -239,6 +266,33 @@
         "Terbium",
         "Samarium",
         "Gadolinium"
+      ]
+    }
+  },
+  {
+    "id": "ename-silver-medal",
+    "topic": "places",
+    "easy": true,
+    "ref": "ТВ-ЧГК · Дмитрий Геймур",
+    "url": "https://xn----etbqgrg5bs.xn--p1ai/dmitriy-geymur-o-shifrovke-pro-argentinu",
+    "ru": {
+      "name": "В чёрном ящике — медаль за второе место. Какой сборной Южной Америки она положена уже по названию страны?",
+      "description": "Аргентины",
+      "note": "За второе место дают серебро. На латыни серебро — argentum. Отсюда и символ Ag, и название Аргентины.",
+      "wrong": [
+        "Бразилии",
+        "Уругвая",
+        "Колумбии"
+      ]
+    },
+    "en": {
+      "name": "The black box holds a medal for second place. Judging by its country’s name, which South American team should always get it?",
+      "description": "Argentina",
+      "note": "Second place earns silver. Its Latin name, argentum, gave us both the symbol Ag and the name Argentina.",
+      "wrong": [
+        "Brazil",
+        "Uruguay",
+        "Colombia"
       ]
     }
   },
@@ -324,6 +378,33 @@
     }
   },
   {
+    "id": "ename-seaborg-post",
+    "topic": "people",
+    "easy": false,
+    "ref": "ЧГК · Артём Семёнов",
+    "url": "https://gotquestions.online/question/375224",
+    "ru": {
+      "name": "Sg, Lr, Bk, Cf, Am. Что журналист в шутку зашифровал этими пятью символами для химика Гленна Сиборга?",
+      "description": "Его почтовый адрес",
+      "note": "Сиборгий — адресат, лоуренсий — лаборатория имени Лоуренса. А дальше как на конверте. Берклий — город Беркли, калифорний — штат Калифорния, америций — Америка.",
+      "wrong": [
+        "Его научные звания",
+        "Имена его соавторов",
+        "Маршрут его поездки"
+      ]
+    },
+    "en": {
+      "name": "Sg, Lr, Bk, Cf, Am. What did a journalist jokingly write out for Glenn Seaborg using these five symbols?",
+      "description": "His mailing address",
+      "note": "Seaborgium gives the recipient, lawrencium the Lawrence laboratory. Berkelium, californium and americium give Berkeley, California, America.",
+      "wrong": [
+        "His academic titles",
+        "His co-authors’ names",
+        "His travel itinerary"
+      ]
+    }
+  },
+  {
     "id": "ename-labs",
     "topic": "people",
     "easy": false,
@@ -405,6 +486,33 @@
     }
   },
   {
+    "id": "ename-oganesson-letter",
+    "topic": "people",
+    "easy": true,
+    "ref": "ЧГК · Владимир Исаев",
+    "url": "https://gotquestions.online/question/52376",
+    "ru": {
+      "name": "Одну букву в фамилии Оганесян заменили, и получилось название элемента из группы благородных газов. Какую замену сделали?",
+      "description": "Я на О",
+      "note": "Оганесян → оганесон. Так в названии элемента соединились фамилия физика Юрия Оганесяна и окончание «-он», общее для неона, аргона и других его соседей по группе.",
+      "wrong": [
+        "А на Е",
+        "С на З",
+        "Н на Й"
+      ]
+    },
+    "en": {
+      "name": "One Cyrillic letter in Yuri Oganessian’s surname, Оганесян, changed to form the Russian name of a group 18 element. Which one?",
+      "description": "Я (ya) to О (o)",
+      "note": "In Cyrillic, Оганесян becomes оганесон. The Russian letter я (ya) changes to о. The English name oganesson also ends in -on, like neon and argon.",
+      "wrong": [
+        "А (a) to Е (e)",
+        "С (s) to З (z)",
+        "Н (n) to Й (y)"
+      ]
+    }
+  },
+  {
     "id": "ename-mendelevium",
     "topic": "people",
     "easy": true,
@@ -482,6 +590,33 @@
         "The telephone",
         "The phonograph",
         "The diesel engine"
+      ]
+    }
+  },
+  {
+    "id": "ename-gallus",
+    "topic": "people",
+    "easy": false,
+    "ref": "ЧГК · Дмитрий Осипов",
+    "url": "https://gotquestions.online/question/223814",
+    "ru": {
+      "name": "Лекок де Буабодран посвятил галлий Франции. Из-за какой птицы его заподозрили в том, что он увековечил ещё и себя?",
+      "description": "Петуха",
+      "note": "По-французски петух — le coq, по-латыни — gallus. Отсюда и шутка о фамилии Лекок. Сам химик писал, что взял за основу Gallia — латинское название Франции.",
+      "wrong": [
+        "Орла",
+        "Павлина",
+        "Гуся"
+      ]
+    },
+    "en": {
+      "name": "Lecoq de Boisbaudran named gallium after France. Which bird prompted the joke that he had also named it after himself?",
+      "description": "A rooster",
+      "note": "A rooster is le coq in French and gallus in Latin. The wordplay links Lecoq to gallium. The chemist himself credited Gallia, the Latin name for France.",
+      "wrong": [
+        "An eagle",
+        "A peacock",
+        "A goose"
       ]
     }
   },
@@ -594,6 +729,33 @@
     }
   },
   {
+    "id": "ename-chekhov-dogs",
+    "topic": "words",
+    "easy": false,
+    "ref": "ЧГК · Владимир Ковалев",
+    "url": "https://gotquestions.online/question/173360",
+    "ru": {
+      "name": "Одну таксу Чехова звали Хина Марковна. Кличка второй в переводе с греческого означает «зловоние». Как звали пса?",
+      "description": "Бром Исаевич",
+      "note": "Бром получил имя от греческого brōmos — «зловоние». Клички Хина и Бром придумала сестра Чехова Мария Павловна. Сам писатель добавил отчества.",
+      "wrong": [
+        "Йод Исаевич",
+        "Хлор Исаевич",
+        "Фтор Исаевич"
+      ]
+    },
+    "en": {
+      "name": "One of Anton Chekhov’s dachshunds was called Khina Markovna. The other had a chemical name derived from the Greek for “stench”. What was it?",
+      "description": "Bromine",
+      "note": "The dog was Brom Isayevich. Brom is Russian for bromine, from the Greek brōmos, “stench”. Chekhov’s sister Maria picked the names and he added patronymics.",
+      "wrong": [
+        "Iodine",
+        "Chlorine",
+        "Fluorine"
+      ]
+    }
+  },
+  {
     "id": "ename-twins",
     "topic": "words",
     "easy": false,
@@ -675,6 +837,33 @@
     }
   },
   {
+    "id": "ename-tatar-mercury",
+    "topic": "words",
+    "easy": true,
+    "ref": "ТВ-ЧГК · Ирек Галимуллин",
+    "url": "https://xn----etbqgrg5bs.xn--p1ai/igry-2020-yh/sezon-2023/19032023-pervaya-igra-vesenney-serii",
+    "ru": {
+      "name": "По-татарски «тере» значит «живой», а «көмеш» — «серебро». Какой металл зовут «терекөмеш»?",
+      "description": "Ртуть",
+      "note": "«Терекөмеш» — ртуть. При комнатной температуре она жидкая, и её серебристые капли так легко перекатываются, что кажутся живыми.",
+      "wrong": [
+        "Платину",
+        "Олово",
+        "Галлий"
+      ]
+    },
+    "en": {
+      "name": "In Tatar, tere means “alive” and kömeş means “silver”. Which metal goes by the name терекөмеш?",
+      "description": "Mercury",
+      "note": "The Tatar word терекөмеш means mercury. Liquid at room temperature, its silvery droplets roll about as if they were alive.",
+      "wrong": [
+        "Platinum",
+        "Tin",
+        "Gallium"
+      ]
+    }
+  },
+  {
     "id": "ename-chromium",
     "topic": "words",
     "easy": true,
@@ -752,6 +941,33 @@
         "Neon",
         "Radium",
         "Helium"
+      ]
+    }
+  },
+  {
+    "id": "ename-nobelium-no",
+    "topic": "words",
+    "easy": true,
+    "ref": "ЧГК · Мишель Матвеев",
+    "url": "https://gotquestions.online/question/66764",
+    "ru": {
+      "name": "«Ты вообще существуешь?» У какого элемента сам химический символ даёт отрицательный ответ по-английски?",
+      "description": "Нобелий",
+      "note": "Нобелий назвали в честь Альфреда Нобеля. Его символ No выглядит как английское «нет». У остальных вариантов символы Ne, N и Na.",
+      "wrong": [
+        "Неон",
+        "Азот",
+        "Натрий"
+      ]
+    },
+    "en": {
+      "name": "“Do you even exist?” Which element can answer that question in the negative just by signing its symbol?",
+      "description": "Nobelium",
+      "note": "Nobelium honours Alfred Nobel. Its chemical symbol spells out the answer “No”. The other three symbols are Ne, N and Na.",
+      "wrong": [
+        "Neon",
+        "Nitrogen",
+        "Sodium"
       ]
     }
   },
@@ -1026,6 +1242,33 @@
     }
   },
   {
+    "id": "ename-gliny",
+    "topic": "metals",
+    "easy": true,
+    "ref": "ЧГК · Дмитрий Смирнов",
+    "url": "https://gotquestions.online/question/147237",
+    "ru": {
+      "name": "Какой металл в «Основах химии» Менделеева назывался ещё и «глинием»? Его оксид до сих пор зовут глинозёмом.",
+      "description": "Алюминий",
+      "note": "Глинозём — оксид алюминия Al₂O₃. В первом издании у Менделеева встречаются оба названия металла, «алюминий» и «глиний». В следующих изданиях «глиний» исчез.",
+      "wrong": [
+        "Магний",
+        "Кальций",
+        "Титан"
+      ]
+    },
+    "en": {
+      "name": "Mendeleev once called this light metal gliniy, after the Russian word for clay. Its oxide is still called glinozyom. Which metal is it?",
+      "description": "Aluminium",
+      "note": "Glinozyom is alumina, Al₂O₃. In the first edition of his Principles of Chemistry, Mendeleev used both aluminium and gliniy. The latter disappeared from later editions.",
+      "wrong": [
+        "Magnesium",
+        "Calcium",
+        "Titanium"
+      ]
+    }
+  },
+  {
     "id": "ename-iridium",
     "topic": "metals",
     "easy": true,
@@ -1157,6 +1400,33 @@
         "Red",
         "Blue",
         "Violet"
+      ]
+    }
+  },
+  {
+    "id": "ename-mendeleev-eka",
+    "topic": "lab",
+    "easy": false,
+    "ref": "ТВ-ЧГК · Ирина Прошина",
+    "url": "https://xn----etbqgrg5bs.xn--p1ai/irina-proshina-ob-ukrepitelyah-periodicheskogo-zakona",
+    "ru": {
+      "name": "С какой общей приставки начинались названия, которые Менделеев дал скандию, галлию и германию ещё до их открытия?",
+      "description": "Эка-",
+      "note": "Экабор, экаалюминий и экасилиций. На санскрите eka означает «один». Первооткрывателей этих элементов Менделеев назвал «укрепителями периодического закона».",
+      "wrong": [
+        "Прото-",
+        "Нео-",
+        "Пра-"
+      ]
+    },
+    "en": {
+      "name": "Before scandium, gallium and germanium were discovered, Mendeleev gave them temporary names. Which prefix did they share?",
+      "description": "Eka-",
+      "note": "Mendeleev called them eka-boron, eka-aluminium and eka-silicon. Their properties confirmed his predictions. Eka means “one” in Sanskrit.",
+      "wrong": [
+        "Proto-",
+        "Neo-",
+        "Pre-"
       ]
     }
   },
@@ -1319,6 +1589,33 @@
         "Red",
         "Green",
         "Yellow"
+      ]
+    }
+  },
+  {
+    "id": "ename-half-life",
+    "topic": "lab",
+    "easy": false,
+    "ref": "ЧГК · Кирилл Карташов",
+    "url": "https://gotquestions.online/question/396908",
+    "ru": {
+      "name": "В газетах 1930-х мелькнуло название «муссолиний». Какое свойство предполагаемого элемента сочли дурной приметой для режима?",
+      "description": "Короткий период полураспада",
+      "note": "Физик Орсо Корбино пошутил, что режиму могут предсказать столь же недолгую жизнь. «Муссолиний» был газетной выдумкой. Группа Энрико Ферми такого названия не предлагала.",
+      "wrong": [
+        "Высокую плотность",
+        "Большой заряд ядра",
+        "Сходство с ураном"
+      ]
+    },
+    "en": {
+      "name": "In the 1930s the press floated “mussolinium” for a supposed new element. Which property sounded like a bad omen for the regime?",
+      "description": "A short half-life",
+      "note": "Physicist Orso Corbino joked that people might expect the regime to be just as short-lived. “Mussolinium” was a press invention, never a proposal by Enrico Fermi’s team.",
+      "wrong": [
+        "High density",
+        "A large nuclear charge",
+        "Similarity to uranium"
       ]
     }
   },
@@ -1512,6 +1809,33 @@
     }
   },
   {
+    "id": "ename-herschel",
+    "topic": "myths",
+    "easy": true,
+    "ref": "ЧГК · Михаил Зильберштейн",
+    "url": "https://gotquestions.online/question/253539",
+    "ru": {
+      "name": "В 1781 году Гершель открыл его в телескоп, а в 1789-м Клапрот — в руде. Что это?",
+      "description": "Уран",
+      "note": "Уильям Гершель открыл планету Уран. Восемь лет спустя Мартин Клапрот обнаружил в руде новый элемент и дал ему имя недавно открытой планеты.",
+      "wrong": [
+        "Нептун",
+        "Плутон",
+        "Сатурн"
+      ]
+    },
+    "en": {
+      "name": "Herschel found a planet through a telescope in 1781. Eight years later Klaproth borrowed its name for a metal. Which one?",
+      "description": "Uranium",
+      "note": "William Herschel discovered Uranus. In 1789 Martin Klaproth identified a new element in pitchblende and named it uranium after the planet.",
+      "wrong": [
+        "Neptunium",
+        "Plutonium",
+        "Mercury"
+      ]
+    }
+  },
+  {
     "id": "ename-vanadium",
     "topic": "myths",
     "easy": true,
@@ -1593,6 +1917,33 @@
     }
   },
   {
+    "id": "ename-tantalus",
+    "topic": "myths",
+    "easy": false,
+    "ref": "ЧГК · Александр Коробейников",
+    "url": "https://gotquestions.online/question/494882",
+    "ru": {
+      "name": "Химик погрузил оксид нового металла в кислоту, а тот словно не мог «напиться». В честь кого назвали металл?",
+      "description": "Тантала",
+      "note": "По мифу, Тантал стоял в воде, но стоило ему наклониться, как вода отступала. Андерсу Экебергу это напомнил оксид, который не растворялся даже в избытке кислоты.",
+      "wrong": [
+        "Сизифа",
+        "Прометея",
+        "Икара"
+      ]
+    },
+    "en": {
+      "name": "An oxide of a new metal sat in acid but seemed unable to “drink”. Which mythical figure gave the metal its name?",
+      "description": "Tantalus",
+      "note": "Tantalus stood in water that receded whenever he bent down to drink. Anders Ekeberg thought of him when an oxide would not dissolve even in excess acid. He named the metal tantalum.",
+      "wrong": [
+        "Sisyphus",
+        "Prometheus",
+        "Icarus"
+      ]
+    }
+  },
+  {
     "id": "ename-planets",
     "topic": "myths",
     "easy": false,
@@ -1643,357 +1994,6 @@
         "Saturn’s moon",
         "The Roman emperor Titus",
         "Mount Titano"
-      ]
-    }
-  },
-  {
-    "id": "ename-seaborg-post",
-    "topic": "chgk",
-    "easy": false,
-    "ref": "ЧГК · Артём Семёнов",
-    "url": "https://gotquestions.online/question/375224",
-    "ru": {
-      "name": "Sg, Lr, Bk, Cf, Am. Что журналист в шутку зашифровал этими пятью символами для химика Гленна Сиборга?",
-      "description": "Его почтовый адрес",
-      "note": "Сиборгий — адресат, лоуренсий — лаборатория имени Лоуренса. А дальше как на конверте. Берклий — город Беркли, калифорний — штат Калифорния, америций — Америка.",
-      "wrong": [
-        "Его научные звания",
-        "Имена его соавторов",
-        "Маршрут его поездки"
-      ]
-    },
-    "en": {
-      "name": "Sg, Lr, Bk, Cf, Am. What did a journalist jokingly write out for Glenn Seaborg using these five symbols?",
-      "description": "His mailing address",
-      "note": "Seaborgium gives the recipient, lawrencium the Lawrence laboratory. Berkelium, californium and americium give Berkeley, California, America.",
-      "wrong": [
-        "His academic titles",
-        "His co-authors’ names",
-        "His travel itinerary"
-      ]
-    }
-  },
-  {
-    "id": "ename-tatar-mercury",
-    "topic": "chgk",
-    "easy": true,
-    "ref": "ТВ-ЧГК · Ирек Галимуллин",
-    "url": "https://xn----etbqgrg5bs.xn--p1ai/igry-2020-yh/sezon-2023/19032023-pervaya-igra-vesenney-serii",
-    "ru": {
-      "name": "По-татарски «тере» значит «живой», а «көмеш» — «серебро». Какой металл зовут «терекөмеш»?",
-      "description": "Ртуть",
-      "note": "«Терекөмеш» — ртуть. При комнатной температуре она жидкая, и её серебристые капли так легко перекатываются, что кажутся живыми.",
-      "wrong": [
-        "Платину",
-        "Олово",
-        "Галлий"
-      ]
-    },
-    "en": {
-      "name": "In Tatar, tere means “alive” and kömeş means “silver”. Which metal goes by the name терекөмеш?",
-      "description": "Mercury",
-      "note": "The Tatar word терекөмеш means mercury. Liquid at room temperature, its silvery droplets roll about as if they were alive.",
-      "wrong": [
-        "Platinum",
-        "Tin",
-        "Gallium"
-      ]
-    }
-  },
-  {
-    "id": "ename-rhine-gold",
-    "topic": "chgk",
-    "easy": false,
-    "ref": "ЧГК · Михаил Перлин",
-    "url": "https://gotquestions.online/question/333099",
-    "ru": {
-      "name": "Рихард Вагнер написал оперу о золоте одной реки. Какой металл назван в честь самой реки?",
-      "description": "Рений",
-      "note": "Опера называется «Золото Рейна». От латинского названия Рейна, Rhenus, произошло название рения. Отсюда и символ Re.",
-      "wrong": [
-        "Рутений",
-        "Родий",
-        "Радий"
-      ]
-    },
-    "en": {
-      "name": "Richard Wagner wrote an opera about the gold of a certain river. Which metal was named after the river itself?",
-      "description": "Rhenium",
-      "note": "The opera is Das Rheingold, or The Rhine Gold. The Latin name of the Rhine, Rhenus, gave rhenium its name and its symbol, Re.",
-      "wrong": [
-        "Ruthenium",
-        "Rhodium",
-        "Radium"
-      ]
-    }
-  },
-  {
-    "id": "ename-nobelium-no",
-    "topic": "chgk",
-    "easy": true,
-    "ref": "ЧГК · Мишель Матвеев",
-    "url": "https://gotquestions.online/question/66764",
-    "ru": {
-      "name": "«Ты вообще существуешь?» У какого элемента сам химический символ даёт отрицательный ответ по-английски?",
-      "description": "Нобелий",
-      "note": "Нобелий назвали в честь Альфреда Нобеля. Его символ No выглядит как английское «нет». У остальных вариантов символы Ne, N и Na.",
-      "wrong": [
-        "Неон",
-        "Азот",
-        "Натрий"
-      ]
-    },
-    "en": {
-      "name": "“Do you even exist?” Which element can answer that question in the negative just by signing its symbol?",
-      "description": "Nobelium",
-      "note": "Nobelium honours Alfred Nobel. Its chemical symbol spells out the answer “No”. The other three symbols are Ne, N and Na.",
-      "wrong": [
-        "Neon",
-        "Nitrogen",
-        "Sodium"
-      ]
-    }
-  },
-  {
-    "id": "ename-tantalus",
-    "topic": "chgk",
-    "easy": false,
-    "ref": "ЧГК · Александр Коробейников",
-    "url": "https://gotquestions.online/question/494882",
-    "ru": {
-      "name": "Химик погрузил оксид нового металла в кислоту, а тот словно не мог «напиться». В честь кого назвали металл?",
-      "description": "Тантала",
-      "note": "По мифу, Тантал стоял в воде, но стоило ему наклониться, как вода отступала. Андерсу Экебергу это напомнил оксид, который не растворялся даже в избытке кислоты.",
-      "wrong": [
-        "Сизифа",
-        "Прометея",
-        "Икара"
-      ]
-    },
-    "en": {
-      "name": "An oxide of a new metal sat in acid but seemed unable to “drink”. Which mythical figure gave the metal its name?",
-      "description": "Tantalus",
-      "note": "Tantalus stood in water that receded whenever he bent down to drink. Anders Ekeberg thought of him when an oxide would not dissolve even in excess acid. He named the metal tantalum.",
-      "wrong": [
-        "Sisyphus",
-        "Prometheus",
-        "Icarus"
-      ]
-    }
-  },
-  {
-    "id": "ename-oganesson-letter",
-    "topic": "chgk",
-    "easy": true,
-    "ref": "ЧГК · Владимир Исаев",
-    "url": "https://gotquestions.online/question/52376",
-    "ru": {
-      "name": "Одну букву в фамилии Оганесян заменили, и получилось название элемента из группы благородных газов. Какую замену сделали?",
-      "description": "Я на О",
-      "note": "Оганесян → оганесон. Так в названии элемента соединились фамилия физика Юрия Оганесяна и окончание «-он», общее для неона, аргона и других его соседей по группе.",
-      "wrong": [
-        "А на Е",
-        "С на З",
-        "Н на Й"
-      ]
-    },
-    "en": {
-      "name": "One Cyrillic letter in Yuri Oganessian’s surname, Оганесян, changed to form the Russian name of a group 18 element. Which one?",
-      "description": "Я (ya) to О (o)",
-      "note": "In Cyrillic, Оганесян becomes оганесон. The Russian letter я (ya) changes to о. The English name oganesson also ends in -on, like neon and argon.",
-      "wrong": [
-        "А (a) to Е (e)",
-        "С (s) to З (z)",
-        "Н (n) to Й (y)"
-      ]
-    }
-  },
-  {
-    "id": "ename-chekhov-dogs",
-    "topic": "chgk",
-    "easy": false,
-    "ref": "ЧГК · Владимир Ковалев",
-    "url": "https://gotquestions.online/question/173360",
-    "ru": {
-      "name": "Одну таксу Чехова звали Хина Марковна. Кличка второй в переводе с греческого означает «зловоние». Как звали пса?",
-      "description": "Бром Исаевич",
-      "note": "Бром получил имя от греческого brōmos — «зловоние». Клички Хина и Бром придумала сестра Чехова Мария Павловна. Сам писатель добавил отчества.",
-      "wrong": [
-        "Йод Исаевич",
-        "Хлор Исаевич",
-        "Фтор Исаевич"
-      ]
-    },
-    "en": {
-      "name": "One of Anton Chekhov’s dachshunds was called Khina Markovna. The other had a chemical name derived from the Greek for “stench”. What was it?",
-      "description": "Bromine",
-      "note": "The dog was Brom Isayevich. Brom is Russian for bromine, from the Greek brōmos, “stench”. Chekhov’s sister Maria picked the names and he added patronymics.",
-      "wrong": [
-        "Iodine",
-        "Chlorine",
-        "Fluorine"
-      ]
-    }
-  },
-  {
-    "id": "ename-gliny",
-    "topic": "chgk",
-    "easy": true,
-    "ref": "ЧГК · Дмитрий Смирнов",
-    "url": "https://gotquestions.online/question/147237",
-    "ru": {
-      "name": "Какой металл в «Основах химии» Менделеева назывался ещё и «глинием»? Его оксид до сих пор зовут глинозёмом.",
-      "description": "Алюминий",
-      "note": "Глинозём — оксид алюминия Al₂O₃. В первом издании у Менделеева встречаются оба названия металла, «алюминий» и «глиний». В следующих изданиях «глиний» исчез.",
-      "wrong": [
-        "Магний",
-        "Кальций",
-        "Титан"
-      ]
-    },
-    "en": {
-      "name": "Mendeleev once called this light metal gliniy, after the Russian word for clay. Its oxide is still called glinozyom. Which metal is it?",
-      "description": "Aluminium",
-      "note": "Glinozyom is alumina, Al₂O₃. In the first edition of his Principles of Chemistry, Mendeleev used both aluminium and gliniy. The latter disappeared from later editions.",
-      "wrong": [
-        "Magnesium",
-        "Calcium",
-        "Titanium"
-      ]
-    }
-  },
-  {
-    "id": "ename-gallus",
-    "topic": "chgk",
-    "easy": false,
-    "ref": "ЧГК · Дмитрий Осипов",
-    "url": "https://gotquestions.online/question/223814",
-    "ru": {
-      "name": "Лекок де Буабодран посвятил галлий Франции. Из-за какой птицы его заподозрили в том, что он увековечил ещё и себя?",
-      "description": "Петуха",
-      "note": "По-французски петух — le coq, по-латыни — gallus. Отсюда и шутка о фамилии Лекок. Сам химик писал, что взял за основу Gallia — латинское название Франции.",
-      "wrong": [
-        "Орла",
-        "Павлина",
-        "Гуся"
-      ]
-    },
-    "en": {
-      "name": "Lecoq de Boisbaudran named gallium after France. Which bird prompted the joke that he had also named it after himself?",
-      "description": "A rooster",
-      "note": "A rooster is le coq in French and gallus in Latin. The wordplay links Lecoq to gallium. The chemist himself credited Gallia, the Latin name for France.",
-      "wrong": [
-        "An eagle",
-        "A peacock",
-        "A goose"
-      ]
-    }
-  },
-  {
-    "id": "ename-herschel",
-    "topic": "chgk",
-    "easy": true,
-    "ref": "ЧГК · Михаил Зильберштейн",
-    "url": "https://gotquestions.online/question/253539",
-    "ru": {
-      "name": "В 1781 году Гершель открыл его в телескоп, а в 1789-м Клапрот — в руде. Что это?",
-      "description": "Уран",
-      "note": "Уильям Гершель открыл планету Уран. Восемь лет спустя Мартин Клапрот обнаружил в руде новый элемент и дал ему имя недавно открытой планеты.",
-      "wrong": [
-        "Нептун",
-        "Плутон",
-        "Сатурн"
-      ]
-    },
-    "en": {
-      "name": "Herschel found a planet through a telescope in 1781. Eight years later Klaproth borrowed its name for a metal. Which one?",
-      "description": "Uranium",
-      "note": "William Herschel discovered Uranus. In 1789 Martin Klaproth identified a new element in pitchblende and named it uranium after the planet.",
-      "wrong": [
-        "Neptunium",
-        "Plutonium",
-        "Mercury"
-      ]
-    }
-  },
-  {
-    "id": "ename-mendeleev-eka",
-    "topic": "chgk",
-    "easy": false,
-    "ref": "ТВ-ЧГК · Ирина Прошина",
-    "url": "https://xn----etbqgrg5bs.xn--p1ai/irina-proshina-ob-ukrepitelyah-periodicheskogo-zakona",
-    "ru": {
-      "name": "С какой общей приставки начинались названия, которые Менделеев дал скандию, галлию и германию ещё до их открытия?",
-      "description": "Эка-",
-      "note": "Экабор, экаалюминий и экасилиций. На санскрите eka означает «один». Первооткрывателей этих элементов Менделеев назвал «укрепителями периодического закона».",
-      "wrong": [
-        "Прото-",
-        "Нео-",
-        "Пра-"
-      ]
-    },
-    "en": {
-      "name": "Before scandium, gallium and germanium were discovered, Mendeleev gave them temporary names. Which prefix did they share?",
-      "description": "Eka-",
-      "note": "Mendeleev called them eka-boron, eka-aluminium and eka-silicon. Their properties confirmed his predictions. Eka means “one” in Sanskrit.",
-      "wrong": [
-        "Proto-",
-        "Neo-",
-        "Pre-"
-      ]
-    }
-  },
-  {
-    "id": "ename-silver-medal",
-    "topic": "chgk",
-    "easy": true,
-    "ref": "ТВ-ЧГК · Дмитрий Геймур",
-    "url": "https://xn----etbqgrg5bs.xn--p1ai/dmitriy-geymur-o-shifrovke-pro-argentinu",
-    "ru": {
-      "name": "В чёрном ящике — медаль за второе место. Какой сборной Южной Америки она положена уже по названию страны?",
-      "description": "Аргентины",
-      "note": "За второе место дают серебро. На латыни серебро — argentum. Отсюда и символ Ag, и название Аргентины.",
-      "wrong": [
-        "Бразилии",
-        "Уругвая",
-        "Колумбии"
-      ]
-    },
-    "en": {
-      "name": "The black box holds a medal for second place. Judging by its country’s name, which South American team should always get it?",
-      "description": "Argentina",
-      "note": "Second place earns silver. Its Latin name, argentum, gave us both the symbol Ag and the name Argentina.",
-      "wrong": [
-        "Brazil",
-        "Uruguay",
-        "Colombia"
-      ]
-    }
-  },
-  {
-    "id": "ename-half-life",
-    "topic": "chgk",
-    "easy": false,
-    "ref": "ЧГК · Кирилл Карташов",
-    "url": "https://gotquestions.online/question/396908",
-    "ru": {
-      "name": "В газетах 1930-х мелькнуло название «муссолиний». Какое свойство предполагаемого элемента сочли дурной приметой для режима?",
-      "description": "Короткий период полураспада",
-      "note": "Физик Орсо Корбино пошутил, что режиму могут предсказать столь же недолгую жизнь. «Муссолиний» был газетной выдумкой. Группа Энрико Ферми такого названия не предлагала.",
-      "wrong": [
-        "Высокую плотность",
-        "Большой заряд ядра",
-        "Сходство с ураном"
-      ]
-    },
-    "en": {
-      "name": "In the 1930s the press floated “mussolinium” for a supposed new element. Which property sounded like a bad omen for the regime?",
-      "description": "A short half-life",
-      "note": "Physicist Orso Corbino joked that people might expect the regime to be just as short-lived. “Mussolinium” was a press invention, never a proposal by Enrico Fermi’s team.",
-      "wrong": [
-        "High density",
-        "A large nuclear charge",
-        "Similarity to uranium"
       ]
     }
   }

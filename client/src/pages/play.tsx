@@ -1,6 +1,6 @@
 import {tr, useI18n, currentLabels} from '../i18n.tsx';
 import {useEffect, useEffectEvent, useRef, useState} from 'react';
-import {Navigate, useNavigate, useParams, useSearchParams} from 'react-router-dom';
+import {useNavigate, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import {ChevronRight, Xmark} from '../icons.ts';
 import {startCountdown} from '../playTimer.ts';
@@ -92,28 +92,6 @@ export function Play() {
       <section><h2 className="row"><span>{tr("Timer", "Таймер")}</span><Toggle label={tr("Timer", "Таймер")} checked={s.timer} onChange={(timer) => setS({...s, timer})} /></h2>{s.timer && <Segments label={tr("Timer", "Таймер")} value={s.seconds} options={[[10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(seconds) => setS({...s, seconds})} note={tr("Seconds per question", "Секунд на вопрос")} />}</section></>}
     <Panel tall open={open} title={tr("Decks", "Колоды")} onClose={() => setOpen(false)} foot={<Main disabled={!draft.length} onClick={() => { setS({...s, decks: draft}); setOpen(false); }}>{tr("Done", "Готово")}</Main>}><Pick label={tr("Search decks", "Поиск колод")} groups={data ? groupsOf(data) : []} value={draft} onChange={setDraft} note={(d) => cards(d.total)} /></Panel>
   </Page>;
-}
-
-export function PlayRound() {
-  const {id, round} = useParams();
-  const {lang} = useI18n();
-  const go = useNavigate();
-  const [attempt, setAttempt] = useState(0);
-  const back = `/d/${id}`;
-  const l = useLoad(async () => {
-    const deck = await api<DeckFull>(`/api/decks/${id}`);
-    const cards = deck.cards.filter(c => c.lesson?.round === round);
-    return {deck, cards};
-  }, `${id}/${round}/${lang}`);
-  if (!l.data) return <Page back={back} title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
-  const {deck, cards} = l.data;
-  if (!cards.length) return <Navigate to={back} replace />;
-  return <Round key={attempt} deck={deck} cards={cards} exit={() => go(back, {replace: true})} again={() => setAttempt(n => n + 1)} />;
-}
-
-function Round({deck, cards, exit, again}: {deck: DeckFull; cards: Card[]; exit: () => void; again: () => void}) {
-  const [questions] = useState(() => makeQuiz([cards], 'find', cards.length));
-  return <Quiz q={questions} title={cards[0].topic ?? deck.name} decks={[deck]} seconds={0} exit={exit} again={again} />;
 }
 
 function PlayTimer({seconds, paused, onExpire}: {seconds: number; paused: boolean; onExpire: () => void}) {

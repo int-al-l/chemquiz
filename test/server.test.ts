@@ -291,7 +291,7 @@ describe('localized responses', () => {
     expect(en.cards.map((c: Card) => c.id)).toEqual(ru.cards.map((c: Card) => c.id));
     for (const deck of [ru.cards, en.cards] as Card[][]) {
       expect(deck).toHaveLength(74);
-      expect(new Set(deck.map(c => c.topic)).size).toBe(7);
+      expect(new Set(deck.map(c => c.topic)).size).toBe(6);
       for (const c of deck) {
         expect(c.lesson?.url).toMatch(/^https:\/\//);
         expect(c.lesson?.ref).toBeTruthy();
@@ -322,15 +322,17 @@ describe('localized responses', () => {
     expect(makeQuiz([cards], 'find', 10, only).map(q => q.cardId).sort()).toEqual(only.sort());
   });
 
-  it('plays only the sourced ChGK cards in the bonus round, alternating all 13 questions', async () => {
-    for (const data of [await russian('/api/decks/element-names'), await call('', 'GET', '/api/decks/element-names')]) {
-      const cards = (data.cards as Card[]).filter(c => c.lesson?.round === 'chgk');
-      expect(cards).toHaveLength(13);
-      expect(new Set(cards.map(c => c.lesson?.url)).size).toBe(13);
-      const questions = makeQuiz([cards], 'find', cards.length);
-      expect(questions.map(q => q.cardId).sort()).toEqual(cards.map(c => c.id).sort());
-      const easy = new Set(cards.filter(c => c.lesson?.easy).map(c => c.id));
-      expect(questions.map(q => easy.has(q.cardId))).toEqual(questions.map((_, i) => i % 2 === 1));
+  it('includes the 13 credited adaptations in the regular element-name topics and quiz', async () => {
+    const url = '/api/decks/element-names';
+    for (const data of [await russian(url), await call('', 'GET', url)]) {
+      const cards = data.cards as Card[];
+      const adapted = cards.filter(c => c.lesson?.ref?.includes('ЧГК · '));
+      expect(adapted).toHaveLength(13);
+      expect(new Set(adapted.map(c => c.lesson?.url)).size).toBe(13);
+      const topics = new Set(cards.filter(c => !adapted.includes(c)).map(c => c.topic));
+      expect(new Set(adapted.map(c => c.topic))).toEqual(topics);
+      const quiz = makeQuiz([cards], 'mix', cards.length);
+      expect(quiz.map(q => q.cardId)).toEqual(expect.arrayContaining(adapted.map(c => c.id)));
     }
   });
 
