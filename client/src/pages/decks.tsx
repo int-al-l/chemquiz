@@ -5,6 +5,7 @@ import {tr, useI18n, LanguageSwitch} from '../i18n.tsx';
 import {createContext, useContext, useEffect, useState} from 'react';
 import {Link, Navigate, Outlet, useLocation, useMatch, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Button, Icon} from '@gravity-ui/uikit';
+import {TrashBin} from '@gravity-ui/icons';
 import {Book, Bookmark, BookmarkFill, ChevronDown, ChevronLeft, Folder as FolderPic, Layers, ChevronRight, Cards as CardsIcon, CircleQuestion, Ellipsis, Plus, Share, Xmark} from '../icons.ts';
 import {api, matches} from '../api.ts';
 import type {DeckBrief, DeckFull, FolderBrief, FolderFull, Stats} from '../api.ts';
@@ -144,8 +145,8 @@ function QuestionTopics({deck}: {deck: DeckFull}) {
 }
 
 /** A deck saved through a folder can only be removed with that folder. */
-export function DeckActions({item, total, onPace, onInfo, onStudy, onSave, onSignIn}: {
-  item: DeckFull | FolderFull; total: number; onPace: () => void; onInfo: () => void; onStudy: () => void; onSave: (on: boolean) => Promise<void>; onSignIn: () => void;
+export function DeckActions({item, total, onPace, onInfo, onStudy, onSave, onSignIn, onDelete}: {
+  item: DeckFull | FolderFull; total: number; onPace: () => void; onInfo: () => void; onStudy: () => void; onSave: (on: boolean) => Promise<void>; onSignIn: () => void; onDelete?: () => void;
 }) {
   const {user, online} = useSession();
   const {t, errorText} = useI18n();
@@ -186,6 +187,9 @@ export function DeckActions({item, total, onPace, onInfo, onStudy, onSave, onSig
       </button>
     </div> : study}
     <Second to={quiz} disabled={total < 2}><Icon data={CircleQuestion} size={20} />{t('Quiz', 'Играть')}</Second>
+    {item.own && onDelete && <Button className="second-btn" view="outlined-danger" size="xl" width="max" disabled={!online} onClick={onDelete}>
+      <Icon data={TrashBin} size={20} />{t('Delete', 'Удалить')}
+    </Button>}
     {!item.own && <Button data-tour={saved ? undefined : "save-deck"} className="second-btn deck-save" view="outlined" size="xl" width="max" selected={saved}
       disabled={!online || inFolder || busy} aria-label={label} title={label} onClick={toggle}>
       <Icon data={saved ? BookmarkFill : Bookmark} size={20} />{saved ? t('Saved', 'Сохранено') : t('Save', 'Сохранить')}
@@ -226,7 +230,7 @@ export function Deck() {
     right={d.own ? <span className="acts"><button className="link" onClick={() => setPanel('share')}><Icon data={Share} size={18} />{tr("Share", "Поделиться")}</button><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
       {panel === 'menu' && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setPanel('')} /><nav className="menu" aria-label={tr("Deck menu", "Меню колоды")}><Link to={`/d/${d.id}/edit`}>{tr("Edit", "Редактировать")}</Link><button type="button" onClick={() => setPanel('move')}>{tr("Move to folder", "Переместить в папку")}</button><button type="button" className="danger" onClick={() => setPanel('delete')}>{tr("Delete", "Удалить")}</button></nav></>}</span></span>
       : <span className="acts deck-move">{d.saved && <IconButton label={tr("Move to folder", "Переместить в папку")} icon={FolderPic} onClick={() => setPanel('move')} />}</span>}>
-    <DeckActions key={d.id} item={d} total={d.total} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')}
+    <DeckActions key={d.id} item={d} total={d.total} onDelete={() => setPanel('delete')} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')}
       onInfo={() => setAsk({how: true, only: true})} onPace={() => d.pace?.folder ? go(`/f/${d.pace.folder.id}`, {state: {ask: {how: false}}}) : change()} />
     {!list && <div className="row browse-row"><h2 className="section">{tr("Cards", "Карточки")}</h2>
       <Link className="link" to={`/d/${d.id}/cards/1`}><Icon data={CardsIcon} size={18} />{tr("Browse cards", "Листать")}</Link>
