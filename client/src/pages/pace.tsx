@@ -1,6 +1,7 @@
+import {useGot, useGuide} from '../guide.tsx';
 // New cards per day: the explanation of Study, the choice of a number for a deck or a folder, and the decks of a folder one by one.
 import {tr, ruPlural} from '../i18n.tsx';
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import type {ReactNode} from 'react';
 import {Navigate, useLocation, useNavigate, useParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
@@ -36,6 +37,27 @@ export function How({sample}: {sample: Card | null}) {
 
 // ---- 5, 10, 20 or a number of one's own
 const STD = [5, 10, 20];
+const NEXT_TIME: [number, string][] = [[0, 'today'], [2, 'in 2 days'], [7, 'in 1 week'], [30, 'in 1 month']];
+/** The two pages; `page` is 1 or 2. */
+export function HowPages({page}: {page: 1 | 2}) {
+  const [k, setK] = useState(2);
+  if (page === 1) return <><div className="how-scheme" aria-hidden="true"><DeckIcon icon={0} size={56} /><span>+</span><DeckIcon icon={1} size={56} /><span>→</span><b>{tr("Study", "Обучение")}</b></div>
+    <p>{tr("Study is a special deck. It is made every day from all the decks you are learning: new cards and cards you are about to forget.", "Каждый день мы собираем из ваших колод новые карточки и те, которые пора повторить.")}</p>
+    <p>{tr("Each card comes back right before you'd forget it.", "Карточка возвращается, когда вы уже готовы её забыть.")}</p></>;
+  return <><p>{tr("After each card, choose how well you remembered it:", "После каждой карточки оцените, насколько хорошо вы помнили ответ.")}</p>
+    <div className="keys">{keys().map(([t, c, note], i) => <div key={t}><button type="button" className={`${c} ${k === i ? 'on' : ''}`} aria-pressed={k === i} onClick={() => setK(i)}>{t}</button><span>{note}</span></div>)}</div>
+    <div className="track" aria-hidden="true"><i />{ticks().map(([d, t]) => <span key={t} style={{left: `${at(d)}%`}}>{t}</span>)}<b style={{left: `${at(NEXT_TIME[k][0])}%`}} /></div>
+    <p className="next-time" aria-live="polite">{tr('Next time: ' + NEXT_TIME[k][1], 'Следующий повтор ' + ['сегодня', 'через 2 дня', 'через неделю', 'через месяц'][k])}</p>
+    <p>{tr("The better you know a card, the less often you see it.", "Чем лучше вы знаете карточку, тем реже она появляется.")}</p></>;
+}
+const Dots = ({page}: {page: 1 | 2}) => <span className="dots" aria-hidden="true"><i className={page === 1 ? 'on' : ''} /><i className={page === 2 ? 'on' : ''} /></span>;
+/** The window by itself, from an (i): Done on the second page closes it. */
+export function HowWindow({open, onClose}: {open: boolean; onClose: () => void}) {
+  const [page, setPage] = useState<1 | 2>(1);
+  useEffect(() => { if (open) setPage(1); }, [open]);
+  return <Panel open={open} title={tr('How Study works','Как устроено обучение')} kind="pace how-panel" onClose={onClose} aside={<span className="page-n">{page} / 2</span>}
+    foot={<><Dots page={page} /><Main onClick={() => (page === 1 ? setPage(2) : onClose())}>{page === 1 ? tr('Next','Далее') : tr('Done','Готово')}</Main></>}><HowPages page={page} /></Panel>;
+}
 const offered = (total: number) => STD.filter((_, i) => !i || STD[i - 1] < total);
 /** A small deck has fewer choices: the nearest of them is taken. */
 const fit = (n: number, total: number) => (STD.includes(n) ? Math.min(n, Math.max(...offered(total))) : n);
@@ -47,7 +69,7 @@ export function Options({value, total, first, last, onChange}: {value: number; t
   };
   const zero = (t: ReactNode) => <button type="button" role="radio" className="zero" aria-checked={!custom && value === 0} onClick={() => { setCustom(false); onChange(0); }}>{t}</button>;
   return <div className="pace-opts" role="radiogroup" aria-label={tr('New cards per day', 'Новых карточек в день')}>{first && zero(first)}
-    {offered(total).map((n) => <button type="button" role="radio" key={n} aria-checked={!custom && value === n} onClick={() => { setCustom(false); onChange(n); }}><b>{n}</b><span>{seen(n)}</span></button>)}
+    {offered(total).map((n) => <button type="button" role="radio" key={n} data-tour={n === 5 ? "opt5" : undefined} aria-checked={!custom && value === n} onClick={() => { setCustom(false); onChange(n); }}><b>{n}</b><span>{seen(n)}</span></button>)}
     {custom ? <div className="own-n"><input autoFocus inputMode="numeric" maxLength={3} aria-label={tr('Custom number', 'Своё количество')} value={value || ''} onFocus={(e) => e.target.select()} onChange={(e) => { const x = Number(e.target.value.replace(/\D/g, '')); onChange(x, !x); }} />{value > 0 && <span>{seen(value)}</span>}</div>
       : <button type="button" role="radio" aria-checked={false} onClick={() => { setCustom(true); onChange(15); }}><b>{tr('Custom', 'Свой вариант')}</b></button>}
     {last && zero(last)}</div>;
@@ -55,35 +77,44 @@ export function Options({value, total, first, last, onChange}: {value: number; t
 const Sum = ({n, where}: {n: number; where: string}) => <><div className="pace-sum"><span>{tr('In total from all your decks', 'Всего по всем колодам')}</span><b>{aDay(n)}</b></div><p className="note">{tr(`You can always change this on the ${where} page.`, `Это можно изменить на странице ${where === 'deck' ? 'колоды' : 'папки'}.`)}</p></>;
 
 /** `how`: the explanation comes first. `then`: Study was pressed, it opens after the choice. */
-export interface Ask {how: boolean; then?: boolean; only?: boolean}
+export interface Ask {how: boolean; then?: boolean; only?: boolean; guided?: boolean}
 export const askNow = (then = false): Ask => ({how: !store.get('how', false), then});
 interface What {kind: 'deck' | 'folder' | 'own'; /** The number now, 0 if there is none. */ n: number; /** What the deck or folder brings a day now. */ brings: number; /** All decks together now. */ perDay: number; total: number; sum?: number; sample: Card | null}
 export function PaceWindow({ask, what, onClose, onSave, onEach}: {ask: Ask; what: What; onClose: () => void; onSave: (n: number) => Promise<void>; onEach?: () => void}) {
-  const [how, setHow] = useState(ask.how || !!ask.only);
+  const g = useGuide();
+  const guided = !!ask.guided && !!g.step && !g.replay;
+  /** 1 and 2 are the pages of How Study works, 0 is the choice. */
+  const [page, setPage] = useState<0 | 1 | 2>(ask.how || ask.only ? 1 : 0);
+
   const own = what.kind === 'own';
-  const [n, setN] = useState(fit(own ? what.n : what.n || 10, what.total));
+  const [n, setN] = useState(fit(guided ? 5 : own ? what.n : what.n || 10, what.total));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [empty, setEmpty] = useState(false);
   const {online} = useSession();
   useHush(true);
   const save = async (v: number) => { setBusy(true); setError(''); try { await onSave(v); } catch (e) { setError((e as Error).message); setBusy(false); } };
-  if (how) return <Panel open title={tr('How Study works', 'Как устроено обучение')} kind="pace how-panel" onClose={onClose} foot={<Main onClick={() => { if (ask.only) onClose(); else { store.set('how', true); setHow(false); } }}>{ask.only ? tr('Done', 'Готово') : tr('Next', 'Далее')}</Main>}><How sample={what.sample} /></Panel>;
+  useGot('total', () => { if (guided && online && !busy && !empty && n) void save(n); });
+  const close = () => { if (guided || g.replay) g.end(); onClose(); };
+  if (page) return <Panel open title={tr('How Study works','Как устроено обучение')} kind="pace how-panel" onClose={close} aside={<span className="page-n">{page} / 2</span>}
+    foot={<><Dots page={page} /><Main onClick={() => { if (page === 1) return setPage(2); if (ask.only) return onClose(); store.set('how', true); setPage(0); if (guided) g.go('pick'); }}>{page === 2 && ask.only ? tr('Done','Готово') : tr('Next','Далее')}</Main></>}><HowPages key={page} page={page} /></Panel>;
   const where = what.kind === 'deck' ? 'deck' : 'folder', was = what.brings > 0;
-  return <Panel open title={tr('New cards per day', 'Новых карточек в день')} kind="pace" onClose={onClose} foot={<>{error && <p className="error" role="alert">{error}</p>}
+  // In the guide Not now goes back to How Study works, or to the deck when the guide began there.
+  const notNow = () => { if (!guided) return onClose(); if (ask.how) { setPage(2); g.go('how'); } else { g.go('c-row'); onClose(); } };
+  return <Panel open title={tr('New cards per day', 'Новых карточек в день')} kind="pace" onClose={close} aside={<InfoButton label={tr("How it works","Как это работает")} onClick={() => g.replayOf(["pick","total"])} />} foot={<>{error && <p className="error" role="alert">{error}</p>}
     <Main disabled={busy || !online || empty || (!n && !own)} onClick={() => void save(n)}>{own || was ? tr('Done', 'Готово') : tr('Add to Study', 'Добавить в обучение')}</Main>
     {onEach && <Second onClick={onEach}>{tr('Set each deck separately', 'Настроить каждую колоду отдельно')}</Second>}
-    {!own && (onEach ? <button type="button" className="link" onClick={() => (was ? void save(0) : onClose())}>{was ? tr('Remove from Study', 'Убрать из обучения') : tr('Not now', 'Не сейчас')}</button> : <Second onClick={() => (was ? void save(0) : onClose())}>{was ? tr('Remove from Study', 'Убрать из обучения') : tr('Not now', 'Не сейчас')}</Second>)}</>}>
+    {!own && (onEach ? <button type="button" className="link" onClick={() => (was ? void save(0) : notNow())}>{was ? tr('Remove from Study', 'Убрать из обучения') : tr('Not now', 'Не сейчас')}</button> : <Second onClick={() => (was ? void save(0) : notNow())}>{was ? tr('Remove from Study', 'Убрать из обучения') : tr('Not now', 'Не сейчас')}</Second>)}</>}>
     <p>{own ? tr('Keep the number set in each deck, or choose one number for the whole folder.', 'Сохраните настройки отдельных колод или задайте общее количество для всей папки.') : tr(`Every day, this many new cards from this ${where} will appear in Study.`, `Столько новых карточек из этой ${where === 'deck' ? 'колоды' : 'папки'} будет появляться в обучении каждый день.`)}</p>
-    <Options value={n} total={what.total} first={own ? <><b>{tr('As set in decks', 'Как в колодах')}</b><span>{what.sum} {tr('a day', 'в день')}</span></> : undefined} onChange={(v, e) => { setEmpty(!!e); setN(v); }} />
+    <Options value={n} total={what.total} first={own ? <><b>{tr('As set in decks', 'Как в колодах')}</b><span>{what.sum} {tr('a day', 'в день')}</span></> : undefined} onChange={(v, e) => { setEmpty(!!e); setN(v); if (g.step === "pick" && !e) g.go("total"); }} />
     <Sum n={what.perDay - what.brings + (own && !n ? what.sum! : n)} where={where} /></Panel>;
 }
 
 /** The line on the page of a deck or a folder. */
-export const PaceLine = ({text, onInfo, onChange}: {text: string; onInfo: () => void; onChange: () => void}) => <div className="pace-line"><span>{tr('New cards per day', 'Новых карточек в день')}</span><InfoButton label={tr('How Study works', 'Как устроено обучение')} onClick={onInfo} />
+export const PaceLine = ({text, onInfo, onChange}: {text: string; onInfo: () => void; onChange: () => void}) => <div className="pace-line" data-tour="pace-line"><span>{tr('New cards per day', 'Новых карточек в день')}</span><InfoButton label={tr('How Study works', 'Как устроено обучение')} onClick={onInfo} />
   <button type="button" aria-label={tr(`New cards per day: ${text}. Change`, `Новых карточек в день · ${text}. Изменить`)} onClick={onChange}>{text}<Icon data={ChevronRight} size={18} /></button></div>;
-export const deckPaceText = (p: Pace) => (p.folder ? `${p.folder.name}, ${p.folder.n}` : p.n ? String(p.n) : tr('Off', 'Выкл.'));
-export const folderPaceText = (p: FolderPace, own: boolean) => (p.n ? String(p.n) : own || p.sum ? tr(`${p.sum}, by deck`, `${p.sum}, по колодам`) : tr('Off', 'Выкл.'));
+export const deckPaceText = (p: Pace) => (p.folder ? `${p.folder.name}, ${p.folder.n}` : p.n ? String(p.n) : tr('Not in Study', 'Не в обучении'));
+export const folderPaceText = (p: FolderPace, own: boolean) => (p.n ? String(p.n) : own || p.sum ? tr(`${p.sum}, by deck`, `${p.sum}, по колодам`) : tr('Not in Study', 'Не в обучении'));
 
 // ---- the decks of a saved folder one by one; everything is saved with the last one
 export function EachDeck() {
@@ -121,9 +152,9 @@ function Each({f, pace}: {f: FolderFull; pace: FolderPace}) {
   const all = pace.perDay - (pace.n || pace.sum) + v.reduce<number>((a, x) => a + (x ?? 0), 0);
   const body = <><div className="each-deck"><DeckIcon icon={d.icon} size={64} /><span><b>{d.name}</b><small>{cards(d.total)}</small></span></div>
     <Options key={d.id} value={n} total={d.total} last={<b>{tr('Not in Study', 'Вне обучения')}</b>} onChange={(x, e) => { put(x); setEmpty(!!e); }} /><Sum n={all} where="folder" />{error && <p className="error" role="alert">{error}</p>}</>;
-  const nextBtn = <Main disabled={busy || empty || (end && !online)} onClick={() => void next()}>{end ? tr('Done', 'Готово') : tr('Next', 'Далее')}</Main>;
+  const nextBtn = <Main disabled={busy || empty || (end && !online)} onClick={() => void next()}>{end ? tr('Done', 'Готово') : tr(tr('Next','Далее'), 'Далее')}</Main>;
   if (!wide) return <div className="page each"><TopBar /><div className="col"><header className="head"><IconButton className="back-button" label={tr('Back', 'Назад')} icon={ChevronLeft} onClick={prev} /><h1>{tr('New cards per day', 'Новых карточек в день')}</h1><span className="count">{i + 1} / {f.decks.length}</span></header><Steps i={i + 1} n={f.decks.length} /><main>{body}</main><div className="foot">{nextBtn}</div></div></div>;
   return <div className="page frame each"><TopBar /><div className="split"><nav className="side-list" aria-label={f.name}><div className="head"><h1>{f.name}</h1></div>
-    <div className="side-rows">{f.decks.map((x, k) => <button type="button" key={x.id} disabled={busy} onClick={() => { if (k !== i) to(k); }} ref={k === i ? (el) => { el?.scrollIntoView({block: 'nearest'}); } : undefined} className={`side-deck ${k === i ? 'on' : ''}`} aria-current={k === i ? 'step' : undefined}><DeckIcon icon={x.icon} size={44} /><span className="grow"><b>{x.name}</b><small>{cards(x.total)}</small></span><em>{v[k] === null ? '' : v[k] || tr('Off', 'Выкл.')}</em></button>)}</div></nav>
+    <div className="side-rows">{f.decks.map((x, k) => <button type="button" key={x.id} disabled={busy} onClick={() => { if (k !== i) to(k); }} ref={k === i ? (el) => { el?.scrollIntoView({block: 'nearest'}); } : undefined} className={`side-deck ${k === i ? 'on' : ''}`} aria-current={k === i ? 'step' : undefined}><DeckIcon icon={x.icon} size={44} /><span className="grow"><b>{x.name}</b><small>{cards(x.total)}</small></span><em>{v[k] === null ? '' : v[k] || tr('Not in Study', 'Не в обучении')}</em></button>)}</div></nav>
     <section className="pane"><header className="head"><h1>{tr('New cards per day', 'Новых карточек в день')}</h1><span className="count">{i + 1} / {f.decks.length}</span></header><Steps i={i + 1} n={f.decks.length} /><main>{body}<div className="foot two"><Second onClick={prev}>{tr('Back', 'Назад')}</Second>{nextBtn}</div></main></section></div></div>;
 }

@@ -82,6 +82,9 @@ export function openDb(file: string): DB {
   if (!has.has('title')) db.exec("ALTER TABLE games ADD COLUMN title TEXT NOT NULL DEFAULT ''; ALTER TABLE games ADD COLUMN score INTEGER NOT NULL DEFAULT 1; UPDATE games SET score = 0 WHERE place IS NULL");
   const userColumns = new Set((db.pragma('table_info(users)') as {name: string}[]).map((c) => c.name));
   if (!userColumns.has('avatar_animations')) db.exec('ALTER TABLE users ADD COLUMN avatar_animations INTEGER NOT NULL DEFAULT 1');
+  for (const column of ['study_guide_done', 'import_guide_done']) {
+    if (!userColumns.has(column)) db.exec(`ALTER TABLE users ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`);
+  }
   if (!userColumns.has('level_seen')) db.exec('ALTER TABLE users ADD COLUMN level_seen INTEGER');
   // The simple icons 1–11 are gone: their owners have the first avatar.
   db.exec('UPDATE users SET avatar = 0 WHERE avatar BETWEEN 1 AND 11');

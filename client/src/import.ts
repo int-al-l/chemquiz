@@ -1,32 +1,29 @@
-// Lists of cards from a spreadsheet, a .csv/.txt file or an .xlsx file. First column: name, second: description.
-export interface Row {name: string; description: string}
+// Lists of cards: rows pasted from Excel, Google Sheets or Numbers, .csv and .txt files, .xlsx files, Quizlet and Anki exports.
+// Column A: term, B: definition, C: a link to a picture. Other columns are not used.
+export interface Row {name: string; description: string; image: string; /** Line of the row in the text, from 1. */ line: number}
 
-/** Splits text into rows and cells. Quotes work as in CSV: "a, b" is one cell and may hold line breaks. */
-export function parseRows(text: string): Row[] {
-  const t = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
-  const out: Row[] = [];
-  let i = 0;
-  while (i < t.length) {
-    // The separator is chosen for every row: a tab, then a semicolon, then a comma.
-    const eol = t.indexOf('\n', i);
-    const line = t.slice(i, eol < 0 ? t.length : eol).replace(/(^|[\t;,])"(?:[^"]|"")*"(?=[\t;,]|$)/g, '$1');
-    const sep = line.includes('\t') ? '\t' : line.replace(/(^|[;,])"(?:[^"]|"")*$/, '$1').includes(';') ? ';' : ',';
-    const cells: string[] = [];
-    let cell = '';
-    for (let start = true; ; i++) {
-      const ch = t[i];
-      if (start && ch === '"') {
-        const close = closing(t, i + 1, sep);
-        if (close > 0) { cell = t.slice(i + 1, close).replaceAll('""', '"'); i = close; start = false; continue; }
-      }
-      if (ch === undefined || ch === '\n') { cells.push(cell); i++; break; }
-      if (ch === sep) { cells.push(cell); cell = ''; start = true; continue; }
-      cell += ch; start = false;
+const HEAD_A = ['термин', 'название', 'вопрос', 'term', 'terms', 'word', 'words', 'front', 'question', 'name'], HEAD_B = ['определение', 'описание', 'ответ', 'definition', 'definitions', 'meaning', 'back', 'answer', 'description'];
+const ANKI_SEP: Record<string, string> = {tab: '\t', comma: ',', semicolon: ';', space: ' ', pipe: '|', colon: ':'};
+export const isLink = (s: string) => /^https?:\/\/\S+$/i.test(s.trim());
+
+/** Anki puts <br> for a new line and may keep other tags and entities. */
+const plain = (s: string) => s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p|li)>/gi, '\n').replace(/<[^>]+>/g, '')
+  .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+
+/** Cells of one line from position i; quotes work as in CSV (RFC 4180): "a; b" is one cell and may hold line breaks. */
+function cellsAt(t: string, i: number, sep: string): [string[], number] {
+  const cells: string[] = [];
+  let cell = '';
+  for (let start = true; ; i++) {
+    const ch = t[i];
+    if (start && ch === '"') {
+      const close = closing(t, i + 1, sep);
+      if (close > 0) { cell = t.slice(i + 1, close).replaceAll('""', '"'); i = close; start = false; continue; }
     }
-    const [name, description = ''] = cells.map((c) => c.replace(/\s+/g, ' ').trim());
-    if (cells.some((c) => c.trim())) out.push({name: name.slice(0, 200), description: description.slice(0, 2000)});
+    if (ch === undefined || ch === '\n') { cells.push(cell); return [cells, i + 1]; }
+    if (ch === sep) { cells.push(cell); cell = ''; start = true; continue; }
+    cell += ch; start = false;
   }
-  return out;
 }
 /** End of a quoted cell, or -1 when the quote is just a character in the text. */
 function closing(t: string, from: number, sep: string) {
@@ -37,14 +34,60 @@ function closing(t: string, from: number, sep: string) {
   }
   return -1;
 }
+/** A tab, then a semicolon, then a comma: the first that the first row has, not counting quoted cells. */
+function separator(line: string) {
+  const bare = line.replace(/"(?:[^"]|"")*"/g, '');
+  return bare.includes('\t') ? '\t' : bare.includes(';') ? ';' : bare.includes(',') ? ',' : '\t';
+}
+
+export function parseRows(text: string): Row[] {
+  const t = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  let i = 0, line = 1, sep = '', html = false;
+  // Anki "Notes in Plain Text": lines with # at the start say how the rest is written.
+  const skip = new Set<number>();
+  while (t[i] === '#') {
+    const end = t.indexOf('\n', i), head = t.slice(i + 1, end < 0 ? t.length : end).trim();
+    const [k, v = ''] = head.split(':').map((x) => x.trim());
+    if (k === 'separator') sep = ANKI_SEP[v.toLowerCase()] ?? v[0] ?? '';
+    if (k === 'html') html = v === 'true';
+    const col = /^(notetype|deck|guid|tags) column$/.exec(k);
+    if (col && Number(v) > 0) skip.add(Number(v) - 1);
+    i = end < 0 ? t.length : end + 1; line++;
+  }
+  if (!sep) sep = separator(t.slice(i, t.indexOf('\n', i) < 0 ? t.length : t.indexOf('\n', i)));
+  const out: Row[] = [];
+  let first = true;
+  while (i < t.length) {
+    const at = line;
+    const [all, next] = cellsAt(t, i, sep);
+    line += (t.slice(i, Math.min(next, t.length)).match(/\n/g) ?? []).length;
+    i = next;
+    const cells = all.filter((_, k) => !skip.has(k)).map((c) => (html || /<br\s*\/?>|<\/?(b|i|u|div|span|p)\b/i.test(c) ? plain(c) : c));
+    const [a = '', b = '', c = ''] = cells;
+    if (!cells.some((x) => x.trim())) continue;
+    // A row of column names is not a card.
+    if (first && HEAD_A.includes(a.trim().toLowerCase()) && HEAD_B.includes(b.trim().toLowerCase())) { first = false; continue; }
+    first = false;
+    out.push({name: a.replace(/\s+/g, ' ').trim().slice(0, 200), description: (html || /<br/i.test(all.join("")) ? b : b.replace(/\n/g, " ")).replace(/[^\S\n]+/g, ' ').replace(/ *\n */g, '\n').trim().slice(0, 2000), image: c.trim(), line: at});
+  }
+  return out;
+}
+
+/** A row becomes a card when it has a term or a link to a picture. */
+export const usable = (r: Row) => !!r.name || isLink(r.image);
+
+/** The first sheet of an .xlsx file as tab-separated text, so that it is read the same way as a pasted table. */
+export function sheetText(rows: unknown[][]): string {
+  const q = (v: unknown) => { const s = v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? ''); return /["\n\t]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
+  return rows.map((r) => [q(r[0]), q(r[1]), q(r[2])].join('\t')).join('\n');
+}
 
 export async function sheetRows(file: File): Promise<string> {
   if (!/\.xlsx$/i.test(file.name)) {
     const b = await file.arrayBuffer();
-    // Excel in Russia saves .csv in windows-1251.
+    // UTF-8; Excel in Russia saves .csv in windows-1251.
     try { return new TextDecoder('utf-8', {fatal: true}).decode(b); } catch { return new TextDecoder('windows-1251').decode(b); }
   }
   const {readSheet} = await import('read-excel-file/browser');
-  const q = (v: unknown) => { const s = v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? ''); return /["\n\t;,]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
-  return (await readSheet(file)).map((r: unknown[]) => [q(r[0]), q(r[1])].join('\t')).join('\n');
+  return sheetText(await readSheet(file));
 }

@@ -1,0 +1,251 @@
+import {tr} from './i18n.tsx';
+// Guides: tips over the real screens. The element in use stays where it is, lit through a dimmed screen in an orange frame;
+// in a window only the frame is drawn, as the window has its own dim. A guide lives while the person goes through it.
+import {createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState} from 'react';
+import type {ReactNode} from 'react';
+import {createPortal} from 'react-dom';
+import {useLocation} from 'react-router-dom';
+import {api} from './api.ts';
+import type {Me} from './api.ts';
+import {useSession, useWide} from './ui.tsx';
+
+export type Step =
+  | 'a-decks' | 'a-save' | 'a-name' | 'a-add' | 'a-ready'
+  | 'imp-btn' | 'imp-1' | 'imp-2' | 'imp-3' | 'imp-4' | 'imp-wait' | 'imp-add'
+  | 'c-decks' | 'c-row'
+  | 'how' | 'pick' | 'total' | 's-modal' | 's-all';
+/** A: the screen with no decks, C: decks but none in Study, save: the first Save of a deck, import: the first new deck. */
+export type Flow = 'A' | 'C' | 'save' | 'import';
+interface State {flow: Flow | null; step: Step | null; /** Steps started by an (i): no flags, and it stops after the last one. */ replay: Step[] | null; hidden: boolean; nonce: number}
+const IMPORT: Step[] = ['imp-btn', 'imp-1', 'imp-2', 'imp-3', 'imp-4', 'imp-wait', 'imp-add'];
+export const GENERAL: Step[] = ['how', 'pick', 'total', 's-modal', 's-all'];
+const EDITOR: Step[] = ['a-name', 'a-add', 'a-ready', ...IMPORT];
+
+export interface Guide {
+  step: Step | null; flow: Flow | null; replay: boolean;
+  /** Is a guide to Study coming after a Save: during guide A, or until the account has gone through it once. */
+  studyNext: () => boolean;
+  start: (flow: Flow, step: Step) => void;
+  go: (step: Step | null) => void;
+  /** Got it, Next, or Enter where it works as Next. */
+  got: () => void;
+  skip: () => void;
+  end: () => void;
+  replayOf: (steps: Step[]) => void;
+  /** Marks a guide as done for the account. */
+  done: (kind: 'study' | 'import') => void;
+  /** Shows the tip of the current step again (a new card shows Save again). */
+  bump: () => void;
+  /** What a page does on Got it in its step. */
+  on: (step: Step, f: (() => void) | null) => void;
+}
+const Ctx = createContext<Guide>(null!);
+export const useGuide = () => useContext(Ctx);
+/** Lets a page answer Got it in its step. */
+export function useGot(step: Step, f: () => void) {
+  const g = useGuide(), ref = useRef(f);
+  ref.current = f;
+  useEffect(() => { g.on(step, () => ref.current()); return () => g.on(step, null); }, [step]);
+}
+
+const NEXT: Partial<Record<Step, Step | null>> = {'imp-1': 'imp-2', 'imp-2': 'imp-3', 'imp-3': 'imp-4', 'imp-4': 'imp-wait', 's-modal': 's-all'};
+const deckPath = /^\/d\/[^/]+$/, listPath = /^\/(decks(\/mine|\/explore)?|f\/[^/]+)$/;
+
+export function GuideProvider({children}: {children: ReactNode}) {
+  const {user, setUser} = useSession();
+  const [s, setS] = useState<State>({flow: null, step: null, replay: null, hidden: false, nonce: 0});
+  const handlers = useRef(new Map<Step, () => void>());
+  const cur = useRef(s);
+  cur.current = s;
+  const loc = useLocation();
+  const go = useCallback((step: Step | null) => setS((x) => (step ? {...x, step, hidden: false} : {flow: null, step: null, replay: null, hidden: false, nonce: x.nonce})), []);
+  const end = useCallback(() => go(null), [go]);
+  const done = useCallback((kind: 'study' | 'import') => {
+    if (!user || (kind === 'study' ? user.studyGuideDone : user.importGuideDone)) return;
+    setUser({...user, [kind === 'study' ? 'studyGuideDone' : 'importGuideDone']: true});
+    void api<{user: Me}>('/api/guides', 'POST', {[kind]: true}).catch(() => {});
+  }, [user, setUser]);
+  const g: Guide = {
+    step: s.step, flow: s.flow, replay: !!s.replay,
+    studyNext: () => cur.current.flow === 'A' || (!!user && !user.studyGuideDone),
+    start: (flow, step) => setS((x) => ({flow, step, replay: null, hidden: false, nonce: x.nonce})),
+    go, end, done,
+    replayOf: (steps) => setS((x) => ({flow: null, step: steps[0], replay: steps, hidden: false, nonce: x.nonce})),
+    bump: () => setS((x) => ({...x, hidden: false, nonce: x.nonce + 1})),
+    on: (step, f) => { if (f) handlers.current.set(step, f); else handlers.current.delete(step); },
+    skip: () => {
+      const x = cur.current;
+      if (!x.replay && x.step && IMPORT.includes(x.step)) done('import');
+      if (!x.replay && x.step && (GENERAL.includes(x.step) || x.flow === "C" || x.flow === "A")) done('study');
+      end();
+    },
+    got: () => {
+      const x = cur.current;
+      if (!x.step) return;
+      const h = handlers.current.get(x.step);
+      if (x.replay) {
+        // Pages still do their part, but a replay never saves anything or leaves the page.
+        if (h && x.step === 'a-name') h();
+        const i = x.replay.indexOf(x.step), nx = x.replay[i + 1];
+        return nx ? go(nx) : end();
+      }
+      if (h) return h();
+      if (x.step === 's-all') { done('study'); return end(); }
+      if (x.step === 'imp-btn') { done('import'); return x.flow === 'A' ? go('a-add') : end(); }
+      const nx = NEXT[x.step];
+      if (nx !== undefined) go(nx);
+    },
+  };
+  // A guide to setting up Study lives while the person stays in Decks, the new deck and Study.
+  // Pages opened by themselves (the first deck on a computer) do not count as a choice.
+  const auto = (loc.state as {auto?: boolean} | null)?.auto;
+  useLayoutEffect(() => {
+    setS((x) => {
+      if (!x.step) return x;
+      // A replay belongs to its screen.
+      if (x.replay) return {...x, flow: null, step: null, replay: null};
+      const p = loc.pathname, gen = GENERAL.includes(x.step);
+      if (gen) return deckPath.test(p) || listPath.test(p) || p === '/study' ? {...x, hidden: false} : {...x, flow: null, step: null};
+      if (x.flow === 'A' || x.flow === 'C') {
+        const home: Step = x.flow === 'A' ? 'a-decks' : 'c-decks';
+        if (listPath.test(p) || (auto && deckPath.test(p))) return {...x, step: home, hidden: false};
+        if (deckPath.test(p)) return {...x, step: x.flow === 'A' ? 'a-save' : 'c-row', hidden: false};
+        if (p === '/new' && x.flow === 'A') return EDITOR.includes(x.step) ? x : {...x, step: 'a-name', hidden: false};
+        return {...x, flow: null, step: null};
+      }
+      // The guide to Import is for the new deck only.
+      return p === '/new' ? x : {...x, flow: null, step: null};
+    });
+  }, [loc.pathname]);
+  return <Ctx.Provider value={g}>{children}{s.step && !s.hidden && <Layer s={s} g={g} hide={() => setS((x) => ({...x, hidden: true}))} />}</Ctx.Provider>;
+}
+
+// ---- what each step shows
+interface Tip {
+  /** Elements to light: the first selector that finds a visible element counts; several in a list are joined. */
+  targets?: string[][];
+  text: string;
+  body?: ReactNode;
+  btn?: 'Got it' | 'Next';
+  skip?: boolean;
+  count?: string;
+  /** Inside a window: the window's own dim, the tip stays beside the window where it can. */
+  dialog?: string;
+  /** One line beside a button. */
+  inline?: boolean;
+}
+const Table = () => <table className="tip-table"><thead><tr><th>A</th><th>B</th><th>C</th></tr></thead><tbody><tr><td>{tr("Term", "Термин")}</td><td>{tr("Definition", "Определение")}</td><td>{tr("Picture", "Картинка")}</td></tr><tr><td>{tr("Beaker", "Стакан")}</td><td>{tr("Cylindrical glass for mixing", "Цилиндрический сосуд для смешивания")}</td><td>https://…/beaker.png</td></tr></tbody></table>;
+const imp = (n: number, text: string, body: ReactNode, target: string): Tip => ({targets: [[target]], text, body, btn: 'Next', skip: true, count: `${n} / 4`, dialog: '.import.panel'});
+function tipOf(step: Step, wide: boolean): Tip | null {
+  switch (step) {
+    case 'a-decks': return {targets: wide ? [['.side-list']] : [['.decks .search'], ['[data-tour=mine-head]'], ['[data-tour=mine]'], ['[data-tour=explore-head]'], ['[data-tour=explore]']], text: tr("Create your own deck or pick one from Explore", "Создайте свою колоду или выберите готовую в каталоге"), skip: true};
+    case 'a-save': return {targets: [['[data-tour=save-deck]', '.deck-save:not([disabled])']], text: tr("Save the deck to study it", "Сохраните колоду для обучения"), skip: true, inline: true};
+    case 'a-name': return {targets: [['.editor .deck-name']], text: tr("Name your deck", "Назовите колоду"), skip: true, btn: 'Got it'};
+    case 'imp-btn': return {targets: [['[data-tour=import]']], text: tr("Have a list in a spreadsheet? Import it to add many cards at once", "Уже есть таблица? Импортируйте её, чтобы добавить сразу много карточек"), skip: true, btn: 'Got it'};
+    case 'a-add': return {targets: [['.editor .adds']], text: tr("Add cards: one by one, from photos, from the library or import a list", "Добавьте карточки по одной, из фото, из каталога или импортируйте список"), skip: true};
+    case 'a-ready': return {targets: [['.editor .save-top .main-btn', '.editor .save-bottom .main-btn']], text: tr("Tap Save when your deck is ready", "Когда колода будет готова, нажмите «Сохранить»"), skip: true, inline: true};
+    case 'imp-1': return imp(1, tr("Paste a list or choose a file", "Вставьте список или выберите файл"), <p>{tr("Copy rows from Excel, Google Sheets or Numbers, or export a set from Quizlet or Anki as text. One row is one card.", "Скопируйте строки из Excel, Google Таблиц или Numbers либо экспортируйте набор из Quizlet или Anki в текстовый файл. Каждая строка станет карточкой.")}</p>, '.import .paste');
+    case 'imp-2': return imp(2, tr("How the file should look", "Как оформить таблицу"), <><p>{tr("Use .xlsx, .csv or .txt. No header row needed:", "Подойдут .xlsx, .csv или .txt. Заголовки необязательны.")}</p><Table /></>, '.import .line-btn');
+    case 'imp-3': return imp(3, tr("Cards with pictures", "Карточки с картинками"), <p>{tr("Put a link to the picture in column C, one picture per row. Leave C empty for cards without a picture. The term can be empty if the card is a picture only.", "Вставьте в столбец C по одной ссылке на картинку в каждой строке. Если картинки нет, оставьте C пустым. Для карточки с картинкой термин необязателен.")}</p>, '.import .line-btn');
+    case 'imp-4': return imp(4, tr("Let AI make the file", "Как подготовить файл с помощью ИИ"), <p>{tr("Ask any AI chat, for example: “Make a table of 20 lab glassware items: name in column A, a short definition in B”. Then paste the result here and check it.", "Попросите ИИ составить таблицу из 20 предметов лабораторной посуды с названием в столбце A и кратким определением в B. Вставьте результат сюда и проверьте его.")}</p>, '.import .line-btn');
+    case 'imp-wait': return null;
+    case 'imp-add': return {targets: [['.import .panel-foot .main-btn']], text: tr("Check the rows and add them as cards", "Проверьте строки и добавьте карточки"), skip: true, dialog: '.import.panel'};
+    case 'c-decks': return {targets: wide ? [['.side-list .side-rows']] : [['[data-tour=mine-head]'], ['[data-tour=mine]']], text: tr("Pick a deck to study", "Выберите колоду для обучения"), skip: true};
+    case 'c-row': return {targets: [['[data-tour=pace-line]']], text: tr("Choose how many new cards a day go to Study", "Выберите число новых карточек в день"), skip: true};
+    case 'how': return null;
+    case 'pick': return {targets: [['[data-tour=opt5]']], text: tr("Start with 5 a day", "Начните с 5 карточек в день"), skip: true, dialog: '.pace.panel'};
+    case 'total': return {targets: [['.pace .pace-sum']], text: tr("This is how many new cards Study will show you each day, from all decks together.", "Столько новых карточек из всех колод вы будете получать каждый день."), btn: 'Got it', dialog: '.pace.panel'};
+    case 's-modal': return null;
+    case 's-all': return {targets: [['[data-tour=chooser]']], text: tr("Study cards from several decks at once", "Здесь можно выбрать сразу несколько колод для обучения"), btn: 'Got it'};
+  }
+}
+
+// ---- the layer: dim with holes, frames and the tip
+interface Box {x: number; y: number; w: number; h: number; r: number}
+const visible = (el: Element | null): el is HTMLElement => !!el && (el as HTMLElement).getClientRects().length > 0 && el.getBoundingClientRect().width > 0;
+function find(list: string[]): HTMLElement | null {
+  for (const q of list) for (const el of document.querySelectorAll(q)) if (visible(el)) return el as HTMLElement;
+  return null;
+}
+const join = (a: Box, b: Box): Box => { const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return {x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y, r: 12}; };
+const cross = (a: Box, b: {x: number; y: number; w: number; h: number}) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const same = (a: Box[], b: Box[]) => a.length === b.length && a.every((x, i) => Math.abs(x.x - b[i].x) + Math.abs(x.y - b[i].y) + Math.abs(x.w - b[i].w) + Math.abs(x.h - b[i].h) < 1);
+
+function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
+  const wide = useWide();
+  const step = s.step!;
+  const base = tipOf(step, wide);
+  // In a replay every tip has a button: Next, and Got it on the last one.
+  const tip = base && s.replay && !base.btn ? {...base, btn: (s.replay.at(-1) === step ? 'Got it' : 'Next') as Tip['btn']} : base;
+  const [boxes, setBoxes] = useState<Box[]>([]);
+  const [win, setWin] = useState<Box | null>(null);
+  const [size, setSize] = useState({w: innerWidth, h: innerHeight});
+  const card = useRef<HTMLDivElement>(null);
+  const [tipSize, setTipSize] = useState({w: 0, h: 0});
+  const scrolled = useRef('');
+  // Where things are is read every frame: windows slide in, lists load and pages scroll.
+  useEffect(() => {
+    const targets = tip?.targets; if (!targets) { setBoxes([]); return; }
+    let raf = 0;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const els = targets.map(find).filter((x): x is HTMLElement => !!x);
+      if (els[0] && scrolled.current !== `${step}${s.nonce}`) { scrolled.current = `${step}${s.nonce}`; els[0].scrollIntoView({block: 'nearest'}); }
+      let list: Box[] = els.map((el) => { const r = el.getBoundingClientRect(); return {x: r.left, y: r.top, w: r.width, h: r.height, r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8}; });
+      // Several parts of one block are lit as one.
+      if (list.length > 1) list = [list.reduce(join)];
+      setBoxes((b) => (same(b, list) ? b : list));
+      const d = tip.dialog ? document.querySelector(tip.dialog) : null, r = d && visible(d) ? d.getBoundingClientRect() : null;
+      setWin((w) => (r ? (w && same([w], [{x: r.left, y: r.top, w: r.width, h: r.height, r: 0}]) ? w : {x: r.left, y: r.top, w: r.width, h: r.height, r: 0}) : null));
+      setSize((z) => (z.w === innerWidth && z.h === innerHeight ? z : {w: innerWidth, h: innerHeight}));
+      if (card.current) { const c = card.current.getBoundingClientRect(); setTipSize((t) => (Math.abs(t.w - c.width) + Math.abs(t.h - c.height) < 1 ? t : {w: c.width, h: c.height})); }
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [step, s.nonce, wide]);
+  // Save is shown for three seconds, and again after every new card.
+  useEffect(() => { if (step !== 'a-ready') return; const t = setTimeout(hide, 3000); return () => clearTimeout(t); }, [step, s.nonce]);
+  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape') hide(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
+  if (step === 's-modal') return createPortal(<div className="guide-layer"><button type="button" className="guide-dim plain" aria-label={tr('Hide tip','Скрыть подсказку')} onClick={hide} />
+    <section className="guide-modal" role="dialog" aria-modal="true" aria-label={tr('New cards per day','Новых карточек в день')}><h2>{tr("New cards per day", "Новых карточек в день")}</h2><p>{tr("You can change new cards per day for each deck in Decks.", "В разделе «Колоды» можно изменить число новых карточек в день для каждой колоды.")}</p><button type="button" className="guide-go wide" autoFocus onClick={g.got}>{tr("Got it", "Понятно")}</button></section></div>, document.body);
+  if (!tip || !boxes.length) return null;
+  const dim = !tip.dialog;
+  const pos = place(boxes, win, tipSize, size, wide, !!tip.inline);
+  const hole = (b: Box) => { const p = 0, x = b.x - p, y = b.y - p, w = b.w + 2 * p, h = b.h + 2 * p, r = Math.min(b.r, w / 2, h / 2); return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };
+  return createPortal(<div className="guide-layer">
+    {!dim && win && <svg className="guide-dim clear" width={size.w} height={size.h} aria-hidden="true"><path fillRule="evenodd" d={`M0 0H${size.w}V${size.h}H0Z${hole({...win, r: 16})}`} onClick={hide} /></svg>}
+    {dim && <svg className="guide-dim" width={size.w} height={size.h} aria-hidden="true"><path fillRule="evenodd" d={`M0 0H${size.w}V${size.h}H0Z${boxes.map(hole).join('')}`} onClick={hide} /></svg>}
+    {boxes.map((b, i) => <div key={i} className="guide-ring" style={{left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: b.r}} />)}
+    <div ref={card} className={`guide-tip ${tip.inline ? 'inline' : ''}`} role="status" style={pos}>
+      <b>{tip.text}</b>{tip.body}
+      <div className="guide-row">{tip.skip ? <button type="button" className="guide-skip" onClick={g.skip}>{tr("Skip", "Пропустить")}</button> : <span />}
+        {(tip.btn || tip.count) && <span className="guide-end">{tip.count && <span className="guide-count">{tip.count}</span>}{tip.btn && <button type="button" className="guide-go" onClick={g.got}>{tip.btn === 'Next' ? tr('Next','Далее') : tr('Got it','Понятно')}</button>}</span>}</div>
+    </div></div>, document.body);
+}
+
+/** Beside the lit element, never over it: on a phone above or below it across the screen, on a computer to the side. */
+function place(boxes: Box[], win: Box | null, t: {w: number; h: number}, v: {w: number; h: number}, wide: boolean, inline: boolean): React.CSSProperties {
+  const b = boxes.reduce(join), gap = 16, m = 16, th = t.h || 120;
+  const fits = (x: number, y: number, w: number, h: number) => x >= 8 && y >= 8 && x + w <= v.w - 8 && y + h <= v.h - 8 && !boxes.some((k) => cross({x: k.x - 8, y: k.y - 8, w: k.w + 16, h: k.h + 16, r: 0}, {x, y, w, h}));
+  const clampY = (y: number) => Math.max(8, Math.min(y, v.h - th - 8));
+  if (!wide) {
+    const w = v.w - 2 * m;
+    if (inline) {
+      // A short tip on one line next to the button, if there is room; else below it.
+      const tw = Math.min(t.w || w, w);
+      if (b.x - gap - tw >= 8 && fits(b.x - gap - tw, b.y + b.h / 2 - th / 2, tw, th)) return {left: b.x - gap - tw, top: b.y + b.h / 2 - th / 2};
+    }
+    const below = b.y + b.h + gap, above = b.y - gap - th;
+    const order = win ? [win.y - gap - th, below, above] : [below, above];
+    for (const y of order) if (fits(m, y, w, th)) return {left: m, right: m, top: y};
+    return {left: m, right: m, top: b.y + b.h / 2 > v.h / 2 ? 8 : v.h - th - 8};
+  }
+  const w = inline ? Math.min(t.w || 420, v.w - 32) : 360, y0 = clampY(b.y);
+  // Beside a window the tip may be a little narrower, so that it stays off the window.
+  const side = win && !inline ? Math.max(280, Math.min(360, v.w - win.x - win.w - gap - 8)) : w;
+  const tries: [number, number, number][] = inline ? [[b.x - gap - w, b.y + b.h / 2 - th / 2, w], [b.x, b.y + b.h + gap, w], [b.x + b.w - w, b.y + b.h + gap, w]] : [];
+  if (win) tries.push([win.x + win.w + gap, clampY(b.y), side], [win.x - gap - side, clampY(b.y), side]);
+  tries.push([b.x + b.w + gap, y0, w], [b.x - gap - w, y0, w], [b.x, b.y + b.h + gap, w], [b.x, b.y - gap - th, w], [b.x + b.w - w, b.y + b.h + gap, w]);
+  for (const [x, y, ww] of tries) if (fits(x, y, ww, th)) return {left: x, top: y, width: inline ? undefined : ww};
+  return {left: Math.max(8, Math.min(b.x, v.w - w - 8)), top: b.y + b.h + gap > v.h - th ? 8 : b.y + b.h + gap, width: inline ? undefined : w};
+}

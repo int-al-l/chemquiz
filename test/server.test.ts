@@ -1063,3 +1063,25 @@ it('stores presets and uploaded covers for decks and folders', async () => {
     }
   }
 });
+describe('guides and import', () => {
+  it('the flags of the guides start off and are kept by the account', async () => {
+    const me = await signIn('Gina');
+    expect((await call(me, 'GET', '/api/me')).user).toMatchObject({studyGuideDone: false, importGuideDone: false});
+    await call(me, 'POST', '/api/guides', {import: true});
+    expect((await call(me, 'GET', '/api/me')).user).toMatchObject({studyGuideDone: false, importGuideDone: true});
+    await call(me, 'POST', '/api/guides', {study: true});
+    // Another device reads the same account.
+    expect((await call(await signIn('Gina'), 'GET', '/api/me')).user).toMatchObject({studyGuideDone: true, importGuideDone: true});
+    expect((await call('', 'POST', '/api/guides', {study: true})).code).toBe(401);
+  });
+  it('a card may be a picture only; with no picture it needs a name and a description', async () => {
+    const me = await signIn('Pia');
+    expect((await call(me, 'POST', '/api/decks', {name: 'P', cards: [{name: '', description: '', images: ['/img/beaker.webp']}]})).code).toBe(201);
+    expect((await call(me, 'POST', '/api/decks', {name: 'P', cards: [{name: '', description: 'x'}]})).code).toBe(400);
+    expect((await call(me, 'POST', '/api/decks', {name: 'P', cards: [{name: 'x', description: ''}]})).code).toBe(400);
+  });
+  it('without the test setting, addresses inside the network are not fetched', async () => {
+    const me = await signIn('Ola');
+    expect((await call(me, 'POST', '/api/import/images', {urls: ['http://127.0.0.1:1/a.png', 'http://169.254.169.254/x.png']})).images).toEqual([null, null]);
+  });
+});

@@ -1,17 +1,19 @@
+import {CircleInfo} from '../icons.ts';
+import {useGot, useGuide} from '../guide.tsx';
 import {CoverPicker} from '../CoverPicker.tsx';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Navigate, useNavigate, useParams} from 'react-router-dom';
 import {Checkbox, Icon} from '@gravity-ui/uikit';
 import {Camera, Check, FileArrowDown, Funnel, Layers, Picture, PicturePlus, Plus, Xmark} from '../icons.ts';
-import {ruPlural, useI18n} from '../i18n.tsx';
+import {tr, ruPlural, useI18n} from '../i18n.tsx';
 import {api, matches, newId, uploadPhoto} from '../api.ts';
 import type {Card, DeckFull} from '../api.ts';
-import {parseRows, sheetRows} from '../import.ts';
-import {Ask, Failed, IconButton, Main, Page, Panel, Pic, Search, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {parseRows, sheetRows, usable, isLink} from '../import.ts';
+import {fmt, Ask, Failed, IconButton, Main, Page, Panel, Pic, Search, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 
 interface Draft extends Card {wide?: boolean}
 const LIMIT = 1000;
-const ok = (c: Draft) => !!c.name.trim() && (c.images.length > 0 || !!c.description.trim());
+const ok = (c: Draft) => c.images.length > 0 || (!!c.name.trim() && !!c.description.trim());
 
 export function Editor() {
   const {t} = useI18n();
@@ -28,7 +30,8 @@ export function Editor() {
 function Form({deck}: {deck: DeckFull | null}) {
   const {t, cards, lang, errorText} = useI18n();
   const go = useNavigate();
-  const {online, refresh} = useSession();
+  const g = useGuide();
+  const {online, refresh, user} = useSession();
   const back = deck ? `/d/${deck.id}` : '/decks';
   const [initialIcon] = useState(() => deck?.icon ?? Math.floor(Math.random() * 8));
   const [icon, setIcon] = useState(initialIcon);
@@ -40,6 +43,18 @@ function Form({deck}: {deck: DeckFull | null}) {
   const [panel, setPanel] = useState<'' | 'library' | 'import'>('');
   const [edit, setEdit] = useState<Draft | null>(null);
   const start = useRef(JSON.stringify([deck?.name ?? '', (deck?.cards ?? []).map((c) => [c.id, c.name, c.description, c.images])]));
+  const [issues, setIssues] = useState<string[]>([]);
+  // The first time a deck is made, the guide to Import starts; during guide A it comes after the name.
+  useEffect(() => { if (!deck && user && !user.importGuideDone && !g.step) g.start('import', 'imp-btn'); }, []);
+  const next = () => g.go(user && !user.importGuideDone ? 'imp-btn' : list.length ? 'a-ready' : 'a-add');
+  useGot('a-name', () => { if (!g.replay && !name.trim()) setName(t('My deck','Моя колода')); if (!g.replay) next(); });
+  useGot('imp-btn', () => { g.done('import'); if (g.flow === 'A') g.go(list.length ? 'a-ready' : 'a-add'); else g.end(); });
+  // The first card ends the step with the buttons; Save is shown again after every new card.
+  const count = useRef(list.length);
+  useEffect(() => {
+    if (!g.replay && list.length > count.current) { if (g.step === 'a-add') g.go('a-ready'); else if (g.step === 'a-ready') g.bump(); }
+    count.current = list.length;
+  }, [list.length]);
   const dirty = useMemo(() => icon !== initialIcon || JSON.stringify([name, list.map((c) => [c.id, c.name, c.description, c.images])]) !== start.current, [name, list, icon, initialIcon]);
   const photos = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -69,11 +84,13 @@ function Form({deck}: {deck: DeckFull | null}) {
     setBusy('');
   };
   const saveBtn = <Main disabled={!ready || !!busy || !online} onClick={save}>{t('Save', 'Сохранить')} {cards(list.length, true)}</Main>;
-  const addBtn = (t: string, icon: typeof Plus, f: () => void) => <button type="button" className="add" disabled={!!busy} onClick={f}><Icon data={icon} size={20} />{t}</button>;
+  const addBtn = (t: string, icon: typeof Plus, f: () => void) => <button type="button" className="add" data-tour={icon === FileArrowDown ? "import" : undefined} disabled={!!busy} onClick={f}><Icon data={icon} size={20} />{t}</button>;
   return <Page wide className="editor" title={deck ? t('Edit deck', 'Изменить колоду') : t('New deck', 'Новая колода')} back={() => (dirty ? setAsk(true) : go(back))} right={<div className="save-top">{saveBtn}</div>} foot={<div className="save-bottom">{saveBtn}</div>}>
-    <div className="cover-name"><CoverPicker value={icon} onChange={setIcon} /><input className="field deck-name" placeholder={t('Deck name', 'Название колоды')} aria-label={t('Deck name', 'Название колоды')} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></div>
-    <div className="adds">{addBtn(t('Card', 'Карточка'), Plus, () => add([{}]))}{addBtn(t('Photos', 'Фото'), Picture, () => photos.current?.click())}{addBtn(t('Library', 'Каталог'), Layers, () => setPanel('library'))}{addBtn(t('Import', 'Импорт'), FileArrowDown, () => setPanel('import'))}</div>
+    <div className="cover-name"><CoverPicker value={icon} onChange={setIcon} /><input className="field deck-name" placeholder={t('Deck name', 'Название колоды')} aria-label={t('Deck name', 'Название колоды')} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && g.step === 'a-name') g.got(); }} />
+      {!deck && <IconButton label={t('How it works','Как это работает')} icon={CircleInfo} onClick={() => g.replayOf(['a-name','a-add','a-ready'])} />}</div>
+    <div className="adds">{addBtn(t('Card', 'Карточка'), Plus, () => add([{}]))}{addBtn(t('Photos', 'Фото'), Picture, () => photos.current?.click())}{addBtn(t('Library', 'Каталог'), Layers, () => setPanel('library'))}{addBtn(t('Import', 'Импорт'), FileArrowDown, () => { setPanel('import'); if (g.step === 'imp-btn') g.go('imp-1'); })}</div>
     <input ref={photos} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} />
+    {issues.length > 0 && <div className="issues" role="status"><div><b>{issues.length === 1 ? tr("1 row needs a look", "Проверьте одну строку") : tr(`${fmt(issues.length)} rows need a look`, `Проверьте строки (${fmt(issues.length)})`)}</b><IconButton label="Close" icon={Xmark} onClick={() => setIssues([])} /></div><ul>{issues.slice(0, 50).map((t) => <li key={t}>{t}</li>)}</ul>{issues.length > 50 && <small>+{fmt(issues.length - 50)}</small>}</div>}
     {error && <p className="error" role="alert">{error.file && `${error.file} — `}{errorText(error.cause)}</p>}
     <div className="edit-list">{list.map((c) => <div className="edit-row" key={c.id}>
       <button type="button" className={c.images.length ? 'slot' : 'slot empty'} aria-label={c.images.length ? t(`Open card ${c.name}`, `Открыть карточку «${c.name}»`) : t('Add a picture', 'Добавить изображение')} onClick={() => setEdit(c)}>{c.images.length ? <Pic src={c.images[0]} /> : <><Icon data={PicturePlus} size={28} /><i>+</i></>}</button>
@@ -85,7 +102,9 @@ function Form({deck}: {deck: DeckFull | null}) {
     <Ask open={ask} title={t('Discard changes?', 'Выйти без сохранения?')} yes={t('Discard', 'Выйти')} no={t('Keep editing', 'Остаться')} onNo={() => setAsk(false)} onYes={() => go(back)} />
     <CardPanel card={edit} onClose={() => setEdit(null)} onDone={(c) => { set(c.id, {...c, wide: !!c.description}); setEdit(null); }} />
     <Library key={lang} open={panel === 'library'} onClose={() => setPanel('')} onAdd={(c) => { add(c.map(({name: n, description, images}) => ({name: n, description, images}))); setPanel(''); }} />
-    <Import open={panel === 'import'} onClose={() => setPanel('')} onAdd={(c) => { add(c); setPanel(''); }} />
+    <Import open={panel === 'import'} onClose={() => { setPanel(''); if (g.step?.startsWith('imp-') && !g.replay) { if (g.flow === 'A') g.go(list.length ? 'a-ready' : 'a-add'); else g.end(); } else if (g.replay && g.step?.startsWith('imp-')) g.end(); }}
+      onAdd={(c, bad) => { add(c); setIssues(bad); setPanel(''); if (g.step?.startsWith('imp-') && !g.replay) { g.done('import'); if (g.flow === 'A') g.go('a-ready'); else g.end(); } }} />
+
   </Page>;
 }
 
@@ -121,7 +140,7 @@ function Library({open, onClose, onAdd}: {open: boolean; onClose: () => void; on
   const show = all.filter((c) => matches(c.name, q, c.otherName) && (!topics.length || topics.includes(c.topic)));
   const picked = show.length > 0 && show.every((c) => on.includes(c.id));
   const title = `${topics.length === 1 ? topics[0] : topics.length ? t(`${topics.length} topics`, `${topics.length} ${ruPlural(topics.length, 'тема', 'темы', 'тем')}`) : t('All topics', 'Все темы')} · ${cards(show.length)}`;
-  return <><Panel tall kind="library" open={open} title={t('Library', 'Каталог карточек')} onClose={onClose} foot={<Main disabled={!on.length} onClick={() => onAdd(all.filter((c) => on.includes(c.id)))}>{on.length ? `${t('Add', 'Добавить')} ${cards(on.length, true)}` : t('Add cards', 'Добавить карточки')}</Main>}>
+  return <><Panel tall kind="library" open={open} title={t('Library', 'Каталог карточек')} onClose={onClose} foot={<Main disabled={!on.length} onClick={() => onAdd(all.filter((c) => on.includes(c.id)))}>{on.length ? `${t('Add', 'Добавить')} ${cards(on.length, true)}` : t(tr("Add cards", "Добавить карточки"), 'Добавить карточки')}</Main>}>
     {wide && <div className="topics" role="group" aria-label={t('Topics', 'Темы')}><label><span>{t('All topics', 'Все темы')}</span><small>{all.length}</small><Checkbox size="l" checked={!topics.length} onUpdate={() => setTopics([])} /></label>{names.map((t) => <label key={t}><span>{t}</span><small>{all.filter((c) => c.topic === t).length}</small><Checkbox size="l" checked={topics.includes(t)} onUpdate={(v) => setTopics(v ? [...topics, t] : topics.filter((x) => x !== t))} /></label>)}</div>}
     <div className="lib-main"><div className="with-filter"><Search value={q} onChange={setQ} label={t('Search cards', 'Поиск карточек')} />{!wide && <button type="button" className={`icon-btn filter ${topics.length ? 'on' : ''}`} aria-label={topics.length ? t(`Topics, ${topics.length} selected`, `Выбрано тем — ${topics.length}`) : t('Topics', 'Темы')} onClick={() => setFilter(topics)}><Icon data={Funnel} size={20} />{topics.length > 0 && <i>{topics.length}</i>}</button>}</div>
     {failed ? <Failed again={load} /> : <><div className="lib-head"><span>{title}</span>{show.length > 0 && <button type="button" className="link" onClick={() => setOn(picked ? on.filter((id) => !show.some((c) => c.id === id)) : [...new Set([...on, ...show.map((c) => c.id)])])}>{picked ? t('Clear', 'Снять выделение') : t('Select all', 'Выбрать все')}</button>}</div>
@@ -132,20 +151,52 @@ function Library({open, onClose, onAdd}: {open: boolean; onClose: () => void; on
     <div className="rows">{names.map((t) => <label className="pick-row" key={t}><span className="grow"><b>{t}</b><small>{cards(all.filter((c) => c.topic === t).length)}</small></span><Checkbox size="l" checked={!!filter?.includes(t)} onUpdate={(v) => setFilter(v ? [...filter!, t] : filter!.filter((x) => x !== t))} /></label>)}</div></Panel></>;
 }
 
-function Import({open, onClose, onAdd}: {open: boolean; onClose: () => void; onAdd: (c: Partial<Card>[]) => void}) {
-  const {t, cards, fmt} = useI18n();
+function Import({open, onClose, onAdd}: {open: boolean; onClose: () => void; onAdd: (c: Partial<Card>[], issues: string[]) => void}) {
   const [text, setText] = useState('');
   const [bad, setBad] = useState('');
+  const [busy, setBusy] = useState<{done: number; of: number} | null>(null);
+  const {cards} = useI18n();
+  const {online} = useSession();
+  const g = useGuide();
   const file = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (open) { setText(''); setBad(''); } }, [open]);
+  useEffect(() => { if (open) { setText(''); setBad(''); setBusy(null); } }, [open]);
   const rows = useMemo(() => parseRows(text), [text]);
+  const good = rows.filter(usable), wrong = rows.length - good.length;
   const many = rows.length > LIMIT;
-  const load = async (f?: File) => { if (!f) return; try { setText(await sheetRows(f)); setBad(''); } catch { setBad(t('This file cannot be read', 'Не удалось прочитать файл')); } };
-  return <Panel tall kind="two-part" open={open} title={t('Import', 'Импорт')} onClose={onClose} foot={<Main disabled={!rows.length || many} onClick={() => onAdd(rows)}>{rows.length && !many ? `${t('Add', 'Добавить')} ${cards(rows.length, true)}` : t('Add cards', 'Добавить карточки')}</Main>}>
-    <div className="part"><textarea className={`field paste ${many || bad ? 'bad' : ''}`} aria-label={t('List of cards', 'Список карточек')} aria-invalid={many || !!bad} placeholder={t('Paste from a spreadsheet', 'Вставьте два столбца из таблицы — название и описание')} value={text} onChange={(e) => { setText(e.target.value); setBad(''); }} />
-    {(many || bad) && <p className="error" role="alert">{bad || t(`${fmt(rows.length)} rows, the limit is ${fmt(LIMIT)}`, `В таблице ${fmt(rows.length)} ${ruPlural(rows.length, 'строка', 'строки', 'строк')}. Можно добавить до ${fmt(LIMIT)} строк.`)}</p>}
-    <button type="button" className="add line-btn" onClick={() => file.current?.click()}><Icon data={FileArrowDown} size={20} />{t('Choose a file', 'Выбрать файл')}</button>
+  // Rows in the field: the guide moves to the button that adds them.
+  useEffect(() => { if (good.length && !g.replay && ['imp-1', 'imp-2', 'imp-3', 'imp-4', 'imp-wait'].includes(g.step ?? '')) g.go('imp-add'); }, [good.length > 0]);
+  const load = async (f?: File) => { if (!f) return; try { setText(await sheetRows(f)); setBad(''); } catch { setBad(tr("This file cannot be read", "Не удалось прочитать файл")); } };
+  // Pictures from column C are kept by the site: a link may stop working later.
+  const addAll = async () => {
+    const links = [...new Set(good.map((r) => r.image).filter(isLink))];
+    const got = new Map<string, string | null>();
+    setBusy({done: 0, of: links.length}); setBad('');
+    try {
+      for (let i = 0; i < links.length; i += 20) {
+        const part = links.slice(i, i + 20);
+        const r = await api<{images: (string | null)[]}>('/api/import/images', 'POST', {urls: part});
+        part.forEach((u, k) => got.set(u, r.images[k]));
+        setBusy({done: Math.min(i + 20, links.length), of: links.length});
+      }
+    } catch (e) { setBad((e as Error).message); setBusy(null); return; }
+    const issues: string[] = [], out: Partial<Card>[] = [];
+    for (const r of rows) {
+      const pic = isLink(r.image) ? got.get(r.image) ?? null : null;
+      if (r.image && !isLink(r.image)) issues.push(tr(`Row ${r.line}: “${r.image.slice(0, 40)}” is not a link to a picture`, `Строка ${r.line} — неверная ссылка на картинку`));
+      else if (r.image && !pic) issues.push(tr(`Row ${r.line}: the picture did not load`, `Строка ${r.line} — картинка не загрузилась`));
+      if (!r.name && !pic) { if (!r.image) issues.push(tr(`Row ${r.line}: no term and no picture, not added`, `Строка ${r.line} пропущена, нет термина и картинки`)); else issues[issues.length - 1] += tr(", not added", ", строка пропущена"); continue; }
+      out.push({name: r.name, description: r.description, images: pic ? [pic] : []});
+    }
+    onAdd(out, issues);
+  };
+  const label = busy ? (busy.of ? tr(`Loading pictures ${busy.done} / ${busy.of}`, `Загружаем картинки ${busy.done} / ${busy.of}`) : tr("Adding…", "Добавляем…")) : good.length && !many ? tr('Add','Добавить') + ' ' + cards(good.length, true) : tr("Add cards", "Добавить карточки");
+  return <Panel tall kind="two-part import" open={open} title={tr('Import','Импорт')} onClose={onClose} aside={<IconButton label={tr('How it works','Как это работает')} icon={CircleInfo} className="info" onClick={() => g.replayOf(['imp-1', 'imp-2', 'imp-3', 'imp-4'])} />}
+    foot={<Main disabled={!good.length || many || !!busy || !online} onClick={() => void addAll()}>{label}</Main>}>
+    <div className="part"><textarea className={`field paste ${many || bad ? 'bad' : ''}`} aria-label={tr('List of cards','Список карточек')} aria-invalid={many || !!bad} placeholder={tr('Paste from a spreadsheet','Вставьте строки из таблицы')} value={text} disabled={!!busy} onChange={(e) => { setText(e.target.value); setBad(''); }} />
+    {(many || bad) && <p className="error" role="alert">{bad || tr(`${fmt(rows.length)} rows, the limit is ${fmt(LIMIT)}`, `Строк в таблице ${fmt(rows.length)}, максимум ${fmt(LIMIT)}`)}</p>}
+    <button type="button" className="add line-btn" disabled={!!busy} onClick={() => file.current?.click()}><Icon data={FileArrowDown} size={20} />{tr("Choose a file", "Выбрать файл")}</button>
     <input ref={file} type="file" accept=".csv,.txt,.tsv,.xlsx" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} /></div>
-    {!(rows.length > 0 && !many) && <div className="preview none" />}{rows.length > 0 && !many && <div className="preview">{rows.slice(0, 200).map((r, i) => <div key={i}><b>{r.name}</b><span>{r.description}</span></div>)}{rows.length > 200 && <div><span>+{fmt(rows.length - 200)}</span></div>}</div>}
+    {!(rows.length > 0 && !many) && <div className="preview none" />}{rows.length > 0 && !many && <div className="preview"><p className="preview-n">{rows.length === 1 ? tr("1 row", "1 строка") : tr(`${fmt(rows.length)} rows`, `Строк в таблице — ${fmt(rows.length)}`)}{wrong > 0 && <span className="error">, {tr(`${wrong} without a term or a picture`, `без термина и картинки — ${wrong}`)}</span>}</p>
+      {rows.slice(0, 200).map((r, i) => <div key={i} className={usable(r) ? '' : 'off'}><b>{r.name || (isLink(r.image) ? tr("Picture", "Картинка") : '—')}</b><span>{r.description}</span>{isLink(r.image) && <Icon data={Picture} size={16} />}</div>)}{rows.length > 200 && <div><span>+{fmt(rows.length - 200)}</span></div>}</div>}
   </Panel>;
 }

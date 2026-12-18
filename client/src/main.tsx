@@ -1,3 +1,4 @@
+import {GuideProvider} from './guide.tsx';
 import {lazy, Suspense, useCallback, useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Navigate, Route, Routes} from 'react-router-dom';
@@ -48,7 +49,7 @@ function App() {
   if (!s) return null;
   return <SessionCtx.Provider value={{...s, online, refresh, hush, setUser: (user) => setS((x) => ({...x!, user}))}}>
     {!online && <div className="offline" role="status">{t('No connection', 'Нет соединения')}</div>}
-    <Routes>
+    <GuideProvider><Routes>
       <Route path="/" element={<Home />} /><Route path="/sign-in-error" element={<SignInError />} />
       <Route path="/profile" element={<Profile />} /><Route path="/settings" element={<Settings />} />
       <Route element={<DecksFrame />}><Route path="/decks" element={<Decks />} /><Route path="/decks/mine" element={<Decks only="mine" />} /><Route path="/decks/explore" element={<Decks only="explore" />} />
@@ -58,7 +59,7 @@ function App() {
       <Route path="/d/element-names/play/chgk" element={<Navigate to="/d/element-names" replace />} />
       <Route path="/multiplayer" element={<Home multiplayer />} /><Route path="/join" element={<Home multiplayer />} /><Route path="/join/:pin" element={<Join />} />
       <Route path="/host" element={<Host />} /><Route path="/host/:pin" element={<Board />} /><Route path="*" element={<NotFound />} />
-    </Routes>
+    </Routes></GuideProvider>
     {s.user && s.fresh.length > 0 && <NewAvatar keys={s.fresh} wait={quiet > 0 || !!s.newLevel} onClose={() => setS((x) => ({...x!, fresh: []}))} />}
     {s.user && !!s.newLevel && <NewLevel {...s.newLevel} wait={quiet > 0} onClose={() => setS((x) => ({...x!, newLevel: null}))} />}</SessionCtx.Provider>;
 }

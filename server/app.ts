@@ -1,3 +1,4 @@
+import {keep} from './images.ts';
 import {randomBytes, randomUUID} from 'node:crypto';
 import {existsSync, mkdirSync} from 'node:fs';
 import {writeFile} from 'node:fs/promises';
@@ -80,13 +81,21 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   };
 
   // ---- person
-  const me = (u: User) => ({id: u.id, name: u.name, email: u.email, avatar: u.avatar, sound: !!u.sound, avatarAnimations: !!u.avatar_animations, xp: xpOf(db, u.id)});
+  const me = (u: User) => ({id: u.id, name: u.name, email: u.email, avatar: u.avatar, sound: !!u.sound, avatarAnimations: !!u.avatar_animations, studyGuideDone: !!u.study_guide_done, importGuideDone: !!u.import_guide_done, xp: xpOf(db, u.id)});
   /** A level that has been reached, but not shown yet. The first look only remembers where the person is. */
   const newLevel = (u: User) => {
     const {level} = levelOf(xpOf(db, u.id));
     if (u.level_seen === null) db.prepare('UPDATE users SET level_seen = ? WHERE id = ?').run(level, u.id);
     return u.level_seen !== null && level > u.level_seen ? {level, from: u.level_seen} : null;
   };
+  /** A guide is done: it is not shown again by itself, on this device or another. */
+  app.post('/api/guides', {schema: {body: {type: 'object', additionalProperties: false, properties: {study: {type: 'boolean'}, import: {type: 'boolean'}}}}}, (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const b = req.body as {study?: boolean; import?: boolean};
+    if (b.study) db.prepare('UPDATE users SET study_guide_done = 1 WHERE id = ?').run(u.id);
+    if (b.import) db.prepare('UPDATE users SET import_guide_done = 1 WHERE id = ?').run(u.id);
+    reply.send({user: me(user(req)!)});
+  });
   app.post('/api/level/seen', (req, reply) => { const u = need(req, reply); if (!u) return; db.prepare('UPDATE users SET level_seen = ? WHERE id = ?').run(levelOf(xpOf(db, u.id)).level, u.id); reply.send({ok: true}); });
   app.get('/api/me', (req, reply) => { const u = user(req); reply.send({user: u ? me(u) : null, fresh: u ? prizes.fresh(u) : [], newLevel: u ? newLevel(u) : null, demo, profileUrl: env.ODAN_PROFILE_URL ?? 'https://odanchem.org/settings/security'}); });
   app.patch('/api/me', {schema: {body: {type: 'object', additionalProperties: false, properties: {
@@ -136,14 +145,14 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     reply.send({ok: true});
   });
 
-  const imagePattern = '^/(uploads/[a-f0-9-]{36}\\.(webp|jpg|png)|img/[a-z0-9-]+\\.webp)$';
+  const imagePattern = '^/(uploads/[a-f0-9-]{36}\\.(webp|jpg|png|gif)|img/[a-z0-9-]+\\.webp)$';
   const deckBody = {schema: {body: {type: 'object', required: ['name', 'cards'], properties: {
     icon: iconSchema, name: {type: 'string', minLength: 1, maxLength: 80},
     cards: {type: 'array', minItems: 1, maxItems: MAX_CARDS, items: {type: 'object', required: ['name'], properties: {
-      id: {type: 'string', maxLength: 40}, name: {type: 'string', minLength: 1, maxLength: 200}, description: {type: 'string', maxLength: 2000, default: ''},
+      id: {type: 'string', maxLength: 40}, name: {type: 'string', maxLength: 200}, description: {type: 'string', maxLength: 2000, default: ''},
       images: {type: 'array', maxItems: 10, default: [], items: {type: 'string', pattern: imagePattern}}}}}}}}};
   type Body = {icon?: number | string; name: string; cards: {id?: string; name: string; description: string; images: string[]}[]};
-  const wrong = (b: Body) => !b.name.trim() || b.cards.some((c) => !c.name.trim() || (!c.images.length && !c.description.trim()));
+  const wrong = (b: Body) => !b.name.trim() || b.cards.some((c) => !c.images.length && (!c.name.trim() || !c.description.trim()));
   const writeCards = (deckId: string, cards: Body['cards']) => {
     const old = new Set((db.prepare('SELECT id FROM cards WHERE deck_id = ?').all(deckId) as {id: string}[]).map((r) => r.id));
     const ins = db.prepare(`INSERT INTO cards (id, deck_id, position, name, description, images) VALUES (?,?,?,?,?,?)
@@ -219,6 +228,11 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const cards = rows.map((c) => libraryCard(readCard(c), ru));
     if (ru) cards.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
     reply.send({cards});
+  });
+  /** Pictures for imported cards, by their links. A picture that cannot be had is null, and the card goes without it. */
+  app.post('/api/import/images', {schema: {body: {type: 'object', required: ['urls'], properties: {urls: {type: 'array', maxItems: 50, items: {type: 'string', maxLength: 2000}}}}}}, async (req, reply) => {
+    const u = need(req, reply); if (!u) return reply;
+    return reply.send({images: await keep((req.body as {urls: string[]}).urls, uploads)});
   });
   app.post('/api/uploads', async (req, reply) => {
     const u = need(req, reply); if (!u) return reply;

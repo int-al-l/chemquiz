@@ -1,3 +1,5 @@
+import {useGuide} from '../guide.tsx';
+import {CircleInfo} from '../icons.ts';
 import {StudyGuide} from './study-guide.tsx';
 import {currentLabels, tr, ruPlural} from '../i18n.tsx';
 import {Fragment, useEffect, useRef, useState} from 'react';
@@ -33,9 +35,9 @@ export function Study() {
   return <Session key={key} data={l.data} load={load} free={extra || !!only || !!local} ids={l.data.folder ? l.data.decks ?? [] : ids ? ids.split(',') : null} local={!!local} />;
 }
 
-function Shell({children, mid, count, kind = ''}: {kind?: string; children: React.ReactNode; mid?: React.ReactNode; count?: string}) {
+function Shell({children, mid, count, right, kind = ''}: {kind?: string; children: React.ReactNode; mid?: React.ReactNode; count?: string; right?: React.ReactNode}) {
   const go = useNavigate();
-  return <div className={`page focus ${kind}`}><div className="col"><header className="head"><IconButton label={tr("Close", "Закрыть")} icon={Xmark} onClick={() => go('/')} />{mid ?? <span />}<span className="count side">{count}</span></header>{children}</div></div>;
+  return <div className={`page focus ${kind}`}><div className="col"><header className="head"><IconButton label={tr("Close", "Закрыть")} icon={Xmark} onClick={() => go('/')} />{mid ?? <span />}<span className="count side">{right ?? count}</span></header>{children}</div></div>;
 }
 const names = (): Record<Kind, string> => ({forgot: tr('forgotten', 'забыто'), learn: tr('learning', 'в работе'), review: tr("to review", "на повторение"), new: tr('new', 'новых')});
 /** Cards left today, in the colours and the order of the buttons. The one on the screen is underlined. */
@@ -87,11 +89,15 @@ function Session({data, load, free, ids, local}: {data: Data; load: () => Promis
     };
     addEventListener('keydown', f); return () => removeEventListener('keydown', f);
   });
-  const chooser = <button type="button" className="chooser" onClick={() => setPick(true)}>{data.folder ?? (ids ? (ids.length === 1 ? data.groups[0]?.name ?? decksN(1) : decksN(ids.length)) : tr("All decks", "Все колоды"))}<Icon data={ChevronDown} size={16} /></button>;
+  const g = useGuide();
+  const choose = <button type="button" className="chooser" data-tour="chooser" onClick={() => setPick(true)}>{data.folder ?? (ids ? (ids.length === 1 ? data.groups[0]?.name ?? decksN(1) : decksN(ids.length)) : tr("All decks", "Все колоды"))}<Icon data={ChevronDown} size={16} /></button>;
+  const chooser = user && !local ? <span className="chooser-row">{choose}<IconButton label={tr('How it works','Как это работает')} icon={CircleInfo} className="info" onClick={() => g.replayOf(['s-modal', 's-all'])} /></span> : choose;
   const picker = <Chooser open={pick} onClose={() => setPick(false)} ids={ids} onPick={(v, extra, folder) => { setPick(false); go(`/study?${new URLSearchParams({...(folder ? {folder} : {decks: v.join(',')}), ...(extra ? {extra: '1'} : {})})}`); }} />;
 
+  if (user && !data.hasDecks) return <Empty kind="A" />;
+  if (user && !data.inStudy && !free) return <Empty kind="C" />;
   if (!data.hasDecks) return <Shell kind="calm"><main><div className="center"><DeckIcon icon={0} size={72} /><h2>{tr("No decks yet", "Пока нет колод")}</h2></div></main><div className="foot"><Main to="/decks/explore">{tr("Explore", "Каталог")}</Main></div></Shell>;
-  if (!data.inStudy && !free) return <Shell kind="calm"><main><div className="center"><DeckIcon icon={0} size={72} /><h2>{tr('No decks in Study', 'Нет колод для обучения')}</h2></div></main><div className="foot"><Main to="/decks/mine">{tr('Decks', 'Колоды')}</Main><StudyGuide /></div></Shell>;
+  if (!data.inStudy && !free) return <Shell kind="calm"><main><div className="center"><DeckIcon icon={0} size={72} /><h2>{tr('No decks in Study', 'Нет колод для обучения')}</h2></div></main><div className="foot"><Main to="/decks/mine">{tr('Decks', 'Колоды')}</Main></div></Shell>;
   if (!card && (!free || !total)) return <End data={data} load={load} rates={[...done.values()]} one={ids?.length === 1} chooser={chooser} picker={picker} anyway={() => setPick(true)} />;
   if (!card) {
     // Practice without a schedule: the result and another round.
@@ -146,4 +152,19 @@ function Chooser({open, onClose, ids, onPick}: {open: boolean; onClose: () => vo
   const due = dueOf(v);
   return <Panel tall open={open} title={tr("Decks", "Колоды")} onClose={onClose} foot={<Main disabled={!v.length} onClick={() => onPick(v, due === 0, wholeFolder(folders, v)?.id)}>{v.length ? tr('Study ', 'Учить ') + decksN(v.length, true) : tr("Study", "Учить")}</Main>}>
     <Pick all label={tr("Search decks", "Поиск колод")} groups={[{folders, decks: mine}]} value={v} onChange={setV} note={(x) => `${dueOf([x.id])} ${tr("due", "на сегодня")}`} folderNote={(f) => `${dueOf(f.decks)} ${tr("due", "на сегодня")}`} /></Panel>;
+}
+// ---- the screens before Study: A, no decks at all; C, decks but none in Study. Their buttons start the guide.
+const Flask = ({size}: {size: number}) => <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#7A4A14" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 3h6M10 3v6.5L4.8 18.6A1.6 1.6 0 0 0 6.2 21h11.6a1.6 1.6 0 0 0 1.4-2.4L14 9.5V3M7.2 15h9.6" /></svg>;
+function Empty({kind}: {kind: 'A' | 'C'}) {
+  const g = useGuide();
+  const go = useNavigate();
+  const wide = useWide();
+  const start = () => { g.start(kind, kind === 'A' ? 'a-decks' : 'c-decks'); go('/decks'); };
+  const a = kind === 'A';
+  return <Shell kind={`calm empty-study ${a ? 'ea' : 'ec'}`} right={<IconButton label={tr('How it works','Как это работает')} icon={CircleInfo} className="info" onClick={start} />}><main><div className="es">
+    <span className="es-pic"><Flask size={a ? (wide ? 78 : 58) : wide ? 92 : 62} /></span>
+    <h1>{a ? tr("No decks in Study yet", "Пока нет колод") : tr("Nothing to study yet", "Пока нечего учить")}</h1>
+    <p>{a ? tr("Study is based on spaced repetition system: cards come back right before you'd forget them.", "В основе обучения лежит интервальное повторение. Карточка возвращается, когда вы уже готовы её забыть.") : tr("Choose a deck and how many new cards a day to learn.", "Выберите колоду и укажите, сколько новых карточек хотите учить каждый день.")}</p>
+    {a && <ol className="es-steps">{[tr("Create a deck or save one from Explore", "Создайте колоду или сохраните её из каталога"), tr("Choose how many new cards a day to learn", "Выберите число новых карточек в день"), tr("Come back daily: Study builds one deck from all your decks", "Заходите каждый день за подборкой из всех ваших колод")].map((t, i) => <li key={t}><i>{i + 1}</i>{t}</li>)}</ol>}
+    <button type="button" className="es-go" onClick={start}>{a ? tr('Decks','Колоды') : tr("Set up Study", "Настроить обучение")}</button>{!a && <StudyGuide />}</div></main></Shell>;
 }

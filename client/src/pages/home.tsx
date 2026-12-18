@@ -1,3 +1,4 @@
+import {HowWindow as StudyInfo} from './pace.tsx';
 import {ruPlural, tr, LanguageSwitch} from '../i18n.tsx';
 import {useState} from 'react';
 import {Link, Navigate, useNavigate, useSearchParams} from 'react-router-dom';
@@ -48,12 +49,6 @@ const History = ({g}: {g: Games}) => <div className="stat games"><h2 className="
   {g.last.length > 0 && <ul>{g.last.map((x) => <li key={x.at}><i className={x.place === 1 ? 'first' : ''}>{x.place ? place(x.place) : '–'}</i><span><b>{x.title || tr("Game", "Игра")}</b><small>{many(x.players, 'player')}</small></span><time dateTime={new Date(x.at).toISOString()}>{when(x.at)}</time></li>)}</ul>}</div>;
 
 // ---- short explanations behind the (i) buttons
-const StudyInfo = ({open, onClose}: {open: boolean; onClose: () => void}) => <Panel open={open} title={tr("How Study works", "Как устроено обучение")} kind="about" onClose={onClose}>
-  <p>{tr("You see a card again just before you would forget it. The better you know it, the longer the break.", "Карточка возвращается к повторению незадолго до того, как вы её забудете. Чем лучше вы помните ответ, тем больше интервал.")}</p>
-  <dl>{([[tr("Again", "Снова"), 'red', tr("Forgot it. The card comes back today", "Не вспомнили. Карточка вернётся сегодня")], [tr("Hard", "Трудно"), 'orange', tr("Remembered with effort. A short break", "Вспомнили с трудом. Короткий интервал")], [tr("Good", "Хорошо"), 'green', tr("Remembered. A normal break", "Вспомнили. Обычный интервал")], [tr("Easy", "Легко"), 'blue', tr("Very easy. A long break", "Вспомнили сразу. Долгий интервал")]] as const).map(([n, c, t]) => <div key={n}><dt className={c}>{n}</dt><dd>{t}</dd></div>)}</dl>
-  <h3>{tr("Cards left today", "Осталось на сегодня")}</h3>
-  <dl className="nums">{([[1, 'red', tr("forgotten today", "забыли сегодня")], [3, 'orange', tr("new, not remembered yet", "новые, ещё не запомнили")], [20, 'green', tr("to review", "на повторение")], [12, 'blue', tr('new', 'новые')]] as const).map(([n, c, t]) => <div key={t}><dt className={c}>{n}</dt><dd>{t}</dd></div>)}</dl>
-  <p>{tr("A card is learned when its break is 21 days or longer.", "Карточка считается выученной, когда интервал достигает 21 дня.")}</p></Panel>;
 const LevelInfo = ({open, onClose}: {open: boolean; onClose: () => void}) => <Panel open={open} title={tr("Levels", "Уровни")} kind="about" onClose={onClose}>
   <dl><div><dt className="blue">+{XP_FIRST} XP</dt><dd>{tr("First answer to a card in Study", "Первый ответ на карточку при обучении")}</dd></div><div><dt className="blue">+{XP_LEARNED} XP</dt><dd>{tr("The card is learned", "Карточка выучена")}</dd></div></dl>
   <p>{tr("Level 2 needs 20 XP, and every next level needs 20 XP more than the one before. XP is never taken away.", "Для второго уровня нужно 20 XP, а для каждого следующего — на 20 XP больше. Набранные очки сохраняются.")}</p><p>{tr("Study anyway is only practice, it brings no XP.", "За дополнительную тренировку очки не начисляются.")}</p></Panel>;

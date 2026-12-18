@@ -6,7 +6,7 @@ import {LEARNED_DAYS, dayOf, grade, preview, recall} from './srs.ts';
 
 export interface User {
   id: number; name: string; email: string; avatar: number; sound: number; avatar_animations: number; tz: string;
-  level_seen: number | null; extra_new: number; extra_day: number | null;
+  study_guide_done: number; import_guide_done: number; level_seen: number | null; extra_new: number; extra_day: number | null;
 }
 export interface Answer {id: string; cardId: string; rating: number; at: number; showMs?: number; extra?: boolean}
 

@@ -5,7 +5,7 @@ import {points} from '../shared/points.ts';
 import {badName} from '../server/names.ts';
 import {safePath} from '../server/auth.ts';
 import {clampInt, makeQuestion, makeQuiz} from '../shared/quiz.ts';
-import {parseRows} from '../client/src/import.ts';
+import {parseRows, usable} from '../client/src/import.ts';
 
 const card = (n: number, pic = true, description = `text ${n}`) => ({id: `c${n}`, name: `Card ${n}`, description, images: pic ? [`/img/c${n}.webp`] : []});
 const list = (n: number, pic = true) => Array.from({length: n}, (_, i) => card(i, pic));
@@ -82,4 +82,26 @@ it('adds 10% per consecutive correct answer up to 30% and rounds once after the 
   expect([1, 2, 3, 4, 5].map(streak => points(10, 10, streak))).toEqual([1000, 1100, 1200, 1300, 1300]);
   expect(points(1, 10, 4)).toBe(715);
   expect(points(0, 10, 4)).toBe(650);
+});
+describe('import, more', () => {
+  const pick = (t: string) => parseRows(t).map((r) => [r.name, r.description, r.image]);
+  it('a table pasted from a spreadsheet, with pictures in C', () => expect(pick('Beaker\tGlass for mixing\thttps://x.org/b.png\nFlask\tRound\t')).toEqual([['Beaker', 'Glass for mixing', 'https://x.org/b.png'], ['Flask', 'Round', '']]));
+  it('.csv with semicolons and quotes', () => expect(pick('"Beaker; big";"Glass ""A"""\r\nFlask;Round;https://x.org/f.jpg\r\n')).toEqual([['Beaker; big', 'Glass "A"', ''], ['Flask', 'Round', 'https://x.org/f.jpg']]));
+  it('a header row is skipped', () => expect(pick('Term;Definition;Picture\nBeaker;Glass')).toEqual([['Beaker', 'Glass', '']]));
+  it('front and back as a header too', () => expect(pick('FRONT\tBack\na\tb')).toEqual([['a', 'b', '']]));
+  it('Quizlet: tabs, one card a line', () => expect(pick('acid\tgives H+\nbase\ttakes H+')).toEqual([['acid', 'gives H+', ''], ['base', 'takes H+', '']]));
+  it('Anki: # lines, its separator and html', () => expect(pick('#separator:Semicolon\n#html:true\n#notetype column:1\nBasic;H<sub>2</sub>O;water<br>liquid\nBasic;"&lt;b&gt;";tag')).toEqual([['H2O', 'water\nliquid', ''], ['<b>', 'tag', '']]));
+  it('a picture without a term is a card, a row with neither is not', () => {
+    const r = parseRows('\t\thttps://x.org/p.png\n\tonly a definition\n');
+    expect(r.map(usable)).toEqual([true, false]);
+    expect(r.map((x) => x.line)).toEqual([1, 2]);
+  });
+});
+
+it('keeps picture-only cards out of quiz prompts and answers', () => {
+  const picture = {id: 'photo', name: '', description: '', images: ['/img/beaker.webp']};
+  const named = {...picture, id: 'named', name: 'Beaker'};
+  const quiz = makeQuiz([[picture, named]], 'name', 2);
+  expect(quiz.map(q => q.cardId)).toEqual(['named']);
+  expect(quiz[0].options.map(o => o.text)).toEqual(['Beaker']);
 });

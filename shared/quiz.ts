@@ -56,7 +56,8 @@ export function makeQuestion(card: Card, deck: Card[], mode: Mode): Question {
 }
 
 export function makeQuiz(decks: Card[][], mode: Mode, count: number, only?: string[]): Question[] {
-  const all = decks.flatMap((d) => d.map((card) => ({card, d}))).filter((x) => !only || only.includes(x.card.id));
+  // Picture-only flashcards have no text for either side of a quiz question.
+  const all = decks.map((deck) => deck.filter((card) => quizName(card).trim())).flatMap((d) => d.map((card) => ({card, d}))).filter((x) => !only || only.includes(x.card.id));
   const pool = shuffle(all);
   // Alternate only when the whole selection has difficulty labels. A review may have uneven groups.
   if (pool.length && pool.every(({card}) => card.lesson?.easy !== undefined)) {

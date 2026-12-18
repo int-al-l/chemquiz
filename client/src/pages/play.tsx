@@ -72,7 +72,9 @@ export function Play() {
     try {
       const decks = game?.decks ?? await Promise.all(s.decks.map((id) => api<DeckFull>(`/api/decks/${id}`)));
       store.set('play', s);
-      setGame({decks, round: (game?.round ?? 0) + 1, q: makeQuiz(decks.map((d) => d.cards), s.mode, s.count === ALL ? total : clampInt(s.count, 1, total, 10), only)});
+      const q = makeQuiz(decks.map((d) => d.cards), s.mode, s.count === ALL ? total : clampInt(s.count, 1, total, 10), only);
+      if (!q.length) setError(tr('Add card names to play a quiz.', 'Чтобы начать квиз, добавьте названия карточек.'));
+      else setGame({decks, round: (game?.round ?? 0) + 1, q});
     } catch (e) { setError(currentLabels().errorText(e as Error)); }
     setBusy(false);
   };

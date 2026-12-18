@@ -151,10 +151,10 @@ export const Second = ({children, onClick, disabled, to, danger}: {children: Rea
 };
 
 // ---- windows: from the bottom on a phone, in the middle on a computer
-export function Panel({open, title, onClose, children, foot, tall, kind = ''}: {open: boolean; title: string; onClose: () => void; children: ReactNode; foot?: ReactNode; tall?: boolean; kind?: string}) {
+export function Panel({open, title, onClose, children, foot, tall, aside, kind = ''}: {open: boolean; title: string; onClose: () => void; children: ReactNode; foot?: ReactNode; tall?: boolean; aside?: ReactNode; kind?: string}) {
   const {t} = useI18n();
   return <Modal open={open} onOpenChange={(o) => { if (!o) onClose(); }} className="panel-modal" contentClassName={`panel ${tall ? 'tall' : ''} ${kind}`} aria-label={title}>
-    <div className="panel-head"><h2>{title}</h2><IconButton label={t('Close', 'Закрыть')} icon={Xmark} onClick={onClose} /></div>
+    <div className="panel-head"><h2>{title}</h2>{aside}<IconButton label={t('Close', 'Закрыть')} icon={Xmark} onClick={onClose} /></div>
     <div className="panel-body">{children}</div>{foot && <div className="panel-foot">{foot}</div>}
   </Modal>;
 }
