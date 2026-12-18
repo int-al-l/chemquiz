@@ -210,7 +210,7 @@ function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
     <section className="guide-modal" role="dialog" aria-modal="true" aria-label={tr('New cards per day','Новых карточек в день')}><h2>{tr("New cards per day", "Новых карточек в день")}</h2><p>{tr("You can change new cards per day for each deck in Decks.", "В разделе «Колоды» можно изменить число новых карточек в день для каждой колоды.")}</p><button type="button" className="guide-go wide" autoFocus onClick={g.got}>{tr("Got it", "Понятно")}</button></section></div>, document.body);
   if (!tip || !boxes.length) return null;
   const dim = !tip.dialog;
-  const pos = place(boxes, win, tipSize, size, wide, !!tip.inline);
+  const pos = place(boxes, win, tipSize, size, wide, !!tip.inline, tip.dialog === '.import.panel');
   const hole = (b: Box) => { const p = 0, x = b.x - p, y = b.y - p, w = b.w + 2 * p, h = b.h + 2 * p, r = Math.min(b.r, w / 2, h / 2); return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };
   return createPortal(<div className="guide-layer">
     {!dim && win && <svg className="guide-dim clear" width={size.w} height={size.h} aria-hidden="true"><path fillRule="evenodd" d={`M0 0H${size.w}V${size.h}H0Z${hole({...win, r: 16})}`} onClick={hide} /></svg>}
@@ -224,7 +224,7 @@ function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
 }
 
 /** Beside the lit element, never over it: on a phone above or below it across the screen, on a computer to the side. */
-function place(boxes: Box[], win: Box | null, t: {w: number; h: number}, v: {w: number; h: number}, wide: boolean, inline: boolean): React.CSSProperties {
+function place(boxes: Box[], win: Box | null, t: {w: number; h: number}, v: {w: number; h: number}, wide: boolean, inline: boolean, importing: boolean): React.CSSProperties {
   const b = boxes.reduce(join), gap = 16, m = 16, th = t.h || 120;
   const fits = (x: number, y: number, w: number, h: number) => x >= 8 && y >= 8 && x + w <= v.w - 8 && y + h <= v.h - 8 && !boxes.some((k) => cross({x: k.x - 8, y: k.y - 8, w: k.w + 16, h: k.h + 16, r: 0}, {x, y, w, h}));
   const clampY = (y: number) => Math.max(8, Math.min(y, v.h - th - 8));
@@ -245,6 +245,12 @@ function place(boxes: Box[], win: Box | null, t: {w: number; h: number}, v: {w: 
   const side = win && !inline ? Math.max(280, Math.min(360, v.w - win.x - win.w - gap - 8)) : w;
   const tries: [number, number, number][] = inline ? [[b.x - gap - w, b.y + b.h / 2 - th / 2, w], [b.x, b.y + b.h + gap, w], [b.x + b.w - w, b.y + b.h + gap, w]] : [];
   if (win) tries.push([win.x + win.w + gap, clampY(b.y), side], [win.x - gap - side, clampY(b.y), side]);
+  // Keep file tips inside the preview column, above the Add cards footer.
+  if (importing && win) {
+    const left = b.x + b.w + gap;
+    const width = Math.min(440, win.x + win.w - left - 24);
+    if (width >= 280) tries.push([left, clampY(b.y + b.h - th), width]);
+  }
   tries.push([b.x + b.w + gap, y0, w], [b.x - gap - w, y0, w], [b.x, b.y + b.h + gap, w], [b.x, b.y - gap - th, w], [b.x + b.w - w, b.y + b.h + gap, w]);
   for (const [x, y, ww] of tries) if (fits(x, y, ww, th)) return {left: x, top: y, width: inline ? undefined : ww};
   return {left: Math.max(8, Math.min(b.x, v.w - w - 8)), top: b.y + b.h + gap > v.h - th ? 8 : b.y + b.h + gap, width: inline ? undefined : w};
