@@ -17,7 +17,7 @@ import {Changes, Folder} from './pages/folders.tsx';
 import {NewAvatar, NewLevel} from './pages/avatars.tsx';
 import {Study} from './pages/study.tsx';
 import {Play} from './pages/play.tsx';
-import {Join, Multiplayer} from './pages/multi.tsx';
+import {Join} from './pages/multi.tsx';
 import {Board, Host} from './pages/host.tsx';
 import {initLanguage, useI18n} from './i18n.tsx';
 
@@ -56,7 +56,7 @@ function App() {
       <Route path="/f/:id/new-cards" element={<EachDeck />} /><Route path="/d/lab-glassware" element={<Navigate to="/f/lab-glassware" replace />} /><Route path="/d/:id/edit" element={editor} /><Route path="/new" element={editor} />
       <Route path="/study" element={<Study />} /><Route path="/play" element={<Play />} />
       <Route path="/d/element-names/play/chgk" element={<Navigate to="/d/element-names" replace />} />
-      <Route path="/multiplayer" element={<Multiplayer />} /><Route path="/join" element={<Multiplayer />} /><Route path="/join/:pin" element={<Join />} />
+      <Route path="/multiplayer" element={<Home multiplayer />} /><Route path="/join" element={<Home multiplayer />} /><Route path="/join/:pin" element={<Join />} />
       <Route path="/host" element={<Host />} /><Route path="/host/:pin" element={<Board />} /><Route path="*" element={<NotFound />} />
     </Routes>
     {s.user && s.fresh.length > 0 && <NewAvatar keys={s.fresh} wait={quiet > 0 || !!s.newLevel} onClose={() => setS((x) => ({...x!, fresh: []}))} />}

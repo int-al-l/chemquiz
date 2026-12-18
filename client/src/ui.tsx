@@ -272,7 +272,7 @@ export function Countdown({left, total, run, i}: {left: number; total: number; r
     <b>{Math.min(3, Math.max(1, Math.ceil(left / 1000)))}</b></div>;
 }
 /** The board is laid out for 1280 × 720 and grows or shrinks with the window; the spare side becomes part of the picture. */
-export function Stage({className = '', children}: {className?: string; children?: ReactNode}) {
+export function Stage({className = '', children, minZoom = 0}: {className?: string; children?: ReactNode; minZoom?: number}) {
   const box = useRef<HTMLDivElement>(null);
   const [v, setV] = useState(() => ({w: innerWidth, h: innerHeight}));
   useLayoutEffect(() => {
@@ -283,7 +283,7 @@ export function Stage({className = '', children}: {className?: string; children?
     o.observe(el);
     return () => o.disconnect();
   }, []);
-  const z = Math.min(v.w / 1280, v.h / 720);
+  const z = Math.max(minZoom, Math.min(v.w / 1280, v.h / 720));
   // Windows with a question stand outside the board, so they get the same scale.
   useEffect(() => { const s = document.documentElement.style; s.setProperty('--board', String(Math.max(z, .75))); return () => { s.removeProperty('--board'); }; }, [z]);
   return <div className="board-box" ref={box}><div className={`board ${className}`} style={{zoom: z, width: v.w / z, height: v.h / z}}>{children}</div></div>;

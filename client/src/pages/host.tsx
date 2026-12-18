@@ -42,11 +42,12 @@ export function Host() {
       store.set(`host-${r.pin}`, r.key); go(`/host/${r.pin}`);
     } catch (e) { setError(currentLabels().errorText(e as Error)); }
   };
-  return <Stage className="host-setup"><header><IconButton label={tr("Back", "Назад")} icon={ChevronLeft} size={28} onClick={() => go('/multiplayer')} /><h1>{tr("Host a game", "Провести игру")}</h1><LanguageSwitch /></header>{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <main>
+  return <Stage className="host-setup" minZoom={1}><header><IconButton label={tr("Back", "Назад")} icon={ChevronLeft} size={28} onClick={() => go('/multiplayer')} /><h1>{tr("Host a game", "Провести игру")}</h1><LanguageSwitch /></header>{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <main>
     <DeckTiles groups={groupsOf(l.data)} value={s.decks} onChange={(decks) => setS({...s, decks})} size={64} />
-    <div className="setup"><ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} />
+    <div className="setup"><div className="host-options"><ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} />
       <section><h2>{tr("Questions", "Вопросы")}</h2><Segments key={total} label={tr("Questions", "Вопросы")} value={total && s.count >= total ? ALL : s.count} options={[...[10, 20].filter((n) => !total || n < total).map((n): [number, string] => [n, String(n)]), [ALL, tr("All", "Все")] as [number, string]]} custom={{min: 1, max: Math.max(total, 1)}} onChange={(count) => setS({...s, count})} /></section>
       <section><h2>{tr("Seconds per question", "Секунд на вопрос")}</h2><Segments label={tr("Seconds per question", "Секунд на вопрос")} value={s.seconds} options={[[10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(seconds) => setS({...s, seconds})} /></section>
+    </div>
       <div className="create">{error && <p className="error" role="alert">{error}</p>}<Main disabled={!total || !online} onClick={() => void create()}>{tr("Create game", "Создать игру")}</Main></div></div></main>}</Stage>;
 }
 

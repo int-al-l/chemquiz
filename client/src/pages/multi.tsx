@@ -1,6 +1,6 @@
 import {currentLabels, tr} from '../i18n.tsx';
 import {useEffect, useRef, useState} from 'react';
-import {Navigate, useNavigate, useParams} from 'react-router-dom';
+import {useNavigate, useParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import {AntennaSignal, Check, Display, Xmark} from '../icons.ts';
 import {FREE_AVATARS} from '../../../shared/level.ts';
@@ -15,26 +15,35 @@ import {PlayerLobby} from './player-lobby.tsx';
 const tokenKey = (pin: string) => `game-${pin}`;
 
 /** The PIN field and the Join button: on the main page of a computer and on the Multiplayer page of a phone. */
-function JoinForm() {
+export function JoinBox({wide, onEdit}: {wide: boolean; onEdit?: (editing: boolean) => void}) {
   const go = useNavigate();
   const {online} = useSession();
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const join = async () => { try { const t = store.get(tokenKey(pin), ''); await api(`/api/live/${pin}${t ? `?token=${t}` : ''}`); go(`/join/${pin}`); } catch (e) { setError(currentLabels().errorText(e as Error)); } };
-  return <form className="join" onSubmit={(e) => { e.preventDefault(); if (pin.length === 6) void join(); }}><input className={`field pin ${error ? 'bad' : ''}`} inputMode="numeric" autoComplete="off" aria-label={tr("Game PIN", "Код игры")} aria-invalid={!!error} placeholder={tr("Game PIN", "Код игры")} value={pin.length > 3 ? `${pin.slice(0, 3)} ${pin.slice(3)}` : pin}
-        onChange={(e) => { setPin(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); }} />{error && <p className="error" role="alert">{error}</p>}<Main disabled={pin.length < 6 || !online} onClick={() => void join()}>{tr("Join", "Присоединиться")}</Main></form>;
-}
-export function JoinBox() {
-  const go = useNavigate();
-  const {online} = useSession();
-  return <section className="card-box join-box" aria-label={tr("Multiplayer", "Мультиплейер")}><Tile kind="users" size={88} /><h2>{tr("Multiplayer", "Мультиплейер")}</h2><JoinForm /><Second disabled={!online} onClick={() => go('/host')}><Icon data={Display} size={20} />{tr("Host a game", "Провести игру")}</Second></section>;
-}
-export function Multiplayer() {
-  const go = useNavigate();
-  const {online} = useSession();
-  if (useWide()) return <Navigate to="/" replace />;
-  return <Page title={tr("Multiplayer", "Мультиплейер")} back="/" className="multi"><div className="box"><Tile kind="users" size={56} /><JoinForm /></div>
-    <button type="button" className="box host" disabled={!online} onClick={() => go('/host')}><Tile kind="host" size={56} /><b>{tr("Host a game", "Провести игру")}</b></button></Page>;
+  const title = tr("Multiplayer", "Мультиплейер");
+  const host = tr("Host a game", "Провести игру");
+  const label = tr("Game PIN", "Код игры");
+  return <>
+    <section className={wide ? 'card-box join-box' : 'box'} aria-label={title}>
+      <Tile kind="users" size={wide ? 88 : 56} />
+      {wide && <h2>{title}</h2>}
+      <form className="join" onSubmit={(e) => { e.preventDefault(); if (pin.length === 6) void join(); }}>
+        <input className={`field pin ${error ? 'bad' : ''}`} inputMode="numeric" autoComplete="off" aria-label={label} aria-invalid={!!error} placeholder={label}
+          value={pin.length > 3 ? `${pin.slice(0, 3)} ${pin.slice(3)}` : pin}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
+            setPin(digits);
+            onEdit?.(!!digits);
+            setError('');
+          }} />
+        {error && <p className="error" role="alert">{error}</p>}
+        <Main disabled={pin.length < 6 || !online} onClick={() => void join()}>{tr("Join", "Присоединиться")}</Main>
+      </form>
+      {wide && <Second disabled={!online} onClick={() => go('/host')}><Icon data={Display} size={20} />{host}</Second>}
+    </section>
+    {!wide && <button type="button" className="box host" disabled={!online} onClick={() => go('/host')}><Tile kind="host" size={56} /><b>{host}</b></button>}
+  </>;
 }
 
 const guestAvatars = AVATARS.filter(a => FREE_AVATARS.includes(a.id));
