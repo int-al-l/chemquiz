@@ -3,7 +3,7 @@ import {randomBytes, randomInt} from 'node:crypto';
 import type {WebSocket} from 'ws';
 import {FREE_AVATARS, starterAvatar} from '../shared/level.ts';
 import avatars from '../shared/avatars.json' with {type: 'json'};
-import {points} from '../shared/points.ts';
+import {MAX_STREAK, points} from '../shared/points.ts';
 import {clampInt, makeQuiz} from '../shared/quiz.ts';
 import type {Card, Mode, Question} from '../shared/quiz.ts';
 import {badName} from './names.ts';
@@ -17,7 +17,7 @@ const LOBBY_MS = 6 * 3_600_000;
 
 interface Player {
   token: string; id: number; name: string; avatar: number; avatarNumber?: number; userId: number | null; ws: WebSocket | null;
-  score: number; right: number; gained: number; choice: number | null; place: number; wrong: string[];
+  score: number; streak: number; right: number; gained: number; choice: number | null; place: number; wrong: string[];
 }
 const playerInfo = ({id, name, avatar, avatarNumber, score}: Player) => ({id, name, avatar, avatarNumber, score});
 type Phase = 'lobby' | 'countdown' | 'question' | 'result' | 'final';
@@ -95,7 +95,7 @@ export class Room {
       this.phase = 'lobby';
       for (const [k, p] of this.players) {
         if (!p.ws) this.players.delete(k);
-        else Object.assign(p, {score: 0, right: 0, gained: 0, choice: null, place: 0, wrong: []});
+        else Object.assign(p, {score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: []});
       }
       this.run(LOBBY_MS, () => this.end());
       this.push();
@@ -137,7 +137,7 @@ export class Room {
       if (!name || badName(name)) return {error: 'Choose another name'};
       if ([...this.players.values()].some((x) => x.name.toLowerCase() === name.toLowerCase())) return {error: 'Name is taken'};
       p = {token: randomBytes(18).toString('base64url'), id: this.nextId++, name, ...this.gameAvatar(user?.avatar ?? starterAvatar(m.avatar)), userId: user?.id ?? null,
-        ws: null, score: 0, right: 0, gained: 0, choice: null, place: 0, wrong: []};
+        ws: null, score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: []};
       this.players.set(p.token, p);
     }
     if (p.ws && p.ws !== ws) p.ws.close();
@@ -167,7 +167,7 @@ export class Room {
     if (!p || this.phase !== 'question' || this.paused || i !== this.i || p.choice !== null) return;
     if (!Number.isInteger(choice) || (choice as number) < 0 || (choice as number) >= q.options.length) return;
     p.choice = choice as number;
-    if (p.choice === q.correct) p.gained = points(this.remaining, this.settings.seconds * 1000);
+    if (p.choice === q.correct) p.gained = points(this.remaining, this.settings.seconds * 1000, p.streak + 1);
     this.checkAll();
     this.push();
   }
@@ -200,6 +200,7 @@ export class Room {
     this.phase = 'result';
     for (const p of this.players.values()) {
       p.score += p.gained;
+      p.streak = p.choice === q.correct ? Math.min(MAX_STREAK, p.streak + 1) : 0;
       if (p.choice === q.correct) p.right++; else p.wrong.push(q.cardId);
     }
     this.rank();
@@ -262,7 +263,7 @@ export class Room {
     };
   }
   private forHost(common: object) {
-    const row = (p: Player) => ({...playerInfo(p), gained: p.gained, place: p.place});
+    const row = (p: Player) => ({...playerInfo(p), streak: p.streak, gained: p.gained, place: p.place});
     const s = this.phase === 'lobby' ? this.active : this.sorted();
     return {
       ...common, pin: this.pin, revealed: this.revealed,

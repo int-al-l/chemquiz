@@ -3,7 +3,7 @@ import {tr} from './i18n.tsx';
 import {useEffect, useRef, useState} from 'react';
 import {startCountdown} from './playTimer.ts';
 
-export interface Row {id: number; name: string; avatar: number; avatarNumber?: number; score: number; gained: number; place: number}
+export interface Row {streak: number; id: number; name: string; avatar: number; avatarNumber?: number; score: number; gained: number; place: number}
 export interface Live {
   phase: 'lobby' | 'countdown' | 'question' | 'result' | 'final'; title: string; icon: number | string; count: number; paused: boolean; leftMs: number; totalMs: number; seconds: number;
   i: number; n: number; answered: number; revealed: boolean; at: number;

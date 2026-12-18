@@ -77,3 +77,9 @@ describe('import', () => {
 describe('levels', () => {
   it.each([[0, 1, 0, 20], [19, 1, 19, 20], [20, 2, 0, 40], [60, 3, 0, 60], [821, 9, 101, 180], [900, 10, 0, 200], [1100, 11, 0, 220], [3800, 20, 0, 400]])('%i XP', (xp, level, have, need) => expect(levelOf(xp)).toEqual({level, have, need}));
 });
+
+it('adds 10% per consecutive correct answer up to 30% and rounds once after the bonus', () => {
+  expect([1, 2, 3, 4, 5].map(streak => points(10, 10, streak))).toEqual([1000, 1100, 1200, 1300, 1300]);
+  expect(points(1, 10, 4)).toBe(715);
+  expect(points(0, 10, 4)).toBe(650);
+});
