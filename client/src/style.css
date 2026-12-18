@@ -697,3 +697,10 @@ button.guide-dim { width: 100%; height: 100%; border: 0; padding: 0; background:
 .import-files .add { min-width: 0; min-height: 48px; }
 .import-files .zip-btn span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .import .part .error { overflow-wrap: anywhere; max-height: 5em; overflow: auto; }
+
+/* Hide the previous frame immediately when a modal mounts. */
+body:has(.g-modal) .guide-layer[data-page-guide] { display: none; }
+.library .panel-head .info { margin-left: auto; color: var(--link); }
+.library-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 14px; background: #fff5e3; border-radius: 12px; font-size: 15px; line-height: 1.4; }
+.library-hint span { flex: 1 1 260px; }
+.library-hint .link { margin-left: auto; }

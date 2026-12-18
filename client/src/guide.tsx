@@ -189,13 +189,18 @@ function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
   const card = useRef<HTMLDivElement>(null);
   const [tipSize, setTipSize] = useState({w: 0, h: 0});
   const scrolled = useRef('');
+  // Pause page tips while a modal owns the screen, including nested dialogs.
+  const blocked = () => {
+    const modal = Array.from(document.querySelectorAll('.g-modal')).filter(visible).at(-1);
+    return !!modal && (!tip?.dialog || !modal.querySelector(tip.dialog));
+  };
   // Where things are is read every frame: windows slide in, lists load and pages scroll.
   useEffect(() => {
     const targets = tip?.targets; if (!targets) { setBoxes([]); return; }
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const els = targets.map(find).filter((x): x is HTMLElement => !!x);
+      const els = blocked() ? [] : targets.map(find).filter((x): x is HTMLElement => !!x);
       if (els[0] && scrolled.current !== `${step}${s.nonce}`) { scrolled.current = `${step}${s.nonce}`; els[0].scrollIntoView({block: 'nearest'}); }
       let list: Box[] = els.map((el) => { const r = el.getBoundingClientRect(); return {x: r.left, y: r.top, w: r.width, h: r.height, r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8}; });
       // Several parts of one block are lit as one.
@@ -211,14 +216,14 @@ function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
   }, [step, s.nonce, wide]);
   // Save is shown for three seconds, and again after every new card.
   useEffect(() => { if (step !== 'a-ready') return; const t = setTimeout(hide, 3000); return () => clearTimeout(t); }, [step, s.nonce]);
-  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape') hide(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
-  if (step === 's-modal') return createPortal(<div className="guide-layer"><button type="button" className="guide-dim plain" aria-label={tr('Hide tip','Скрыть подсказку')} onClick={hide} />
+  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !blocked()) hide(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [step]);
+  if (step === 's-modal') return createPortal(<div className="guide-layer" data-page-guide><button type="button" className="guide-dim plain" aria-label={tr('Hide tip','Скрыть подсказку')} onClick={hide} />
     <section className="guide-modal" role="dialog" aria-modal="true" aria-label={tr('New cards per day','Новых карточек в день')}><h2>{tr("New cards per day", "Новых карточек в день")}</h2><p>{tr("You can change new cards per day for each deck in Decks.", "В разделе «Колоды» можно изменить число новых карточек в день для каждой колоды.")}</p><button type="button" className="guide-go wide" autoFocus onClick={g.got}>{tr("Got it", "Понятно")}</button></section></div>, document.body);
   if (!tip || !boxes.length) return null;
   const dim = !tip.dialog;
   const pos = place(boxes, win, tipSize, size, wide, !!tip.inline, tip.dialog === '.import.panel');
   const hole = (b: Box) => { const p = 0, x = b.x - p, y = b.y - p, w = b.w + 2 * p, h = b.h + 2 * p, r = Math.min(b.r, w / 2, h / 2); return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };
-  return createPortal(<div className="guide-layer">
+  return createPortal(<div className="guide-layer" data-page-guide={!tip.dialog || undefined}>
     {!dim && win && <svg className="guide-dim clear" width={size.w} height={size.h} aria-hidden="true"><path fillRule="evenodd" d={`M0 0H${size.w}V${size.h}H0Z${hole({...win, r: 16})}`} onClick={hide} /></svg>}
     {dim && <svg className="guide-dim" width={size.w} height={size.h} aria-hidden="true"><path fillRule="evenodd" d={`M0 0H${size.w}V${size.h}H0Z${boxes.map(hole).join('')}`} onClick={hide} /></svg>}
     {boxes.map((b, i) => <div key={i} className="guide-ring" style={{left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: b.r}} />)}

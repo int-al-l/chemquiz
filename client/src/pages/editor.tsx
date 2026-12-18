@@ -6,7 +6,7 @@ import {Navigate, useNavigate, useParams} from 'react-router-dom';
 import {Checkbox, Icon} from '@gravity-ui/uikit';
 import {Camera, Check, FileArrowDown, Funnel, Layers, Picture, PicturePlus, Plus, Xmark} from '../icons.ts';
 import {tr, ruPlural, useI18n} from '../i18n.tsx';
-import {api, matches, newId, uploadPhoto} from '../api.ts';
+import {api, store, matches, newId, uploadPhoto} from '../api.ts';
 import type {Card, DeckFull} from '../api.ts';
 import {matchPhoto, zipPhotos, type Photos} from '../import-photos.ts';
 import {parseRows, sheetRows, usable, isLink} from '../import.ts';
@@ -64,6 +64,7 @@ function Form({deck}: {deck: DeckFull | null}) {
   const focus = useRef('');
   useEffect(() => { const f = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); }; addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f); }, [dirty]);
   const add = (c: Partial<Card>[], scroll = true) => {
+    if (c.length && g.replay && g.step === 'a-add') g.go('a-ready');
     const fresh = c.map((x) => ({id: newId(), name: '', description: '', images: [], ...x, wide: !!x.description}));
     setList((s) => [...s, ...fresh]);
     if (fresh.length === 1) focus.current = fresh[0].id;
@@ -155,6 +156,11 @@ function CardPanel({card, onClose, onDone}: {card: Draft | null; onClose: () => 
 type LibCard = Card & {topic: string; otherName?: string};
 function Library({open, onClose, onAdd}: {open: boolean; onClose: () => void; onAdd: (c: LibCard[]) => void}) {
   const {t, cards, lang} = useI18n();
+  const {user} = useSession();
+  const g = useGuide();
+  const hintKey = `library-tip:${user?.id}`;
+  const [hint, setHint] = useState(false);
+  const dismiss = () => { setHint(false); store.set(hintKey, true); };
   const [all, setAll] = useState<LibCard[]>([]);
   const [failed, setFailed] = useState(false);
   const [q, setQ] = useState('');
@@ -163,14 +169,22 @@ function Library({open, onClose, onAdd}: {open: boolean; onClose: () => void; on
   const [filter, setFilter] = useState<string[] | null>(null);
   const wide = useWide();
   const load = () => { setFailed(false); api<{cards: LibCard[]}>('/api/library').then((r) => setAll(r.cards), () => setFailed(true)); };
-  useEffect(() => { if (open) { setOn([]); if (!all.length) load(); } }, [open]);
+  useEffect(() => { if (open) {
+    setHint(g.step === 'a-add' || !store.get(hintKey, false));
+    setOn([]);
+    if (!all.length) load();
+  } else setFilter(null); }, [open]);
   const names = [...new Set(all.map((c) => c.topic))].sort((a, b) => a.localeCompare(b, lang));
   const show = all.filter((c) => matches(c.name, q, c.otherName) && (!topics.length || topics.includes(c.topic)));
   const picked = show.length > 0 && show.every((c) => on.includes(c.id));
   const title = `${topics.length === 1 ? topics[0] : topics.length ? t(`${topics.length} topics`, `${topics.length} ${ruPlural(topics.length, 'тема', 'темы', 'тем')}`) : t('All topics', 'Все темы')} · ${cards(show.length)}`;
-  return <><Panel tall kind="library" open={open} title={t('Library', 'Каталог карточек')} onClose={onClose} foot={<Main disabled={!on.length} onClick={() => onAdd(all.filter((c) => on.includes(c.id)))}>{on.length ? `${t('Add', 'Добавить')} ${cards(on.length, true)}` : t(tr("Add cards", "Добавить карточки"), 'Добавить карточки')}</Main>}>
+  return <><Panel tall kind="library" open={open} aside={<IconButton className="info" icon={CircleInfo} label={t('How to use the library', 'Как пользоваться каталогом')} onClick={() => { if (hint) dismiss(); else setHint(true); }} />} title={t('Library', 'Каталог карточек')} onClose={onClose} foot={<Main disabled={!on.length} onClick={() => onAdd(all.filter((c) => on.includes(c.id)))}>{on.length ? `${t('Add', 'Добавить')} ${cards(on.length, true)}` : t('Add cards', 'Добавить карточки')}</Main>}>
     {wide && <div className="topics" role="group" aria-label={t('Topics', 'Темы')}><label><span>{t('All topics', 'Все темы')}</span><small>{all.length}</small><Checkbox size="l" checked={!topics.length} onUpdate={() => setTopics([])} /></label>{names.map((t) => <label key={t}><span>{t}</span><small>{all.filter((c) => c.topic === t).length}</small><Checkbox size="l" checked={topics.includes(t)} onUpdate={(v) => setTopics(v ? [...topics, t] : topics.filter((x) => x !== t))} /></label>)}</div>}
     <div className="lib-main"><div className="with-filter"><Search value={q} onChange={setQ} label={t('Search cards', 'Поиск карточек')} />{!wide && <button type="button" className={`icon-btn filter ${topics.length ? 'on' : ''}`} aria-label={topics.length ? t(`Topics, ${topics.length} selected`, `Выбрано тем — ${topics.length}`) : t('Topics', 'Темы')} onClick={() => setFilter(topics)}><Icon data={Funnel} size={20} />{topics.length > 0 && <i>{topics.length}</i>}</button>}</div>
+    {hint && <div className="library-hint" role="note">
+      <span>{t('Build your own deck from other people’s cards. Search or filter by topic, select the cards you want, then tap Add cards.', 'Соберите свою колоду из карточек других авторов. Найдите их через поиск или выберите тему, отметьте нужные карточки и нажмите «Добавить».')}</span>
+      <button type="button" className="link" onClick={dismiss}>{t('Got it', 'Понятно')}</button>
+    </div>}
     {failed ? <Failed again={load} /> : <><div className="lib-head"><span>{title}</span>{show.length > 0 && <button type="button" className="link" onClick={() => setOn(picked ? on.filter((id) => !show.some((c) => c.id === id)) : [...new Set([...on, ...show.map((c) => c.id)])])}>{picked ? t('Clear', 'Снять выделение') : t('Select all', 'Выбрать все')}</button>}</div>
       <div className="lib">{show.map((c) => { const s = on.includes(c.id); return <button type="button" key={c.id} aria-pressed={s} onClick={() => setOn(s ? on.filter((x) => x !== c.id) : [...on, c.id])}><span>{c.images[0] ? <img className="pic" loading="lazy" src={c.images[0]} alt="" /> : c.description}{s && <i><Icon data={Check} size={14} /></i>}</span><b>{c.name}</b></button>; })}</div>{all.length > 0 && !show.length && <p className="nothing">{t('Nothing found', 'Ничего не найдено')}</p>}</>}</div>
   </Panel>
