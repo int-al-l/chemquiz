@@ -1064,6 +1064,23 @@ it('stores presets and uploaded covers for decks and folders', async () => {
   }
 });
 describe('guides and import', () => {
+  it('flags only the first deck for Study, whether created or saved', async () => {
+    const create = (cookie: string) => call(cookie, 'POST', '/api/decks', {name: 'Words', cards: words(2)});
+    const author = await signIn('Author'), reader = await signIn('Reader');
+    const first = await create(author);
+    expect(first.firstDeck).toBe(true);
+    expect((await create(author)).firstDeck).toBe(false);
+    const path = `/api/decks/${first.id}`;
+    await call(author, 'PUT', path + '/public', {public: true});
+    const save = (cookie: string) => call(cookie, 'PUT', path + '/saved');
+    expect((await save(reader)).firstDeck).toBe(true);
+    expect((await save(reader)).firstDeck).toBe(false);
+    expect((await create(reader)).firstDeck).toBe(false);
+    const owner = await signIn('Owner');
+    await create(owner);
+    expect((await save(owner)).firstDeck).toBe(false);
+  });
+
   it('the flags of the guides start off and are kept by the account', async () => {
     const me = await signIn('Gina');
     expect((await call(me, 'GET', '/api/me')).user).toMatchObject({studyGuideDone: false, importGuideDone: false});

@@ -166,16 +166,18 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     });
     for (const id of old) if (!kept.has(id)) db.prepare('DELETE FROM cards WHERE id = ?').run(id);
   };
+  const emptyLibrary = (u: User) => myDeckIds(db, u.id).length === 0;
   app.post('/api/decks', deckBody, (req, reply) => {
     const u = need(req, reply); if (!u) return;
     const b = req.body as Body;
     if (wrong(b)) return reply.code(400).send({error: 'Every card needs a name and a picture or a description'});
     const id = randomBytes(8).toString('base64url'), now = Date.now();
+    const firstDeck = emptyLibrary(u);
     db.transaction(() => {
       db.prepare('INSERT INTO decks (id, owner_id, author, name, icon, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(id, u.id, u.name, b.name.trim(), b.icon ?? (id.charCodeAt(0) % ICONS), now, now);
       writeCards(id, b.cards);
     })();
-    reply.code(201).send({id});
+    reply.code(201).send({id, firstDeck});
   });
   const own = (req: FastifyRequest, reply: FastifyReply) => {
     const u = need(req, reply); if (!u) return null;
@@ -210,8 +212,9 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const u = need(req, reply); if (!u) return;
     const d = visible((req.params as {id: string}).id, u);
     if (!d) return reply.code(404).send({error: 'Deck not found'});
+    const firstDeck = emptyLibrary(u);
     if (d.owner_id !== u.id) db.prepare('INSERT OR IGNORE INTO saved VALUES (?,?,?)').run(u.id, d.id, Date.now());
-    reply.send({ok: true});
+    reply.send({ok: true, firstDeck});
   });
   app.delete('/api/decks/:id/saved', (req, reply) => {
     const u = need(req, reply); if (!u) return;

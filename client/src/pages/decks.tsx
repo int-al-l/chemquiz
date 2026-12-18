@@ -210,16 +210,29 @@ export function Deck() {
   const g = useGuide();
   const [ask, setAsk] = useState<Asking | null>(null);
   const loc = useLocation();
-  const afterSave = (then: boolean) => {
-    const next = askNow(user, then);
-    if (next.how) g.start('save', 'how');
+  const afterSave = (firstDeck: boolean, then = false) => {
+    if (firstDeck) g.start('save', 'how');
     else g.end();
-    setAsk({...next, guided: next.how});
+    setAsk({how: firstDeck, guided: firstDeck, then});
   };
   const change = () => { if (g.step === 'c-row' && !g.replay) { g.go('pick'); setAsk({how: false, guided: true}); } else setAsk({how: false}); };
-  // A new deck or a press on Study elsewhere brings the question along; it is asked once.
-  useEffect(() => { const a = (loc.state as {ask?: Asking} | null)?.ask; if (a) { if (a.how && !a.only) afterSave(!!a.then); else setAsk(a); go(loc.pathname + loc.search, {replace: true, state: null}); } }, [loc.state]);
-  const save = async (on: boolean, then = false) => { l.setData({...d!, saved: on}); try { await api(`/api/decks/${d!.id}/saved`, on ? 'PUT' : 'DELETE', {}); if (on) afterSave(then); } finally { l.again(); list?.again(); } };
+  // Consume the creation result once, so refreshing the deck won't reopen the guide.
+  useEffect(() => {
+    const firstDeck = (loc.state as {firstDeck?: boolean} | null)?.firstDeck;
+    if (typeof firstDeck !== 'boolean') return;
+    afterSave(firstDeck);
+    go(loc.pathname + loc.search, {replace: true, state: null});
+  }, [loc.state]);
+  const save = async (on: boolean, then = false) => {
+    const path = `/api/decks/${d!.id}/saved`;
+    l.setData({...d!, saved: on});
+    try {
+      if (on) {
+        const {firstDeck} = await api<{firstDeck: boolean}>(path, 'PUT', {});
+        afterSave(firstDeck, then);
+      } else await api(path, 'DELETE', {});
+    } finally { l.again(); list?.again(); }
+  };
   // Back from the sign-in: the deck is saved by itself.
   useEffect(() => { if (user && d && p.get('save')) { setP({}, {replace: true}); if (!d.own && !d.saved && !d.inFolder) void save(true); } }, [user, d?.id]);
   if (!d) return <Page wide back="/decks" title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
