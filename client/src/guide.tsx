@@ -117,7 +117,7 @@ export function GuideProvider({children}: {children: ReactNode}) {
       return p === '/new' ? x : {...x, flow: null, step: null};
     });
   }, [loc.pathname]);
-  return <Ctx.Provider value={g}>{children}{s.step && !s.hidden && <Layer s={s} g={g} hide={() => setS((x) => ({...x, hidden: true}))} />}</Ctx.Provider>;
+  return <Ctx.Provider value={g}>{children}{s.step && !s.hidden && <Layer key={s.step} s={s} g={g} hide={() => setS((x) => ({...x, hidden: true}))} />}</Ctx.Provider>;
 }
 
 // ---- what each step shows
