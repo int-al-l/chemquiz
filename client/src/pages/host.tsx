@@ -1,3 +1,4 @@
+import {Flame} from '@gravity-ui/icons';
 import {MAX_STREAK} from '../../../shared/points.ts';
 import {currentLabels, tr, LanguageSwitch} from '../i18n.tsx';
 import {useEffect, useMemo, useRef, useState} from 'react';
@@ -98,7 +99,7 @@ export function Board() {
       <QuestionReview s={s} />
       <div className="board-standings">
         <p><Icon data={Persons} size={30} />{tr('Correct', 'Ответили верно')} {s.right} / {s.count}</p>
-        <ol className="top5">{s.players!.map((p) => <li key={p.id}><span>{p.place}</span><Avatar n={p.avatar} avatarNumber={p.avatarNumber} size={48} /><b>{p.streak === MAX_STREAK && <span role="img" aria-label={tr('Maximum streak, +30%', 'Максимальная серия, +30%')}>🔥 </span>}{p.name}</b><em className={p.gained ? '' : 'none'}>+{fmt(p.gained)}</em><Points n={p.score} size={24} /></li>)}</ol>
+        <ol className="top5">{s.players!.map((p) => <li key={p.id}><span>{p.place}</span><Avatar n={p.avatar} avatarNumber={p.avatarNumber} size={48} /><b>{p.streak === MAX_STREAK && <span role="img" aria-label={tr('Maximum streak, +30%', 'Максимальная серия, +30%')} style={{color: '#FF6B00', verticalAlign: 'middle', marginRight: 6, display: 'inline-flex'}}><Icon data={Flame} size={24} /></span>}{p.name}</b><em className={p.gained ? '' : 'none'}>+{fmt(p.gained)}</em><Points n={p.score} size={24} /></li>)}</ol>
         <Main onClick={() => live.send({t: 'next', i: s.i})}>
           {s.i + 1 === s.n ? tr('Show results', 'Показать итоги') : tr('Next', 'Далее')}
         </Main>
