@@ -1,4 +1,4 @@
-import {useGuide} from '../guide.tsx';
+import {useDeckHint, useGuide} from '../guide.tsx';
 import {PaceLine, PaceWindow, askNow, deckPaceText, folderPaceText} from './pace.tsx';
 import type {Ask as Asking} from './pace.tsx';
 import {tr, useI18n, LanguageSwitch} from '../i18n.tsx';
@@ -81,6 +81,7 @@ export function Decks(p: {only?: 'mine' | 'explore'}) {
 }
 function DeckList({only}: {only?: 'mine' | 'explore'}) {
   const g = useGuide();
+  const hint = useDeckHint();
   const {user} = useSession();
   const [p, setP] = useSearchParams();
   const q = p.get('q') ?? '';
@@ -99,7 +100,7 @@ function DeckList({only}: {only?: 'mine' | 'explore'}) {
   const create = user ? <div className="creates"><Link className="deck create" to="/new"><Icon data={Plus} size={20} />{tr("Create a deck", "Создать колоду")}</Link><button type="button" className="deck create" aria-label={tr("New folder", "Новая папка")} onClick={() => setNaming(true)}><Icon data={FolderPic} size={22} /><Icon data={Plus} size={16} /></button></div>
     : <div className="deck create off"><span><Icon data={Plus} size={20} />{tr("Create a deck", "Создать колоду")}</span><button className="link" onClick={() => signIn('/new')}>{tr("Sign in", "Войти")}</button></div>;
   if (only === 'mine' && !user) return <Navigate to="/decks" replace />;
-  return <Page wide title={only === 'mine' ? tr("My decks", "Мои колоды") : only === 'explore' ? tr("Explore", "Каталог") : tr("Decks", "Колоды")} back={only ? '/decks' : '/'} className="decks" right={user && <InfoButton label={tr('How it works', 'Как это работает')} onClick={() => g.replayOf(['a-decks'])} />}>
+  return <Page wide title={only === 'mine' ? tr("My decks", "Мои колоды") : only === 'explore' ? tr("Explore", "Каталог") : tr("Decks", "Колоды")} back={only ? '/decks' : '/'} className="decks" foot={hint} right={user && <InfoButton label={tr('How it works', 'Как это работает')} onClick={() => g.replayOf(['a-decks'])} />}>
     <Search value={q} onChange={(v) => setP(v ? {q: v} : {}, {replace: true})} />
     {l.error && !d ? <Failed error={l.error} again={l.again} /> : !d ? <Waiting slow={l.slow} /> : <>
       {only !== 'explore' && (user ? (idle || mine.length > 0) && <>{!only && <Head tour="mine-head" t={tr("My decks", "Мои колоды")} to={idle && mine.length > 0 ? '/decks/mine' : undefined} />}{idle && mine.length > 0 && <p className="per-day">{tr(`${d.perDay} new a day in total`, `Всего новых карточек в день · ${d.perDay}`)}</p>}<div className="grid3" data-tour="mine">{idle && create}<DeckPreview limited={cut} items={mine} render={show} /></div></> : idle && create)}

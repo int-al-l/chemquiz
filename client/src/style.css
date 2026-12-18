@@ -642,6 +642,18 @@ a { color: inherit; text-decoration: none; } b, strong { font-weight: 600; } but
   .grid3 > .deck-more { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px; }
 }
 /* ---- guides: dim with holes, orange frames, white tips */
+/* Keep the guide frame on the scroll container, independent of list height. */
+.decks:has(.deck-notice) .col { height: 100dvh; flex: none; isolation: isolate; }
+.decks:has(.deck-notice) main {
+  position: relative; z-index: 3; overflow-y: auto; overscroll-behavior: contain;
+  margin: 14px 12px 0; padding: 12px; background: white; border-radius: 14px;
+  box-shadow: 0 0 0 4px #ffbe5c, 0 0 0 7px rgba(255, 190, 92, .35);
+}
+.decks:has(.deck-notice) main > * { flex-shrink: 0; }
+.decks .foot:has(.deck-notice) { position: static; flex: none; background: transparent; padding-top: 18px; }
+.decks .foot .guide-dim { z-index: 2; }
+.deck-notice { position: relative; z-index: 3; max-height: 36dvh; overflow-y: auto; padding: 14px 16px 10px; background: white; border-radius: 14px; line-height: 22px; }
+.deck-notice .guide-row { margin-top: 6px; }
 .guide-layer { position: fixed; inset: 0; z-index: 1100; pointer-events: none; font-family: 'Inter Variable', Inter, system-ui, sans-serif; }
 .guide-dim { position: fixed; inset: 0; pointer-events: none; } .guide-dim path { fill: rgba(14, 26, 53, .55); pointer-events: auto; cursor: default; } .guide-dim.clear path { fill: transparent; }
 button.guide-dim { width: 100%; height: 100%; border: 0; padding: 0; background: rgba(14, 26, 53, .55); pointer-events: auto; cursor: default; }

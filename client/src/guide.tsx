@@ -38,6 +38,9 @@ export interface Guide {
   on: (step: Step, f: (() => void) | null) => void;
 }
 const Ctx = createContext<Guide>(null!);
+const DeckHint = createContext<ReactNode>(null);
+export const useDeckHint = () => useContext(DeckHint);
+
 export const useGuide = () => useContext(Ctx);
 /** Lets a page answer Got it in its step. */
 export function useGot(step: Step, f: () => void) {
@@ -114,7 +117,33 @@ export function GuideProvider({children}: {children: ReactNode}) {
       return p === '/new' ? x : {...x, flow: null, step: null};
     });
   }, [loc.pathname]);
-  return <Ctx.Provider value={g}>{children}{s.step && !s.hidden && <Layer key={s.step} s={s} g={g} hide={() => setS((x) => ({...x, hidden: true}))} />}</Ctx.Provider>;
+  const wide = useWide();
+  const inList = !wide && (s.step === 'a-decks' || s.step === 'c-decks');
+  const hide = useCallback(() => setS((x) => ({...x, hidden: true})), []);
+  const active = s.step && !s.hidden;
+  return <Ctx.Provider value={g}>
+    <DeckHint.Provider value={active && inList && <DeckNotice key={s.step + String(!!s.replay)} s={s} g={g} hide={hide} />}>{children}</DeckHint.Provider>
+    {active && !inList && <Layer key={s.step} s={s} g={g} hide={hide} />}
+  </Ctx.Provider>;
+}
+
+function DeckNotice({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
+  useEffect(() => {
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !Array.from(document.querySelectorAll('.g-modal')).some(visible)) hide();
+    };
+    addEventListener('keydown', escape);
+    return () => removeEventListener('keydown', escape);
+  }, [hide]);
+  return <>
+    <button type="button" className="guide-dim" aria-label={tr('Hide tip', 'Скрыть подсказку')} onClick={hide} />
+    <div className="deck-notice" role="status">
+    <b>{tipOf(s.step!, false)?.text}</b>
+    <div className="guide-row">
+      <button type="button" className="guide-skip" onClick={g.skip}>{tr("Skip", "Пропустить")}</button>
+      {s.replay && <button type="button" className="guide-go" onClick={g.got}>{s.replay.at(-1) === s.step ? tr("Got it", "Понятно") : tr("Next", "Далее")}</button>}
+    </div>
+  </div></>;
 }
 
 // ---- what each step shows
@@ -141,7 +170,7 @@ const Table = () => <table className="tip-table">
 const imp = (n: number, text: string, body: ReactNode, target: string): Tip => ({targets: [[target]], text, body, btn: 'Next', skip: true, count: `${n} / 4`, dialog: '.import.panel'});
 function tipOf(step: Step, wide: boolean): Tip | null {
   switch (step) {
-    case 'a-decks': return {targets: wide ? [['.side-list']] : [['.decks .search'], ['[data-tour=mine-head]'], ['[data-tour=mine]'], ['[data-tour=explore-head]'], ['[data-tour=explore]']], text: tr("Create your own deck or pick one from Explore", "Создайте свою колоду или выберите готовую в каталоге"), skip: true};
+    case 'a-decks': return {targets: wide ? [['.side-list']] : undefined, text: tr("Create your own deck or pick one from Explore", "Создайте свою колоду или выберите готовую в каталоге"), skip: true};
     case 'a-save': return {targets: [['[data-tour=save-deck]', '.deck-save:not([disabled])']], text: tr("Save the deck to study it", "Сохраните колоду для обучения"), skip: true, inline: true};
     case 'a-name': return {targets: [['.editor .deck-name']], text: tr("Name your deck", "Назовите колоду"), skip: true, btn: 'Got it'};
     case 'imp-btn': return {targets: [['[data-tour=import]']], text: tr("Have a list in a spreadsheet? Import it to add many cards at once", "Уже есть таблица? Импортируйте её, чтобы добавить сразу много карточек"), skip: true, btn: 'Got it'};
@@ -153,7 +182,7 @@ function tipOf(step: Step, wide: boolean): Tip | null {
     case 'imp-4': return imp(4, tr("Let AI make the file", "Как подготовить файл с помощью ИИ"), <p>{tr("Ask any AI chat, for example: “Make a table of 20 lab glassware items: name in column A, a short definition in B”. Then paste the result here and check it.", "Попросите ИИ составить таблицу из 20 предметов лабораторной посуды с названием в столбце A и кратким определением в B. Вставьте результат сюда и проверьте его.")}</p>, '.import .line-btn');
     case 'imp-wait': return null;
     case 'imp-add': return {targets: [['.import .panel-foot .main-btn']], text: tr("Check the rows and add them as cards", "Проверьте строки и добавьте карточки"), skip: true, dialog: '.import.panel'};
-    case 'c-decks': return {targets: wide ? [['.side-list .side-rows']] : [['[data-tour=mine-head]'], ['[data-tour=mine]']], text: tr("Pick a deck to study", "Выберите колоду для обучения"), skip: true};
+    case 'c-decks': return {targets: wide ? [['.side-list .side-rows']] : undefined, text: tr("Pick a deck to study", "Выберите колоду для обучения"), skip: true};
     case 'c-row': return {targets: [['[data-tour=pace-line]']], text: tr("Choose how many new cards a day go to Study", "Выберите число новых карточек в день"), skip: true};
     case 'how': return null;
     case 'pick': return {targets: [['[data-tour=opt5]']], text: tr("Start with 5 a day", "Начните с 5 карточек в день"), skip: true, dialog: '.pace.panel'};
