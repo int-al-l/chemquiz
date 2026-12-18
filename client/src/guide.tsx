@@ -23,8 +23,6 @@ const EDITOR: Step[] = ['a-name', 'a-add', 'a-ready', ...IMPORT];
 
 export interface Guide {
   step: Step | null; flow: Flow | null; replay: boolean;
-  /** Is a guide to Study coming after a Save: during guide A, or until the account has gone through it once. */
-  studyNext: () => boolean;
   start: (flow: Flow, step: Step) => void;
   go: (step: Step | null) => void;
   /** Got it, Next, or Enter where it works as Next. */
@@ -67,7 +65,6 @@ export function GuideProvider({children}: {children: ReactNode}) {
   }, [user, setUser]);
   const g: Guide = {
     step: s.step, flow: s.flow, replay: !!s.replay,
-    studyNext: () => cur.current.flow === 'A' || (!!user && !user.studyGuideDone),
     start: (flow, step) => setS((x) => ({flow, step, replay: null, hidden: false, nonce: x.nonce})),
     go, end, done,
     replayOf: (steps) => setS((x) => ({flow: null, step: steps[0], replay: steps, hidden: false, nonce: x.nonce})),

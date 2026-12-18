@@ -6,7 +6,7 @@ import type {ReactNode} from 'react';
 import {Navigate, useLocation, useNavigate, useParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import {ChevronLeft, ChevronRight} from '../icons.ts';
-import {api, store} from '../api.ts';
+import {api} from '../api.ts';
 import type {Card, FolderFull, FolderPace, Pace} from '../api.ts';
 import {DeckIcon, Failed, IconButton, InfoButton, Main, Panel, Pic, Second, Steps, TopBar, Waiting, cards, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 
@@ -78,7 +78,7 @@ const Sum = ({n, where}: {n: number; where: string}) => <><div className="pace-s
 
 /** `how`: the explanation comes first. `then`: Study was pressed, it opens after the choice. */
 export interface Ask {how: boolean; then?: boolean; only?: boolean; guided?: boolean}
-export const askNow = (then = false): Ask => ({how: !store.get('how', false), then});
+export const askNow = (user: {studyGuideDone: boolean} | null, then = false): Ask => ({how: !!user && !user.studyGuideDone, then});
 interface What {kind: 'deck' | 'folder' | 'own'; /** The number now, 0 if there is none. */ n: number; /** What the deck or folder brings a day now. */ brings: number; /** All decks together now. */ perDay: number; total: number; sum?: number; sample: Card | null}
 export function PaceWindow({ask, what, onClose, onSave, onEach}: {ask: Ask; what: What; onClose: () => void; onSave: (n: number) => Promise<void>; onEach?: () => void}) {
   const g = useGuide();
@@ -96,12 +96,26 @@ export function PaceWindow({ask, what, onClose, onSave, onEach}: {ask: Ask; what
   const save = async (v: number) => { setBusy(true); setError(''); try { await onSave(v); } catch (e) { setError((e as Error).message); setBusy(false); } };
   useGot('total', () => { if (guided && online && !busy && !empty && n) void save(n); });
   const close = () => { if (guided || g.replay) g.end(); onClose(); };
+  // Count the first automatic display even if the user closes it immediately.
+  useEffect(() => { if (ask.how && !ask.only) g.done('study'); }, []);
+  const restart = () => {
+    if (guided) g.go('how');
+    else g.replayOf(['how', 'pick', 'total']);
+    setPage(1);
+  };
+  const next = () => {
+    if (page === 1) return setPage(2);
+    if (ask.only) return onClose();
+    setPage(0);
+    if (guided) g.go('pick');
+    else if (g.replay) g.got();
+  };
   if (page) return <Panel open title={tr('How Study works','Как устроено обучение')} kind="pace how-panel" onClose={close} aside={<span className="page-n">{page} / 2</span>}
-    foot={<><Dots page={page} /><Main onClick={() => { if (page === 1) return setPage(2); if (ask.only) return onClose(); store.set('how', true); setPage(0); if (guided) g.go('pick'); }}>{page === 2 && ask.only ? tr('Done','Готово') : tr('Next','Далее')}</Main></>}><HowPages key={page} page={page} /></Panel>;
+    foot={<><Dots page={page} /><Main onClick={next}>{page === 2 && ask.only ? tr('Done','Готово') : tr('Next','Далее')}</Main></>}><HowPages key={page} page={page} /></Panel>;
   const where = what.kind === 'deck' ? 'deck' : 'folder', was = what.brings > 0;
   // In the guide Not now goes back to How Study works, or to the deck when the guide began there.
   const notNow = () => { if (!guided) return onClose(); if (ask.how) { setPage(2); g.go('how'); } else { g.go('c-row'); onClose(); } };
-  return <Panel open title={tr('New cards per day', 'Новых карточек в день')} kind="pace" onClose={close} aside={<InfoButton label={tr("How it works","Как это работает")} onClick={() => g.replayOf(["pick","total"])} />} foot={<>{error && <p className="error" role="alert">{error}</p>}
+  return <Panel open title={tr('New cards per day', 'Новых карточек в день')} kind="pace" onClose={close} aside={<InfoButton label={tr("How Study works","Как устроено обучение")} onClick={restart} />} foot={<>{error && <p className="error" role="alert">{error}</p>}
     <Main disabled={busy || !online || empty || (!n && !own)} onClick={() => void save(n)}>{own || was ? tr('Done', 'Готово') : tr('Add to Study', 'Добавить в обучение')}</Main>
     {onEach && <Second onClick={onEach}>{tr('Set each deck separately', 'Настроить каждую колоду отдельно')}</Second>}
     {!own && (onEach ? <button type="button" className="link" onClick={() => (was ? void save(0) : notNow())}>{was ? tr('Remove from Study', 'Убрать из обучения') : tr('Not now', 'Не сейчас')}</button> : <Second onClick={() => (was ? void save(0) : notNow())}>{was ? tr('Remove from Study', 'Убрать из обучения') : tr('Not now', 'Не сейчас')}</Second>)}</>}>

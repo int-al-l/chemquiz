@@ -1,5 +1,5 @@
 import {useGuide} from '../guide.tsx';
-import {PaceLine, PaceWindow, askNow, deckPaceText} from './pace.tsx';
+import {PaceLine, PaceWindow, askNow, deckPaceText, folderPaceText} from './pace.tsx';
 import type {Ask as Asking} from './pace.tsx';
 import {tr, useI18n, LanguageSwitch} from '../i18n.tsx';
 import {createContext, useContext, useEffect, useState} from 'react';
@@ -143,8 +143,8 @@ function QuestionTopics({deck}: {deck: DeckFull}) {
 }
 
 /** A deck saved through a folder can only be removed with that folder. */
-export function DeckActions({item, total, onStudy, onSave, onSignIn}: {
-  item: DeckFull | FolderFull; total: number; onStudy: () => void; onSave: (on: boolean) => Promise<void>; onSignIn: () => void;
+export function DeckActions({item, total, onPace, onInfo, onStudy, onSave, onSignIn}: {
+  item: DeckFull | FolderFull; total: number; onPace: () => void; onInfo: () => void; onStudy: () => void; onSave: (on: boolean) => Promise<void>; onSignIn: () => void;
 }) {
   const {user, online} = useSession();
   const {t, errorText} = useI18n();
@@ -170,15 +170,28 @@ export function DeckActions({item, total, onStudy, onSave, onSignIn}: {
     } catch (e) { setMessage(errorText(e as Error)); }
     finally { setBusy(false); }
   };
-  return <div className="deck-actions">
-    <Main onClick={onStudy} disabled={!total}><Icon data={Book} size={20} />{t('Study', 'Учить')}</Main>
+  const wide = useWide();
+  const pace = item.pace;
+  const daily = pace && ('folder' in pace ? pace.folder?.n ?? pace.n : pace.n || pace.sum);
+  const detail = pace && ('folder' in pace ? deckPaceText(pace) : folderPaceText(pace, item.own));
+  const paceLabel = t(`New cards per day: ${detail}. Change`, `Новых карточек в день · ${detail}. Изменить`);
+  const study = <Main onClick={onStudy} disabled={!total}><Icon data={Book} size={20} />{t('Study', 'Учить')}</Main>;
+  return <><div className="deck-actions">
+    {wide && pace ? <div className="study-split">
+      {study}
+      <button type="button" className="study-rate" data-tour="pace-line" onClick={onPace} aria-label={paceLabel} title={paceLabel}>
+        {daily ? t(`${daily}/day`, `${daily}/день`) : t('Set pace', 'Настроить')}
+        <Icon data={ChevronDown} size={14} />
+      </button>
+    </div> : study}
     <Second to={quiz} disabled={total < 2}><Icon data={CircleQuestion} size={20} />{t('Quiz', 'Играть')}</Second>
     {!item.own && <Button data-tour={saved ? undefined : "save-deck"} className="second-btn deck-save" view="outlined" size="xl" width="max" selected={saved}
       disabled={!online || inFolder || busy} aria-label={label} title={label} onClick={toggle}>
       <Icon data={saved ? BookmarkFill : Bookmark} size={20} />{saved ? t('Saved', 'Сохранено') : t('Save', 'Сохранить')}
     </Button>}
     <span className="deck-message" role="status">{message}</span>
-  </div>;
+  </div>
+  {!wide && detail && <PaceLine text={detail} onInfo={onInfo} onChange={onPace} />}</>;
 }
 
 export function Deck() {
@@ -192,7 +205,12 @@ export function Deck() {
   const g = useGuide();
   const [ask, setAsk] = useState<Asking | null>(null);
   const loc = useLocation();
-  const afterSave = (then: boolean) => { if (g.studyNext()) { g.start('save', 'how'); setAsk({how: true, then, guided: true}); } else setAsk({how: true, then}); };
+  const afterSave = (then: boolean) => {
+    const next = askNow(user, then);
+    if (next.how) g.start('save', 'how');
+    else g.end();
+    setAsk({...next, guided: next.how});
+  };
   const change = () => { if (g.step === 'c-row' && !g.replay) { g.go('pick'); setAsk({how: false, guided: true}); } else setAsk({how: false}); };
   // A new deck or a press on Study elsewhere brings the question along; it is asked once.
   useEffect(() => { const a = (loc.state as {ask?: Asking} | null)?.ask; if (a) { if (a.how && !a.only) afterSave(!!a.then); else setAsk(a); go(loc.pathname + loc.search, {replace: true, state: null}); } }, [loc.state]);
@@ -200,15 +218,15 @@ export function Deck() {
   // Back from the sign-in: the deck is saved by itself.
   useEffect(() => { if (user && d && p.get('save')) { setP({}, {replace: true}); if (!d.own && !d.saved && !d.inFolder) void save(true); } }, [user, d?.id]);
   if (!d) return <Page wide back="/decks" title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
-  const study = () => (!user ? setPanel('signin') : !d.pace ? void save(true, true) : d.pace.folder || d.pace.n ? go(`/study?decks=${d.id}`) : setAsk(askNow(true)));
+  const study = () => (!user ? setPanel('signin') : !d.pace ? void save(true, true) : d.pace.folder || d.pace.n ? go(`/study?decks=${d.id}`) : setAsk(askNow(user, true)));
   const pace = async (n: number) => { await api(`/api/decks/${d.id}/pace`, 'PUT', {n}); if (ask?.guided && n && g.step && !g.replay) { g.go('s-modal'); return void go('/study'); } if (ask?.then && n) return void go(`/study?decks=${d.id}`); setAsk(null); l.again(); list?.again(); };
   const pics = d.cards.some((c) => c.images.length);
   return <Page wide className="deck-page" back={d.folder ? `/f/${d.folder.id}` : '/decks'} title={<span className="deck-title"><DeckIcon icon={d.icon} size={64} /><span><span className="t">{d.name}</span>{d.own && d.stats ? <StatsLine s={d.stats} /> : <small>{cards(d.total)}{!d.own && ` · ${tr('by', 'автор')} ${d.author}`}</small>}</span></span>}
     right={d.own ? <span className="acts"><button className="link" onClick={() => setPanel('share')}><Icon data={Share} size={18} />{tr("Share", "Поделиться")}</button><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
       {panel === 'menu' && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setPanel('')} /><nav className="menu" aria-label={tr("Deck menu", "Меню колоды")}><Link to={`/d/${d.id}/edit`}>{tr("Edit", "Редактировать")}</Link><button type="button" onClick={() => setPanel('move')}>{tr("Move to folder", "Переместить в папку")}</button><button type="button" className="danger" onClick={() => setPanel('delete')}>{tr("Delete", "Удалить")}</button></nav></>}</span></span>
       : <span className="acts deck-move">{d.saved && <IconButton label={tr("Move to folder", "Переместить в папку")} icon={FolderPic} onClick={() => setPanel('move')} />}</span>}>
-    <DeckActions key={d.id} item={d} total={d.total} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')} />
-    {d.pace && <PaceLine text={deckPaceText(d.pace)} onInfo={() => setAsk({how: true, only: true})} onChange={() => (d.pace!.folder ? go(`/f/${d.pace!.folder.id}`, {state: {ask: {how: false}}}) : change())} />}
+    <DeckActions key={d.id} item={d} total={d.total} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')}
+      onInfo={() => setAsk({how: true, only: true})} onPace={() => d.pace?.folder ? go(`/f/${d.pace.folder.id}`, {state: {ask: {how: false}}}) : change()} />
     {!list && <div className="row browse-row"><h2 className="section">{tr("Cards", "Карточки")}</h2>
       <Link className="link" to={`/d/${d.id}/cards/1`}><Icon data={CardsIcon} size={18} />{tr("Browse cards", "Листать")}</Link>
     </div>}
