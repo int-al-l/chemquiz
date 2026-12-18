@@ -134,7 +134,13 @@ interface Tip {
   /** One line beside a button. */
   inline?: boolean;
 }
-const Table = () => <table className="tip-table"><thead><tr><th>A</th><th>B</th><th>C</th></tr></thead><tbody><tr><td>{tr("Term", "Термин")}</td><td>{tr("Definition", "Определение")}</td><td>{tr("Picture", "Картинка")}</td></tr><tr><td>{tr("Beaker", "Стакан")}</td><td>{tr("Cylindrical glass for mixing", "Цилиндрический сосуд для смешивания")}</td><td>https://…/beaker.png</td></tr></tbody></table>;
+const Table = () => <table className="tip-table">
+  <thead><tr><th>A · {tr('Name','Название')}</th><th>B · {tr('Description','Описание')}</th><th>C · {tr('Photo','Фото')}</th></tr></thead>
+  <tbody>
+    <tr><td>{tr('Salt','Соль')}</td><td>NaCl</td><td /></tr>
+    <tr><td>{tr('Water','Вода')}</td><td>H₂O</td><td>water.jpg</td></tr>
+  </tbody>
+</table>;
 const imp = (n: number, text: string, body: ReactNode, target: string): Tip => ({targets: [[target]], text, body, btn: 'Next', skip: true, count: `${n} / 4`, dialog: '.import.panel'});
 function tipOf(step: Step, wide: boolean): Tip | null {
   switch (step) {
@@ -145,8 +151,8 @@ function tipOf(step: Step, wide: boolean): Tip | null {
     case 'a-add': return {targets: [['.editor .adds']], text: tr("Add cards: one by one, from photos, from the library or import a list", "Добавьте карточки по одной, из фото, из каталога или импортируйте список"), skip: true};
     case 'a-ready': return {targets: [['.editor .save-top .main-btn', '.editor .save-bottom .main-btn']], text: tr("Tap Save when your deck is ready", "Когда колода будет готова, нажмите «Сохранить»"), skip: true, inline: true};
     case 'imp-1': return imp(1, tr("Paste a list or choose a file", "Вставьте список или выберите файл"), <p>{tr("Copy rows from Excel, Google Sheets or Numbers, or export a set from Quizlet or Anki as text. One row is one card.", "Скопируйте строки из Excel, Google Таблиц или Numbers либо экспортируйте набор из Quizlet или Anki в текстовый файл. Каждая строка станет карточкой.")}</p>, '.import .paste');
-    case 'imp-2': return imp(2, tr("How the file should look", "Как оформить таблицу"), <><p>{tr("Use .xlsx, .csv or .txt. No header row needed:", "Подойдут .xlsx, .csv или .txt. Заголовки необязательны.")}</p><Table /></>, '.import .line-btn');
-    case 'imp-3': return imp(3, tr("Cards with pictures", "Карточки с картинками"), <p>{tr("Put a link to the picture in column C, one picture per row. Leave C empty for cards without a picture. The term can be empty if the card is a picture only.", "Вставьте в столбец C по одной ссылке на картинку в каждой строке. Если картинки нет, оставьте C пустым. Для карточки с картинкой термин необязателен.")}</p>, '.import .line-btn');
+    case 'imp-2': return imp(2, tr('How to format your table', 'Как оформить таблицу'), <><p>{tr('Use two columns for name and description. For photos, add an optional third column. Leave it blank where there’s no photo.', 'Для названия и описания хватит двух столбцов. Если есть фото, добавьте столбец C. В строках без фото оставьте его пустым.')}</p><Table /><p>{tr('Paste rows or choose .xlsx, .csv or .txt.', 'Вставьте строки или выберите .xlsx, .csv или .txt.')}</p></>, '.import .line-btn');
+    case 'imp-3': return imp(3, tr('Adding photos', 'Как добавить фото'), <p>{tr('Drop a ZIP onto the table field or choose Photos (ZIP). Enter each filename in C, including its extension. You can also use a direct image link or upload an Excel file with photos in C.', 'Перетащите ZIP в поле таблицы или нажмите «Фото (ZIP)». В C укажите имя файла с расширением, например water.jpg. Также подойдёт прямая ссылка или файл Excel с фотографиями в C.')}</p>, '.import .zip-btn');
     case 'imp-4': return imp(4, tr("Let AI make the file", "Как подготовить файл с помощью ИИ"), <p>{tr("Ask any AI chat, for example: “Make a table of 20 lab glassware items: name in column A, a short definition in B”. Then paste the result here and check it.", "Попросите ИИ составить таблицу из 20 предметов лабораторной посуды с названием в столбце A и кратким определением в B. Вставьте результат сюда и проверьте его.")}</p>, '.import .line-btn');
     case 'imp-wait': return null;
     case 'imp-add': return {targets: [['.import .panel-foot .main-btn']], text: tr("Check the rows and add them as cards", "Проверьте строки и добавьте карточки"), skip: true, dialog: '.import.panel'};

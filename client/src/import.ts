@@ -1,3 +1,4 @@
+import {workbookPhotos, type Photos} from './import-photos.ts';
 // Lists of cards: rows pasted from Excel, Google Sheets or Numbers, .csv and .txt files, .xlsx files, Quizlet and Anki exports.
 // Column A: term, B: definition, C: a link to a picture. Other columns are not used.
 export interface Row {name: string; description: string; image: string; /** Line of the row in the text, from 1. */ line: number}
@@ -82,12 +83,15 @@ export function sheetText(rows: unknown[][]): string {
   return rows.map((r) => [q(r[0]), q(r[1]), q(r[2])].join('\t')).join('\n');
 }
 
-export async function sheetRows(file: File): Promise<string> {
+export async function sheetRows(file: File, photos: Photos = new Map()): Promise<string> {
   if (!/\.xlsx$/i.test(file.name)) {
     const b = await file.arrayBuffer();
     // UTF-8; Excel in Russia saves .csv in windows-1251.
     try { return new TextDecoder('utf-8', {fatal: true}).decode(b); } catch { return new TextDecoder('windows-1251').decode(b); }
   }
   const {readSheet} = await import('read-excel-file/browser');
-  return sheetText(await readSheet(file));
+  const bytes = await file.arrayBuffer();
+  const rows = await readSheet(bytes);
+  for (const [name, photo] of workbookPhotos(bytes, rows)) photos.set(name, photo);
+  return sheetText(rows);
 }
