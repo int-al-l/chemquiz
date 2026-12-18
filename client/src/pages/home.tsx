@@ -1,4 +1,3 @@
-import {HowWindow as StudyInfo} from './pace.tsx';
 import {ruPlural, tr, LanguageSwitch} from '../i18n.tsx';
 import {useState} from 'react';
 import {Link, Navigate, useNavigate, useSearchParams} from 'react-router-dom';
@@ -75,7 +74,7 @@ export function Profile() {
   const go = useNavigate();
   const d = useLoad(() => api<{week: boolean[]; total: number; learned: number; learning: number; multiplayer: Games}>('/api/profile'), 'profile');
   const [pick, setPick] = useState(false);
-  const [info, setInfo] = useState<'' | 'study' | 'levels'>('');
+  const [levelsOpen, setLevelsOpen] = useState(false);
   const [out, setOut] = useState(false);
   const wide = useWide();
   if (!user) return <Navigate to="/" replace />;
@@ -84,17 +83,17 @@ export function Profile() {
   const patch = async (b: object) => setUser((await api<{user: Me}>('/api/me', 'PATCH', b)).user);
   return <Page wide className="profile" title={tr("Profile", "Профиль")} back="/" right={wide ? undefined : <IconButton label={tr("Settings", "Настройки")} icon={Gear} onClick={() => go('/settings')} />}>
     <div className="who-box"><button type="button" className="who" aria-label={tr("Change avatar", "Сменить аватар")} onClick={() => setPick(true)}><span><Avatar n={user.avatar} size={72} /><i><Icon data={Pencil} size={14} /></i></span>{wide && <b>{user.name}</b>}</button>
-      <div className="lv">{!wide && <b>{user.name}</b>}<LevelProgress lv={lv}><InfoButton label={tr("About levels", "Об уровнях")} onClick={() => setInfo('levels')} /></LevelProgress></div>
+      <div className="lv">{!wide && <b>{user.name}</b>}<LevelProgress lv={lv}><InfoButton label={tr("About levels", "Об уровнях")} onClick={() => setLevelsOpen(true)} /></LevelProgress></div>
       {wide && <>{user.email && <span className="note">{user.email}</span>}<AccountSettingsLink className="link" /><Second danger onClick={() => setOut(true)}>{tr("Log out", "Выйти")}</Second></>}</div>
     <div className="stats-box">
     {d.error && !p ? <Failed error={d.error} again={d.again} /> : !p ? <Waiting slow={d.slow} /> : <>
       <div className="stat"><h2 className="sub">{tr("This week", "На этой неделе")}</h2>
       <div className="week">{[tr("Mon", "Пн"), tr("Tue", "Вт"), tr("Wed", "Ср"), tr("Thu", "Чт"), tr("Fri", "Пт"), tr("Sat", "Сб"), tr("Sun", "Вс")].map((n, i) => <span key={n}><i className={p.week[i] ? 'on' : ''} role="img" aria-label={p.week[i] ? tr("Studied", "Было занятие") : tr("Not studied", "Занятий не было")}>{p.week[i] && <Icon data={Check} size={16} />}</i>{n}</span>)}</div></div>
-      <div className="stat"><h2 className="sub row"><span className="with-info">{tr("Progress", "Прогресс")}<InfoButton label={tr("How Study works", "Как устроено обучение")} onClick={() => setInfo('study')} /></span><small>{p.total ? `${p.learned} / ` : ''}{cards(p.total)}</small></h2>
+      <div className="stat"><h2 className="sub row"><span>{tr("Progress", "Прогресс")}</span><small>{p.total ? `${p.learned} / ` : ''}{cards(p.total)}</small></h2>
       <div className="big-bar"><Bar s={p} /></div>
       {p.total > 0 && <div className="legend"><span className="g">{p.learned} {tr("learned", "выучено")}</span><span className="y">{p.learning} {tr("learning", "в работе")}</span><span>{p.total - p.learned - p.learning} {tr("new", "новых")}</span></div>}</div><History g={p.multiplayer} /></>}
       {wide && <div className="stat sets"><PreferenceSwitches user={user} patch={patch} wide /></div>}</div>
-    <StudyInfo open={info === 'study'} onClose={() => setInfo('')} /><LevelInfo open={info === 'levels'} onClose={() => setInfo('')} />
+    <LevelInfo open={levelsOpen} onClose={() => setLevelsOpen(false)} />
     <AvatarPanel open={pick} onClose={() => setPick(false)} /><LogOut open={out} onClose={() => setOut(false)} />
   </Page>;
 }
