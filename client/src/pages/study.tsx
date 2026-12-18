@@ -90,7 +90,7 @@ function Session({data, load, free, ids, local}: {data: Data; load: () => Promis
     addEventListener('keydown', f); return () => removeEventListener('keydown', f);
   });
   const g = useGuide();
-  const choose = <button type="button" className="chooser" data-tour="chooser" onClick={() => setPick(true)}>{data.folder ?? (ids ? (ids.length === 1 ? data.groups[0]?.name ?? decksN(1) : decksN(ids.length)) : tr("All decks", "Все колоды"))}<Icon data={ChevronDown} size={16} /></button>;
+  const choose = <button type="button" className="chooser" data-tour="chooser" onClick={() => setPick(true)}><span>{data.folder ?? (ids ? (ids.length === 1 ? data.groups[0]?.name ?? decksN(1) : decksN(ids.length)) : tr("All decks", "Все колоды"))}</span><Icon data={ChevronDown} size={16} /></button>;
   const chooser = user && !local ? <span className="chooser-row">{choose}<IconButton label={tr('How it works','Как это работает')} icon={CircleInfo} className="info" onClick={() => g.replayOf(['s-modal', 's-all'])} /></span> : choose;
   const picker = <Chooser open={pick} onClose={() => setPick(false)} ids={ids} onPick={(v, extra, folder) => { setPick(false); go(`/study?${new URLSearchParams({...(folder ? {folder} : {decks: v.join(',')}), ...(extra ? {extra: '1'} : {})})}`); }} />;
 

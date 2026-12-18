@@ -545,7 +545,11 @@ a { color: inherit; text-decoration: none; } b, strong { font-weight: 600; } but
 @media (max-width: 639px) {
   .mobile-lang { display: flex; }
   .page .chooser { font-size: 15px; }
-  .focus .chooser { max-width: calc(100% - 108px); }
+  .focus .head > :is(.chooser, .chooser-row) { max-width: calc(100% - 108px); }
+  .chooser-row .chooser { max-width: none; }
+  .chooser { min-width: 0; }
+  .chooser > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .chooser > svg, .chooser-row .info { flex-shrink: 0; }
   .mobile-lang + .ghost { display: none; }
   .top-actions { gap: 10px; }
   .adds { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
