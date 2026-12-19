@@ -6,5 +6,5 @@ export default defineConfig({
   root: 'client',
   plugins: [react()],
   build: {outDir: '../dist', emptyOutDir: true},
-  server: {proxy: {'/api': api, '/auth': api, '/img': api, '/uploads': api, '/ws': {target: api, ws: true}}},
+  server: {proxy: {'/api': api, '/auth': api, '/register': api, '/privacy-policy': api, '/img': api, '/uploads': api, '/ws': {target: api, ws: true}}},
 });

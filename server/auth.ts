@@ -103,6 +103,11 @@ export function auth(app: FastifyInstance, db: DB, env: NodeJS.ProcessEnv) {
       return finish(reply, open({sub: `demo:${id}`, name, email: ''}, avatar), safePath(b.to));
     });
   } else {
+    // Odan's login page builds these links on the quiz origin. Both pages live on OdanChem.
+    for (const path of ['/register', '/privacy-policy']) {
+      app.get(path, (_req, reply) => reply.redirect('https://odanchem.org' + path));
+    }
+
     let config: Promise<oidc.Configuration> | null = null;
     const opts = env.ODAN_ISSUER!.startsWith('http://localhost') ? {execute: [oidc.allowInsecureRequests]} : undefined;
     const conf = () => (config ??= oidc.discovery(new URL(env.ODAN_ISSUER!), env.ODAN_CLIENT_ID!, env.ODAN_CLIENT_SECRET, undefined, opts)

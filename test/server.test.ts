@@ -689,6 +689,16 @@ describe.each([undefined, 's'])('Odan (client secret %s)', (secret) => {
     await app.close(); db.close(); await start({ODAN_ISSUER: issuer, ODAN_CLIENT_ID: 'quiz', ODAN_CLIENT_SECRET: secret, PUBLIC_URL: 'http://localhost:3000'});
   });
   afterEach(() => { vi.restoreAllMocks(); odan.close(); });
+  it.each([
+    ['/register', 'https://odanchem.org/register'],
+    ['/privacy-policy', 'https://odanchem.org/privacy-policy'],
+  ])('redirects the Odan login page link %s to OdanChem without forwarding query data', async (path, target) => {
+    for (const url of [path, path + '?state=private&to=https://example.com']) {
+      const r = await app.inject(url);
+      expect(r.statusCode).toBe(302);
+      expect(r.headers.location).toBe(target);
+    }
+  });
   const go = async (previous = '', to = '/decks', avatar?: number) => {
     const query = new URLSearchParams({to});
     if (avatar !== undefined) query.set('avatar', String(avatar));
