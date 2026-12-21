@@ -6,6 +6,8 @@ import avatars from '../shared/avatars.json' with {type: 'json'};
 import {MAX_STREAK, points} from '../shared/points.ts';
 import {clampInt, makeQuiz} from '../shared/quiz.ts';
 import type {Card, Mode, Question} from '../shared/quiz.ts';
+import {makeWagerBoard} from '../shared/wagerBoard.ts';
+import {PICKS, WagerGame, type Action} from '../shared/wagerGame.ts';
 import {badName} from './names.ts';
 import type {Finished} from './achievements.ts';
 
@@ -22,7 +24,7 @@ interface Player {
 const playerInfo = ({id, name, avatar, avatarNumber, score}: Player) => ({id, name, avatar, avatarNumber, score});
 type Phase = 'lobby' | 'countdown' | 'question' | 'result' | 'final';
 
-export interface Settings {mode: Mode; count: number; seconds: number}
+export interface Settings {mode: Mode; count: number; seconds: number; wager?: {ru: boolean}}
 export interface Source {id: string; name: string; icon: number | string; cards: Card[]}
 
 export class Room {
@@ -41,6 +43,7 @@ export class Room {
   private revealed = false;
   private lost: NodeJS.Timeout | null = null;
   private dirty: NodeJS.Timeout | null = null;
+  private wager: WagerGame | null = null;
 
   readonly pin: string;
   readonly hostUser: number | null;
@@ -56,7 +59,10 @@ export class Room {
   }
 
   get title() { return this.decks.map((d) => d.name).join(', '); }
-  get info() { return {title: this.title, icon: this.decks[0].icon}; }
+  get info() {
+    if (this.settings.wager) return {title: this.settings.wager.ru ? 'Ва-банк' : 'All in', icon: 7};
+    return {title: this.title, icon: this.decks[0].icon};
+  }
 
   private get running() { return this.phase === 'countdown' || this.phase === 'question' || this.phase === 'result'; }
 
@@ -76,32 +82,36 @@ export class Room {
     if (this.lost) clearTimeout(this.lost);
     this.lost = null;
     if (this.paused) { this.paused = false; this.run(this.left, this.then); }
+    this.wager?.sync(this.active.map(p => p.id));
     this.push();
   }
   hostGone(ws: WebSocket) {
     if (this.host !== ws) return;
     this.host = null;
-    if (this.phase === 'countdown' || this.phase === 'question') {
+    if (!this.wager && (this.phase === 'countdown' || this.phase === 'question')) {
       this.left = this.remaining; this.paused = true;
       if (this.timer) clearTimeout(this.timer);
     }
-    this.lost = setTimeout(() => this.finish(true), BOARD_LOST_MS);
+    this.lost = setTimeout(() => this.settings.wager ? this.end() : this.finish(true), BOARD_LOST_MS);
     this.push();
   }
-  hostSays(m: {t: string; i?: unknown}) {
+  hostSays(m: Action) {
     if (m.t === 'start' && this.phase === 'lobby' && this.active.length) this.start();
     else if (m.t === 'next' && this.phase === 'result' && m.i === this.i) this.next();
-    else if (m.t === 'again' && this.phase === 'final') {
-      this.phase = 'lobby';
-      for (const [k, p] of this.players) {
-        if (!p.ws) this.players.delete(k);
-        else Object.assign(p, {score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: []});
-      }
-      this.run(LOBBY_MS, () => this.end());
-      this.push();
-    } else if (m.t === 'leave') {
-      if (this.running) this.finish(true); else this.end();
+    else if (m.t === 'again' && this.phase === 'final') this.lobby();
+    else if (m.t === 'leave') {
+      if (this.running && !this.wager) this.finish(true); else this.end();
+    } else if (this.wager) this.wagerAction('host', m);
+  }
+  private lobby() {
+    this.phase = 'lobby';
+    this.wager = null;
+    for (const [k, p] of this.players) {
+      if (!p.ws) this.players.delete(k);
+      else Object.assign(p, {score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: []});
     }
+    this.run(LOBBY_MS, () => this.end());
+    this.push();
   }
 
   // ---- players
@@ -142,6 +152,7 @@ export class Room {
     }
     if (p.ws && p.ws !== ws) p.ws.close();
     p.ws = ws;
+    this.wager?.sync(this.active.map(x => x.id), !this.host);
     this.push();
     return {token: p.token};
   }
@@ -157,14 +168,23 @@ export class Room {
     const p = this.players.get(token);
     if (!p) return;
     p.ws = null;
-    if (this.phase === 'lobby') this.players.delete(token);
+    if (this.phase === 'lobby' || this.wager) this.players.delete(token);
+    if (this.wager && this.running) {
+      if (!this.players.size) return this.lobby();
+      this.wager.leave(p.id);
+    }
     this.checkAll();
     this.push();
   }
-  answer(token: string, i: unknown, choice: unknown) {
+  playerSays(token: string, ws: WebSocket, m: Action) {
     const p = this.players.get(token);
+    if (!p || p.ws !== ws) return;
+    if (m.t === 'leave') { this.leave(token); ws.close(); return; }
+    if (this.wager) return this.wagerAction(p.id, m);
+    if (m.t !== 'answer') return;
+    const {i, choice} = m;
     const q = this.questions[this.i];
-    if (!p || this.phase !== 'question' || this.paused || i !== this.i || p.choice !== null) return;
+    if (this.phase !== 'question' || this.paused || i !== this.i || p.choice !== null) return;
     if (!Number.isInteger(choice) || (choice as number) < 0 || (choice as number) >= q.options.length) return;
     p.choice = choice as number;
     if (p.choice === q.correct) p.gained = points(this.remaining, this.settings.seconds * 1000, p.streak + 1);
@@ -173,7 +193,26 @@ export class Room {
   }
 
   // ---- the game
+  private wagerAction(actor: number | 'host', m: Action) {
+    if (!this.host || !this.wager || this.phase !== 'question') return;
+    this.wager.act(actor, m, this.active.map(p => p.id));
+    if (this.wager.phase === 'final') {
+      // Experimental games do not count towards achievements or profile history.
+      this.phase = 'final';
+      this.run(FINISHED_MS, () => this.end());
+    }
+    this.push();
+  }
   private start() {
+    if (this.settings.wager) {
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null;
+      for (const [k, p] of this.players) if (!p.ws) this.players.delete(k);
+      this.wager = new WagerGame(makeWagerBoard(this.decks, this.settings.wager.ru), this.active.map(playerInfo));
+      this.phase = 'question';
+      this.push();
+      return;
+    }
     this.questions = makeQuiz(this.decks.map((d) => d.cards), this.settings.mode, this.settings.count);
     this.i = -1; this.revealed = false;
     this.next();
@@ -192,6 +231,7 @@ export class Room {
     this.push();
   }
   private checkAll() {
+    if (this.wager) return this.wager.sync(this.active.map(p => p.id), !this.host);
     const a = this.active;
     if (this.phase === 'question' && !this.paused && a.length && a.every((p) => p.choice !== null)) this.result();
   }
@@ -240,6 +280,19 @@ export class Room {
   push() {
     this.dirty ??= setTimeout(() => {
       this.dirty = null;
+      const game = this.wager;
+      if (game) {
+        const active = this.active;
+        const state = {t: 'state', phase: this.phase, ...this.info, count: active.length, paused: !this.host && this.phase !== 'final',
+          leftMs: 0, totalMs: 0, seconds: 0, n: PICKS + 1, q: null, revealed: this.phase === 'final'};
+        const view = (viewer: number | 'host') => {
+          const wager = game.snapshot(viewer);
+          return {...state, wager, i: wager.i, answered: wager.phase === 'bet' ? 0 : wager.ready};
+        };
+        if (this.host) send(this.host, {...view('host'), pin: this.pin});
+        for (const p of active) send(p.ws!, view(p.id));
+        return;
+      }
       const common = this.common();
       if (this.host) send(this.host, this.forHost(common));
       for (const p of this.active) send(p.ws!, this.forPlayer(p, common));
@@ -255,6 +308,7 @@ export class Room {
     const participants = this.phase === 'result' ? [...this.players.values()] : this.active;
     return {
       t: 'state', phase: this.phase, ...this.info, count: participants.length, paused: this.paused, leftMs: this.remaining,
+      ...(this.settings.wager && {wager: null}),
       totalMs: this.phase === 'question' ? this.settings.seconds * 1000 : this.phase === 'countdown' ? COUNTDOWN_MS : 0,
       i: this.i, n: this.questions.length, answered: participants.filter((p) => p.choice !== null).length, seconds: this.settings.seconds,
       // Neither the answer nor the explanation leaves the server before the result.
@@ -294,12 +348,12 @@ export class Rooms {
   private map = new Map<string, Room>();
   private readonly report: (g: Finished) => void;
   constructor(report: (g: Finished) => void = () => {}) { this.report = report; }
-  create(hostUser: number | null, decks: Source[], s: {mode?: unknown; count?: unknown; seconds?: unknown}) {
+  create(hostUser: number | null, decks: Source[], s: {mode?: unknown; count?: unknown; seconds?: unknown}, wager?: Settings['wager']) {
     let pin: string;
     do pin = String(randomInt(100_000, 1_000_000)); while (this.map.has(pin));
     const cards = decks.reduce((n, d) => n + d.cards.length, 0);
     const mode = (['mix', 'name', 'find'] as const).find((m) => m === s.mode) ?? 'mix';
-    const room = new Room(pin, hostUser, decks, {mode, count: clampInt(s.count, 1, cards, Math.min(10, cards)), seconds: clampInt(s.seconds, 5, 120, 20)}, () => this.map.delete(pin), this.report);
+    const room = new Room(pin, hostUser, decks, {mode, count: clampInt(s.count, 1, cards, Math.min(10, cards)), seconds: clampInt(s.seconds, 5, 120, 20), wager}, () => this.map.delete(pin), this.report);
     this.map.set(pin, room);
     return room;
   }
@@ -320,9 +374,9 @@ export class Rooms {
     });
     ws.on('error', () => ws.terminate());
     ws.on('message', (raw) => {
-      let m: Record<string, unknown>;
+      let m: Record<string, unknown> & Action;
       try { m = JSON.parse(String(raw)); } catch { return; }
-      if (!m || typeof m !== 'object') return;
+      if (!m || typeof m.t !== 'string') return;
       if (!role) {
         room = this.get(String(m.pin));
         if (!room) return send(ws, {t: 'error', error: 'Game not found'});
@@ -334,9 +388,8 @@ export class Rooms {
           role = 'player'; token = r.token; send(ws, {t: 'joined', token});
         } else send(ws, {t: 'error', error: 'Game not found'});
       } else if (role === 'host') {
-        if (room!.host === ws) room!.hostSays(m as {t: string});
-      } else if (m.t === 'answer') room!.answer(token, m.i, m.choice);
-      else if (m.t === 'leave') { room!.leave(token); ws.close(); }
+        if (room!.host === ws) room!.hostSays(m);
+      } else room!.playerSays(token, ws, m);
     });
   }
 }

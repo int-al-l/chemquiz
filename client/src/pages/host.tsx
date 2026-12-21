@@ -3,7 +3,7 @@ import {MAX_STREAK} from '../../../shared/points.ts';
 import {currentLabels, tr, LanguageSwitch} from '../i18n.tsx';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {CSSProperties, ReactNode} from 'react';
-import {useNavigate, useParams} from 'react-router-dom';
+import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import {AntennaSignal, ChevronLeft, Persons, Xmark} from '../icons.ts';
 import qrcode from 'qrcode-generator';
@@ -14,6 +14,7 @@ import {useLeft, useLive} from '../live.ts';
 import type {Live, Row} from '../live.ts';
 import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, Main, OPTION, Page, Pic, Points, QuestionTimer, Second, Segments, Stage, Steps, Tile, Waiting, fmt, useDecks, useHush, useSession} from '../ui.tsx';
 import {QuestionReview} from './question-review.tsx';
+import {Wager} from './wager.tsx';
 import {ModePicker} from './play.tsx';
 
 const ALL = 9999;
@@ -63,7 +64,9 @@ export function Board() {
   const [ask, setAsk] = useState(false);
   const live = useLive({t: 'host', pin, key}, (m) => { if (m.t === 'moved') setGone(tr("This game is on another screen", "Игра открыта на другом экране")); if (m.t === 'error' || m.t === 'ended') setGone(tr("The game is over", "Игра окончена")); });
   const s = live.state;
-  const left = useLeft(s);
+  const route = useLocation();
+  const wager = s ? 'wager' in s : !!route.state?.wager;
+  const left = useLeft(wager ? null : s);
   const secondsLeft = Math.ceil(left / 1000);
   const sound = user?.sound ?? true;
   const lastTick = useRef(WARNING_SECONDS + 1);
@@ -77,8 +80,13 @@ export function Board() {
     lastTick.current = secondsLeft;
     beep('tick', sound);
   }, [s?.phase, s?.paused, live.line, secondsLeft, sound]);
+  if (gone && wager) return <Page title={tr('All in', 'Ва-банк')} back="/settings"><div className="center"><h2>{gone}</h2><Main to="/settings">{tr('Back to settings', 'В настройки')}</Main></div></Page>;
   if (gone) return <Stage><div className="board-mid"><h1>{gone}</h1><Main to="/host">{tr("Host a game", "Провести игру")}</Main></div></Stage>;
   if (!s) return <Stage />;
+  if ('wager' in s) {
+    const leave = () => { live.send({t: 'leave'}); store.del(`host-${pin}`); go('/settings', {replace: true}); };
+    return <Wager room={{s, lost: live.line === 'lost', send: live.send, leave, host: true}} />;
+  }
   if (live.line === 'lost') return <Stage><div className="board-mid"><span className="round amber big spin"><Icon data={AntennaSignal} size={72} /></span><h1 role="status">{tr("Reconnecting…", "Восстанавливаем связь…")}</h1></div></Stage>;
   const leave = () => { live.send({t: 'leave'}); store.del(`host-${pin}`); go('/multiplayer', {replace: true}); };
   const dialog = <Ask open={ask} title={tr("Leave game?", "Покинуть игру?")} yes={tr("Leave", "Выйти")} no={tr("Stay", "Остаться")} onYes={leave} onNo={() => setAsk(false)} />;

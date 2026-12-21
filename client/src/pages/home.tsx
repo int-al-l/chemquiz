@@ -2,7 +2,7 @@ import {ruPlural, tr, LanguageSwitch} from '../i18n.tsx';
 import {useState} from 'react';
 import {Link, Navigate, useNavigate, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
-import {ArrowUpRight, Check, Gear, Pencil} from '../icons.ts';
+import {ArrowUpRight, Check, ChevronRight, Gear, Pencil} from '../icons.ts';
 import {api} from '../api.ts';
 import type {Me, Study} from '../api.ts';
 import {XP_FIRST, XP_LEARNED, levelOf} from '../../../shared/level.ts';
@@ -81,7 +81,7 @@ export function Profile() {
   const p = d.data;
   const lv = levelOf(user.xp);
   const patch = async (b: object) => setUser((await api<{user: Me}>('/api/me', 'PATCH', b)).user);
-  return <Page wide className="profile" title={tr("Profile", "Профиль")} back="/" right={wide ? undefined : <IconButton label={tr("Settings", "Настройки")} icon={Gear} onClick={() => go('/settings')} />}>
+  return <Page wide className="profile" title={tr("Profile", "Профиль")} back="/" right={<IconButton label={tr("Settings", "Настройки")} icon={Gear} onClick={() => go('/settings')} />}>
     <div className="who-box"><button type="button" className="who" aria-label={tr("Change avatar", "Сменить аватар")} onClick={() => setPick(true)}><span><Avatar n={user.avatar} size={72} /><i><Icon data={Pencil} size={14} /></i></span>{wide && <b>{user.name}</b>}</button>
       <div className="lv">{!wide && <b>{user.name}</b>}<LevelProgress lv={lv}><InfoButton label={tr("About levels", "Об уровнях")} onClick={() => setLevelsOpen(true)} /></LevelProgress></div>
       {wide && <>{user.email && <span className="note">{user.email}</span>}<AccountSettingsLink className="link" /><Second danger onClick={() => setOut(true)}>{tr("Log out", "Выйти")}</Second></>}</div>
@@ -101,13 +101,16 @@ const LogOut = ({open, onClose}: {open: boolean; onClose: () => void}) => <Ask o
 export function Settings() {
   const {user, setUser} = useSession();
   const [out, setOut] = useState(false);
-  if (useWide()) return <Navigate to="/profile" replace />;
   if (!user) return <Navigate to="/" replace />;
   const patch = async (b: object) => setUser((await api<{user: Me}>('/api/me', 'PATCH', b)).user);
   return <Page className="settings" title={tr("Settings", "Настройки")} back="/profile" foot={<Second danger onClick={() => setOut(true)}>{tr("Log out", "Выйти")}</Second>}>
     <div className="box">
       <div className="line"><span>{tr('Language', 'Язык')}</span><LanguageSwitch full /></div>
       <PreferenceSwitches user={user} patch={patch} /></div>
+    <div className="box"><Link className="line" to="/settings/wager">
+      <span>{tr('All in', 'Ва-банк')}<small>{tr('Quiz with wagers · Beta', 'Викторина со ставками · Бета')}</small></span>
+      <Icon data={ChevronRight} size={20} />
+    </Link></div>
     <div className="box"><div className="line"><span>{tr("Name", "Имя")}</span><em>{user.name}</em></div>{user.email && <div className="line"><span>{tr("Email", "Электронная почта")}</span><em>{user.email}</em></div>}
       <AccountSettingsLink className="line" /></div>
     <LogOut open={out} onClose={() => setOut(false)} />

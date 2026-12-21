@@ -19,6 +19,7 @@ import {NewAvatar, NewLevel} from './pages/avatars.tsx';
 import {Study} from './pages/study.tsx';
 import {Play} from './pages/play.tsx';
 import {Join} from './pages/multi.tsx';
+import {Wager} from './pages/wager.tsx';
 import {Board, Host} from './pages/host.tsx';
 import {initLanguage, useI18n} from './i18n.tsx';
 
@@ -52,6 +53,7 @@ function App() {
     <GuideProvider><Routes>
       <Route path="/" element={<Home />} /><Route path="/sign-in-error" element={<SignInError />} />
       <Route path="/profile" element={<Profile />} /><Route path="/settings" element={<Settings />} />
+      <Route path="/settings/wager" element={<Wager />} />
       <Route element={<DecksFrame />}><Route path="/decks" element={<Decks />} /><Route path="/decks/mine" element={<Decks only="mine" />} /><Route path="/decks/explore" element={<Decks only="explore" />} />
       <Route path="/d/:id" element={<Deck />} /><Route path="/d/:id/cards/:n" element={<Browse />} /><Route path="/f/:id" element={<Folder />} /><Route path="/f/:id/changes" element={<Changes />} /></Route>
       <Route path="/f/:id/new-cards" element={<EachDeck />} /><Route path="/d/lab-glassware" element={<Navigate to="/f/lab-glassware" replace />} /><Route path="/d/:id/edit" element={editor} /><Route path="/new" element={editor} />

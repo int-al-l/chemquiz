@@ -1,3 +1,4 @@
+import type {WagerView} from '../../shared/wagerGame.ts';
 import type {Card} from '../../shared/quiz.ts';
 import {tr} from './i18n.tsx';
 import {useEffect, useRef, useState} from 'react';
@@ -5,6 +6,8 @@ import {startCountdown} from './playTimer.ts';
 
 export interface Row {streak: number; id: number; name: string; avatar: number; avatarNumber?: number; score: number; gained: number; place: number}
 export interface Live {
+  /** Absent in standard rooms, null in a wager lobby. */
+  wager?: WagerView | null;
   phase: 'lobby' | 'countdown' | 'question' | 'result' | 'final'; title: string; icon: number | string; count: number; paused: boolean; leftMs: number; totalMs: number; seconds: number;
   i: number; n: number; answered: number; revealed: boolean; at: number;
   q: {kind: 'name' | 'find'; prompt: {text?: string; image?: string}; options: {text?: string; image?: string}[]} | null;

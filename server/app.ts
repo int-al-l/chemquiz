@@ -9,6 +9,7 @@ import cookie from '@fastify/cookie';
 import fstatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import type {Card} from '../shared/quiz.ts';
+import {makeWagerBoard, WAGER_DECKS} from '../shared/wagerBoard.ts';
 import {deckName, libraryCard, localCard, localFolder} from './catalog.ts';
 import {auth} from './auth.ts';
 import type {DB} from './db.ts';
@@ -285,6 +286,24 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const b = req.body as {total: number; right: number};
     if (b.total >= PERFECT_QUESTIONS && b.right === b.total) prizes.give(u, 'perfect');
     reply.send({ok: true});
+  });
+
+  // The practice board stays in the browser. Shared rooms deal their own
+  // questions on the server and never send the whole board to a player.
+  const wagerSources = (ru: boolean): Source[] => WAGER_DECKS.map(id => {
+    const d = deckRow(id)!;
+    return {id, name: deckName(d, ru), icon: d.icon, cards: cardsOf(id, ru)};
+  });
+  app.get('/api/wager', (req, reply) => {
+    if (!need(req, reply)) return;
+    const ru = inRussian(req);
+    reply.header('Cache-Control', 'no-store').send({clues: makeWagerBoard(wagerSources(ru), ru)});
+  });
+  app.post('/api/wager', (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const ru = inRussian(req);
+    const r = rooms.create(u.id, wagerSources(ru), {}, {ru});
+    reply.code(201).send({pin: r.pin, key: r.key});
   });
 
   // ---- multiplayer

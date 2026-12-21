@@ -10,6 +10,7 @@ import type {Live} from '../live.ts';
 import {AVATARS, Ask, Avatar, Countdown, DeckIcon, Failed, IconButton, Main, OPTION, Page, Panel, Pic, Points, QuestionTimer, Second, Steps, Tile, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {Asked} from './play.tsx';
 import {QuestionReview} from './question-review.tsx';
+import {Wager} from './wager.tsx';
 import {PlayerLobby} from './player-lobby.tsx';
 
 const tokenKey = (pin: string) => `game-${pin}`;
@@ -80,7 +81,11 @@ export function Join() {
     if (m.t === 'ended') { store.del(tokenKey(pin)); setEnded(true); }
   });
   if (ended && live.state?.phase !== 'final') return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><div className="center"><h2>{tr("The game is over", "Игра окончена")}</h2><Main to="/multiplayer">{tr("Multiplayer", "Мультиплейер")}</Main></div></Page>;
-  if (live.state && (hello || ended)) return <Game s={live.state} lost={live.line === 'lost'} send={live.send} leave={() => { live.send({t: 'leave'}); store.del(tokenKey(pin)); go('/multiplayer', {replace: true}); }} />;
+  if (live.state && (hello || ended)) {
+    const leave = () => { live.send({t: 'leave'}); store.del(tokenKey(pin)); go('/multiplayer', {replace: true}); };
+    const props = {s: live.state, lost: live.line === 'lost', send: live.send, leave};
+    return 'wager' in live.state ? <Wager room={props} /> : <Game {...props} />;
+  }
   if (l.error) return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><Failed error={l.error} again={l.again} title={l.error.status ? currentLabels().errorText(l.error) : undefined} /></Page>;
   if (!l.data || hello) return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><Waiting slow={l.slow} /></Page>;
   const ok = name.trim().length > 0;

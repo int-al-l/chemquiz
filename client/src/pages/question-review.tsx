@@ -6,7 +6,7 @@ import {LessonNote, OPTION, Pic} from '../ui.tsx';
 import './question-review.css';
 
 /** Only mounted after the room has closed answers for this question. */
-export function QuestionReview({s}: {s: Live}) {
+export function QuestionReview({s}: {s: Partial<Pick<Live, 'q' | 'correct' | 'review'>>}) {
   const {prompt, options} = s.q!;
   const correct = s.correct!;
   const answer = options[correct];
