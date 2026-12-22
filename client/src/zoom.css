@@ -1,0 +1,64 @@
+.zoom-photo, .zoom-trigger {
+  position: relative;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: zoom-in;
+  color: var(--ink);
+  overflow: hidden;
+}
+.zoom-photo > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.zoom-symbol {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,.94);
+  box-shadow: 0 1px 4px #0001;
+  border-radius: 50%;
+  color: var(--ink);
+}
+:is(.zoom-photo, .zoom-trigger):hover .zoom-symbol { color: var(--link); border-color: currentColor; }
+.zoom-choice { position: relative; min-height: 0; min-width: 0; }
+.zoom-choice > button.opt { height: 100%; min-height: 0; border-radius: 14px; }
+.zoom-trigger { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border-radius: 50%; }
+.study-photo > .zoom-trigger { top: 6px; right: 6px; }
+.pics .zoom-photo .zoom-symbol { left: 3px; right: auto; }
+.mini .zoom-symbol { display: none; }
+.zoom-modal { --g-modal-margin: 0px; --g-modal-border-radius: 16px; }
+.zoom-modal .zoom-viewer {
+  width: min(96vw, 1800px);
+  height: 94dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: white;
+}
+.zoom-controls { display: flex; align-items: center; gap: 4px; padding-bottom: 6px; }
+.zoom-controls button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: none;
+  background: #f3f3f3;
+  font-weight: 500;
+  font-size: 22px;
+}
+.zoom-controls button:nth-child(2) { min-width: 72px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.zoom-controls button:last-child { margin-left: auto; }
+.zoom-controls button:disabled { opacity: .4; }
+.zoom-controls button:hover:not(:disabled) { background: #ffe9c6; }
+.zoom-stage { flex: 1; min-height: 0; overflow: hidden; touch-action: none; user-select: none; }
+.zoom-stage img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+@media (max-width: 639px) {
+  .zoom-modal { --g-modal-border-radius: 0px; }
+  .zoom-modal .zoom-viewer { width: 100vw; height: 100dvh; border-radius: 0; padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom)); }
+}

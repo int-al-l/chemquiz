@@ -1,3 +1,4 @@
+import {ZoomChoice} from '../zoom.tsx';
 import {currentLabels, tr} from '../i18n.tsx';
 import {useEffect, useRef, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
@@ -129,7 +130,16 @@ function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object)
   let body: React.ReactNode, foot: React.ReactNode = null;
   if (lost || s.paused) body = <div className="center"><span className="round amber spin"><Icon data={AntennaSignal} size={34} /></span><h2 role="status">{tr("Reconnecting…", "Восстанавливаем связь…")}</h2><Points n={me.score} /></div>;
   else if (s.phase === 'countdown') body = <div className="center"><Countdown left={left} total={s.totalMs} run={!s.paused} i={s.i + 1} /></div>;
-  else if (playing) body = <><Asked q={s.q!} /><div className="answers"><div className={s.q!.options.some((o) => o.image) ? 'opts pics live' : 'opts live'}>{s.q!.options.map((o, i) => <button type="button" key={i} className={`opt ${OPTION[i][1]}`} aria-label={o.text ?? tr('Picture ', 'Фото ') + (i + 1)} onClick={() => send({t: 'answer', i: s.i, choice: i})}><i><Icon data={OPTION[i][0]} size={28} /></i>{o.image ? <Pic src={o.image} /> : <span className="grow">{o.text}</span>}</button>)}</div></div></>;
+  else if (playing) body = <><Asked q={s.q!} /><div className="answers">
+    <div className={s.q!.options.some(o => o.image) ? 'opts pics live' : 'opts live'}>{s.q!.options.map((o, i) => {
+      const label = o.text ?? tr('Picture ', 'Фото ') + (i + 1);
+      return <ZoomChoice key={i} src={o.image} alt={label}>
+        <button type="button" className={`opt ${OPTION[i][1]}`} aria-label={label} onClick={() => send({t: 'answer', i: s.i, choice: i})}>
+          <i><Icon data={OPTION[i][0]} size={28} /></i>{o.image ? <Pic src={o.image} /> : <span className="grow">{o.text}</span>}
+        </button>
+      </ZoomChoice>;
+    })}</div>
+  </div></>;
   else if (s.phase === 'question') body = <div className="center"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={72} mood="thinking" /><strong className="score">{s.answered} / {s.count}</strong><p className="note">{tr("Waiting for others…", "Ждём остальных…")}</p></div>;
   else if (s.phase === 'result') body = <><div className="hf player-result">
     <div className="center" role="status">

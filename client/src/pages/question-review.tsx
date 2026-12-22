@@ -1,9 +1,10 @@
+import {ZoomPic} from '../zoom.tsx';
 import {useState, type ReactNode} from 'react';
 import {Icon} from '@gravity-ui/uikit';
 import {Check, CircleInfo} from '../icons.ts';
 import {tr} from '../i18n.tsx';
 import type {Live} from '../live.ts';
-import {LessonNote, OPTION, Panel, Pic} from '../ui.tsx';
+import {LessonNote, OPTION, Panel} from '../ui.tsx';
 import './question-review.css';
 
 /** Only mounted after the room has closed answers for this question. */
@@ -16,7 +17,7 @@ export function QuestionReview({s, children}: {children?: ReactNode; s: Partial<
   const text = answer.text ?? prompt.text;
   const review = s.review;
   return <article className="question-review" aria-label={tr('Explanation', 'Разбор')}>
-    {image ? <Pic src={image} alt={review?.name} /> : <h1>{prompt.text}</h1>}
+    {image ? <ZoomPic src={image} alt={review?.name} /> : <h1>{prompt.text}</h1>}
     <div className="review-answer" aria-label={tr('Correct answer', 'Правильный ответ')} role="group">
       <i className={OPTION[correct][1]}><Icon data={OPTION[correct][0]} size={24} /></i>
       <b className="grow">{text}</b><Icon className="tick" data={Check} size={24} />
@@ -52,7 +53,7 @@ export function AnswerDetail({card, chosen, onClose}: {
 }) {
   return <Panel open title={card.name} kind="answer-detail" onClose={onClose}>
     {chosen && <small>{tr('Your answer', 'Ваш ответ')}</small>}
-    {card.image && <div className="info-pic"><Pic src={card.image} alt={card.name} /></div>}
+    {card.image && <div className="info-pic"><ZoomPic src={card.image} alt={card.name} /></div>}
     {card.description && <p className="info-text">{card.description}</p>}
     {card.lesson && <LessonNote lesson={card.lesson} />}
   </Panel>;

@@ -1,3 +1,4 @@
+import {ZoomChoice, ZoomPic} from '../zoom.tsx';
 import {tr, useI18n, currentLabels} from '../i18n.tsx';
 import {useEffect, useEffectEvent, useRef, useState} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
@@ -141,7 +142,7 @@ function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: st
   if (!x) {
     const list = wrong.map(find);
     return <div className={`page focus big res play-res ${list.length ? '' : 'alone'}`}><div className="col"><header className="head"><IconButton label={tr("Close", "Закрыть")} icon={Xmark} onClick={() => go('/')} /></header><main><div className="result"><Avatar n={avatar} size={84} mood={wrong.length * 2 <= q.length ? 'victory' : 'sad'} /><span>{title}</span><strong className="score">{q.length - wrong.length} / {q.length}</strong></div>
-      {list.length > 0 && <div className="miss"><h2 className="sub">{tr("Mistakes", "Ошибки")}</h2><div className="box mistakes">{list.map((c) => <div className="line" key={c.id}>{c.images[0] && <span className="mini"><Pic src={c.images[0]} /></span>}<b className="grow">{c.name}</b>{c.description && <InfoButton onClick={() => setInfo(c)} />}</div>)}</div></div>}</main>
+      {list.length > 0 && <div className="miss"><h2 className="sub">{tr("Mistakes", "Ошибки")}</h2><div className="box mistakes">{list.map((c) => <div className="line" key={c.id}>{c.images[0] && <span className="mini"><ZoomPic src={c.images[0]} alt={c.name} /></span>}<b className="grow">{c.name}</b>{c.description && <InfoButton onClick={() => setInfo(c)} />}</div>)}</div></div>}</main>
       <div className="foot stack">{list.length > 0 ? <><Main onClick={() => go('/study', {state: {local: {cards: list}}})}>{tr("Study mistakes", "Разобрать ошибки")}</Main><Second onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Second></> : <Main onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Main>}</div><CardInfo card={info} onClose={() => setInfo(null)} /></div></div>;
   }
   const {t} = currentLabels();
@@ -153,7 +154,7 @@ function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: st
       {seconds > 0 && !done && <PlayTimer key={i} seconds={seconds} paused={quit} onExpire={() => answer(-1)} />}
       <Steps i={i + 1} n={q.length} /><span className="count">{i + 1}/{q.length}</span>
     </header>
-    <main><Asked q={x} /><div className="answers"><Options q={x} choice={choice} onPick={answer} onInfo={current.lesson?.wrong ? undefined : (id) => setInfo(find(id))} />
+    <main><Asked key={i + "-" + done} q={x} /><div className="answers"><Options q={x} choice={choice} onPick={answer} onInfo={current.lesson?.wrong ? undefined : (id) => setInfo(find(id))} />
       <div className="foot keep">{done && (current.lesson
         ? <div className="two"><Second onClick={() => setInfo(current)}>{t('Explanation', 'Разбор')}</Second>{nextButton}</div>
         : nextButton)}</div></div></main>
@@ -161,7 +162,7 @@ function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: st
 }
 export function Asked({q}: {q: Pick2}) {
   const {t} = useI18n();
-  return q.prompt.image ? <div className="asked"><Pic src={q.prompt.image} alt={t('What is it?', 'Что это?')} /></div> : q.kind === 'find' && q.options.some((o) => o.image) ? <h1 className="asked-name">{q.prompt.text}</h1> : <div className="asked"><h1>{q.prompt.text}</h1></div>;
+  return q.prompt.image ? <div className="asked"><ZoomPic src={q.prompt.image} alt={t('What is it?', 'Что это?')} /></div> : q.kind === 'find' && q.options.some((o) => o.image) ? <h1 className="asked-name">{q.prompt.text}</h1> : <div className="asked"><h1>{q.prompt.text}</h1></div>;
 }
 export type Pick2 = globalThis.Pick<Question, 'kind' | 'prompt'> & {options: {text?: string; image?: string}[]};
 
@@ -171,8 +172,12 @@ function Options({q, choice, onPick, onInfo}: {q: Question; choice: number | nul
   const pics = q.options.some((o) => o.image);
   return <div className={pics ? 'opts pics' : 'opts'}>{q.options.map((o, n) => {
     const st = !done ? '' : n === q.correct ? 'ok' : n === choice ? 'no' : 'rest';
-    const body = o.image ? <Pic src={o.image} alt={`${t('Picture', 'Изображение')} ${n + 1}`} /> : <span className="grow">{o.text}</span>;
+    const alt = t('Picture', 'Изображение') + ' ' + (n + 1);
+    const Image = done ? ZoomPic : Pic;
+    const body = o.image ? <Image src={o.image} alt={alt} /> : <span className="grow">{o.text}</span>;
     return done ? <div key={o.cardId} className={`opt ${st}`}>{body}{(st === 'ok' || st === 'no') && <span className="mark" role="img" aria-label={st === 'ok' ? t('Right answer', 'Правильный ответ') : t('Your answer, wrong', 'Ваш ответ неверен')}><Mark ok={st === 'ok'} /></span>}{onInfo && <InfoButton onClick={() => onInfo(o.cardId)} />}</div>
-      : <button type="button" key={o.cardId} className="opt" onClick={() => onPick(n)}>{body}</button>;
+      : <ZoomChoice key={o.cardId} src={o.image} alt={alt}>
+        <button type="button" className="opt" onClick={() => onPick(n)}>{body}</button>
+      </ZoomChoice>;
   })}</div>;
 }

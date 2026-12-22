@@ -1,3 +1,4 @@
+import {ZoomButton, ZoomPic} from './zoom.tsx';
 import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import type {CSSProperties, ReactNode} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
@@ -180,7 +181,7 @@ export function LessonCard({card, shown}: {card: Card; shown: boolean}) {
   return <article className="flash lesson-card" aria-live="polite">
     <div className="lesson-body">
       {card.topic && !pic && <small>{card.topic}</small>}
-      {pic && <Pic src={pic} alt={shown ? card.name : t('Identify this hazard pictogram', 'Что означает этот знак опасности?')} />}
+      {pic && <ZoomPic src={pic} alt={shown ? card.name : t('Identify this hazard pictogram', 'Что означает этот знак опасности?')} />}
       {(!pic || shown) && <h1>{card.name}</h1>}
       {shown && <>
         <p className="lesson-answer">{card.description}</p>
@@ -193,7 +194,7 @@ export function CardInfo({card, onClose}: {card: Card | null; onClose: () => voi
   const last = useRef(card);
   if (card) last.current = card;
   const c = last.current;
-  return <Panel open={!!card} title={c?.name ?? ''} onClose={onClose}>{c && <>{c.images[0] && <div className="info-pic"><Pic src={c.images[0]} alt={c.name} /></div>}<p className="info-text">{c.description}</p>{c.lesson && <LessonNote lesson={c.lesson} />}</>}</Panel>;
+  return <Panel open={!!card} title={c?.name ?? ''} onClose={onClose}>{c && <>{c.images[0] && <div className="info-pic"><ZoomPic src={c.images[0]} alt={c.name} /></div>}<p className="info-text">{c.description}</p>{c.lesson && <LessonNote lesson={c.lesson} />}</>}</Panel>;
 }
 export function InfoButton({onClick, label}: {onClick: () => void; label?: string}) {
   const {t} = useI18n();
@@ -293,13 +294,15 @@ export function Flip({on, onTurn, card, shot = 0}: {on: boolean; onTurn: () => v
   const {t} = useI18n();
   const label = t('Turn the card', 'Перевернуть карточку');
   // A single photo stays in place. Only text cards have two different faces.
-  if (card.images.length) return <button type="button" className="flip study-photo" aria-label={label} aria-pressed={on} onClick={onTurn}>
-    <span className="face-a"><span className="flip-pic"><Pic src={card.images[shot] ?? card.images[0]} /></span>
+  if (card.images.length) return <div className="flip study-photo">
+    <button className="face-a" type="button" aria-label={label} aria-pressed={on} onClick={onTurn}>
+      <span className="flip-pic"><Pic src={card.images[shot] ?? card.images[0]} /></span>
       <span className="photo-caption" style={{visibility: on ? 'visible' : 'hidden'}}>
         <b>{card.name}</b>{card.description && <span className="descr">{card.description}</span>}
       </span>
-    </span>
-  </button>;
+    </button>
+    <ZoomButton src={card.images[shot] ?? card.images[0]} />
+  </div>;
   return <button type="button" className={`flip ${on ? 'on' : ''}`} aria-label={label} onClick={onTurn}>
     <span className="flip-in"><span className="face-a" aria-hidden={on}><b className="word">{card.name}</b></span>
       <span className="face-a back" aria-hidden={!on}><span className="word-small">{card.name}</span>
@@ -309,7 +312,7 @@ export function Flip({on, onTurn, card, shot = 0}: {on: boolean; onTurn: () => v
   </button>;
 }
 /** The same card on a computer: the picture or the word on the left, the answer on the right. */
-export const CardLeft = ({c, shot = 0}: {c: Card; shot?: number}) => (c.images[0] ? <div className="half"><Pic src={c.images[shot] ?? c.images[0]} /></div> : <div className="half word">{c.name}</div>);
+export const CardLeft = ({c, shot = 0}: {c: Card; shot?: number}) => (c.images[0] ? <div className="half"><ZoomPic src={c.images[shot] ?? c.images[0]} /></div> : <div className="half word">{c.name}</div>);
 export const CardRight = ({c}: {c: Card}) => <div className={`half right ${c.description.length > 400 ? 'long' : ''}`}>{c.images[0] ? <div><h1>{c.name}</h1>{c.description && <p>{c.description}</p>}</div> : <div className={c.description.length > 120 ? '' : 'word'}>{c.description}</div>}</div>;
 export const Mark = ({ok}: {ok: boolean}) => <Icon data={ok ? Check : Xmark} size={20} />;
 

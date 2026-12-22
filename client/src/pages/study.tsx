@@ -83,7 +83,7 @@ function Session({data, load, free, ids, local}: {data: Data; load: () => Promis
   };
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
-      if (pick || (e.target as HTMLElement).closest('input,textarea,[role=dialog]')) return;
+      if (pick || (e.target as HTMLElement).closest('input,textarea,[role=dialog],.zoom-trigger,.zoom-photo')) return;
       if ((e.key === ' ' || e.key === 'Enter') && !shown && card) { e.preventDefault(); show(); }
       if (/^[1-4]$/.test(e.key)) rate(Number(e.key));
     };

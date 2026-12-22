@@ -1,3 +1,4 @@
+import {ZoomPic} from '../zoom.tsx';
 import {Flame} from '@gravity-ui/icons';
 import {MAX_STREAK} from '../../../shared/points.ts';
 import {currentLabels, tr, LanguageSwitch} from '../i18n.tsx';
@@ -12,7 +13,7 @@ import {api, beep, prepareSound, store} from '../api.ts';
 import {WARNING_SECONDS} from '../playTimer.ts';
 import {useLeft, useLive} from '../live.ts';
 import type {Live, Row} from '../live.ts';
-import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, Main, OPTION, Page, Pic, Points, QuestionTimer, Second, Segments, Stage, Steps, Tile, Waiting, fmt, useDecks, useHush, useSession} from '../ui.tsx';
+import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, Main, OPTION, Page, Points, QuestionTimer, Second, Segments, Stage, Steps, Tile, Waiting, fmt, useDecks, useHush, useSession} from '../ui.tsx';
 import {QuestionReview} from './question-review.tsx';
 import {Wager} from './wager.tsx';
 import {ModePicker} from './play.tsx';
@@ -114,8 +115,8 @@ export function Board() {
         </Main>
       </div>
     </main>
-      : <div className={`board-q ${q.options.some((o) => o.image) ? 'pics' : ''}`}>{q.options.some((o) => o.image) ? <h1>{q.prompt.text}</h1> : <div className="asked">{q.prompt.image ? <Pic src={q.prompt.image} /> : <h1>{q.prompt.text}</h1>}</div>}
-        <div className="board-side"><div className="board-opts">{q.options.map((o, i) => <div key={i} className={`opt ${OPTION[i][1]}`}><i><Icon data={OPTION[i][0]} size={44} /></i>{o.image ? <Pic src={o.image} /> : <span>{o.text}</span>}</div>)}</div><footer><span aria-label={tr(`${s.answered} of ${s.count} answered`, `Ответили ${s.answered} из ${s.count}`)}><Icon data={Persons} size={36} /> {s.answered} / {s.count}</span></footer></div></div>}
+      : <div className={`board-q ${q.options.some((o) => o.image) ? 'pics' : ''}`}>{q.options.some((o) => o.image) ? <h1>{q.prompt.text}</h1> : <div className="asked">{q.prompt.image ? <ZoomPic src={q.prompt.image} /> : <h1>{q.prompt.text}</h1>}</div>}
+        <div className="board-side"><div className="board-opts">{q.options.map((o, i) => <div key={i} className={`opt ${OPTION[i][1]}`}><i><Icon data={OPTION[i][0]} size={44} /></i>{o.image ? <ZoomPic src={o.image} /> : <span>{o.text}</span>}</div>)}</div><footer><span aria-label={tr(`${s.answered} of ${s.count} answered`, `Ответили ${s.answered} из ${s.count}`)}><Icon data={Persons} size={36} /> {s.answered} / {s.count}</span></footer></div></div>}
     </Stage>{dialog}</>;
 }
 

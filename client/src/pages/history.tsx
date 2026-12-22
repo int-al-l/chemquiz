@@ -1,3 +1,4 @@
+import {ZoomPic} from '../zoom.tsx';
 import {useEffect, useState} from 'react';
 import {Link, Navigate, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
@@ -7,7 +8,7 @@ import {ruPlural, tr} from '../i18n.tsx';
 import {ChevronRight} from '../icons.ts';
 import {place} from '../live.ts';
 import {AnswerDetail} from './question-review.tsx';
-import {Failed, InfoButton, LessonNote, Main, Mark, Page, Pic, Second, Segments, Waiting, useLoad, useSession} from '../ui.tsx';
+import {Failed, InfoButton, LessonNote, Main, Mark, Page, Second, Segments, Waiting, useLoad, useSession} from '../ui.tsx';
 import {many} from './home.tsx';
 import {HostReport} from './host-history.tsx';
 import './history.css';
@@ -135,12 +136,12 @@ function Question({q, choice}: {q: SavedQuestion; choice: number | null}) {
   const answer = q.options[q.correct].card;
   return <>
     <b className="t">{q.prompt.text ?? tr('What is shown in the photo?', 'Что изображено на фото?')}</b>
-    {q.prompt.image && <Pic src={q.prompt.image} />}
+    {q.prompt.image && <ZoomPic src={q.prompt.image} />}
     <div className="opts">{q.options.map(({text, image, card}, i) => {
       const ok = i === q.correct, chosen = i === choice;
       const label = ok ? chosen ? tr('Your answer · Correct', 'Ваш ответ · Верно') : tr('Correct answer', 'Правильный ответ') : chosen ? yourAnswer() : '';
       return <div key={i} className={'opt ' + (ok ? 'ok' : chosen ? 'no' : '')}>
-        {image && <Pic src={image} alt={card?.name} />}
+        {image && <ZoomPic src={image} alt={card?.name} />}
         <span className="grow">{label && <small>{label}</small>}{text ?? card?.name}</span>
         {(ok || chosen) && <span className="mark"><Mark ok={ok} /></span>}
         {card && (card.description || card.lesson || card.images.length > 0) && <InfoButton label={tr('Description', 'Описание') + ' — ' + card.name} onClick={() => setSelected(i)} />}

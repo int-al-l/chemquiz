@@ -1,10 +1,11 @@
+import {ZoomPic} from '../zoom.tsx';
 import {useEffect, useState} from 'react';
 import {useLocation, useNavigate, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import type {HostReview, Participant, SavedQuestion} from '../../../shared/history.ts';
 import {tr} from '../i18n.tsx';
 import {ChevronRight} from '../icons.ts';
-import {Avatar, InfoButton, Main, Mark, Page, Pic, Second, Segments} from '../ui.tsx';
+import {Avatar, InfoButton, Main, Mark, Page, Second, Segments} from '../ui.tsx';
 import {AnswerDetail} from './question-review.tsx';
 
 const ratio = (count: number, total: number) => tr(`${count} of ${total}`, `${count} из ${total}`);
@@ -104,7 +105,7 @@ function Responses({q, index, roster, showPlayer}: {
   </div> : <small>{tr('Nobody selected this', 'Никто не выбрал')}</small>;
   return <>
     <div className="response-prompt">
-      {q.prompt.image && <Pic src={q.prompt.image} />}
+      {q.prompt.image && <ZoomPic src={q.prompt.image} />}
       <div className="grow"><b className="t">{q.prompt.text ?? tr('What is shown in the photo?', 'Что изображено на фото?')}</b>
         <p className="note"><b className="tick">{ratio(groups[q.correct].length, roster.length)}</b> {tr('answered correctly', 'ответили верно')}</p>
       </div>
@@ -112,7 +113,7 @@ function Responses({q, index, roster, showPlayer}: {
     <div className="responses">
       {q.options.map(({text, image, card}, k) => <section key={k} className={k === q.correct ? 'response correct' : 'response'}>
         <div className="response-heading">
-          {image && <Pic src={image} alt={card?.name} />}
+          {image && <ZoomPic src={image} alt={card?.name} />}
           <b className="grow">{text ?? card?.name}</b>
           {k === q.correct && <span className="mark" role="img" aria-label={tr('Correct answer', 'Правильный ответ')}><Mark ok /></span>}
           <b>{groups[k].length}</b>

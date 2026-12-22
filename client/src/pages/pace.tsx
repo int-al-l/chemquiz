@@ -1,3 +1,4 @@
+import {ZoomPic} from '../zoom.tsx';
 import {useGot, useGuide} from '../guide.tsx';
 // New cards per day: the explanation of Study, the choice of a number for a deck or a folder, and the decks of a folder one by one.
 import {tr, ruPlural} from '../i18n.tsx';
@@ -8,7 +9,7 @@ import {Icon} from '@gravity-ui/uikit';
 import {ChevronLeft, ChevronRight} from '../icons.ts';
 import {api} from '../api.ts';
 import type {Card, FolderFull, FolderPace, Pace} from '../api.ts';
-import {DeckIcon, Failed, IconButton, InfoButton, Main, Panel, Pic, Second, Steps, TopBar, Waiting, cards, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {DeckIcon, Failed, IconButton, InfoButton, Main, Panel, Second, Steps, TopBar, Waiting, cards, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 
 const days = (n: number) => `${n} ${tr(n === 1 ? 'day' : 'days', ruPlural(n, 'день', 'дня', 'дней'))}`;
 const aDay = (n: number) => tr(`${n} new ${n === 1 ? 'card' : 'cards'} a day`, `Новых карточек в день · ${n}`);
@@ -31,7 +32,7 @@ export function How({sample}: {sample: Card | null}) {
   return <><p>{tr('Study is a special deck. It is made every day from all the decks you are learning: new cards and cards you are about to forget.', 'Каждый день мы собираем из выбранных колод новые карточки и те, которые пора повторить.')}</p>
     <div className="how"><div><p>{tr('After each card, choose how well you remembered it:', 'После каждой карточки оцените, насколько легко было вспомнить ответ.')}</p>
       <div className="keys">{keys().map(([t, c, note], k) => <div key={t}><button type="button" className={c} onClick={() => press(k)}>{t}</button><span>{note}</span></div>)}</div></div>
-      <div><div className="demo">{sample?.images[0] ? <Pic src={sample.images[0]} /> : sample && <b className="demo-word">{sample.name}</b>}<strong aria-live="polite">{v === null ? tr('Try the buttons', 'Попробуйте нажать на кнопки') : back(v)}</strong></div>
+      <div><div className="demo">{sample?.images[0] ? <ZoomPic src={sample.images[0]} /> : sample && <b className="demo-word">{sample.name}</b>}<strong aria-live="polite">{v === null ? tr('Try the buttons', 'Попробуйте нажать на кнопки') : back(v)}</strong></div>
         <div className="track" aria-hidden="true"><i /><i style={{width: `${at(n)}%`}} />{ticks().map(([d, t]) => <span key={t} style={{left: `${at(d)}%`}}><b className={v !== null && d <= v ? 'on' : ''} />{t}</span>)}{v !== null && <span style={{left: `${at(v)}%`}}><b className="on now" /></span>}</div></div></div></>;
 }
 
