@@ -543,7 +543,12 @@ describe('multiplayer', () => {
       const board = await line({t: 'host', pin, key}, h), a = await line({t: 'join', pin, name: 'Anna'}, u), b = await line({t: 'join', pin, name: 'Guest 1'}), c = await line({t: 'join', pin, name: 'Guest 2'});
       await board.until((m) => m.count === 3); board.say({t: 'start'});
       await a.until((m) => m.phase === 'question');
-      if (stop) board.say({t: 'leave'}); else for (const x of [a, b, c]) x.say({t: 'answer', i: 0, choice: 0});
+      if (stop) board.say({t: 'leave'});
+      else {
+        a.say({t: 'answer', i: 0, choice: 0});
+        b.say({t: 'answer', i: 0, choice: 1});
+        c.say({t: 'leave'});
+      }
       const round = await a.until((m) => m.phase === 'result' || m.phase === 'final');
       if (!stop) {
         expect(db.prepare('SELECT COUNT(*) n FROM games').get()).toEqual({n: 0});
@@ -556,6 +561,25 @@ describe('multiplayer', () => {
         expect((await call('', 'GET', path)).code).toBe(401);
         const saved = await call(u, 'GET', path);
         expect(saved.choices).toEqual([0]);
+        expect(saved).not.toHaveProperty('roster');
+        const hosted = await call(h, 'GET', '/api/profile/games?host=1');
+        expect(hosted.items).toMatchObject([{total: 1, players: 3, right: Number(round.correct < 2)}]);
+        const hostPath = '/api/profile/games/' + hosted.items[0].id;
+        expect((await call(h, 'GET', hostPath)).code).toBe(404);
+        expect((await call(u, 'GET', hostPath + '?host=1')).code).toBe(404);
+        expect((await call('', 'GET', hostPath + '?host=1')).code).toBe(401);
+        const report = await call(h, 'GET', hostPath + '?host=1');
+        expect(report.questions).toEqual(saved.questions);
+        expect(report).not.toHaveProperty('choices');
+        expect(report.roster).toEqual(expect.arrayContaining([
+          expect.objectContaining({name: 'Anna', choices: [0]}),
+          expect.objectContaining({name: 'Guest 1', choices: [1]}),
+          expect.objectContaining({name: 'Guest 2', choices: [null]}),
+        ]));
+        for (const p of report.roster) {
+          expect(p).not.toHaveProperty('userId');
+          expect(p).not.toHaveProperty('token');
+        }
         expect(saved.questions).toMatchObject([{...round.q, correct: round.correct}]);
         expect(saved.questions[0].options[round.correct].card).toMatchObject(round.review);
       }
@@ -565,6 +589,24 @@ describe('multiplayer', () => {
     await run(false);
     await vi.waitFor(() => expect(db.prepare('SELECT user_id, hosted, players FROM games ORDER BY hosted').all()).toEqual([{user_id: 2, hosted: 0, players: 3}, {user_id: 1, hosted: 1, players: 3}]), {timeout: 7000});
   }, 25_000);
+  it('archives a game even when every participant is a guest', async () => {
+    const h = await signIn('Host');
+    const {pin, key} = await game(h, {count: 1});
+    const board = await line({t: 'host', pin, key}, h);
+    const player = await line({t: 'join', pin, name: 'Guest'});
+    await board.until(m => m.count === 1);
+    board.say({t: 'start'});
+    await player.until(m => m.phase === 'question');
+    player.say({t: 'answer', i: 0, choice: 2});
+    await board.until(m => m.phase === 'result');
+    board.say({t: 'next', i: 0});
+    await board.until(m => m.phase === 'final');
+    const {items} = await call(h, 'GET', '/api/profile/games?host=1');
+    const review = await call(h, 'GET', '/api/profile/games/' + items[0].id + '?host=1');
+    expect(review.roster).toMatchObject([{name: 'Guest', choices: [2]}]);
+    expect(review.questions).toHaveLength(1);
+    expect((await call(h, 'GET', '/api/profile/games')).items).toEqual([]);
+  }, 10_000);
   it('keeps the host’s quiz language for every participant', async () => {
     const created = await app.inject({method: 'POST', url: '/api/live', headers: {'x-lang': 'ru'},
       payload: {decks: ['flasks'], mode: 'name', count: 1}});

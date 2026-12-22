@@ -1,14 +1,15 @@
 import {useEffect, useState} from 'react';
 import {Link, Navigate, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
-import type {GameReview, GameSummary, SavedQuestion} from '../../../shared/history.ts';
+import type {GameReview, GameSummary, HostReview, SavedQuestion} from '../../../shared/history.ts';
 import {api} from '../api.ts';
-import {tr} from '../i18n.tsx';
+import {ruPlural, tr} from '../i18n.tsx';
 import {ChevronRight} from '../icons.ts';
 import {place} from '../live.ts';
 import {AnswerDetail} from './question-review.tsx';
 import {Failed, InfoButton, LessonNote, Main, Mark, Page, Pic, Second, Segments, Waiting, useLoad, useSession} from '../ui.tsx';
 import {many} from './home.tsx';
+import {HostReport} from './host-history.tsx';
 import './history.css';
 
 const path = '/profile/games';
@@ -22,12 +23,28 @@ const title = (game: GameSummary) => game.title || tr('Game', 'Игра');
 export function HistoryPage() {
   const {user} = useSession();
   const {id} = useParams();
+  const [params, set] = useSearchParams();
+  const hosted = params.get('host') === '1';
   if (!user) return <Navigate to="/" replace />;
-  return id ? <Review key={id} id={id} /> : <HistoryList />;
+  if (id) return hosted ? <Hosted key={id} id={id} /> : <Review key={id} id={id} />;
+  return <HistoryList key={Number(hosted)} hosted={hosted} change={v => set(v ? {host: '1'} : {}, {replace: true})} />;
 }
 
-function HistoryList() {
-  const {data, error, slow, again} = useLoad(() => api<{items: GameSummary[]; wins: number}>('/api' + path), path);
+function Hosted({id}: {id: string}) {
+  const {data, error, slow, again} = useLoad(() => api<HostReview>('/api' + path + '/' + id + '?host=1'), id);
+  if (!data) return <Page title={tr('Hosted game', 'Проведённая игра')} back={path + '?host=1'}>
+    {error ? <Failed error={error} again={again} /> : <Waiting slow={slow} />}
+  </Page>;
+  return <HostReport game={data} name={title(data)} subtitle={time(data.at) + ' · ' + many(data.players, 'player')} />;
+}
+
+function questions(n: number) {
+  return n + ' ' + tr(n === 1 ? 'question' : 'questions', ruPlural(n, 'вопрос', 'вопроса', 'вопросов'));
+}
+
+function HistoryList({hosted, change}: {hosted: boolean; change: (v: number) => void}) {
+  const suffix = hosted ? '?host=1' : '';
+  const {data, error, slow, again} = useLoad(() => api<{items: GameSummary[]; wins: number}>('/api' + path + suffix), path + suffix);
   const months = new Map<string, GameSummary[]>();
   for (const game of data?.items ?? []) {
     const month = date(game.at, {month: 'long', year: 'numeric'});
@@ -35,18 +52,23 @@ function HistoryList() {
     months.get(month)!.push(game);
   }
   return <Page className="archive" title={tr('Game history', 'История игр')} back="/profile">
+    <Segments label={tr('Role', 'Роль')} value={Number(hosted)}
+      options={[[0, tr('As player', 'Как игрок')], [1, tr('As host', 'Как ведущий')]]} onChange={change} />
     {error ? <Failed error={error} again={again} /> : !data ? <Waiting slow={slow} /> : <>
-      <div><h2>{tr('Multiplayer', 'Мультиплейер')}</h2><p className="note">{many(data.items.length, 'game')} · {many(data.wins, 'win')}</p></div>
+      <div><h2>{hosted ? tr('Hosted games', 'Проведённые игры') : tr('Games played', 'Сыгранные игры')}</h2>
+        <p className="note">{many(data.items.length, 'game')} · {hosted
+          ? many(data.items.reduce((sum, item) => sum + item.players, 0), 'player') : many(data.wins, 'win')}</p>
+      </div>
       {[...months].map(([month, games]) => <section key={month}>
         <h3>{month}</h3>
         <div className="archive-list">{games.map(g => {
           const content = <>
-            <b className={g.place === 1 ? 'rank first' : 'rank'}>{g.place ? place(g.place) : '–'}</b>
+            {!hosted && <b className={g.place === 1 ? 'rank first' : 'rank'}>{g.place ? place(g.place) : '–'}</b>}
             <span className="grow"><b>{title(g)}</b><small>{time(g.at)} · {many(g.players, 'player')}</small>
-              <small>{g.total && g.right !== null ? score(g.right, g.total) : tr('Results only', 'Сохранились только итоги')}</small>
+              <small>{hosted && g.total ? questions(g.total) : g.total && g.right !== null ? score(g.right, g.total) : tr('Results only', 'Сохранились только итоги')}</small>
             </span>
           </>;
-          return g.total ? <Link key={g.id} to={path + '/' + g.id}>{content}<Icon data={ChevronRight} /></Link> : <div key={g.id}>{content}</div>;
+          return g.total ? <Link key={g.id} to={path + '/' + g.id + suffix}>{content}<Icon data={ChevronRight} /></Link> : <div key={g.id}>{content}</div>;
         })}</div>
       </section>)}
     </>}

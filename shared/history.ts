@@ -12,3 +12,15 @@ export interface GameReview extends GameSummary {
   questions: SavedQuestion[];
   choices: (number | null)[];
 }
+
+/** Room identities only. Account ids and reconnection tokens are never archived here. */
+export interface Participant {
+  name: string;
+  avatar: number;
+  avatarNumber?: number;
+  choices: (number | null)[];
+}
+export interface HostReview extends GameSummary {
+  questions: SavedQuestion[];
+  roster: Participant[];
+}

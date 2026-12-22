@@ -1,4 +1,4 @@
-import type {SavedQuestion} from '../shared/history.ts';
+import type {Participant, SavedQuestion} from '../shared/history.ts';
 import {ACHIEVEMENTS, MIN_PLAYERS} from '../shared/achievements.ts';
 import type {AchievementKey} from '../shared/achievements.ts';
 import {FREE_AVATARS, LEVEL_AVATARS, levelOf} from '../shared/level.ts';
@@ -8,7 +8,12 @@ import {xpOf} from './study.ts';
 import type {User} from './study.ts';
 
 /** One finished game, as the server of the game reports it. */
-export interface Finished {title: string; hostUser: number | null; total: number; questions?: SavedQuestion[]; players: {userId: number | null; place: number; score: number; choices?: (number | null)[]}[]}
+export interface Finished {
+  title: string; hostUser: number | null; total: number;
+  questions?: SavedQuestion[];
+  roster?: Participant[];
+  players: {userId: number | null; place: number; score: number; choices?: (number | null)[]}[];
+}
 
 export function achievements(db: DB) {
   const count = (sql: string) => { const q = db.prepare(sql); return (u: User, ...p: number[]) => (q.get(u.id, ...p) as {n: number | null}).n ?? 0; };
@@ -51,17 +56,26 @@ export function achievements(db: DB) {
     finished: (g: Finished) => {
       const ins = db.prepare('INSERT INTO games (user_id, hosted, players, place, at, title, score) SELECT id, ?, ?, ?, ?, ?, ? FROM users WHERE id = ?'), t = Date.now();
       db.transaction(() => {
-        if (g.hostUser) ins.run(1, g.total, null, t, g.title, 0, g.hostUser);
-        // First place with no points is not a win.
+        const questions = g.questions;
         let setId: number | bigint | undefined;
         const save = db.prepare('INSERT INTO game_answers (game_id, set_id, choices, total, correct) VALUES (?, ?, ?, ?, ?)');
+        // Each game row belongs to one user and role. Only the host row contains the roster.
+        const archive = (gameId: number | bigint, answers: Participant[] | (number | null)[], right: number) => {
+          if (!questions) return;
+          setId ??= db.prepare('INSERT INTO game_sets (questions) VALUES (?)').run(JSON.stringify(questions)).lastInsertRowid;
+          save.run(gameId, setId, JSON.stringify(answers), questions.length, right);
+        };
+        const correct = (choices: (number | null)[]) => questions?.filter((q, i) => q.correct === choices[i]).length ?? 0;
+        if (g.hostUser) {
+          const row = ins.run(1, g.total, null, t, g.title, 0, g.hostUser);
+          if (row.changes && g.roster?.length) {
+            archive(row.lastInsertRowid, g.roster, g.roster.reduce((sum, p) => sum + correct(p.choices), 0));
+          }
+        }
         for (const p of g.players) {
           if (!p.userId) continue;
           const row = ins.run(0, g.total, p.place, t, g.title, p.score, p.userId);
-          if (!row.changes || !g.questions || !p.choices) continue;
-          setId ??= db.prepare('INSERT INTO game_sets (questions) VALUES (?)').run(JSON.stringify(g.questions)).lastInsertRowid;
-          const right = g.questions.filter((q, i) => q.correct === p.choices![i]).length;
-          save.run(row.lastInsertRowid, setId, JSON.stringify(p.choices), g.questions.length, right);
+          if (row.changes && p.choices) archive(row.lastInsertRowid, p.choices, correct(p.choices));
         }
       })();
     },

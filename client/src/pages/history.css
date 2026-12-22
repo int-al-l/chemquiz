@@ -20,7 +20,7 @@
 .archive-list > :last-child { border-radius: 0 0 14px 14px; }
 .archive-list > * + * { border-top: 1px solid var(--line); }
 .archive-list > :is(a,button):hover { background: #f7f7f7; }
-.archive-list img { width: 42px; height: 46px; object-fit: contain; }
+.archive-list > button > img { width: 42px; height: 46px; object-fit: contain; }
 .archive-list small { display: block; font-size: 13px; }
 .archive-list .grow small { margin-top: 3px; }
 .archive-list .rank { min-width: 42px; padding: 7px; background: #f2f2f2; border-radius: 9px; text-align: center; }
@@ -28,10 +28,40 @@
 .archive-list > * > svg { color: var(--soft); flex: none; }
 .archive-list [role=img] { display: flex; }
 .archive-bar { height: 7px; background: #f5ccd5; border-radius: 6px; overflow: hidden; }
-.archive-bar > div { height: 100%; background: var(--green-line); }
+.archive-bar > * { display: block; height: 100%; background: var(--green-line); }
 .archive main > .pic { height: clamp(150px, 23dvh, 260px); }
 .archive .opt .pic { width: min(20vw, 100px); height: 86px; }
 .archive .opt small { display: block; color: inherit; font-size: 13px; }
 .archive .foot { z-index: 1; }
 .archive .two { align-items: center; }
 @media (min-width: 900px) { .archive .col > main, .archive .col > .foot { width: min(100%, 760px); margin-inline: auto; } }
+
+.hosted .archive-bar { display: block; margin-top: 6px; }
+.hosted .archive-list button > small { white-space: nowrap; }
+.response-prompt, .response-heading { display: flex; align-items: center; gap: 8px; }
+.response-prompt { gap: 16px; }
+.response-prompt .pic { width: 28%; height: 110px; }
+.response-prompt .note { margin-top: 6px; }
+.responses { display: grid; gap: 10px; }
+.response { padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.response.correct { color: var(--green); background: var(--green-bg); border: 2px solid var(--green-line); }
+.response.missed { color: var(--soft); background: #f5f5f5; border: 0; }
+.response-heading { min-height: 34px; }
+.response-heading .info { margin: -5px -8px -5px 0; color: var(--link); }
+.response-heading .pic { width: min(20vw, 100px); height: 80px; }
+.response-names { display: flex; gap: 2px 6px; flex-wrap: wrap; margin-top: 4px; }
+.response-names button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 3px 4px 3px 0;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.response-names button:hover { background: rgba(0,0,0,.06); }

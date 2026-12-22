@@ -268,7 +268,10 @@ export class Room {
       const players = this.active.map(({userId, place, score, choices}) => ({userId, place, score, choices}));
       this.report({
         title: this.title.slice(0, 200), hostUser: this.hostUser, total: this.players.size, players,
-        questions: players.some(p => p.userId) ? this.questions.map(q => this.snapshot(q)) : undefined,
+        // Include guests and disconnected players, just like the final standings.
+        roster: this.hostUser ? this.sorted().map(({name, avatar, avatarNumber, choices}) =>
+          ({name, avatar, avatarNumber, choices})) : undefined,
+        questions: this.hostUser || players.some(p => p.userId) ? this.questions.map(q => this.snapshot(q)) : undefined,
       });
     }
     this.revealed = early || !this.host;

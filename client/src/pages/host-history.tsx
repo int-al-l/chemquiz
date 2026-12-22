@@ -1,0 +1,130 @@
+import {useEffect, useState} from 'react';
+import {useLocation, useNavigate, useSearchParams} from 'react-router-dom';
+import {Icon} from '@gravity-ui/uikit';
+import type {HostReview, Participant, SavedQuestion} from '../../../shared/history.ts';
+import {tr} from '../i18n.tsx';
+import {ChevronRight} from '../icons.ts';
+import {Avatar, InfoButton, Main, Mark, Page, Pic, Second, Segments} from '../ui.tsx';
+import {AnswerDetail} from './question-review.tsx';
+
+const ratio = (count: number, total: number) => tr(`${count} of ${total}`, `${count} из ${total}`);
+const percent = (count: number, total: number) => Math.round(100 * count / total) + '%';
+const skipped = () => tr('No answer', 'Без ответа');
+const correct = (p: Participant, i: number, questions: SavedQuestion[]) => p.choices[i] === questions[i].correct;
+const playerScore = (p: Participant, questions: SavedQuestion[]) => questions.filter((_, i) => correct(p, i, questions)).length;
+
+function Accuracy({right, total, label}: {right: number; total: number; label: string}) {
+  const value = percent(right, total);
+  return <div><div className="row"><b className="t">{label}</b><b className="t">{value}</b></div>
+    <div className="archive-bar"><div style={{width: value}} /></div>
+  </div>;
+}
+
+export function HostReport({game, name, subtitle}: {game: HostReview; name: string; subtitle: string}) {
+  const [params, set] = useSearchParams();
+  const navigate = useNavigate();
+  const {state} = useLocation();
+  const {questions, roster} = game;
+  const players = params.has('players');
+  const i = Number(params.get('q')) - 1;
+  const player = roster[Number(params.get('player')) - 1];
+  const q = questions[i];
+  const total = questions.length;
+  const tab = (show: boolean): Record<string, string> => show ? {host: '1', players: '1'} : {host: '1'};
+  const list = () => set(tab(players), {replace: true});
+  const back = () => { if (state?.report === game.id) navigate(-1); else list(); };
+  const showPlayer = (index: number) => set({...tab(players), player: String(index + 1)}, {state: {report: game.id}});
+  const showQuestion = (index: number) => set({...tab(players), q: String(index + 1)}, {
+    replace: !!q, state: q ? state : {report: game.id},
+  });
+  useEffect(() => { window.scrollTo(0, 0); }, [i, player, players]);
+  if (q) {
+    const right = roster.filter(p => correct(p, i, questions)).length;
+    const last = i === total - 1;
+    return <Page className="archive hosted" title={tr(`Question ${i + 1} of ${total}`, `Вопрос ${i + 1} из ${total}`)}
+      back={back} right={<span className="note">{percent(right, roster.length)} {tr('correct', 'верно')}</span>}
+      foot={<div className="two">
+        <Second onClick={i ? () => showQuestion(i - 1) : back}>{tr('Back', 'Назад')}</Second>
+        <Main onClick={last ? list : () => showQuestion(i + 1)}>{last ? tr('To list', 'К списку') : tr('Next', 'Далее')}</Main>
+      </div>}>
+      <Responses key={i} q={q} index={i} roster={roster} showPlayer={showPlayer} />
+    </Page>;
+  }
+  const heading = tr('Hosted game', 'Проведённая игра');
+  const right = player ? playerScore(player, questions) : game.right!;
+  return <Page className="archive hosted" title={player?.name ?? heading} back={player ? back : '/profile/games?host=1'}>
+    <div><h2>{name}</h2><p className="note">{subtitle}</p></div>
+    <Accuracy right={right} total={player ? total : total * roster.length}
+      label={player ? ratio(right, total) + tr(' correct', ' верно') : tr('Correct answers', 'Правильные ответы')} />
+    {player ? <b>{tr('Player answers', 'Ответы игрока')}</b> :
+      <Segments label={heading} value={players ? 1 : 0}
+        options={[[0, tr('Questions', 'Вопросы') + ' · ' + total], [1, tr('Players', 'Игроки') + ' · ' + roster.length]]}
+        onChange={v => set(tab(!!v), {replace: true})} />}
+    <div className="archive-list">
+      {players && !player ? roster.map((p, index) => <button key={index} onClick={() => showPlayer(index)}>
+        <Avatar n={p.avatar} size={38} avatarNumber={p.avatarNumber} /><b className="grow">{p.name}</b>
+        <small>{ratio(playerScore(p, questions), total)}</small><Icon data={ChevronRight} />
+      </button>) : questions.map((question, index) => {
+        const answer = question.options[question.correct];
+        const image = question.prompt.image ?? answer.image;
+        const chosen = player?.choices[index];
+        const option = chosen == null ? undefined : question.options[chosen];
+        const ok = chosen === question.correct;
+        const count = player ? 0 : roster.filter(p => correct(p, index, questions)).length;
+        return <button key={index} onClick={() => showQuestion(index)}>
+          <small>{index + 1}</small>{image && <img loading="lazy" src={image} alt="" />}
+          <span className="grow"><b>{question.prompt.image ? answer.text : question.prompt.text}</b>
+            {player ? <small className={ok ? 'tick' : 'error'}>{ok ? tr('Correct', 'Верно') :
+              option ? tr('Answer', 'Ответ') + ' · ' + (option.text ?? option.card?.name) : skipped()}</small> :
+              <span className="archive-bar"><span style={{width: percent(count, roster.length)}} /></span>}
+          </span>
+          {player ? <span className={ok ? 'tick' : 'error'}><Mark ok={ok} /></span> : <small>{ratio(count, roster.length)}</small>}
+          <Icon data={ChevronRight} />
+        </button>;
+      })}
+    </div>
+  </Page>;
+}
+
+function Responses({q, index, roster, showPlayer}: {
+  q: SavedQuestion; index: number; roster: Participant[]; showPlayer: (i: number) => void;
+}) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const info = selected === null ? undefined : q.options[selected].card;
+  const groups = q.options.map(() => [] as number[]);
+  const missed: number[] = [];
+  roster.forEach((p, i) => {
+    const choice = p.choices[index];
+    (choice == null ? missed : groups[choice]).push(i);
+  });
+  const people = (indices: number[]) => indices.length ? <div className="response-names">
+    {indices.map(i => <button key={i} onClick={() => showPlayer(i)}>
+      <Avatar n={roster[i].avatar} size={26} avatarNumber={roster[i].avatarNumber} />{roster[i].name}
+    </button>)}
+  </div> : <small>{tr('Nobody selected this', 'Никто не выбрал')}</small>;
+  return <>
+    <div className="response-prompt">
+      {q.prompt.image && <Pic src={q.prompt.image} />}
+      <div className="grow"><b className="t">{q.prompt.text ?? tr('What is shown in the photo?', 'Что изображено на фото?')}</b>
+        <p className="note"><b className="tick">{ratio(groups[q.correct].length, roster.length)}</b> {tr('answered correctly', 'ответили верно')}</p>
+      </div>
+    </div>
+    <div className="responses">
+      {q.options.map(({text, image, card}, k) => <section key={k} className={k === q.correct ? 'response correct' : 'response'}>
+        <div className="response-heading">
+          {image && <Pic src={image} alt={card?.name} />}
+          <b className="grow">{text ?? card?.name}</b>
+          {k === q.correct && <span className="mark" role="img" aria-label={tr('Correct answer', 'Правильный ответ')}><Mark ok /></span>}
+          <b>{groups[k].length}</b>
+          {card && (card.description || card.lesson || card.images.length > 0) &&
+            <InfoButton label={tr('Description', 'Описание') + ' — ' + card.name} onClick={() => setSelected(k)} />}
+        </div>
+        {people(groups[k])}
+      </section>)}
+      {!!missed.length && <section className="response missed">
+        <div className="row"><b>{skipped()}</b><b>{missed.length}</b></div>{people(missed)}
+      </section>}
+    </div>
+    {info && <AnswerDetail card={{...info, image: info.images[0]}} chosen={false} onClose={() => setSelected(null)} />}
+  </>;
+}
