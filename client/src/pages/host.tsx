@@ -16,7 +16,7 @@ import type {Live, Row} from '../live.ts';
 import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, Main, OPTION, Page, Points, QuestionTimer, Second, Segments, Stage, Steps, Tile, Waiting, fmt, useDecks, useHush, useSession} from '../ui.tsx';
 import {QuestionReview} from './question-review.tsx';
 import {Wager} from './wager.tsx';
-import {ModePicker} from './play.tsx';
+import {ModePicker, NameInstruction} from './play.tsx';
 
 const ALL = 9999;
 export function Host() {
@@ -105,6 +105,7 @@ export function Board() {
   if (s.phase === 'countdown') return <><Stage>{head}<main className="board-count"><Countdown left={left} total={s.totalMs} run={!s.paused} i={s.i + 1} /></main></Stage>{dialog}</>;
   const q = s.q!;
   return <><Stage>{head}
+    {!res && <NameInstruction q={q} />}
     {res ? <main className="board-result">
       <QuestionReview s={s} />
       <div className="board-standings">

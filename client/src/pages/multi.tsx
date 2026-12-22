@@ -9,7 +9,7 @@ import {api, beep, guestAvatar, saveGuestAvatar, store} from '../api.ts';
 import {place, useLeft, useLive} from '../live.ts';
 import type {Live} from '../live.ts';
 import {AVATARS, Ask, Avatar, Countdown, DeckIcon, Failed, IconButton, Main, OPTION, Page, Panel, Pic, Points, QuestionTimer, Second, Steps, Tile, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
-import {Asked} from './play.tsx';
+import {Asked, NameInstruction} from './play.tsx';
 import {OtherAnswers, QuestionReview} from './question-review.tsx';
 import {Wager} from './wager.tsx';
 import {PlayerLobby} from './player-lobby.tsx';
@@ -161,7 +161,9 @@ function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object)
   else { body = <div className="center"><div className="sum"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={120} mood={me.right * 2 >= s.n ? 'victory' : 'sad'} /><b>{me.name}</b></div><div className="fin"><strong className="score place">{place(me.place)}</strong><Points n={me.score} size={24} /><p className="note"><Icon data={Check} size={16} /> {me.right} / {s.n}</p></div></div>;
     foot = <>{s.wrong!.length > 0 && <Main onClick={() => go('/study', {state: {local: {cards: s.wrong}}})}>{tr("Study mistakes", "Разобрать ошибки")}</Main>}<Second onClick={() => setTable(true)}>{tr("Leaderboard", "Рейтинг")}</Second></>; }
   const size = s.phase === 'final' && s.revealed ? 'big res game-res' : !playing && s.phase !== 'countdown' ? 'big calm-game' : playing && s.q!.options.some((o) => o.image) ? 'mid' : playing ? 'big side' : 'big';
-  return <div className={`page focus quiz game ${lost || s.paused ? 'big calm-game' : size}`}><div className="col">{head}<main>{body}</main>{foot && <div className="foot stack">{foot}</div>}
+  return <div className={`page focus quiz game ${lost || s.paused ? 'big calm-game' : size}`}><div className="col">{head}
+    {playing && !lost && !s.paused && <NameInstruction q={s.q!} />}
+    <main>{body}</main>{foot && <div className="foot stack">{foot}</div>}
     {dialog}
     <Panel tall open={over && table} title={tr("Leaderboard", "Рейтинг")} onClose={() => setTable(false)}><ol className="table">{s.table!.map((p) => <li key={p.id} ref={p.id === me.id ? row : undefined} className={p.id === me.id ? 'me' : ''}><span>{p.place}</span><Avatar n={p.avatar} avatarNumber={p.avatarNumber} size={34} /><b className="grow">{p.name}</b><Points n={p.score} size={16} /></li>)}</ol></Panel></div></div>;
 }

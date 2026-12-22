@@ -154,12 +154,20 @@ function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: st
       {seconds > 0 && !done && <PlayTimer key={i} seconds={seconds} paused={quit} onExpire={() => answer(-1)} />}
       <Steps i={i + 1} n={q.length} /><span className="count">{i + 1}/{q.length}</span>
     </header>
+    <NameInstruction q={x} answered={done} />
     <main><Asked key={i + "-" + done} q={x} /><div className="answers"><Options q={x} choice={choice} onPick={answer} onInfo={current.lesson?.wrong ? undefined : (id) => setInfo(find(id))} />
       <div className="foot keep">{done && (current.lesson
         ? <div className="two"><Second onClick={() => setInfo(current)}>{t('Explanation', 'Разбор')}</Second>{nextButton}</div>
         : nextButton)}</div></div></main>
     <Ask open={quit} title={t('Quit quiz?', 'Выйти из игры?')} yes={t('Quit', 'Выйти')} no={t('Stay', 'Остаться')} onYes={exit} onNo={() => setQuit(false)} /><CardInfo card={info} onClose={() => setInfo(null)} /></div></div>;
 }
+export function NameInstruction({q, answered = false}: {q: Pick2; answered?: boolean}) {
+  if (q.kind !== 'name') return null;
+  return <p className="name-instruction" aria-hidden={answered}>
+    {tr('Choose the correct answer', 'Выберите правильный ответ')}
+  </p>;
+}
+
 export function Asked({q}: {q: Pick2}) {
   const {t} = useI18n();
   return q.prompt.image ? <div className="asked"><ZoomPic src={q.prompt.image} alt={t('What is it?', 'Что это?')} /></div> : q.kind === 'find' && q.options.some((o) => o.image) ? <h1 className="asked-name">{q.prompt.text}</h1> : <div className="asked"><h1>{q.prompt.text}</h1></div>;
