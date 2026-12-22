@@ -1,3 +1,4 @@
+import type {SavedQuestion} from '../shared/history.ts';
 import {ACHIEVEMENTS, MIN_PLAYERS} from '../shared/achievements.ts';
 import type {AchievementKey} from '../shared/achievements.ts';
 import {FREE_AVATARS, LEVEL_AVATARS, levelOf} from '../shared/level.ts';
@@ -7,7 +8,7 @@ import {xpOf} from './study.ts';
 import type {User} from './study.ts';
 
 /** One finished game, as the server of the game reports it. */
-export interface Finished {title: string; hostUser: number | null; total: number; players: {userId: number | null; place: number; score: number}[]}
+export interface Finished {title: string; hostUser: number | null; total: number; questions?: SavedQuestion[]; players: {userId: number | null; place: number; score: number; choices?: (number | null)[]}[]}
 
 export function achievements(db: DB) {
   const count = (sql: string) => { const q = db.prepare(sql); return (u: User, ...p: number[]) => (q.get(u.id, ...p) as {n: number | null}).n ?? 0; };
@@ -52,7 +53,16 @@ export function achievements(db: DB) {
       db.transaction(() => {
         if (g.hostUser) ins.run(1, g.total, null, t, g.title, 0, g.hostUser);
         // First place with no points is not a win.
-        for (const p of g.players) if (p.userId) ins.run(0, g.total, p.place, t, g.title, p.score, p.userId);
+        let setId: number | bigint | undefined;
+        const save = db.prepare('INSERT INTO game_answers (game_id, set_id, choices, total, correct) VALUES (?, ?, ?, ?, ?)');
+        for (const p of g.players) {
+          if (!p.userId) continue;
+          const row = ins.run(0, g.total, p.place, t, g.title, p.score, p.userId);
+          if (!row.changes || !g.questions || !p.choices) continue;
+          setId ??= db.prepare('INSERT INTO game_sets (questions) VALUES (?)').run(JSON.stringify(g.questions)).lastInsertRowid;
+          const right = g.questions.filter((q, i) => q.correct === p.choices![i]).length;
+          save.run(row.lastInsertRowid, setId, JSON.stringify(p.choices), g.questions.length, right);
+        }
       })();
     },
   };

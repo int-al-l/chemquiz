@@ -12,6 +12,7 @@ import type {Me} from './api.ts';
 import type {AchievementKey} from '../../shared/achievements.ts';
 import {Failed, SessionCtx, Waiting} from './ui.tsx';
 import {EachDeck} from './pages/pace.tsx';
+import {HistoryPage} from './pages/history.tsx';
 import {Home, NotFound, Profile, Settings, SignInError} from './pages/home.tsx';
 import {Browse, Deck, Decks, DecksFrame} from './pages/decks.tsx';
 import {Changes, Folder} from './pages/folders.tsx';
@@ -52,6 +53,7 @@ function App() {
     {!online && <div className="offline" role="status">{t('No connection', 'Нет соединения')}</div>}
     <GuideProvider><Routes>
       <Route path="/" element={<Home />} /><Route path="/sign-in-error" element={<SignInError />} />
+      <Route path="/profile/games/:id?" element={<HistoryPage />} />
       <Route path="/profile" element={<Profile />} /><Route path="/settings" element={<Settings />} />
       <Route path="/settings/wager" element={<Wager />} />
       <Route element={<DecksFrame />}><Route path="/decks" element={<Decks />} /><Route path="/decks/mine" element={<Decks only="mine" />} /><Route path="/decks/explore" element={<Decks only="explore" />} />

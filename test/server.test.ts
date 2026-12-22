@@ -544,11 +544,20 @@ describe('multiplayer', () => {
       await board.until((m) => m.count === 3); board.say({t: 'start'});
       await a.until((m) => m.phase === 'question');
       if (stop) board.say({t: 'leave'}); else for (const x of [a, b, c]) x.say({t: 'answer', i: 0, choice: 0});
-      await a.until((m) => m.phase === 'result' || m.phase === 'final');
+      const round = await a.until((m) => m.phase === 'result' || m.phase === 'final');
       if (!stop) {
         expect(db.prepare('SELECT COUNT(*) n FROM games').get()).toEqual({n: 0});
         board.say({t: 'next', i: 0});
         await a.until((m) => m.phase === 'final');
+        const {items} = await call(u, 'GET', '/api/profile/games');
+        expect(items).toMatchObject([{total: 1, right: Number(round.correct === 0)}]);
+        const path = '/api/profile/games/' + items[0].id;
+        expect((await call(h, 'GET', path)).code).toBe(404);
+        expect((await call('', 'GET', path)).code).toBe(401);
+        const saved = await call(u, 'GET', path);
+        expect(saved.choices).toEqual([0]);
+        expect(saved.questions).toMatchObject([{...round.q, correct: round.correct}]);
+        expect(saved.questions[0].options[round.correct].card).toMatchObject(round.review);
       }
     };
     await run(true);
@@ -1035,9 +1044,34 @@ describe('achievements', () => {
     const m = (await call(a, 'GET', '/api/profile')).multiplayer;
     expect(m).toMatchObject({games: 12, wins: 10}); expect(m.last).toHaveLength(3);
     expect(m.last[0]).toMatchObject({title: 'Capitals', place: 1, players: 5});
+    const {items} = await call(a, 'GET', '/api/profile/games');
+    expect(items).toHaveLength(12);
+    expect(items[0]).toMatchObject({total: null, right: null});
+    expect((await call(a, 'GET', '/api/profile/games/' + items[0].id)).code).toBe(404);
     // A game that was only hosted is not in the list.
     expect((await call(h, 'GET', '/api/profile')).multiplayer).toEqual({games: 0, wins: 0, last: []});
   });
+});
+
+it('shares the saved questions but keeps choices private and records missed answers', async () => {
+  const a = await signIn('Anna'), b = await signIn('Boris');
+  const {achievements} = await import('../server/achievements.ts');
+  const q = {kind: 'find' as const, prompt: {text: 'Select'}, correct: 0, options: [{image: '/img/a.webp'}, {image: '/img/b.webp'}]};
+  achievements(db).finished({title: 'Pictures', total: 2, hostUser: null, questions: [q, q], players: [
+    {userId: 1, place: 1, score: 100, choices: [0, null]},
+    {userId: 2, place: 2, score: 0, choices: [1, 1]},
+  ]});
+  const games = '/api/profile/games';
+  const [first] = (await call(a, 'GET', games)).items;
+  const [second] = (await call(b, 'GET', games)).items;
+  expect(first.right).toBe(1);
+  expect(second.right).toBe(0);
+  expect((await call(b, 'GET', games + '/' + first.id)).code).toBe(404);
+  expect(await call(a, 'GET', games + '/' + first.id)).toMatchObject({choices: [0, null], questions: [q, q]});
+  db.prepare('DELETE FROM games WHERE id = ?').run(first.id);
+  expect((await call(b, 'GET', games + '/' + second.id)).choices).toEqual([1, 1]);
+  db.prepare('DELETE FROM games WHERE id = ?').run(second.id);
+  expect(db.prepare('SELECT COUNT(*) n FROM game_sets').get()).toEqual({n: 0});
 });
 
 describe('experience', () => {

@@ -43,11 +43,17 @@ export function OtherAnswers({cards, choice}: {cards: NonNullable<Live['alternat
         <Icon data={CircleInfo} size={22} />
       </button>
     ))}
-    {card && <Panel open title={card.name} kind="answer-detail" onClose={() => setSelected(null)}>
-      {choice === selected && <small>{yours}</small>}
-      {card.image && <div className="info-pic"><Pic src={card.image} alt={card.name} /></div>}
-      {card.description && <p className="info-text">{card.description}</p>}
-      {card.lesson && <LessonNote lesson={card.lesson} />}
-    </Panel>}
+    {card && <AnswerDetail card={card} chosen={choice === selected} onClose={() => setSelected(null)} />}
   </div>;
+}
+
+export function AnswerDetail({card, chosen, onClose}: {
+  card: NonNullable<Live['review']> & {image?: string}; chosen: boolean; onClose: () => void;
+}) {
+  return <Panel open title={card.name} kind="answer-detail" onClose={onClose}>
+    {chosen && <small>{tr('Your answer', 'Ваш ответ')}</small>}
+    {card.image && <div className="info-pic"><Pic src={card.image} alt={card.name} /></div>}
+    {card.description && <p className="info-text">{card.description}</p>}
+    {card.lesson && <LessonNote lesson={card.lesson} />}
+  </Panel>;
 }

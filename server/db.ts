@@ -71,6 +71,18 @@ export function openDb(file: string): DB {
     id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, hosted INTEGER NOT NULL,
     players INTEGER NOT NULL, place INTEGER, at INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '', score INTEGER NOT NULL DEFAULT 0);
   CREATE INDEX IF NOT EXISTS games_user ON games(user_id);
+  -- One immutable question set per room, with separate answers for each participant.
+  CREATE TABLE IF NOT EXISTS game_sets (
+    id INTEGER PRIMARY KEY, questions TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS game_answers (
+    game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+    set_id INTEGER NOT NULL REFERENCES game_sets(id),
+    choices TEXT NOT NULL, total INTEGER NOT NULL, correct INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS answers_set ON game_answers(set_id);
+  CREATE TRIGGER IF NOT EXISTS remove_unused_set AFTER DELETE ON game_answers BEGIN
+    DELETE FROM game_sets WHERE id = OLD.set_id AND NOT EXISTS
+      (SELECT 1 FROM game_answers WHERE set_id = OLD.set_id);
+  END;
   CREATE TABLE IF NOT EXISTS achievements (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, at INTEGER NOT NULL,
     seen INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, key));

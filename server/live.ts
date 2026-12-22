@@ -19,7 +19,7 @@ const LOBBY_MS = 6 * 3_600_000;
 
 interface Player {
   token: string; id: number; name: string; avatar: number; avatarNumber?: number; userId: number | null; ws: WebSocket | null;
-  score: number; streak: number; right: number; gained: number; choice: number | null; place: number; wrong: string[];
+  score: number; streak: number; right: number; gained: number; choice: number | null; place: number; wrong: string[]; choices: (number | null)[];
 }
 const playerInfo = ({id, name, avatar, avatarNumber, score}: Player) => ({id, name, avatar, avatarNumber, score});
 type Phase = 'lobby' | 'countdown' | 'question' | 'result' | 'final';
@@ -108,7 +108,7 @@ export class Room {
     this.wager = null;
     for (const [k, p] of this.players) {
       if (!p.ws) this.players.delete(k);
-      else Object.assign(p, {score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: []});
+      else Object.assign(p, {score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: [], choices: []});
     }
     this.run(LOBBY_MS, () => this.end());
     this.push();
@@ -147,7 +147,7 @@ export class Room {
       if (!name || badName(name)) return {error: 'Choose another name'};
       if ([...this.players.values()].some((x) => x.name.toLowerCase() === name.toLowerCase())) return {error: 'Name is taken'};
       p = {token: randomBytes(18).toString('base64url'), id: this.nextId++, name, ...this.gameAvatar(user?.avatar ?? starterAvatar(m.avatar)), userId: user?.id ?? null,
-        ws: null, score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: []};
+        ws: null, score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: [], choices: []};
       this.players.set(p.token, p);
     }
     if (p.ws && p.ws !== ws) p.ws.close();
@@ -239,6 +239,7 @@ export class Room {
     const q = this.questions[this.i];
     this.phase = 'result';
     for (const p of this.players.values()) {
+      p.choices[this.i] = p.choice;
       p.score += p.gained;
       p.streak = p.choice === q.correct ? Math.min(MAX_STREAK, p.streak + 1) : 0;
       if (p.choice === q.correct) p.right++; else p.wrong.push(q.cardId);
@@ -263,7 +264,13 @@ export class Room {
     if (this.lost) clearTimeout(this.lost);
     this.rank();
     // A game stopped halfway is not a finished one; those who left do not count as finished.
-    if (!early) this.report({title: this.title.slice(0, 200), hostUser: this.hostUser, total: this.players.size, players: this.active.map(({userId, place, score}) => ({userId, place, score}))});
+    if (!early) {
+      const players = this.active.map(({userId, place, score, choices}) => ({userId, place, score, choices}));
+      this.report({
+        title: this.title.slice(0, 200), hostUser: this.hostUser, total: this.players.size, players,
+        questions: players.some(p => p.userId) ? this.questions.map(q => this.snapshot(q)) : undefined,
+      });
+    }
     this.revealed = early || !this.host;
     const bye = () => this.run(FINISHED_MS, () => this.end());
     if (this.revealed) bye(); else this.run(REVEAL_MS, () => { this.revealed = true; bye(); this.push(); });
@@ -300,6 +307,16 @@ export class Room {
         : common;
       for (const p of this.active) send(p.ws!, this.forPlayer(p, playerState));
     }, 60);
+  }
+  private snapshot(q: Question) {
+    const {prompt, kind, correct} = q;
+    const scenario = this.cards.get(q.cardId)?.lesson?.wrong;
+    const options = q.options.map(({cardId, text, image}, i) => {
+      if (scenario && i !== correct) return {text};
+      const photo = image ?? (i === correct ? prompt.image : undefined) ?? this.cards.get(cardId)?.images[0];
+      return {text, image, card: {...this.review(cardId), images: photo ? [photo] : []}};
+    });
+    return {prompt, kind, correct, options};
   }
   private alternatives(q: Question) {
     // Scenario distractors are plain strings without cards of their own.

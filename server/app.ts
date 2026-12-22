@@ -112,6 +112,23 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   app.get('/api/achievements', (req, reply) => { const u = need(req, reply); if (u) reply.send({list: prizes.list(u)}); });
   app.post('/api/achievements/seen', (req, reply) => { const u = need(req, reply); if (!u) return; prizes.seen(u); reply.send({ok: true}); });
   app.get('/api/profile', (req, reply) => { const u = need(req, reply); if (u) reply.send({...profile(db, u), multiplayer: prizes.history(u)}); });
+  const summary = 'g.id, g.title, g.players, g.place, g.at, a.total, a.correct AS "right"';
+  app.get('/api/profile/games', (req, reply) => {
+    const u = need(req, reply);
+    if (!u) return;
+    const items = db.prepare(`SELECT ${summary} FROM games g LEFT JOIN game_answers a ON a.game_id = g.id
+      WHERE g.user_id = ? AND g.hosted = 0 ORDER BY g.at DESC, g.id DESC`).all(u.id);
+    return {items, wins: prizes.history(u).wins};
+  });
+  app.get<{Params: {id: string}}>('/api/profile/games/:id', (req, reply) => {
+    const u = need(req, reply);
+    if (!u) return;
+    const game = db.prepare(`SELECT ${summary}, a.choices, s.questions FROM games g
+      JOIN game_answers a ON a.game_id = g.id JOIN game_sets s ON s.id = a.set_id
+      WHERE g.id = ? AND g.user_id = ? AND g.hosted = 0`).get(req.params.id, u.id) as {choices: string; questions: string} | undefined;
+    if (!game) return reply.code(404).send({error: 'Game not found'});
+    return {...game, choices: JSON.parse(game.choices), questions: JSON.parse(game.questions)};
+  });
 
   // ---- decks
   app.get('/api/decks', (req, reply) => {

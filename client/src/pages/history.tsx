@@ -1,0 +1,132 @@
+import {useEffect, useState} from 'react';
+import {Link, Navigate, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
+import {Icon} from '@gravity-ui/uikit';
+import type {GameReview, GameSummary, SavedQuestion} from '../../../shared/history.ts';
+import {api} from '../api.ts';
+import {tr} from '../i18n.tsx';
+import {ChevronRight} from '../icons.ts';
+import {place} from '../live.ts';
+import {AnswerDetail} from './question-review.tsx';
+import {Failed, InfoButton, LessonNote, Main, Mark, Page, Pic, Second, Segments, Waiting, useLoad, useSession} from '../ui.tsx';
+import {many} from './home.tsx';
+import './history.css';
+
+const path = '/profile/games';
+const date = (at: number, options: Intl.DateTimeFormatOptions) => new Date(at).toLocaleString(tr('en-GB', 'ru-RU'), options);
+const time = (at: number) => date(at, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+const score = (right: number, total: number) => tr(`${right} of ${total} correct`, `${right} из ${total} верно`);
+const yourAnswer = () => tr('Your answer', 'Ваш ответ');
+const skipped = () => tr('No answer', 'Нет ответа');
+const title = (game: GameSummary) => game.title || tr('Game', 'Игра');
+
+export function HistoryPage() {
+  const {user} = useSession();
+  const {id} = useParams();
+  if (!user) return <Navigate to="/" replace />;
+  return id ? <Review key={id} id={id} /> : <HistoryList />;
+}
+
+function HistoryList() {
+  const {data, error, slow, again} = useLoad(() => api<{items: GameSummary[]; wins: number}>('/api' + path), path);
+  const months = new Map<string, GameSummary[]>();
+  for (const game of data?.items ?? []) {
+    const month = date(game.at, {month: 'long', year: 'numeric'});
+    if (!months.has(month)) months.set(month, []);
+    months.get(month)!.push(game);
+  }
+  return <Page className="archive" title={tr('Game history', 'История игр')} back="/profile">
+    {error ? <Failed error={error} again={again} /> : !data ? <Waiting slow={slow} /> : <>
+      <div><h2>{tr('Multiplayer', 'Мультиплейер')}</h2><p className="note">{many(data.items.length, 'game')} · {many(data.wins, 'win')}</p></div>
+      {[...months].map(([month, games]) => <section key={month}>
+        <h3>{month}</h3>
+        <div className="archive-list">{games.map(g => {
+          const content = <>
+            <b className={g.place === 1 ? 'rank first' : 'rank'}>{g.place ? place(g.place) : '–'}</b>
+            <span className="grow"><b>{title(g)}</b><small>{time(g.at)} · {many(g.players, 'player')}</small>
+              <small>{g.total && g.right !== null ? score(g.right, g.total) : tr('Results only', 'Сохранились только итоги')}</small>
+            </span>
+          </>;
+          return g.total ? <Link key={g.id} to={path + '/' + g.id}>{content}<Icon data={ChevronRight} /></Link> : <div key={g.id}>{content}</div>;
+        })}</div>
+      </section>)}
+    </>}
+  </Page>;
+}
+
+function Review({id}: {id: string}) {
+  const {data, error, slow, again} = useLoad(() => api<GameReview>('/api' + path + '/' + id), id);
+  const navigate = useNavigate();
+  const {state} = useLocation();
+  const [params, set] = useSearchParams();
+  const heading = tr('Game questions', 'Вопросы игры');
+  const errors = params.has('errors');
+  const filter: Record<string, string> = errors ? {errors: '1'} : {};
+  const index = Number(params.get('q')) - 1;
+  useEffect(() => { window.scrollTo(0, 0); }, [index, errors]);
+  if (!data) return <Page title={heading} back={path}>{error ? <Failed error={error} again={again} /> : <Waiting slow={slow} />}</Page>;
+  const {questions, choices} = data;
+  const total = questions.length, right = data.right ?? 0;
+  const indices = questions.map((_, i) => i).filter(i => !errors || choices[i] !== questions[i].correct);
+  const pos = indices.indexOf(index);
+  const open = (i: number) => set({...filter, q: String(i + 1)}, {replace: pos >= 0, state: {fromList: pos < 0 || state?.fromList}});
+  const list = () => { if (state?.fromList) navigate(-1); else set(filter, {replace: true}); };
+  if (pos >= 0) {
+    const q = questions[index], choice = choices[index], ok = choice === q.correct;
+    const status = ok ? tr('Correct', 'Верно') : choice === null ? skipped() : tr('Incorrect', 'Неверно');
+    const last = pos === indices.length - 1;
+    return <Page className="archive" title={tr(`Question ${index + 1} of ${total}`, `Вопрос ${index + 1} из ${total}`)} back={list}
+      right={<span className={ok ? 'green' : 'red'}>{status}</span>}
+      foot={<div className="two">
+        <Second onClick={pos ? () => open(indices[pos - 1]) : list}>{tr('Back', 'Назад')}</Second>
+        <Main onClick={last ? list : () => open(indices[pos + 1])}>{last ? tr('To list', 'К списку') : tr('Next', 'Далее')}</Main>
+      </div>}>
+      <Question key={index} q={q} choice={choice} />
+    </Page>;
+  }
+  const percent = Math.round(100 * right / total);
+  return <Page className="archive" title={heading} back={path}>
+    <div><h2>{title(data)}</h2><p className="note">{time(data.at)} · {data.place && place(data.place)} {tr('of', 'место из')} {data.players}</p></div>
+    <div><h2 className="row">{score(right, total)}<span>{percent}%</span></h2>
+      <div className="archive-bar"><div style={{width: percent + '%'}} /></div></div>
+    <Segments label={heading} value={errors ? 1 : 0} options={[[0, tr('All questions', 'Все вопросы')], [1, tr('Mistakes', 'Ошибки') + ' · ' + (total - right)]]}
+      onChange={v => set(v ? {errors: '1'} : {}, {replace: true})} />
+    {!indices.length ? <p className="nothing">{tr('No mistakes', 'Ошибок нет')}</p> :
+      <div className="archive-list">{indices.map(i => {
+        const q = questions[i], answer = q.options[q.correct], choice = choices[i], ok = choice === q.correct;
+        const photo = q.prompt.image ?? answer.image;
+        const selected = choice === null ? null : q.options[choice];
+        return <button key={i} onClick={() => open(i)}>
+          <small>{i + 1}</small>{photo && <img loading="lazy" src={photo} alt="" />}
+          <span className="grow"><b>{q.prompt.image ? answer.text : q.prompt.text}</b>
+            {!ok && <small className="error">{selected ? yourAnswer() + ' · ' + (selected.text ?? selected.card?.name) : skipped()}</small>}
+          </span>
+          <span className={ok ? 'tick' : 'error'} role="img" aria-label={ok ? tr('Correct', 'Верно') : tr('Incorrect', 'Неверно')}><Mark ok={ok} /></span>
+          <Icon data={ChevronRight} />
+        </button>;
+      })}</div>}
+  </Page>;
+}
+
+function Question({q, choice}: {q: SavedQuestion; choice: number | null}) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const info = selected === null ? undefined : q.options[selected].card;
+  const answer = q.options[q.correct].card;
+  return <>
+    <b className="t">{q.prompt.text ?? tr('What is shown in the photo?', 'Что изображено на фото?')}</b>
+    {q.prompt.image && <Pic src={q.prompt.image} />}
+    <div className="opts">{q.options.map(({text, image, card}, i) => {
+      const ok = i === q.correct, chosen = i === choice;
+      const label = ok ? chosen ? tr('Your answer · Correct', 'Ваш ответ · Верно') : tr('Correct answer', 'Правильный ответ') : chosen ? yourAnswer() : '';
+      return <div key={i} className={'opt ' + (ok ? 'ok' : chosen ? 'no' : '')}>
+        {image && <Pic src={image} alt={card?.name} />}
+        <span className="grow">{label && <small>{label}</small>}{text ?? card?.name}</span>
+        {(ok || chosen) && <span className="mark"><Mark ok={ok} /></span>}
+        {card && (card.description || card.lesson || card.images.length > 0) && <InfoButton label={tr('Description', 'Описание') + ' — ' + card.name} onClick={() => setSelected(i)} />}
+      </div>;
+    })}</div>
+    {answer?.description && ![q.prompt.text, q.options[q.correct].text].includes(answer.description) && <p className="t">{answer.description}</p>}
+    {answer?.lesson && <LessonNote lesson={answer.lesson} />}
+    {info && <AnswerDetail card={{...info, image: info.images[0]}}
+      chosen={choice !== q.correct && choice === selected} onClose={() => setSelected(null)} />}
+  </>;
+}

@@ -39,13 +39,15 @@ export function SignInError() {
 }
 
 interface Games {games: number; wins: number; last: {title: string; place: number | null; players: number; at: number}[]}
-const many = (n: number, w: 'game' | 'win' | 'player') => {
+export const many = (n: number, w: 'game' | 'win' | 'player') => {
   const word = {game: ruPlural(n, 'игра', 'игры', 'игр'), win: ruPlural(n, 'победа', 'победы', 'побед'), player: ruPlural(n, 'игрок', 'игрока', 'игроков')};
   return `${n} ${tr(w + (n === 1 ? '' : 's'), word[w])}`;
 };
 const when = (at: number) => { const d = new Date(at), now = new Date(); return d.toDateString() === now.toDateString() ? tr("Today", "Сегодня") : d.toLocaleDateString(tr('en-GB', 'ru-RU'), {day: 'numeric', month: 'short', ...(d.getFullYear() === now.getFullYear() ? {} : {year: 'numeric'})}); };
 const History = ({g}: {g: Games}) => <div className="stat games"><h2 className="sub row"><span>{tr("Multiplayer", "Мультиплейер")}</span><small>{many(g.games, 'game')}{g.games > 0 && `, ${many(g.wins, 'win')}`}</small></h2>
-  {g.last.length > 0 && <ul>{g.last.map((x) => <li key={x.at}><i className={x.place === 1 ? 'first' : ''}>{x.place ? place(x.place) : '–'}</i><span><b>{x.title || tr("Game", "Игра")}</b><small>{many(x.players, 'player')}</small></span><time dateTime={new Date(x.at).toISOString()}>{when(x.at)}</time></li>)}</ul>}</div>;
+  {g.last.length > 0 && <ul>{g.last.map((x) => <li key={x.at}><i className={x.place === 1 ? 'first' : ''}>{x.place ? place(x.place) : '–'}</i><span><b>{x.title || tr("Game", "Игра")}</b><small>{many(x.players, 'player')}</small></span><time dateTime={new Date(x.at).toISOString()}>{when(x.at)}</time></li>)}</ul>}
+  <Link className="link" to="/profile/games">{tr('Game history', 'История игр')}<Icon data={ChevronRight} size={16} /></Link>
+</div>;
 
 // ---- short explanations behind the (i) buttons
 const LevelInfo = ({open, onClose}: {open: boolean; onClose: () => void}) => <Panel open={open} title={tr("Levels", "Уровни")} kind="about" onClose={onClose}>
