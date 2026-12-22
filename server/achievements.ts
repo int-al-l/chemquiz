@@ -1,4 +1,6 @@
 import type {Participant, SavedQuestion} from '../shared/history.ts';
+import {isRight} from '../shared/test.ts';
+import type {Choice} from '../shared/test.ts';
 import {ACHIEVEMENTS, MIN_PLAYERS} from '../shared/achievements.ts';
 import type {AchievementKey} from '../shared/achievements.ts';
 import {FREE_AVATARS, LEVEL_AVATARS, levelOf} from '../shared/level.ts';
@@ -12,7 +14,7 @@ export interface Finished {
   title: string; hostUser: number | null; total: number;
   questions?: SavedQuestion[];
   roster?: Participant[];
-  players: {userId: number | null; place: number; score: number; choices?: (number | null)[]}[];
+  players: {userId: number | null; place: number; score: number; choices?: (Choice | null)[]}[];
 }
 
 export function achievements(db: DB) {
@@ -60,12 +62,12 @@ export function achievements(db: DB) {
         let setId: number | bigint | undefined;
         const save = db.prepare('INSERT INTO game_answers (game_id, set_id, choices, total, correct) VALUES (?, ?, ?, ?, ?)');
         // Each game row belongs to one user and role. Only the host row contains the roster.
-        const archive = (gameId: number | bigint, answers: Participant[] | (number | null)[], right: number) => {
+        const archive = (gameId: number | bigint, answers: Participant[] | (Choice | null)[], right: number) => {
           if (!questions) return;
           setId ??= db.prepare('INSERT INTO game_sets (questions) VALUES (?)').run(JSON.stringify(questions)).lastInsertRowid;
           save.run(gameId, setId, JSON.stringify(answers), questions.length, right);
         };
-        const correct = (choices: (number | null)[]) => questions?.filter((q, i) => q.correct === choices[i]).length ?? 0;
+        const correct = (choices: (Choice | null)[]) => questions?.filter((q, i) => isRight(q.correct, choices[i])).length ?? 0;
         if (g.hostUser) {
           const row = ins.run(1, g.total, null, t, g.title, 0, g.hostUser);
           if (row.changes && g.roster?.length) {

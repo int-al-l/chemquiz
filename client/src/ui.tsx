@@ -3,7 +3,7 @@ import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffec
 import type {CSSProperties, ReactNode} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {Button, Checkbox, Icon, Modal, Popup, Switch, TextInput} from '@gravity-ui/uikit';
-import {Folder as FolderPic, ChevronDown, ChevronRight, Bank, ArrowUpRight, Book, Check, Clock, ChevronLeft, CircleInfo, DiamondExclamation, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, ShieldCheck, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
+import {Folder as FolderPic, Sheet, ChevronDown, ChevronRight, Bank, ArrowUpRight, Book, Check, Clock, ChevronLeft, CircleInfo, DiamondExclamation, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, ShieldCheck, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
 import type {IconData} from '@gravity-ui/uikit';
 import {currentLabels, tr, LanguageSwitch, ruPlural, useI18n} from './i18n.tsx';
 import {fmt} from './language.ts';
@@ -39,6 +39,7 @@ const DECK: [IconData, string, string][] = [
   [drawing('M10 14V4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0ZM12 17v-6m6-6h2m-2 4h1'), ...ORANGE],
   [drawing('M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5m-9 5v10M8 5l9 5'), ...BLUE],
   [FolderPic, 'rgba(0,0,0,.06)', 'rgba(0,0,0,.7)'],
+  [Sheet, ...AMBER], // TEST_ICON
 ];
 export function DeckIcon({icon, size = 52}: {icon: number | string; size?: number}) {
   if (typeof icon === "string") return <img className="deck-icon" style={{width: size, height: size, objectFit: "cover"}} src={icon} alt="" />;
@@ -228,8 +229,17 @@ export function Segments<T extends string | number>({label, value, options, onCh
       : <button type="button" role="radio" aria-checked={false} onClick={() => { setText(String(value)); setOpen(true); }}>{t('Custom', 'Своё')}</button>)}
   </div>{note && <p className="note">{note}</p>}</div>;
 }
-export const Toggle = ({label, checked, onChange}: {label: string; checked: boolean; onChange: (v: boolean) => void}) =>
-  <Switch size="l" checked={checked} onUpdate={onChange} controlProps={{'aria-label': label}} />;
+/** Decks | Quizzes: in Library, Play and Host a game. */
+export type LibraryKind = 'decks' | 'tests';
+export function KindTabs({value, onChange}: {value: LibraryKind; onChange: (v: LibraryKind) => void}) {
+  const {t} = useI18n();
+  return <div className="seg kind-tabs" role="radiogroup" aria-label={t('Library', 'Библиотека')}>
+    {([['decks', t('Decks', 'Колоды')], ['tests', t('Quizzes', 'Квизы')]] as const).map(([v, name]) =>
+      <button type="button" key={v} role="radio" aria-checked={v === value} onClick={() => { if (v !== value) onChange(v); }}>{name}</button>)}
+  </div>;
+}
+export const Toggle = ({label, checked, onChange, disabled}: {label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean}) =>
+  <Switch size="l" disabled={disabled} checked={checked} onUpdate={onChange} controlProps={{'aria-label': label}} />;
 export const Bar = ({s}: {s: {total: number; learned: number; learning: number}}) => {
   const {t} = useI18n();
   const w = (n: number) => `${s.total ? (n / s.total) * 100 : 0}%`;
@@ -342,10 +352,10 @@ function useChoice(groups: Group[], value: string[], onChange: (v: string[]) => 
 }
 const FolderBack = ({name, onClick}: {name: string; onClick: () => void}) => <button type="button" className="folder-back" onClick={onClick}><Icon data={ChevronLeft} size={20} />{name}</button>;
 /** Decks as tiles, several can be chosen: Play on a computer and Host a game. */
-export function DeckTiles({groups, value, onChange, size}: {groups: Group[]; value: string[]; onChange: (v: string[]) => void; size: number}) {
+export function DeckTiles({groups, value, onChange, size, top}: {groups: Group[]; value: string[]; onChange: (v: string[]) => void; size: number; top?: ReactNode}) {
   const c = useChoice(groups, value, onChange);
   const tick = <Icon className="tick" data={Check} size={22} />;
-  return <div className="decks-side"><Search value={c.q} onChange={c.setQ} /><div className="decks-list">{c.shown.map((g, i) => <section key={g.title ?? i}><h2>{c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : g.title}</h2><div className="pick-tiles">
+  return <div className="decks-side">{top}<Search value={c.q} onChange={c.setQ} /><div className="decks-list">{c.shown.map((g, i) => <section key={g.title ?? i}><h2>{c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : g.title}</h2><div className="pick-tiles">
     {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div key={f.id}><button type="button" aria-pressed={on} className={n ? 'some' : ''} onClick={() => c.flip(f.decks)}><FolderIcon icon={f.icon} size={size} /><span><b>{f.name}</b><small>{n && !on ? `${n} ${tr('of', 'из')} ${decksN(f.decks.length)}` : decksN(f.decks.length)}</small></span>{on && tick}</button><IconButton label={tr('Open ', 'Открыть ') + f.name} icon={ChevronRight} size={20} onClick={() => c.enter(f.id)} /></div>; })}
     {g.decks.map((d) => { const on = value.includes(d.id); return <div key={d.id}><button type="button" aria-pressed={on} onClick={() => c.flip([d.id])}><DeckIcon icon={d.icon} size={size} /><span><b>{d.name}</b><small>{cards(d.total)}</small></span>{on && tick}</button></div>; })}</div></section>)}
     {!c.shown.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</div></div>;

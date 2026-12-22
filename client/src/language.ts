@@ -16,13 +16,14 @@ export function labels(lang: Language) {
   const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
   const cards = (n: number, acc = false) => `${fmt(n)} ${t(n === 1 ? 'card' : 'cards', ruPlural(n, acc ? 'карточку' : 'карточка', 'карточки', 'карточек'))}`;
   const decks = (n: number, acc = false) => `${fmt(n)} ${t(n === 1 ? 'deck' : 'decks', ruPlural(n, acc ? 'колоду' : 'колода', 'колоды', 'колод'))}`;
+  const questions = (n: number) => `${fmt(n)} ${t(n === 1 ? 'question' : 'questions', ruPlural(n, 'вопрос', 'вопроса', 'вопросов'))}`;
   const errorText = (error: {message: string; status?: number}) => {
     const {message, status} = error;
     if (lang === 'en') return message;
     if (status === 413) return 'Слишком большой объём данных';
     return errors.get(message) ?? (status === 400 ? 'Проверьте введённые данные' : 'Что-то пошло не так');
   };
-  return {lang, t, cards, decks, fmt, errorText};
+  return {lang, t, cards, decks, questions, fmt, errorText};
 }
 
 const errors = new Map([
@@ -34,6 +35,9 @@ const errors = new Map([
   ['Wrong origin', 'Запрос с другого сайта отклонён'],
   ['Not found', 'Страница не найдена'],
   ['Deck not found', 'Колода не найдена'],
+  ['Quiz not found', 'Квиз не найден'],
+  ['Not your quiz', 'Этот квиз может менять только его автор'],
+  ['Fix the questions first', 'Сначала исправьте ошибки в вопросах'],
   ['Not your folder', 'Эту папку может менять только её автор'],
   ['Folder not found', 'Папка не найдена'],
   ['The folder has changed again', 'Содержимое папки снова изменилось'],

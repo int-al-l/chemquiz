@@ -1,3 +1,4 @@
+import {includes, isRight} from '../../../shared/test.ts';
 import {ZoomPic} from '../zoom.tsx';
 import {useEffect, useState} from 'react';
 import {useLocation, useNavigate, useSearchParams} from 'react-router-dom';
@@ -11,7 +12,7 @@ import {AnswerDetail} from './question-review.tsx';
 const ratio = (count: number, total: number) => tr(`${count} of ${total}`, `${count} из ${total}`);
 const percent = (count: number, total: number) => Math.round(100 * count / total) + '%';
 const skipped = () => tr('No answer', 'Без ответа');
-const correct = (p: Participant, i: number, questions: SavedQuestion[]) => p.choices[i] === questions[i].correct;
+const correct = (p: Participant, i: number, questions: SavedQuestion[]) => isRight(questions[i].correct, p.choices[i]);
 const playerScore = (p: Participant, questions: SavedQuestion[]) => questions.filter((_, i) => correct(p, i, questions)).length;
 
 function Accuracy({right, total, label}: {right: number; total: number; label: string}) {
@@ -66,17 +67,20 @@ export function HostReport({game, name, subtitle}: {game: HostReview; name: stri
         <Avatar n={p.avatar} size={38} avatarNumber={p.avatarNumber} /><b className="grow">{p.name}</b>
         <small>{ratio(playerScore(p, questions), total)}</small><Icon data={ChevronRight} />
       </button>) : questions.map((question, index) => {
-        const answer = question.options[question.correct];
+        const answer = Array.isArray(question.correct) ? {text: question.correct.map(i => question.options[i].text).join(', '), image: undefined} : question.options[question.correct];
         const image = question.prompt.image ?? answer.image;
         const chosen = player?.choices[index];
-        const option = chosen == null ? undefined : question.options[chosen];
-        const ok = chosen === question.correct;
+        const option = chosen == null ? undefined : [chosen].flat().map(i => {
+          const o = question.options[i];
+          return o.text ?? o.card?.name;
+        }).join(', ');
+        const ok = isRight(question.correct, chosen);
         const count = player ? 0 : roster.filter(p => correct(p, index, questions)).length;
         return <button key={index} onClick={() => showQuestion(index)}>
           <small>{index + 1}</small>{image && <img loading="lazy" src={image} alt="" />}
           <span className="grow"><b>{question.prompt.image ? answer.text : question.prompt.text}</b>
             {player ? <small className={ok ? 'tick' : 'error'}>{ok ? tr('Correct', 'Верно') :
-              option ? tr('Answer', 'Ответ') + ' · ' + (option.text ?? option.card?.name) : skipped()}</small> :
+              option ? tr('Answer', 'Ответ') + ' · ' + option : skipped()}</small> :
               <span className="archive-bar"><span style={{width: percent(count, roster.length)}} /></span>}
           </span>
           {player ? <span className={ok ? 'tick' : 'error'}><Mark ok={ok} /></span> : <small>{ratio(count, roster.length)}</small>}
@@ -96,7 +100,8 @@ function Responses({q, index, roster, showPlayer}: {
   const missed: number[] = [];
   roster.forEach((p, i) => {
     const choice = p.choices[index];
-    (choice == null ? missed : groups[choice]).push(i);
+    if (choice == null) missed.push(i);
+    else for (const k of [choice].flat()) groups[k].push(i);
   });
   const people = (indices: number[]) => indices.length ? <div className="response-names">
     {indices.map(i => <button key={i} onClick={() => showPlayer(i)}>
@@ -107,15 +112,15 @@ function Responses({q, index, roster, showPlayer}: {
     <div className="response-prompt">
       {q.prompt.image && <ZoomPic src={q.prompt.image} />}
       <div className="grow"><b className="t">{q.prompt.text ?? tr('What is shown in the photo?', 'Что изображено на фото?')}</b>
-        <p className="note"><b className="tick">{ratio(groups[q.correct].length, roster.length)}</b> {tr('answered correctly', 'ответили верно')}</p>
+        <p className="note"><b className="tick">{ratio(roster.filter(p => isRight(q.correct, p.choices[index])).length, roster.length)}</b> {tr('answered correctly', 'ответили верно')}</p>
       </div>
     </div>
     <div className="responses">
-      {q.options.map(({text, image, card}, k) => <section key={k} className={k === q.correct ? 'response correct' : 'response'}>
+      {q.options.map(({text, image, card}, k) => <section key={k} className={includes(q.correct, k) ? 'response correct' : 'response'}>
         <div className="response-heading">
           {image && <ZoomPic src={image} alt={card?.name} />}
           <b className="grow">{text ?? card?.name}</b>
-          {k === q.correct && <span className="mark" role="img" aria-label={tr('Correct answer', 'Правильный ответ')}><Mark ok /></span>}
+          {includes(q.correct, k) && <span className="mark" role="img" aria-label={tr('Correct answer', 'Правильный ответ')}><Mark ok /></span>}
           <b>{groups[k].length}</b>
           {card && (card.description || card.lesson || card.images.length > 0) &&
             <InfoButton label={tr('Description', 'Описание') + ' — ' + card.name} onClick={() => setSelected(k)} />}

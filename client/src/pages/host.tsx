@@ -1,6 +1,4 @@
 import {ZoomPic} from '../zoom.tsx';
-import {Flame} from '@gravity-ui/icons';
-import {MAX_STREAK} from '../../../shared/points.ts';
 import {currentLabels, tr, LanguageSwitch} from '../i18n.tsx';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {CSSProperties, ReactNode} from 'react';
@@ -13,8 +11,10 @@ import {api, beep, prepareSound, store} from '../api.ts';
 import {WARNING_SECONDS} from '../playTimer.ts';
 import {useLeft, useLive} from '../live.ts';
 import type {Live, Row} from '../live.ts';
-import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, Main, OPTION, Page, Points, QuestionTimer, Second, Segments, Stage, Steps, Tile, Waiting, fmt, useDecks, useHush, useSession} from '../ui.tsx';
-import {QuestionReview} from './question-review.tsx';
+import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, KindTabs, Main, OPTION, Page, Points, QuestionTimer, Second, Segments, Stage, Steps, Tile, Waiting, useDecks, useHush, useSession} from '../ui.tsx';
+import {BoardResult, optionsClass} from './board-result.tsx';
+import {TestChoice, TestSeconds, TestSetup, usePlayable} from './test-play.tsx';
+import type {LibraryKind} from '../ui.tsx';
 import {Wager} from './wager.tsx';
 import {ModePicker, NameInstruction} from './play.tsx';
 
@@ -25,7 +25,8 @@ export function Host() {
   const l = useDecks();
   const [small, setSmall] = useState(() => innerWidth < 640);
   useEffect(() => { const f = () => setSmall(innerWidth < 640); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
-  const [s, setS] = useState(() => store.get<{decks: string[]; mode: Mode; count: number; seconds: number}>('host', {decks: [], mode: 'mix', count: 10, seconds: 20}));
+  const [s, setS] = useState(() => store.get<{decks: string[]; mode: Mode; count: number; seconds: number; kind?: LibraryKind; test?: string}>('host', {decks: [], mode: 'mix', count: 10, seconds: 20}));
+  const tests = usePlayable(null);
   const [error, setError] = useState('');
   const title = tr("Host a game", "Создать игру");
   useEffect(() => { document.title = `${title} · OdanQuiz`; }, [title]);
@@ -37,20 +38,25 @@ export function Host() {
   const all = [...(l.data?.mine ?? []), ...(l.data?.explore ?? [])];
   const chosen = all.filter((d) => s.decks.includes(d.id));
   const total = chosen.reduce((n, d) => n + d.total, 0);
+  const quizzes = tests.lists ? [...tests.lists.mine, ...tests.lists.explore] : [];
+  const test = s.kind === 'tests' ? quizzes.find((x) => x.id === s.test) ?? quizzes[0] : undefined;
   const create = async () => {
     try {
       store.set('host', s);
-      const r = await api<{pin: string; key: string}>('/api/live', 'POST', {decks: chosen.map((d) => d.id), mode: s.mode, count: s.count === ALL ? total : Math.min(s.count, total), seconds: s.seconds});
+      const r = await api<{pin: string; key: string}>('/api/live', 'POST', test ? {test: test.id, seconds: s.seconds} : {decks: chosen.map((d) => d.id), mode: s.mode, count: s.count === ALL ? total : Math.min(s.count, total), seconds: s.seconds});
       store.set(`host-${r.pin}`, r.key); go(`/host/${r.pin}`);
     } catch (e) { setError(currentLabels().errorText(e as Error)); }
   };
-  return <Stage className="host-setup" minZoom={1}><header><IconButton label={tr("Back", "Назад")} icon={ChevronLeft} size={28} onClick={() => go('/multiplayer')} /><h1>{tr("Host a game", "Провести игру")}</h1><LanguageSwitch /></header>{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <main>
-    <DeckTiles groups={groupsOf(l.data)} value={s.decks} onChange={(decks) => setS({...s, decks})} size={64} />
+  const tabs = <KindTabs value={s.kind ?? 'decks'} onChange={(kind) => { setError(''); setS({...s, kind}); }} />;
+  const start = <div className="create">{error && <p className="error" role="alert">{error}</p>}<Main disabled={!(test ?? total) || !online} onClick={() => void create()}>{tr("Create game", "Создать игру")}</Main></div>;
+  return <Stage className="host-setup" minZoom={1}><header><IconButton label={tr("Back", "Назад")} icon={ChevronLeft} size={28} onClick={() => go('/multiplayer')} /><h1>{tr("Host a game", "Провести игру")}</h1><LanguageSwitch /></header>{s.kind === 'tests' ? <main className="tests-host"><div className="decks-side">{tabs}<div className="decks-list">{tests.error && !tests.data ? <Failed error={tests.error} again={tests.again} /> : !tests.lists ? <Waiting slow={tests.slow} /> : <TestChoice lists={tests.lists} value={test} onChange={(id) => setS({...s, test: id})} />}</div></div>
+    {test && <TestSetup test={test}><TestSeconds value={s.seconds} onChange={(seconds) => setS({...s, seconds})} />{start}</TestSetup>}</main> : l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <main>
+    <DeckTiles groups={groupsOf(l.data)} value={s.decks} onChange={(decks) => setS({...s, decks})} size={64} top={tabs} />
     <div className="setup"><div className="host-options"><ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} />
       <section><h2>{tr("Questions", "Вопросы")}</h2><Segments key={total} label={tr("Questions", "Вопросы")} value={total && s.count >= total ? ALL : s.count} options={[...[10, 20].filter((n) => !total || n < total).map((n): [number, string] => [n, String(n)]), [ALL, tr("All", "Все")] as [number, string]]} custom={{min: 1, max: Math.max(total, 1)}} onChange={(count) => setS({...s, count})} /></section>
       <section><h2>{tr("Seconds per question", "Секунд на вопрос")}</h2><Segments label={tr("Seconds per question", "Секунд на вопрос")} value={s.seconds} options={[[10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(seconds) => setS({...s, seconds})} /></section>
     </div>
-      <div className="create">{error && <p className="error" role="alert">{error}</p>}<Main disabled={!total || !online} onClick={() => void create()}>{tr("Create game", "Создать игру")}</Main></div></div></main>}</Stage>;
+      {start}</div></main>}</Stage>;
 }
 
 export function Board() {
@@ -96,7 +102,6 @@ export function Board() {
     live.send({t: 'start'});
   }} close={() => (s.count ? setAsk(true) : leave())} />{dialog}</>;
   if (s.phase === 'final') return <Final s={s} again={() => live.send({t: 'again'})} close={leave} />;
-  const res = s.phase === 'result';
   const head = <header>
     <IconButton className="cross plain" size={32} label={tr("Leave game", "Покинуть игру")} icon={Xmark} onClick={() => setAsk(true)} />
     {s.phase === 'question' && <QuestionTimer left={secondsLeft} seconds={s.seconds} iconSize={36} />}
@@ -104,20 +109,17 @@ export function Board() {
   </header>;
   if (s.phase === 'countdown') return <><Stage>{head}<main className="board-count"><Countdown left={left} total={s.totalMs} run={!s.paused} i={s.i + 1} /></main></Stage>{dialog}</>;
   const q = s.q!;
+  if (s.phase === 'result') return <><Stage>{head}<BoardResult key={s.i} s={s} next={() => live.send({t: 'next', i: s.i})} /></Stage>{dialog}</>;
+  const answered = <span aria-label={tr(`${s.answered} of ${s.count} answered`, `Ответили ${s.answered} из ${s.count}`)}><Icon data={Persons} size={36} /> {s.answered} / {s.count}</span>;
+  if (q.kind === 'test') return <><Stage>{head}<main className="board-test">
+    {q.prompt.text && <h1 className={q.prompt.text.length > 70 ? 'long' : ''}>{q.prompt.text}</h1>}
+    <div className="res-main">{q.prompt.image && <div className="res-pic"><ZoomPic src={q.prompt.image} /></div>}
+      <div className={optionsClass(q.options)}>{q.options.map((o, i) => <div key={i} className="res-opt">{o.text}</div>)}</div></div>
+    <footer><span>{q.multi && tr('Select all that apply', 'Выберите все верные варианты')}</span>{answered}</footer></main></Stage>{dialog}</>;
   return <><Stage>{head}
-    {!res && <NameInstruction q={q} />}
-    {res ? <main className="board-result">
-      <QuestionReview s={s} />
-      <div className="board-standings">
-        <p><Icon data={Persons} size={30} />{tr('Correct', 'Ответили верно')} {s.right} / {s.count}</p>
-        <ol className="top5">{s.players!.map((p) => <li key={p.id}><span>{p.place}</span><Avatar n={p.avatar} avatarNumber={p.avatarNumber} size={48} /><b>{p.streak === MAX_STREAK && <span role="img" aria-label={tr('Maximum streak, +30%', 'Максимальная серия, +30%')} style={{color: '#FF6B00', verticalAlign: 'middle', marginRight: 6, display: 'inline-flex'}}><Icon data={Flame} size={24} /></span>}{p.name}</b><em className={p.gained ? '' : 'none'}>+{fmt(p.gained)}</em><Points n={p.score} size={24} /></li>)}</ol>
-        <Main onClick={() => live.send({t: 'next', i: s.i})}>
-          {s.i + 1 === s.n ? tr('Show results', 'Показать итоги') : tr('Next', 'Далее')}
-        </Main>
-      </div>
-    </main>
-      : <div className={`board-q ${q.options.some((o) => o.image) ? 'pics' : ''}`}>{q.options.some((o) => o.image) ? <h1>{q.prompt.text}</h1> : <div className="asked">{q.prompt.image ? <ZoomPic src={q.prompt.image} /> : <h1>{q.prompt.text}</h1>}</div>}
-        <div className="board-side"><div className="board-opts">{q.options.map((o, i) => <div key={i} className={`opt ${OPTION[i][1]}`}><i><Icon data={OPTION[i][0]} size={44} /></i>{o.image ? <ZoomPic src={o.image} /> : <span>{o.text}</span>}</div>)}</div><footer><span aria-label={tr(`${s.answered} of ${s.count} answered`, `Ответили ${s.answered} из ${s.count}`)}><Icon data={Persons} size={36} /> {s.answered} / {s.count}</span></footer></div></div>}
+    <NameInstruction q={q} />
+      <div className={`board-q ${q.options.some((o) => o.image) ? 'pics' : ''}`}>{q.options.some((o) => o.image) ? <h1>{q.prompt.text}</h1> : <div className="asked">{q.prompt.image ? <ZoomPic src={q.prompt.image} /> : <h1>{q.prompt.text}</h1>}</div>}
+        <div className="board-side"><div className="board-opts">{q.options.map((o, i) => <div key={i} className={`opt ${OPTION[i][1]}`}><i><Icon data={OPTION[i][0]} size={44} /></i>{o.image ? <ZoomPic src={o.image} /> : <span>{o.text}</span>}</div>)}</div><footer>{answered}</footer></div></div>
     </Stage>{dialog}</>;
 }
 

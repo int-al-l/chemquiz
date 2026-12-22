@@ -18,6 +18,7 @@ import {levelOf} from '../shared/level.ts';
 import {PERFECT_QUESTIONS} from '../shared/achievements.ts';
 import {iconSchema} from './icon.ts';
 import {folderRoutes, folderStore} from './folders.ts';
+import {testRoutes, testStore} from './tests.ts';
 import {Rooms} from './live.ts';
 import type {Source} from './live.ts';
 import {validTz} from './srs.ts';
@@ -244,6 +245,9 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     if (db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(u.id, id).changes) { folders.takeOut(u.id, id); if (!has(u, id)) setDeckPace(db, u.id, id, 0); }
     reply.send({ok: true});
   });
+  const perfect = (u: User, total: number, right: number) => { if (total >= PERFECT_QUESTIONS && right === total) prizes.give(u, 'perfect'); };
+  const tests = testStore(db);
+  testRoutes(app, db, tests, {need, who, imagePattern, perfect});
   folderRoutes(app, db, folders, {need, who, brief: (id, ru) => { const d = deckRow(id); return d && brief(d, ru); }});
 
   app.get('/api/library', (req, reply) => {
@@ -305,7 +309,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   app.post('/api/play/done', {schema: {body: {type: 'object', required: ['total', 'right'], properties: {total: {type: 'integer', minimum: 1, maximum: 10_000}, right: {type: 'integer', minimum: 0}}}}}, (req, reply) => {
     const u = need(req, reply); if (!u) return;
     const b = req.body as {total: number; right: number};
-    if (b.total >= PERFECT_QUESTIONS && b.right === b.total) prizes.give(u, 'perfect');
+    perfect(u, b.total, b.right);
     reply.send({ok: true});
   });
 
@@ -323,18 +327,26 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   app.post('/api/wager', (req, reply) => {
     const u = need(req, reply); if (!u) return;
     const ru = inRussian(req);
-    const r = rooms.create(u.id, wagerSources(ru), {}, {ru});
+    const r = rooms.create(u.id, wagerSources(ru), {}, {wager: {ru}});
     reply.code(201).send({pin: r.pin, key: r.key});
   });
 
   // ---- multiplayer
-  app.post('/api/live', {schema: {body: {type: 'object', required: ['decks'], properties: {decks: {...ids(200), minItems: 1}}}}}, (req, reply) => {
+  app.post('/api/live', {schema: {body: {type: 'object', anyOf: [{required: ['decks']}, {required: ['test']}], properties: {decks: {...ids(200), minItems: 1}, test: str}}}}, (req, reply) => {
     const u = user(req);
-    const b = req.body as {decks: string[]; mode?: string; count?: number; seconds?: number};
+    const b = req.body as {decks?: string[]; test?: string; mode?: string; count?: number; seconds?: number};
+    // A game has either one quiz or decks, never both.
+    if (b.test !== undefined) {
+      const t = tests.visible(b.test, u);
+      if (!t) return reply.code(404).send({error: 'Quiz not found'});
+      if (!t.ready) return reply.code(400).send({error: 'Fix the questions first'});
+      const r = rooms.create(u?.id ?? null, [], b, {test: {name: t.name, questions: tests.questions(t)}});
+      return reply.code(201).send({pin: r.pin, key: r.key});
+    }
     // Freeze the host's question language for the entire room, including reconnects.
     const ru = inRussian(req);
     const list: Source[] = [];
-    for (const id of new Set(b.decks)) {
+    for (const id of new Set(b.decks!)) {
       const d = visible(id, u);
       // A guest hosts only with decks from Explore.
       if (d && (d.public || (u && (d.owner_id === u.id || has(u, id))) || folders.inPublic(id))) list.push({id, name: deckName(d, ru), icon: d.icon, cards: cardsOf(id, ru)});

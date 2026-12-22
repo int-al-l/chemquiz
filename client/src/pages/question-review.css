@@ -27,22 +27,6 @@
 .question-review .lesson-note p { font-size: inherit; }
 .question-review .lesson-note a { font-size: .9em; }
 
-.board-result {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 48px;
-}
-.board-result .question-review { gap: 16px; font-size: 23px; line-height: 1.32; }
-.board-result .question-review h1 { font-size: 30px; text-align: left; text-wrap: balance; }
-.board-result .review-answer { gap: 16px; padding: 16px; font-size: 27px; }
-.board-result .review-answer svg { width: 32px; height: 32px; }
-.board-standings { display: flex; flex-direction: column; gap: 18px; }
-.board-standings p { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 24px; }
-.board-standings .top5 { flex: 1; justify-content: flex-start; }
-.board-standings .top5 li { flex: 1; max-height: 92px; gap: 14px; padding: 0 16px; }
-
 .player-result .question-review { padding: 24px; font-size: 18px; }
 .result-place { font-size: 26px; line-height: 1.4; }
 .wait-host { text-align: center; color: var(--soft); }

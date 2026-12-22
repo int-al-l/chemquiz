@@ -27,7 +27,7 @@ export function StudyGuide() {
           <PaceLine text={count ? String(count) : off} onInfo={() => setView('info')} onChange={() => {setDraft(count); setView('pace');}} />
         </div></div>
         <ol>
-          <li>{tr('Open Decks and select a deck or folder.', 'Откройте «Колоды» и выберите колоду или папку.')}</li>
+          <li>{tr('Open Library and select a deck or folder.', 'Откройте «Библиотеку» и выберите колоду или папку.')}</li>
           <li>{tr('Under “New cards per day”, tap ', 'В строке «Новых карточек в день» нажмите ')}<b>«{count || off} ›»</b>.</li>
           <li>{tr('Choose a number and tap ', 'Выберите количество карточек и нажмите ')}<b>{tr('“Add to Study”', '«Добавить в обучение»')}</b>.</li>
         </ol>

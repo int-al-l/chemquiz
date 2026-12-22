@@ -1,0 +1,41 @@
+/* The board is laid out for 1280 × 720 and scaled by Stage. */
+.board-res, .board-test { flex: 1; min-height: 0; margin-bottom: -8px; display: flex; flex-direction: column; gap: 24px; }
+.board :is(.board-res, .board-test) > h1 { flex: none; font-size: 46px; line-height: 1.25; text-align: left; hyphens: auto; }
+.board :is(.board-res, .board-test) > h1.long { font-size: 32px; }
+.board :is(.board-res, .board-test) > h1:empty { display: none; }
+.res-main { flex: 1; min-height: 0; display: flex; gap: 32px; }
+.res-pic { position: relative; width: 340px; flex: none; border: 1px solid var(--line); border-radius: 16px; }
+.res-pic .pic { position: absolute; inset: 20px; width: calc(100% - 40px); height: calc(100% - 40px); }
+.res-opts { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 16px; }
+.res-opt {
+  position: relative; min-width: 0; overflow: hidden; padding: 0 22px; border: 3px solid #d0d0d0; border-radius: 16px; background: #fff; color: var(--ink);
+  display: flex; align-items: center; gap: 12px; font-size: 28px; line-height: 1.22; font-weight: 600; text-align: left; overflow-wrap: anywhere; hyphens: auto;
+}
+.board-res .res-opt { border-color: #ddd; color: #444; font-size: 25px; }
+.board-res .res-opt.ok { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+.board-res .res-opt.on { box-shadow: 0 0 0 4px var(--sel); }
+.res-opt:has(.more) { padding-right: 44px; }
+.res-opt .n { flex: none; font-size: 34px; }
+.res-opt .yes { flex: none; }
+.res-opt .more { position: absolute; top: 10px; right: 10px; color: #666; }
+.share { position: absolute; left: 0; bottom: 0; height: 12px; background: #b5b5b5; }
+.ok > .share { background: var(--green); }
+/* Long answers have less room, least of all six of them beside a photo. */
+.long-text .res-opt { font-size: 23px; }
+.long-text.n5 .res-opt, .long-text.n6 .res-opt, .res-pic + .long-text .res-opt { font-size: 20px; }
+.board-res .long-text .res-opt { font-size: 21px; }
+.board-res .res-pic + .long-text .res-opt { font-size: 19px; }
+.board-res .res-pic + :is(.long-text.n5, .long-text.n6) .res-opt { font-size: 17px; }
+.board-res.pics .res-opts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pics .res-opt .pic { position: absolute; inset: 36px 20px 76px; width: calc(100% - 40px); height: calc(100% - 112px); }
+.pics .under { position: absolute; left: 20px; bottom: 24px; display: flex; align-items: center; gap: 10px; }
+.res-foot { height: 112px; flex: none; display: flex; align-items: center; gap: 32px; }
+.res-about { flex: 1; min-width: 0; max-height: 100%; overflow-y: auto; font-size: 25px; line-height: 32px; overflow-wrap: anywhere; }
+.res-about.mid { font-size: 21px; line-height: 27px; }
+.res-about.small, .res-about.small .lesson-note p { font-size: 18px; line-height: 22px; }
+.res-about .lesson-note { padding-top: 0; border: 0; }
+.res-about .lesson-note p { font-size: 22px; line-height: 28px; }
+.res-about .lesson-note a { font-size: 18px; padding-block: 2px; }
+.board .res-foot .main-btn.g-button { --g-button-height: 64px; --g-button-padding: 20px; width: auto; min-width: 200px; flex: none; font-size: 24px; }
+.board-test footer { flex: none; justify-content: space-between; }
+.board-test footer > span:first-child { font-size: 26px; line-height: 34px; font-weight: 400; color: #555; }

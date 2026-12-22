@@ -1,23 +1,27 @@
 import type {WagerView} from '../../shared/wagerGame.ts';
+import type {Choice} from '../../shared/test.ts';
 import type {Card} from '../../shared/quiz.ts';
 import {tr} from './i18n.tsx';
 import {useEffect, useRef, useState} from 'react';
 import {startCountdown} from './playTimer.ts';
 
-export interface Row {streak: number; id: number; name: string; avatar: number; avatarNumber?: number; score: number; gained: number; place: number}
+export interface Row {id: number; name: string; avatar: number; avatarNumber?: number; score: number; place: number}
 export interface Live {
   /** Absent in standard rooms, null in a wager lobby. */
   wager?: WagerView | null;
   phase: 'lobby' | 'countdown' | 'question' | 'result' | 'final'; title: string; icon: number | string; count: number; paused: boolean; leftMs: number; totalMs: number; seconds: number;
   i: number; n: number; answered: number; revealed: boolean; at: number;
-  q: {kind: 'name' | 'find'; prompt: {text?: string; image?: string}; options: {text?: string; image?: string}[]} | null;
-  correct?: number;
+  q: {kind: 'name' | 'find' | 'test'; prompt: {text?: string; image?: string}; options: {text?: string; image?: string}[]; /** Several right answers. */ multi?: boolean} | null;
+  /** One number in games with cards, a list in quizzes. */
+  correct?: Choice; explanation?: string;
   review?: Pick<Card, 'name' | 'description' | 'lesson'>;
   // board
-  pin?: string; players?: Row[]; right?: number;
+  pin?: string; players?: Row[];
+  /** After a question: how many people chose each option, and what is said about it. */
+  counts?: number[]; about?: ({name: string; description: string; lesson?: Card['lesson']} | null)[];
   // player
   alternatives?: (Pick<Card, 'name' | 'description' | 'lesson'> & {index: number; image?: string})[];
-  me?: {id: number; name: string; avatar: number; avatarNumber?: number; score: number; choice: number | null; gained: number; right: number; ok: boolean | null; place: number};
+  me?: {id: number; name: string; avatar: number; avatarNumber?: number; score: number; choice: Choice | null; gained: number; right: number; ok: boolean | null; place: number};
   others?: string[]; wrong?: {id: string; name: string; description: string; images: string[]}[]; table?: Row[];
 }
 /** A connection that repairs itself. `hello` is sent every time the line opens. */

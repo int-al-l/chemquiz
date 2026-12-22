@@ -2,6 +2,8 @@ import {ZoomPic} from '../zoom.tsx';
 import {useEffect, useState} from 'react';
 import {Link, Navigate, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
+import {includes, isRight} from '../../../shared/test.ts';
+import type {Choice} from '../../../shared/test.ts';
 import type {GameReview, GameSummary, HostReview, SavedQuestion} from '../../../shared/history.ts';
 import {api} from '../api.ts';
 import {ruPlural, tr} from '../i18n.tsx';
@@ -89,12 +91,12 @@ function Review({id}: {id: string}) {
   if (!data) return <Page title={heading} back={path}>{error ? <Failed error={error} again={again} /> : <Waiting slow={slow} />}</Page>;
   const {questions, choices} = data;
   const total = questions.length, right = data.right ?? 0;
-  const indices = questions.map((_, i) => i).filter(i => !errors || choices[i] !== questions[i].correct);
+  const indices = questions.map((_, i) => i).filter(i => !errors || !isRight(questions[i].correct, choices[i]));
   const pos = indices.indexOf(index);
   const open = (i: number) => set({...filter, q: String(i + 1)}, {replace: pos >= 0, state: {fromList: pos < 0 || state?.fromList}});
   const list = () => { if (state?.fromList) navigate(-1); else set(filter, {replace: true}); };
   if (pos >= 0) {
-    const q = questions[index], choice = choices[index], ok = choice === q.correct;
+    const q = questions[index], choice = choices[index], ok = isRight(q.correct, choice);
     const status = ok ? tr('Correct', 'Верно') : choice === null ? skipped() : tr('Incorrect', 'Неверно');
     const last = pos === indices.length - 1;
     return <Page className="archive" title={tr(`Question ${index + 1} of ${total}`, `Вопрос ${index + 1} из ${total}`)} back={list}
@@ -115,13 +117,13 @@ function Review({id}: {id: string}) {
       onChange={v => set(v ? {errors: '1'} : {}, {replace: true})} />
     {!indices.length ? <p className="nothing">{tr('No mistakes', 'Ошибок нет')}</p> :
       <div className="archive-list">{indices.map(i => {
-        const q = questions[i], answer = q.options[q.correct], choice = choices[i], ok = choice === q.correct;
-        const photo = q.prompt.image ?? answer.image;
-        const selected = choice === null ? null : q.options[choice];
+        const q = questions[i], choice = choices[i], ok = isRight(q.correct, choice);
+        const texts = (c: Choice) => q.options.filter((_, n) => includes(c, n)).map((o) => o.text ?? o.card?.name).join(', ');
+        const photo = q.prompt.image ?? q.options.find((_, n) => includes(q.correct, n))?.image;
         return <button key={i} onClick={() => open(i)}>
           <small>{i + 1}</small>{photo && <img loading="lazy" src={photo} alt="" />}
-          <span className="grow"><b>{q.prompt.image ? answer.text : q.prompt.text}</b>
-            {!ok && <small className="error">{selected ? yourAnswer() + ' · ' + (selected.text ?? selected.card?.name) : skipped()}</small>}
+          <span className="grow"><b>{(q.kind === 'test' || !q.prompt.image) && q.prompt.text || texts(q.correct)}</b>
+            {!ok && <small className="error">{choice === null ? skipped() : yourAnswer() + ' · ' + texts(choice)}</small>}
           </span>
           <span className={ok ? 'tick' : 'error'} role="img" aria-label={ok ? tr('Correct', 'Верно') : tr('Incorrect', 'Неверно')}><Mark ok={ok} /></span>
           <Icon data={ChevronRight} />
@@ -130,15 +132,15 @@ function Review({id}: {id: string}) {
   </Page>;
 }
 
-function Question({q, choice}: {q: SavedQuestion; choice: number | null}) {
+function Question({q, choice}: {q: SavedQuestion; choice: Choice | null}) {
   const [selected, setSelected] = useState<number | null>(null);
   const info = selected === null ? undefined : q.options[selected].card;
-  const answer = q.options[q.correct].card;
+  const answer = Array.isArray(q.correct) ? undefined : q.options[q.correct].card;
   return <>
-    <b className="t">{q.prompt.text ?? tr('What is shown in the photo?', 'Что изображено на фото?')}</b>
+    <b className="t">{q.prompt.text ?? (q.kind === 'test' ? '' : tr('What is shown in the photo?', 'Что изображено на фото?'))}</b>
     {q.prompt.image && <ZoomPic src={q.prompt.image} />}
     <div className="opts">{q.options.map(({text, image, card}, i) => {
-      const ok = i === q.correct, chosen = i === choice;
+      const ok = includes(q.correct, i), chosen = includes(choice, i);
       const label = ok ? chosen ? tr('Your answer · Correct', 'Ваш ответ · Верно') : tr('Correct answer', 'Правильный ответ') : chosen ? yourAnswer() : '';
       return <div key={i} className={'opt ' + (ok ? 'ok' : chosen ? 'no' : '')}>
         {image && <ZoomPic src={image} alt={card?.name} />}
@@ -147,9 +149,10 @@ function Question({q, choice}: {q: SavedQuestion; choice: number | null}) {
         {card && (card.description || card.lesson || card.images.length > 0) && <InfoButton label={tr('Description', 'Описание') + ' — ' + card.name} onClick={() => setSelected(i)} />}
       </div>;
     })}</div>
-    {answer?.description && ![q.prompt.text, q.options[q.correct].text].includes(answer.description) && <p className="t">{answer.description}</p>}
+    {answer?.description && ![q.prompt.text, q.options.find((_, n) => includes(q.correct, n))?.text].includes(answer.description) && <p className="t">{answer.description}</p>}
+    {q.explanation && <p className="t">{q.explanation}</p>}
     {answer?.lesson && <LessonNote lesson={answer.lesson} />}
     {info && <AnswerDetail card={{...info, image: info.images[0]}}
-      chosen={choice !== q.correct && choice === selected} onClose={() => setSelected(null)} />}
+      chosen={selected !== null && !includes(q.correct, selected) && includes(choice, selected)} onClose={() => setSelected(null)} />}
   </>;
 }

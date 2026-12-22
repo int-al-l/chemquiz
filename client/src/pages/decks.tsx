@@ -10,7 +10,7 @@ import {Book, Bookmark, BookmarkFill, ChevronDown, ChevronLeft, Folder as Folder
 import {api, matches} from '../api.ts';
 import type {DeckBrief, DeckFull, FolderBrief, FolderFull, Stats} from '../api.ts';
 import {MoveDeck, NewFolder, ShareWindow} from './folders.tsx';
-import {CardInfo, InfoButton, paceNote, LessonCard, Ask, Bar, DeckIcon, Due, CardLeft, CardRight, Failed, FolderIcon, Flip, IconButton, InFrame, Main, Page, Panel, Pic, Search, Second, StatsLine, TopBar, Waiting, cards, decksN, loose, signIn, useDecks, useLoad, useSession, useWide} from '../ui.tsx';
+import {CardInfo, InfoButton, paceNote, LessonCard, Ask, Bar, DeckIcon, Due, CardLeft, CardRight, Failed, FolderIcon, Flip, IconButton, InFrame, KindTabs, Main, Page, Panel, Pic, Search, Second, StatsLine, TopBar, Waiting, cards, decksN, loose, signIn, useDecks, useLoad, useSession, useWide} from '../ui.tsx';
 
 const Tag = ({mark}: {mark?: 'new' | 'gone'}) => (mark ? <span className={`tag ${mark}`}>{mark === 'new' ? tr("New", "Новая") : tr("Removed", "Удалена")}</span> : null);
 export const Mine = ({d, mark}: {d: DeckBrief & Stats; mark?: 'new' | 'gone'}) => <Link className={`deck ${mark ?? ''}`} to={`/d/${d.id}`}><DeckIcon icon={d.icon} /><span className="grow"><span className="deck-top"><b>{d.name}</b>{mark ? <Tag mark={mark} /> : <Due n={d.due} />}</span>{!mark && <small>{paceNote(d)}</small>}<span className="deck-bar"><Bar s={d} /><small>{d.learned} / {d.total}</small></span></span></Link>;
@@ -63,7 +63,7 @@ function Frame() {
     {on && f.decks.map((x) => [...d!.mine, ...d!.explore].find((y) => y.id === x)).map((x) => x && row(x, true))}</div>; };
   const myF = (d?.folders ?? []).filter((f) => matches(f.name, q, f.otherName)), exF = (d?.exploreFolders ?? []).filter((f) => matches(f.name, q, f.otherName));
   return <div className="page frame"><TopBar /><div className="split"><nav className="side-list" aria-label={tr("Decks", "Колоды")}>
-    <div className="head"><IconButton className="back-button" label={tr("Back", "Назад")} icon={ChevronLeft} onClick={() => go('/')} /><h1>{tr("Decks", "Колоды")}</h1>{user && <InfoButton label={tr('How it works', 'Как это работает')} onClick={() => g.replayOf(['a-decks'])} />}</div><Search value={q} onChange={setQ} />
+    <div className="head"><IconButton className="back-button" label={tr("Back", "Назад")} icon={ChevronLeft} onClick={() => go('/')} /><h1>{tr("Library", "Библиотека")}</h1>{user && <InfoButton label={tr('How it works', 'Как это работает')} onClick={() => g.replayOf(['a-decks'])} />}</div><KindTabs value="decks" onChange={() => go('/quizzes')} /><Search value={q} onChange={setQ} />
     <div className="side-rows">{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <>
       {user ? <><div className="side-title"><h2>{tr("My decks", "Мои колоды")}</h2><span className="menu-wrap"><button type="button" className="link" aria-expanded={menu} onClick={() => setMenu(true)}><Icon data={Plus} size={18} />{tr("Create", "Создать")}</button>
         {menu && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setMenu(false)} /><nav className="menu" aria-label={tr("Create", "Создать")}><Link to="/new"><Icon data={Layers} size={20} />{tr("Deck", "Колода")}</Link><button type="button" onClick={() => { setMenu(false); setNaming(true); }}><Icon data={FolderPic} size={20} />{tr("Folder", "Папка")}</button></nav></>}</span></div>{d!.mine.length > 0 && <p className="per-day">{tr(`${d!.perDay} new a day in total`, `Всего новых карточек в день · ${d!.perDay}`)}</p>}<DeckPreview limited={idle} items={[...myF, ...mine]} render={(x) => 'decks' in x ? folder(x) : row(x)} /></>
@@ -101,7 +101,8 @@ function DeckList({only}: {only?: 'mine' | 'explore'}) {
   const create = user ? <div className="creates"><Link className="deck create" to="/new"><Icon data={Plus} size={20} />{tr("Create a deck", "Создать колоду")}</Link><button type="button" className="deck create" aria-label={tr("New folder", "Новая папка")} onClick={() => setNaming(true)}><Icon data={FolderPic} size={22} /><Icon data={Plus} size={16} /></button></div>
     : <div className="deck create off"><span><Icon data={Plus} size={20} />{tr("Create a deck", "Создать колоду")}</span><button className="link" onClick={() => signIn('/new')}>{tr("Sign in", "Войти")}</button></div>;
   if (only === 'mine' && !user) return <Navigate to="/decks" replace />;
-  return <Page wide title={only === 'mine' ? tr("My decks", "Мои колоды") : only === 'explore' ? tr("Explore", "Каталог") : tr("Decks", "Колоды")} back={only ? '/decks' : '/'} className="decks" foot={hint} right={user && <InfoButton label={tr('How it works', 'Как это работает')} onClick={() => g.replayOf(['a-decks'])} />}>
+  return <Page wide title={only === 'mine' ? tr("My decks", "Мои колоды") : only === 'explore' ? tr("Explore", "Каталог") : tr("Library", "Библиотека")} back={only ? '/decks' : '/'} className="decks" foot={hint} right={user && <InfoButton label={tr('How it works', 'Как это работает')} onClick={() => g.replayOf(['a-decks'])} />}>
+    {!only && <KindTabs value="decks" onChange={() => go('/quizzes', {replace: true})} />}
     <Search value={q} onChange={(v) => setP(v ? {q: v} : {}, {replace: true})} />
     {l.error && !d ? <Failed error={l.error} again={l.again} /> : !d ? <Waiting slow={l.slow} /> : <>
       {only !== 'explore' && (user ? (idle || mine.length > 0) && <>{!only && <Head tour="mine-head" t={tr("My decks", "Мои колоды")} to={idle && mine.length > 0 ? '/decks/mine' : undefined} />}{idle && mine.length > 0 && <p className="per-day">{tr(`${d.perDay} new a day in total`, `Всего новых карточек в день · ${d.perDay}`)}</p>}<div className="grid3" data-tour="mine">{idle && create}<DeckPreview limited={cut} items={mine} render={show} /></div></> : idle && create)}
@@ -186,7 +187,7 @@ export function DeckActions({item, total, onPace, onInfo, onStudy, onSave, onSig
         <Icon data={ChevronDown} size={14} />
       </button>
     </div> : study}
-    <Second to={quiz} disabled={total < 2}><Icon data={CircleQuestion} size={20} />{t('Quiz', 'Играть')}</Second>
+    <Second to={quiz} disabled={total < 2}><Icon data={CircleQuestion} size={20} />{t('Play', 'Играть')}</Second>
     {item.own && onDelete && <Button className="second-btn" view="outlined-danger" size="xl" width="max" disabled={!online} onClick={onDelete}>
       <Icon data={TrashBin} size={20} />{t('Delete', 'Удалить')}
     </Button>}

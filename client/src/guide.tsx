@@ -244,7 +244,7 @@ function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
   useEffect(() => { if (step !== 'a-ready') return; const t = setTimeout(hide, 3000); return () => clearTimeout(t); }, [step, s.nonce]);
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !blocked()) hide(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [step]);
   if (step === 's-modal') return createPortal(<div className="guide-layer" data-page-guide><button type="button" className="guide-dim plain" aria-label={tr('Hide tip','Скрыть подсказку')} onClick={hide} />
-    <section className="guide-modal" role="dialog" aria-modal="true" aria-label={tr('New cards per day','Новых карточек в день')}><h2>{tr("New cards per day", "Новых карточек в день")}</h2><p>{tr("You can change new cards per day for each deck in Decks.", "В разделе «Колоды» можно изменить число новых карточек в день для каждой колоды.")}</p><button type="button" className="guide-go wide" autoFocus onClick={g.got}>{tr("Got it", "Понятно")}</button></section></div>, document.body);
+    <section className="guide-modal" role="dialog" aria-modal="true" aria-label={tr('New cards per day','Новых карточек в день')}><h2>{tr("New cards per day", "Новых карточек в день")}</h2><p>{tr("You can change new cards per day for each deck in Library.", "В «Библиотеке» можно изменить число новых карточек в день для каждой колоды.")}</p><button type="button" className="guide-go wide" autoFocus onClick={g.got}>{tr("Got it", "Понятно")}</button></section></div>, document.body);
   if (!tip || !boxes.length) return null;
   const dim = !tip.dialog;
   const pos = place(boxes, win, tipSize, size, wide, !!tip.inline, tip.dialog === '.import.panel');

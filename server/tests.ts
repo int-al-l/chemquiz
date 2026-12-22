@@ -1,0 +1,152 @@
+// Quizzes with the author's own questions. They live in their own tables: decks, Study and experience do not know about them.
+import {randomBytes} from 'node:crypto';
+import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
+import {TEXT} from '../shared/proposals.ts';
+import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, asked, choiceOf, deal, isReady, isRight, problemOf} from '../shared/test.ts';
+import type {TestDealt, TestQuestion} from '../shared/test.ts';
+import type {DB} from './db.ts';
+import type {User} from './study.ts';
+
+/** `source_id` is set in a saved copy: it belongs to the person who saved it and never changes. */
+interface Row {id: string; owner_id: number; author: string; name: string; source_id: string | null; public: number; ready: number; total: number; questions: string; updated_at: number}
+const DAY = 86_400_000;
+const newId = () => randomBytes(8).toString('base64url');
+
+export function testStore(db: DB) {
+  const row = (id: string) => db.prepare('SELECT * FROM tests WHERE id = ?').get(id) as Row | undefined;
+  const mine = (t: Row, u: User | null) => !!u && t.owner_id === u.id;
+  return {
+    row, mine,
+    /** The author's own quiz, a saved copy, or a quiz in Explore. A quiz with mistakes is not in Explore. */
+    visible: (id: string, u: User | null) => { const t = row(id); return t && (mine(t, u) || (t.public && t.ready)) ? t : undefined; },
+    copyOf: (id: string, u: User | null) => (u ? (db.prepare('SELECT id FROM tests WHERE owner_id = ? AND source_id = ?').get(u.id, id) as {id: string} | undefined)?.id ?? null : null),
+    questions: (t: Row) => JSON.parse(t.questions) as TestQuestion[],
+  };
+}
+export type TestStore = ReturnType<typeof testStore>;
+
+export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need, who, imagePattern, perfect}: {
+  need: (req: FastifyRequest, reply: FastifyReply) => User | null; who: (req: FastifyRequest, reply: FastifyReply) => User | null;
+  imagePattern: string; perfect: (u: User, total: number, right: number) => void;
+}) {
+  type Req = FastifyRequest<{Params: {id: string}}>;
+  const missing = (reply: FastifyReply) => { reply.code(404).send({error: 'Quiz not found'}); return null; };
+  const brief = (t: Omit<Row, 'questions'>) => ({id: t.id, name: t.name, total: t.total, author: t.author, own: !t.source_id, ready: !!t.ready});
+  const COLUMNS = 'id, owner_id, author, name, source_id, public, ready, total, updated_at';
+
+  app.get('/api/tests', (req, reply) => {
+    const u = who(req, reply);
+    const mine = u ? db.prepare(`SELECT ${COLUMNS} FROM tests WHERE owner_id = ? ORDER BY updated_at DESC, rowid DESC`).all(u.id) as Row[] : [];
+    const saved = new Set(mine.map((t) => t.source_id));
+    const explore = (db.prepare(`SELECT ${COLUMNS} FROM tests WHERE public = 1 AND ready = 1 ORDER BY created_at DESC, rowid DESC`).all() as Row[])
+      .filter((t) => t.owner_id !== u?.id && !saved.has(t.id));
+    reply.send({mine: mine.map(brief), explore: explore.map((t) => ({...brief(t), own: false}))});
+  });
+  app.get('/api/tests/:id', (req: Req, reply) => {
+    const u = who(req, reply);
+    const t = tests.visible(req.params.id, u);
+    if (!t) return missing(reply);
+    const own = tests.mine(t, u) && !t.source_id;
+    const questions = tests.questions(t);
+    reply.send({...brief(t), own, public: !!t.public, saved: t.source_id ? t.id : own ? null : tests.copyOf(t.id, u),
+      // Only the author gets the answers. Others see what is asked, and nothing that hints at the answer.
+      questions: own ? questions : questions.map(({id, text, image}) => ({id, text, image}))});
+  });
+
+  const text = (maxLength: number) => ({type: 'string', maxLength, default: ''});
+  const body = {schema: {body: {type: 'object', required: ['name', 'questions'], properties: {
+    name: {type: 'string', maxLength: TEST_NAME},
+    questions: {type: 'array', maxItems: MAX_TEST_QUESTIONS, items: {type: 'object', additionalProperties: false, required: ['id', 'answers'], properties: {
+      id: {type: 'string', minLength: 1, maxLength: 60}, text: text(TEXT.question), explanation: text(TEXT.explanation),
+      image: {type: 'string', default: '', pattern: `^$|${imagePattern}`},
+      answers: {type: 'array', maxItems: MAX_ANSWERS, items: {type: 'object', additionalProperties: false, properties: {
+        text: text(TEXT.answer), description: text(TEXT.description), ok: {type: 'boolean', default: false}}}}}}}}}}};
+  /** A draft is kept as it is, with mistakes too. */
+  const read = (req: FastifyRequest) => {
+    const b = req.body as {name: string; questions: TestQuestion[]};
+    const questions = b.questions.map((q) => ({id: q.id, text: q.text.trim(), image: q.image, explanation: q.explanation.trim(),
+      answers: q.answers.map((a) => ({text: a.text.trim(), ok: a.ok, description: a.description.trim()}))}));
+    const name = b.name.trim();
+    return {name, total: questions.length, ready: isReady(name, questions) ? 1 : 0, questions: JSON.stringify(questions)};
+  };
+  const insert = db.prepare(`INSERT INTO tests (id, owner_id, author, name, source_id, ready, total, questions, created_at, updated_at)
+    VALUES (@id, @owner, @author, @name, @source, @ready, @total, @questions, @now, @now)`);
+  app.post('/api/tests', body, (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const id = newId();
+    insert.run({...read(req), id, owner: u.id, author: u.name, source: null, now: Date.now()});
+    reply.code(201).send({id});
+  });
+  /** The person's quiz: the author's own one, or with `copy` also a saved one. */
+  const own = (req: Req, reply: FastifyReply, copy = false) => {
+    const u = need(req, reply); if (!u) return null;
+    const t = tests.row(req.params.id);
+    if (!t || !tests.visible(t.id, u)) return missing(reply);
+    if (!tests.mine(t, u) || (t.source_id && !copy)) { reply.code(403).send({error: 'Not your quiz'}); return null; }
+    return t;
+  };
+  app.put('/api/tests/:id', body, (req: Req, reply) => {
+    const t = own(req, reply); if (!t) return;
+    const b = read(req);
+    db.prepare('UPDATE tests SET name = @name, ready = @ready, total = @total, questions = @questions, updated_at = @now WHERE id = @id').run({...b, id: t.id, now: Date.now()});
+    reply.send({ready: !!b.ready});
+  });
+  app.put('/api/tests/:id/public', {schema: {body: {type: 'object', required: ['public'], properties: {public: {type: 'boolean'}}}}}, (req: Req, reply) => {
+    const t = own(req, reply); if (!t) return;
+    const on = (req.body as {public: boolean}).public;
+    if (on && !t.ready) return reply.code(400).send({error: 'Fix the questions first'});
+    db.prepare('UPDATE tests SET public = ? WHERE id = ?').run(on ? 1 : 0, t.id);
+    reply.send({ok: true});
+  });
+  /** Copies stay when the author deletes the quiz: nothing links them but `source_id`. */
+  app.delete('/api/tests/:id', (req: Req, reply) => {
+    const t = own(req, reply, true); if (!t) return;
+    db.prepare('DELETE FROM tests WHERE id = ?').run(t.id);
+    reply.send({ok: true});
+  });
+  app.put('/api/tests/:id/saved', (req: Req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const t = tests.visible(req.params.id, u);
+    if (!t) return missing(reply);
+    if (tests.mine(t, u)) return reply.send({id: t.id});
+    let id = tests.copyOf(t.id, u);
+    if (!id) {
+      id = newId();
+      insert.run({id, owner: u.id, author: t.author, name: t.name, source: t.id, ready: 1, total: t.total, questions: t.questions, now: Date.now()});
+    }
+    reply.send({id});
+  });
+
+  // ---- Play. The questions are dealt here and the answers are checked here.
+  app.post('/api/tests/:id/play', {schema: {body: {type: 'object', properties: {preview: {type: 'boolean', default: false}}}}}, (req: Req, reply) => {
+    const u = who(req, reply);
+    const t = tests.visible(req.params.id, u);
+    if (!t) return missing(reply);
+    const preview = (req.body as {preview: boolean}).preview;
+    if (preview && (!tests.mine(t, u) || t.source_id)) return reply.code(403).send({error: 'Not your quiz'});
+    if (!preview && !t.ready) return reply.code(400).send({error: 'Fix the questions first'});
+    const questions = tests.questions(t).filter((q) => !problemOf(q)).map(deal);
+    if (!questions.length) return reply.code(400).send({error: 'Fix the questions first'});
+    const id = randomBytes(18).toString('base64url'), now = Date.now();
+    db.prepare('DELETE FROM test_plays WHERE at < ?').run(now - DAY);
+    db.prepare('INSERT INTO test_plays (id, user_id, preview, questions, choices, at) VALUES (?,?,?,?,?,?)').run(id, u?.id ?? null, preview ? 1 : 0, JSON.stringify(questions), JSON.stringify(questions.map(() => null)), now);
+    reply.code(201).send({id, name: t.name, questions: questions.map(asked)});
+  });
+  app.post('/api/test-plays/:id', {schema: {body: {type: 'object', required: ['i', 'choice'], properties: {
+    i: {type: 'integer', minimum: 0}, choice: {type: 'array', maxItems: MAX_ANSWERS, items: {type: 'integer', minimum: 0}}}}}}, (req: Req, reply) => {
+    const u = who(req, reply);
+    const p = db.prepare('SELECT * FROM test_plays WHERE id = ?').get(req.params.id) as {user_id: number | null; preview: number; questions: string; choices: string} | undefined;
+    if (!p || (p.user_id && p.user_id !== u?.id)) return reply.code(404).send({error: 'Game not found'});
+    const {i, choice} = req.body as {i: number; choice: number[]};
+    const questions = JSON.parse(p.questions) as TestDealt[], choices = JSON.parse(p.choices) as (number[] | null)[];
+    const q = questions[i], picked = q && choiceOf(choice, q.options.length);
+    if (!picked) return reply.code(400).send({error: 'Something went wrong'});
+    // The first answer stands. The same request sent again after a lost connection gets the same result.
+    if (!choices[i]) {
+      choices[i] = picked;
+      db.prepare('UPDATE test_plays SET choices = ? WHERE id = ?').run(JSON.stringify(choices), req.params.id);
+      if (u && !p.preview && choices.every(Boolean)) perfect(u, questions.length, questions.filter((x, n) => isRight(x.correct, choices[n])).length);
+    }
+    reply.send({choice: choices[i], correct: q.correct, explanation: q.explanation});
+  });
+}

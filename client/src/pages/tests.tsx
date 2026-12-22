@@ -1,0 +1,116 @@
+// Quizzes with the author's own questions: the list in Library and the page of one quiz.
+import {createContext, useContext, useEffect, useState} from 'react';
+import {Link, Navigate, Outlet, useMatch, useNavigate, useParams, useSearchParams} from 'react-router-dom';
+import {Button, Icon} from '@gravity-ui/uikit';
+import {TEST_ICON} from '../../../shared/test.ts';
+import {Bookmark, BookmarkFill, Check, ChevronLeft, Ellipsis, Plus} from '../icons.ts';
+import {api, matches} from '../api.ts';
+import type {AllTests, TestBrief, TestFull} from '../api.ts';
+import {currentLabels, tr, useI18n} from '../i18n.tsx';
+import {Ask, DeckIcon, Failed, IconButton, InFrame, KindTabs, Main, Page, Panel, Pic, Search, Second, TopBar, Waiting, signIn, useLoad, useSession, useWide} from '../ui.tsx';
+import './tests.css';
+
+export const useTests = () => useLoad(() => api<AllTests>('/api/tests'), 'tests');
+export const testName = (name: string) => name || tr('New quiz', 'Новый квиз');
+export const questionsN = (n: number) => currentLabels().questions(n);
+const by = (x: {author: string}) => ` · ${tr('by', 'автор')} ${x.author}`;
+const Draft = () => <span className="draft">{tr('Draft', 'Черновик')}</span>;
+const found = (list: TestBrief[], q: string) => list.filter((x) => matches(testName(x.name), q));
+
+const List = createContext<ReturnType<typeof useTests> | null>(null);
+function Row({x, on}: {x: TestBrief; on?: boolean}) {
+  return <Link className={`side-deck ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined} to={`/q/${x.id}`}>
+    <DeckIcon icon={TEST_ICON} size={44} /><span className="grow"><b>{testName(x.name)}</b><small>{questionsN(x.total)}{!x.own && by(x)}</small></span>{!x.ready && <Draft />}
+  </Link>;
+}
+
+/** On a computer the list stays on the left, as with decks. */
+export function TestsFrame() { return useWide() ? <Frame /> : <Outlet />; }
+function Frame() {
+  const l = useTests();
+  const {user} = useSession();
+  const go = useNavigate();
+  const id = useMatch('/q/:id')?.params.id;
+  const [q, setQ] = useState('');
+  const mine = found(l.data?.mine ?? [], q), explore = found(l.data?.explore ?? [], q);
+  const row = (x: TestBrief) => <Row key={x.id} x={x} on={x.id === id} />;
+  return <div className="page frame"><TopBar /><div className="split"><nav className="side-list" aria-label={tr('Quizzes', 'Квизы')}>
+    <div className="head"><IconButton className="back-button" label={tr('Back', 'Назад')} icon={ChevronLeft} onClick={() => go('/')} /><h1>{tr('Library', 'Библиотека')}</h1></div>
+    <KindTabs value="tests" onChange={() => go('/decks')} />
+    <Search value={q} onChange={setQ} label={tr('Search quizzes', 'Поиск квизов')} />
+    <div className="side-rows">{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <>
+      {user ? <><div className="side-title"><h2>{tr('My quizzes', 'Мои квизы')}</h2><Link className="link" to="/quizzes/new"><Icon data={Plus} size={18} />{tr('New quiz', 'Новый квиз')}</Link></div>{mine.map(row)}</> : <SignInRow />}
+      {explore.length > 0 && <><div className="side-title"><h2>{tr('Explore', 'Каталог')}</h2></div>{explore.map(row)}</>}
+      {!!q.trim() && !(mine.length + explore.length) && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</>}</div></nav>
+    <InFrame.Provider value><List.Provider value={l}><Outlet /></List.Provider></InFrame.Provider></div></div>;
+}
+const SignInRow = () => <div className="side-title off"><span><Icon data={Plus} size={18} />{tr('New quiz', 'Новый квиз')}</span><button className="link" onClick={() => signIn('/quizzes/new')}>{tr('Sign in', 'Войти')}</button></div>;
+
+export function Tests() {
+  const l = useContext(List);
+  if (!useContext(InFrame)) return <PhoneList />;
+  const first = l?.data && [...l.data.mine, ...l.data.explore][0];
+  return first ? <Navigate to={`/q/${first.id}`} replace /> : <section className="pane" />;
+}
+function PhoneList() {
+  const l = useTests();
+  const {user} = useSession();
+  const go = useNavigate();
+  const [p, setP] = useSearchParams();
+  const q = p.get('q') ?? '';
+  const mine = found(l.data?.mine ?? [], q), explore = found(l.data?.explore ?? [], q);
+  const rows = (list: TestBrief[]) => <div className="test-rows">{list.map((x) => <Row key={x.id} x={x} />)}</div>;
+  return <Page className="tests" title={tr('Library', 'Библиотека')} back="/" foot={user && <Main to="/quizzes/new">{tr('New quiz', 'Новый квиз')}</Main>}>
+    <KindTabs value="tests" onChange={() => go('/decks', {replace: true})} />
+    <Search value={q} onChange={(v) => setP(v ? {q: v} : {}, {replace: true})} label={tr('Search quizzes', 'Поиск квизов')} />
+    {l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <>
+      {!user && <SignInRow />}
+      {mine.length > 0 && rows(mine)}
+      {explore.length > 0 && <><h2 className="section">{tr('Explore', 'Каталог')}</h2>{rows(explore)}</>}
+      {!!q.trim() && !(mine.length + explore.length) && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</>}
+  </Page>;
+}
+
+export function Test() {
+  const {id} = useParams();
+  const l = useLoad(() => api<TestFull>(`/api/tests/${id}`), id!);
+  const list = useContext(List);
+  const {user, online} = useSession();
+  const {errorText} = useI18n();
+  const go = useNavigate();
+  const [p, setP] = useSearchParams();
+  const [panel, setPanel] = useState<'' | 'menu' | 'delete' | 'remove' | 'signin'>('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const d = l.data;
+  useEffect(() => { setPanel(''); setError(''); }, [id]);
+  const run = async (what: () => Promise<void>) => {
+    setBusy(true); setError('');
+    try { await what(); } catch (e) { setError(errorText(e as Error)); setPanel(''); }
+    setBusy(false);
+  };
+  /** The page moves to the copy: it is what is played from now on. */
+  const save = () => run(async () => { const copy = await api<{id: string}>(`/api/tests/${id}/saved`, 'PUT', {}); list?.again(); go(`/q/${copy.id}`, {replace: true}); });
+  // Back from the sign-in: the quiz is saved by itself.
+  useEffect(() => { if (user && d && p.get('save')) { setP({}, {replace: true}); if (!d.own && !d.saved) void save(); } }, [user, d?.id]);
+  if (!d) return <Page wide back="/quizzes" title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
+  const remove = (what: string) => run(async () => { await api(`/api/tests/${what}`, 'DELETE', {});
+    // Out of the list at once: the list opens its first quiz.
+    if (list?.data) list.setData({...list.data, mine: list.data.mine.filter((x) => x.id !== what)});
+    list?.again(); go('/quizzes', {replace: true}); });
+  const menu = d.own && <span className="menu-wrap"><IconButton label={tr('More', 'Ещё')} icon={Ellipsis} onClick={() => setPanel('menu')} />
+    {panel === 'menu' && <><button type="button" className="veil" aria-label={tr('Close menu', 'Закрыть меню')} onClick={() => setPanel('')} /><nav className="menu" aria-label={tr('Quiz menu', 'Меню квиза')}><button type="button" className="danger" onClick={() => setPanel('delete')}>{tr('Delete', 'Удалить')}</button></nav></>}</span>;
+  return <Page wide className="test-page" back="/quizzes" right={menu || undefined}
+    title={<span className="test-title"><span className="t">{testName(d.name)}</span><small>{questionsN(d.total)}{!d.own && by(d)}{!d.ready && <Draft />}</small></span>}>
+    <div className="test-actions"><Main disabled={!d.ready} to={`/play?quiz=${d.id}`}>{tr('Play', 'Играть')}</Main>
+      {d.own ? <Second to={`/q/${d.id}/edit`}>{tr('Edit', 'Редактировать')}</Second>
+        : <Button className="second-btn" view="outlined" size="xl" width="max" disabled={!online || busy} selected={!!d.saved} onClick={() => (!user ? setPanel('signin') : d.saved ? setPanel('remove') : void save())}>
+          <Icon data={d.saved ? BookmarkFill : Bookmark} size={20} />{d.saved ? tr('Saved', 'Сохранено') : tr('Save', 'Сохранить')}</Button>}</div>
+    {error && <p className="error" role="alert">{error}</p>}
+    <ol className="test-questions">{d.questions.map((q, i) => <li key={q.id}><span>{i + 1}</span><div className="grow">{q.text && <b>{q.text}</b>}
+      {q.answers?.filter((a) => a.ok && a.text).map((a, n) => <span className="right" key={n}><Icon data={Check} size={16} />{a.text}</span>)}</div>{q.image && <span className="mini"><Pic src={q.image} /></span>}</li>)}</ol>
+    <Ask open={panel === 'delete'} title={tr('Delete quiz?', 'Удалить квиз?')} note={questionsN(d.total)} yes={tr('Delete', 'Удалить')} no={tr('Cancel', 'Отмена')} onNo={() => setPanel('')} onYes={() => void remove(d.id)} />
+    <Ask open={panel === 'remove'} title={tr('Remove from My quizzes?', 'Убрать из «Моих квизов»?')} yes={tr('Remove', 'Убрать')} no={tr('Cancel', 'Отмена')} onNo={() => setPanel('')} onYes={() => void remove(d.saved!)} />
+    <Panel open={panel === 'signin'} title={tr('Sign in to save quizzes', 'Войдите, чтобы сохранять квизы')} onClose={() => setPanel('')}><Main disabled={!online} onClick={() => signIn(`/q/${d.id}?save=1`)}>{tr('Continue with Odan', 'Войти через Odan')}</Main></Panel>
+  </Page>;
+}

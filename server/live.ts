@@ -6,6 +6,10 @@ import avatars from '../shared/avatars.json' with {type: 'json'};
 import {MAX_STREAK, points} from '../shared/points.ts';
 import {clampInt, makeQuiz} from '../shared/quiz.ts';
 import type {Card, Mode, Question} from '../shared/quiz.ts';
+import {RESULT_SECONDS} from '../shared/proposals.ts';
+import type {SavedQuestion} from '../shared/history.ts';
+import {TEST_ICON, asked, choiceOf, deal, includes, isRight} from '../shared/test.ts';
+import type {Choice, TestDealt, TestQuestion} from '../shared/test.ts';
 import {makeWagerBoard} from '../shared/wagerBoard.ts';
 import {PICKS, WagerGame, type Action} from '../shared/wagerGame.ts';
 import {badName} from './names.ts';
@@ -19,18 +23,18 @@ const LOBBY_MS = 6 * 3_600_000;
 
 interface Player {
   token: string; id: number; name: string; avatar: number; avatarNumber?: number; userId: number | null; ws: WebSocket | null;
-  score: number; streak: number; right: number; gained: number; choice: number | null; place: number; wrong: string[]; choices: (number | null)[];
+  score: number; streak: number; right: number; gained: number; choice: Choice | null; place: number; wrong: string[]; choices: (Choice | null)[];
 }
 const playerInfo = ({id, name, avatar, avatarNumber, score}: Player) => ({id, name, avatar, avatarNumber, score});
 type Phase = 'lobby' | 'countdown' | 'question' | 'result' | 'final';
 
-export interface Settings {mode: Mode; count: number; seconds: number; wager?: {ru: boolean}}
+export interface Settings {mode: Mode; count: number; seconds: number; wager?: {ru: boolean}; /** A quiz instead of decks, as it was when the game was created. */ test?: {name: string; questions: TestQuestion[]}}
 export interface Source {id: string; name: string; icon: number | string; cards: Card[]}
 
 export class Room {
   players = new Map<string, Player>();
   phase: Phase = 'lobby';
-  questions: Question[] = [];
+  questions: (Question | TestDealt)[] = [];
   i = 0;
   host: WebSocket | null = null;
   readonly key = randomBytes(18).toString('base64url');
@@ -58,10 +62,10 @@ export class Room {
     this.run(LOBBY_MS, () => this.end());
   }
 
-  get title() { return this.decks.map((d) => d.name).join(', '); }
+  get title() { return this.settings.test?.name ?? this.decks.map((d) => d.name).join(', '); }
   get info() {
     if (this.settings.wager) return {title: this.settings.wager.ru ? 'Ва-банк' : 'All in', icon: 7};
-    return {title: this.title, icon: this.decks[0].icon};
+    return {title: this.title, icon: this.settings.test ? TEST_ICON : this.decks[0].icon};
   }
 
   private get running() { return this.phase === 'countdown' || this.phase === 'question' || this.phase === 'result'; }
@@ -185,9 +189,10 @@ export class Room {
     const {i, choice} = m;
     const q = this.questions[this.i];
     if (this.phase !== 'question' || this.paused || i !== this.i || p.choice !== null) return;
-    if (!Number.isInteger(choice) || (choice as number) < 0 || (choice as number) >= q.options.length) return;
-    p.choice = choice as number;
-    if (p.choice === q.correct) p.gained = points(this.remaining, this.settings.seconds * 1000, p.streak + 1);
+    const picked = q.kind === 'test' ? choiceOf(choice, q.options.length) : choiceOf([choice], q.options.length)?.[0];
+    if (picked === undefined || picked === null || (Array.isArray(picked) && !picked.length)) return;
+    p.choice = picked;
+    if (isRight(q.correct, p.choice)) p.gained = points(this.remaining, this.settings.seconds * 1000, p.streak + 1);
     this.checkAll();
     this.push();
   }
@@ -213,7 +218,7 @@ export class Room {
       this.push();
       return;
     }
-    this.questions = makeQuiz(this.decks.map((d) => d.cards), this.settings.mode, this.settings.count);
+    this.questions = this.settings.test?.questions.map(deal) ?? makeQuiz(this.decks.map((d) => d.cards), this.settings.mode, this.settings.count);
     this.i = -1; this.revealed = false;
     this.next();
   }
@@ -241,14 +246,15 @@ export class Room {
     for (const p of this.players.values()) {
       p.choices[this.i] = p.choice;
       p.score += p.gained;
-      p.streak = p.choice === q.correct ? Math.min(MAX_STREAK, p.streak + 1) : 0;
-      if (p.choice === q.correct) p.right++; else p.wrong.push(q.cardId);
+      p.streak = isRight(q.correct, p.choice) ? Math.min(MAX_STREAK, p.streak + 1) : 0;
+      if (isRight(q.correct, p.choice)) p.right++; else if (q.kind !== 'test') p.wrong.push(q.cardId);
     }
     this.rank();
     // All players may have answered early. Leave no clock running during discussion.
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.endsAt = 0;
+    if (RESULT_SECONDS) this.run(RESULT_SECONDS * 1000, () => this.next());
     this.push();
   }
   private rank() {
@@ -306,13 +312,15 @@ export class Room {
       const common = this.common();
       if (this.host) send(this.host, this.forHost(common));
       const playerState = this.phase === 'result'
-        ? {...common, alternatives: this.alternatives(this.questions[this.i])}
+        ? {...common, ...this.alternatives(this.questions[this.i])}
         : common;
       for (const p of this.active) send(p.ws!, this.forPlayer(p, playerState));
     }, 60);
   }
-  private snapshot(q: Question) {
+  private snapshot(q: Question | TestDealt): SavedQuestion {
     const {prompt, kind, correct} = q;
+    if (q.kind === 'test') return {prompt, kind, correct, explanation: q.explanation,
+      options: q.options.map(({text}, i) => ({text, ...(q.descriptions[i] && {card: {name: text, description: q.descriptions[i], images: []}})}))};
     const scenario = this.cards.get(q.cardId)?.lesson?.wrong;
     const options = q.options.map(({cardId, text, image}, i) => {
       if (scenario && i !== correct) return {text};
@@ -321,13 +329,25 @@ export class Room {
     });
     return {prompt, kind, correct, options};
   }
-  private alternatives(q: Question) {
+  private alternatives(q: Question | TestDealt) {
     // Scenario distractors are plain strings without cards of their own.
-    if (this.cards.get(q.cardId)?.lesson?.wrong) return;
-    return q.options.flatMap(({cardId, image}, index) => {
+    if (q.kind === 'test' || this.cards.get(q.cardId)?.lesson?.wrong) return;
+    return {alternatives: q.options.flatMap(({cardId, image}, index) => {
       const card = this.cards.get(cardId);
       if (index === q.correct || !card || (!card.description && !card.lesson?.note)) return [];
       return [{index, image: image ?? card.images[0], ...this.review(cardId)}];
+    })};
+  }
+  /** For the board: what opens below when an option is pressed. null: the option has nothing to add. */
+  private about(q: Question | TestDealt) {
+    if (q.kind === 'test') return q.options.map(({text}, i) => (q.descriptions[i] ? {name: text, description: q.descriptions[i]} : null));
+    const scenario = this.cards.get(q.cardId)?.lesson?.wrong;
+    return q.options.map(({cardId, text, image}, i) => {
+      if (scenario) return i === q.correct ? {name: text!, description: '', lesson: this.review(cardId).lesson} : null;
+      const {name, description, lesson} = this.review(cardId);
+      // The text of the option is already on the screen.
+      const more = {name, description: description === text ? '' : description, lesson};
+      return image || more.description || lesson?.note || name !== text ? more : null;
     });
   }
   private review(cardId: string) {
@@ -344,24 +364,26 @@ export class Room {
       totalMs: this.phase === 'question' ? this.settings.seconds * 1000 : this.phase === 'countdown' ? COUNTDOWN_MS : 0,
       i: this.i, n: this.questions.length, answered: participants.filter((p) => p.choice !== null).length, seconds: this.settings.seconds,
       // Neither the answer nor the explanation leaves the server before the result.
-      ...(this.phase === 'result' ? {correct: q.correct, review: this.review(q.cardId)} : {}),
-      q: q && (this.phase === 'question' || this.phase === 'result') ? {kind: q.kind, prompt: q.prompt, options: q.options.map(({text, image}) => ({text, image}))} : null,
+      ...(this.phase === 'result' ? {correct: q.correct, ...(q.kind === 'test' ? {explanation: q.explanation} : {review: this.review(q.cardId)})} : {}),
+      q: q && (this.phase === 'question' || this.phase === 'result') ? q.kind === 'test' ? asked(q) : {kind: q.kind, prompt: q.prompt, options: q.options.map(({text, image}) => ({text, image}))} : null,
     };
   }
   private forHost(common: object) {
-    const row = (p: Player) => ({...playerInfo(p), streak: p.streak, gained: p.gained, place: p.place});
+    const row = (p: Player) => ({...playerInfo(p), place: p.place});
     const s = this.phase === 'lobby' ? this.active : this.sorted();
+    const q = this.questions[this.i];
     return {
       ...common, pin: this.pin, revealed: this.revealed,
-      players: (this.phase === 'result' ? s.slice(0, 5) : this.phase === 'question' || this.phase === 'countdown' ? [] : s).map(row),
-      right: this.phase === 'result' ? s.filter((p) => p.choice === this.questions[this.i].correct).length : 0,
+      // Between questions the board shows how many people chose each option, without names, places or points.
+      players: this.phase === 'lobby' || this.phase === 'final' ? s.map(row) : [],
+      ...(this.phase === 'result' && {counts: q.options.map((_, i) => s.filter((p) => includes(p.choice, i)).length), about: this.about(q)}),
     };
   }
   private forPlayer(p: Player, common: object) {
     const over = this.phase === 'final' && this.revealed;
     return {
       ...common, me: {...playerInfo(p), choice: p.choice, gained: p.gained, right: p.right,
-        ok: this.phase === 'result' ? p.choice === this.questions[this.i].correct : null, place: this.phase === 'result' || over ? p.place : 0},
+        ok: this.phase === 'result' ? isRight(this.questions[this.i].correct, p.choice) : null, place: this.phase === 'result' || over ? p.place : 0},
       others: this.phase === 'lobby' ? this.active.filter((x) => x !== p).slice(-60).map((x) => x.name) : [],
       revealed: this.revealed,
       wrong: over ? this.mistakes(p) : [],
@@ -380,12 +402,12 @@ export class Rooms {
   private map = new Map<string, Room>();
   private readonly report: (g: Finished) => void;
   constructor(report: (g: Finished) => void = () => {}) { this.report = report; }
-  create(hostUser: number | null, decks: Source[], s: {mode?: unknown; count?: unknown; seconds?: unknown}, wager?: Settings['wager']) {
+  create(hostUser: number | null, decks: Source[], s: {mode?: unknown; count?: unknown; seconds?: unknown}, kind: Pick<Settings, 'wager' | 'test'> = {}) {
     let pin: string;
     do pin = String(randomInt(100_000, 1_000_000)); while (this.map.has(pin));
     const cards = decks.reduce((n, d) => n + d.cards.length, 0);
     const mode = (['mix', 'name', 'find'] as const).find((m) => m === s.mode) ?? 'mix';
-    const room = new Room(pin, hostUser, decks, {mode, count: clampInt(s.count, 1, cards, Math.min(10, cards)), seconds: clampInt(s.seconds, 5, 120, 20), wager}, () => this.map.delete(pin), this.report);
+    const room = new Room(pin, hostUser, decks, {mode, count: clampInt(s.count, 1, cards, Math.min(10, cards)), seconds: clampInt(s.seconds, 5, 120, 20), ...kind}, () => this.map.delete(pin), this.report);
     this.map.set(pin, room);
     return room;
   }

@@ -11,6 +11,8 @@ import type {Live} from '../live.ts';
 import {AVATARS, Ask, Avatar, Countdown, DeckIcon, Failed, IconButton, Main, OPTION, Page, Panel, Pic, Points, QuestionTimer, Second, Steps, Tile, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {Asked, NameInstruction} from './play.tsx';
 import {OtherAnswers, QuestionReview} from './question-review.tsx';
+import {POINTS_BETWEEN} from '../../../shared/proposals.ts';
+import {TestQuestionView} from './test-play.tsx';
 import {Wager} from './wager.tsx';
 import {PlayerLobby} from './player-lobby.tsx';
 
@@ -110,12 +112,16 @@ function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object)
   const me = s.me!;
   const left = useLeft(s);
   const [ask, setAsk] = useState(false);
+  // Ticks of a question with several answers stay through a short loss of the connection.
+  const [picked, setPicked] = useState<{i: number; list: number[]}>({i: -1, list: []});
+  const picks = picked.i === s.i ? picked.list : [];
+  const test = s.q?.kind === 'test' ? s.q : null;
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => { if (table) setTimeout(() => row.current?.scrollIntoView({block: 'center'}), 50); }, [table]);
   useEffect(() => { if (s.phase === 'result') beep(me.ok ? 'ok' : 'no', user?.sound ?? true); if (s.phase === 'final' && s.revealed) beep('end', user?.sound ?? true); }, [s.phase, s.revealed]);
   const playing = s.phase === 'question' && me.choice === null;
   useEffect(() => {
-    const f = (e: KeyboardEvent) => { const n = Number(e.key) - 1; if (playing && !ask && !lost && !s.paused && n >= 0 && n < s.q!.options.length) send({t: 'answer', i: s.i, choice: n}); };
+    const f = (e: KeyboardEvent) => { const n = Number(e.key) - 1; if (playing && !test && !ask && !lost && !s.paused && n >= 0 && n < s.q!.options.length) send({t: 'answer', i: s.i, choice: n}); };
     addEventListener('keydown', f); return () => removeEventListener('keydown', f);
   });
   const exit = <IconButton label={tr("Leave game", "Покинуть игру")} icon={Xmark} onClick={() => (s.phase === 'final' ? leave() : setAsk(true))} />;
@@ -128,8 +134,10 @@ function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object)
     {s.phase === 'question' && !lost && <QuestionTimer left={Math.ceil(left / 1000)} seconds={s.seconds} />}
     {s.phase === 'countdown' || s.phase === 'question' || s.phase === 'result' ? <><Steps i={s.i + 1} n={s.n} /><span className="count">{s.i + 1}/{s.n}</span></> : null}</header>;
   let body: React.ReactNode, foot: React.ReactNode = null;
-  if (lost || s.paused) body = <div className="center"><span className="round amber spin"><Icon data={AntennaSignal} size={34} /></span><h2 role="status">{tr("Reconnecting…", "Восстанавливаем связь…")}</h2><Points n={me.score} /></div>;
+  if (lost || s.paused) body = <div className="center"><span className="round amber spin"><Icon data={AntennaSignal} size={34} /></span><h2 role="status">{tr("Reconnecting…", "Восстанавливаем связь…")}</h2>{POINTS_BETWEEN && <Points n={me.score} />}</div>;
   else if (s.phase === 'countdown') body = <div className="center"><Countdown left={left} total={s.totalMs} run={!s.paused} i={s.i + 1} /></div>;
+  else if (test && (playing || s.phase === 'result')) body = <TestQuestionView key={s.i} q={{...test, options: test.options.map((o) => ({text: o.text!}))}} picks={picks} onPicks={(list) => setPicked({i: s.i, list})} send={(choice) => { if (!ask) send({t: 'answer', i: s.i, choice}); }}
+    result={s.phase === 'result' ? {correct: s.correct as number[], explanation: s.explanation ?? '', choice: me.choice as number[] | null} : undefined}>{s.phase === 'result' ? <p className="wait-host">{POINTS_BETWEEN && <><Points plus n={me.gained} size={20} /> · {place(me.place)} {tr("place", "место")} · </>}{tr("Waiting for host…", "Ждём ведущего…")}</p> : undefined}</TestQuestionView>;
   else if (playing) body = <><Asked q={s.q!} /><div className="answers">
     <div className={s.q!.options.some(o => o.image) ? 'opts pics live' : 'opts live'}>{s.q!.options.map((o, i) => {
       const label = o.text ?? tr('Picture ', 'Фото ') + (i + 1);
@@ -149,18 +157,19 @@ function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object)
       </div>
       <div className="result-place">
         <b>{me.choice === null ? tr("Time’s up", "Время вышло") : me.ok ? tr("Correct!", "Верно!") : tr("Incorrect", "Неверно")}</b>
-        <p className="note">{place(me.place)} {tr("place", "место")}</p>
+        {POINTS_BETWEEN && <p className="note">{place(me.place)} {tr("place", "место")}</p>}
       </div>
-      <strong className="score pts"><Points plus n={me.gained} size={32} /></strong>
+      {POINTS_BETWEEN && <strong className="score pts"><Points plus n={me.gained} size={32} /></strong>}
     </div>
     <QuestionReview key={s.i} s={s}>
-      {!!s.alternatives?.length && <OtherAnswers cards={s.alternatives} choice={me.choice} />}
+      {!!s.alternatives?.length && <OtherAnswers cards={s.alternatives} choice={me.choice as number | null} />}
     </QuestionReview>
   </div><p className="wait-host">{tr("Waiting for host…", "Ждём ведущего…")}</p></>;
   else if (!s.revealed) body = <div className="center"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={120} /><h2>{me.name}</h2></div>;
   else { body = <div className="center"><div className="sum"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={120} mood={me.right * 2 >= s.n ? 'victory' : 'sad'} /><b>{me.name}</b></div><div className="fin"><strong className="score place">{place(me.place)}</strong><Points n={me.score} size={24} /><p className="note"><Icon data={Check} size={16} /> {me.right} / {s.n}</p></div></div>;
     foot = <>{s.wrong!.length > 0 && <Main onClick={() => go('/study', {state: {local: {cards: s.wrong}}})}>{tr("Study mistakes", "Разобрать ошибки")}</Main>}<Second onClick={() => setTable(true)}>{tr("Leaderboard", "Рейтинг")}</Second></>; }
   const size = s.phase === 'final' && s.revealed ? 'big res game-res' : !playing && s.phase !== 'countdown' ? 'big calm-game' : playing && s.q!.options.some((o) => o.image) ? 'mid' : playing ? 'big side' : 'big';
+  if (test && !lost && !s.paused && (playing || s.phase === 'result')) return <div className="page focus test-game"><div className="col">{head}<main>{body}</main>{dialog}</div></div>;
   return <div className={`page focus quiz game ${lost || s.paused ? 'big calm-game' : size}`}><div className="col">{head}
     {playing && !lost && !s.paused && <NameInstruction q={s.q!} />}
     <main>{body}</main>{foot && <div className="foot stack">{foot}</div>}

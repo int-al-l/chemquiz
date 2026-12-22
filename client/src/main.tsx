@@ -15,6 +15,8 @@ import {EachDeck} from './pages/pace.tsx';
 import {HistoryPage} from './pages/history.tsx';
 import {Home, NotFound, Profile, Settings, SignInError} from './pages/home.tsx';
 import {Browse, Deck, Decks, DecksFrame} from './pages/decks.tsx';
+import {Test, Tests, TestsFrame} from './pages/tests.tsx';
+import {NewTest, TestEditor} from './pages/test-editor.tsx';
 import {Changes, Folder} from './pages/folders.tsx';
 import {NewAvatar, NewLevel} from './pages/avatars.tsx';
 import {Study} from './pages/study.tsx';
@@ -58,6 +60,8 @@ function App() {
       <Route path="/settings/wager" element={<Wager />} />
       <Route element={<DecksFrame />}><Route path="/decks" element={<Decks />} /><Route path="/decks/mine" element={<Decks only="mine" />} /><Route path="/decks/explore" element={<Decks only="explore" />} />
       <Route path="/d/:id" element={<Deck />} /><Route path="/d/:id/cards/:n" element={<Browse />} /><Route path="/f/:id" element={<Folder />} /><Route path="/f/:id/changes" element={<Changes />} /></Route>
+      <Route element={<TestsFrame />}><Route path="/quizzes" element={<Tests />} /><Route path="/q/:id" element={<Test />} /></Route>
+      <Route path="/quizzes/new" element={<NewTest />} /><Route path="/q/:id/edit" element={<TestEditor />} />
       <Route path="/f/:id/new-cards" element={<EachDeck />} /><Route path="/d/lab-glassware" element={<Navigate to="/f/lab-glassware" replace />} /><Route path="/d/:id/edit" element={editor} /><Route path="/new" element={editor} />
       <Route path="/study" element={<Study />} /><Route path="/play" element={<Play />} />
       <Route path="/d/element-names/play/chgk" element={<Navigate to="/d/element-names" replace />} />

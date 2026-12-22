@@ -87,6 +87,18 @@ export function openDb(file: string): DB {
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, at INTEGER NOT NULL,
     seen INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, key));
   CREATE INDEX IF NOT EXISTS reviews_day ON reviews(user_id, day);
+  -- Quizzes with the author's own questions, and copies of them that people have saved.
+  -- source_id is not a reference on purpose: a copy outlives the quiz it was made from.
+  CREATE TABLE IF NOT EXISTS tests (
+    id TEXT PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, author TEXT NOT NULL, name TEXT NOT NULL,
+    source_id TEXT, public INTEGER NOT NULL DEFAULT 0, ready INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0,
+    questions TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE (owner_id, source_id));
+  CREATE INDEX IF NOT EXISTS tests_public ON tests(public, ready);
+  -- Quizzes being played alone. Rows older than a day are removed.
+  CREATE TABLE IF NOT EXISTS test_plays (
+    id TEXT PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, preview INTEGER NOT NULL,
+    questions TEXT NOT NULL, choices TEXT NOT NULL, at INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS test_plays_at ON test_plays(at);
   `);
   // Columns that came after the table.
   const has = new Set((db.pragma('table_info(games)') as {name: string}[]).map((c) => c.name));

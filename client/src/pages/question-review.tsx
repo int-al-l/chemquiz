@@ -10,7 +10,7 @@ import './question-review.css';
 /** Only mounted after the room has closed answers for this question. */
 export function QuestionReview({s, children}: {children?: ReactNode; s: Partial<Pick<Live, 'q' | 'correct' | 'review'>>}) {
   const {prompt, options} = s.q!;
-  const correct = s.correct!;
+  const correct = s.correct as number; // only games with cards come here
   const answer = options[correct];
   // Keep the exact photo from this round, whichever direction the question used.
   const image = prompt.image ?? answer.image;
