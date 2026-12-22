@@ -3,24 +3,21 @@ import type {KeyboardEvent, PointerEvent as ReactPointerEvent} from 'react';
 import {Navigate, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Button, Icon} from '@gravity-ui/uikit';
 import {ANSWER_DESCRIPTIONS, TEXT} from '../../../shared/proposals.ts';
-import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, isReady, problemOf} from '../../../shared/test.ts';
-import type {Problem, TestAnswer, TestQuestion} from '../../../shared/test.ts';
-import {Bin, Check, ChevronLeft, ChevronRight, Copy, Grip, PicturePlus, Plus, Xmark} from '../icons.ts';
+import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, isReady, problemOf, testAnswer, testQuestion} from '../../../shared/test.ts';
+import type {TestAnswer, TestQuestion} from '../../../shared/test.ts';
+import {Bin, Check, ChevronLeft, ChevronRight, Copy, FileArrowDown, Grip, PicturePlus, Plus, Xmark} from '../icons.ts';
 import {api, newId, uploadPhoto} from '../api.ts';
 import type {TestFull} from '../api.ts';
 import {tr, useI18n} from '../i18n.tsx';
-import {Ask, Failed, IconButton, Main, Page, Pic, Toggle, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {Ask, Failed, IconButton, Main, Page, Pic, Second, Toggle, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {QuizImport} from './quiz-import.tsx';
 import {TestGame} from './test-play.tsx';
+import {problemText} from './test-problems.ts';
 import './tests.css';
 
 const SAVE_AFTER = 600, UNDO_FOR = 8000;
-const problemText = (p: Problem) => ({
-  empty: tr('No text or photo', 'Нет текста и фото'), few: tr('Fewer than 2 answers', 'Меньше двух вариантов'), blank: tr('Empty answer', 'Пустой вариант'),
-  same: tr('Repeated answers', 'Варианты повторяются'), none: tr('No correct answer', 'Нет верного варианта'), all: tr('No wrong answer', 'Нет неверного варианта'),
-})[p];
-const answer = (): TestAnswer => ({text: '', ok: false, description: ''});
-const question = (): TestQuestion => ({id: newId(), text: '', image: '', answers: [answer(), answer()], explanation: ''});
-const untouched = (q: TestQuestion) => !q.text && !q.image && !q.explanation && q.answers.every((a) => !a.text && !a.ok && !a.description);
+const question = () => testQuestion({id: newId(), answers: [testAnswer(), testAnswer()]});
+const untouched = (q: TestQuestion) => !q.text && !q.image && !q.missing && !q.explanation && q.answers.every((a) => !a.text && !a.image && !a.ok && !a.description);
 
 /** A new quiz gets its place on the server at once: from then on everything is saved by itself. */
 export function NewTest() {
@@ -46,6 +43,7 @@ export function TestEditor() {
   return <Editor key={id} test={l.data} />;
 }
 
+type Change = Partial<TestQuestion> | ((q: TestQuestion) => Partial<TestQuestion>);
 type Content = Pick<TestFull, 'name'> & {questions: TestQuestion[]};
 type Status = 'saved' | 'wait' | 'failed';
 /** Sends the latest state after a short pause, one request at a time. */
@@ -88,6 +86,7 @@ function Editor({test}: {test: TestFull}) {
   const [gone, setGone] = useState<{q: TestQuestion; at: number} | null>(null);
   const [preview, setPreview] = useState(false);
   const [ask, setAsk] = useState(false);
+  const [importing, setImporting] = useState(false);
   const {status, flush} = useAutosave(test.id, data);
   const {name, questions} = data;
   const ready = isReady(name, questions);
@@ -97,9 +96,12 @@ function Editor({test}: {test: TestFull}) {
   const open = (i: number, list = questions) => setParams(i >= 0 && i < list.length ? {n: String(i + 1)} : {}, {replace: wide || at >= 0, state: {fromList: at < 0 || loc.state?.fromList}});
   const toList = () => { if (loc.state?.fromList) go(-1); else setParams({}, {replace: true}); };
   const change = (list: TestQuestion[], i: number) => { setData((d) => ({...d, questions: list})); if (i >= 0) open(i, list); };
-  const set = (o: Partial<TestQuestion>, id = questions[at]?.id) => setData((d) => ({...d, questions: d.questions.map((q) => (q.id === id ? {...q, ...o} : q))}));
+  const set = (o: Change, id = questions[at]?.id) => setData((d) => ({...d, questions: d.questions.map((q) => (q.id === id ? {...q, ...(typeof o === 'function' ? o(q) : o)} : q))}));
   const full = questions.length >= MAX_TEST_QUESTIONS;
   const add = () => change([...questions, question()], questions.length);
+  // The empty question of a new quiz gives way to those from the table.
+  const kept = questions.length === 1 && untouched(questions[0]) ? [] : questions;
+  const addAll = (more: TestQuestion[]) => { setImporting(false); change([...kept, ...more], wide ? kept.length : -1); };
   const copy = () => change(questions.toSpliced(at + 1, 0, {...questions[at], id: newId()}), at + 1);
   const drop = () => {
     const list = questions.toSpliced(at, 1);
@@ -141,19 +143,21 @@ function Editor({test}: {test: TestFull}) {
   const numbered = tr(`Question ${at + 1}`, `Вопрос ${at + 1}`);
   const extra = <>
     {gone && <div className="undo" role="status">{tr('Question deleted', 'Вопрос удалён')}<button type="button" onClick={undo}>{tr('Undo', 'Вернуть')}</button></div>}
+    {importing && <QuizImport room={MAX_TEST_QUESTIONS - kept.length} onClose={() => setImporting(false)} onAdd={addAll} />}
     <Ask open={ask} title={tr('Leave without saving?', 'Выйти без сохранения?')} note={tr('The last changes are not saved', 'Последние изменения не сохранены')} yes={tr('Leave', 'Выйти')} no={tr('Stay', 'Остаться')} onNo={() => setAsk(false)} onYes={() => go(`/q/${test.id}`, {replace: true})} />
   </>;
   if (wide) return <div className="page test-editor">
     <header>{back(() => void leave())}{title}{saved}{toggle}{previewBtn}</header>
     <div className="split"><nav className="side-list" aria-label={tr('Questions', 'Вопросы')}>
-      <div className="side-title"><h2>{tr('Questions', 'Вопросы')}</h2><button type="button" className="link" disabled={full} onClick={add}><Icon data={Plus} size={18} />{tr('Add', 'Добавить')}</button></div>{list}</nav>
+      <div className="side-title"><h2>{tr('Questions', 'Вопросы')}</h2><span><button type="button" className="link" disabled={full} onClick={() => setImporting(true)}><Icon data={FileArrowDown} size={18} />{tr('Import', 'Импорт')}</button>
+        <button type="button" className="link" disabled={full} onClick={add}><Icon data={Plus} size={18} />{tr('Add', 'Добавить')}</button></span></div>{list}</nav>
       <main>{form && <><div className="row"><h1>{numbered}</h1>{tools}</div>{form}</>}</main></div>{extra}</div>;
   if (at >= 0) return <div className="page test-editor"><div className="col">
     <header className="head">{back(toList)}<h1>{numbered}</h1>{tools}</header><main>{form}</main>
     <footer className="turns"><IconButton label={tr('Previous question', 'Предыдущий вопрос')} icon={ChevronLeft} onClick={() => { if (at) open(at - 1); }} /><b>{at + 1}/{questions.length}</b><IconButton label={tr('Next question', 'Следующий вопрос')} icon={ChevronRight} onClick={() => { if (at + 1 < questions.length) open(at + 1); }} /></footer></div>{extra}</div>;
   return <div className="page test-editor"><div className="col">
     <header className="head">{back(() => void leave())}<h1 />{saved}{previewBtn}</header>
-    <main>{title}{toggle}{list}</main><div className="foot"><Main disabled={full} onClick={add}>{tr('Add question', 'Добавить вопрос')}</Main></div></div>{extra}</div>;
+    <main>{title}{toggle}{list}</main><div className="foot import-add"><Second disabled={full} onClick={() => setImporting(true)}><Icon data={FileArrowDown} size={18} />{tr('Import', 'Импорт')}</Second><Main disabled={full} onClick={add}>{tr('Add question', 'Добавить вопрос')}</Main></div></div>{extra}</div>;
 }
 
 /** The order is changed by dragging the handle, or with the arrow keys on it. */
@@ -203,40 +207,64 @@ function Questions({list, at, open, move}: {list: TestQuestion[]; at: number; op
     return <div key={q.id} className={`test-row ${i === at ? 'on' : ''} ${drag?.from === i ? 'held' : ''}`} style={y === undefined ? undefined : {transform: `translateY(${y}px)`}}>
       <button type="button" className="grip" aria-label={tr(`Move question ${i + 1}`, `Переместить вопрос ${i + 1}`)} onPointerDown={(e) => grab(e, i)} onKeyDown={(e) => key(e, i)}><Icon data={Grip} size={16} /></button>
       <button type="button" className="to-question" aria-current={i === at ? 'true' : undefined} onClick={() => open(i)}><span className="n">{i + 1}</span>
-        <span className="grow"><b>{q.text.trim() || (q.image ? tr('Photo question', 'Вопрос по фото') : tr('New question', 'Новый вопрос'))}</b>{problem && <small className="error">{problemText(problem)}</small>}</span><Icon className="phone-only" data={ChevronRight} size={18} /></button>
+        <span className="grow"><b>{q.text.trim() || (q.image || q.missing ? tr('Photo question', 'Вопрос по фото') : tr('New question', 'Новый вопрос'))}</b>{problem && <small className="error">{problemText(problem, q)}</small>}</span><Icon className="phone-only" data={ChevronRight} size={18} /></button>
     </div>;
   })}</div>;
 }
 
-function Form({q, set}: {q: TestQuestion; set: (o: Partial<TestQuestion>, id?: string) => void}) {
+function Form({q, set}: {q: TestQuestion; set: (o: Change, id?: string) => void}) {
   const {errorText} = useI18n();
-  const file = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const file = useRef<HTMLInputElement>(null), several = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState<'' | 'question' | 'answers'>('');
   const [error, setError] = useState('');
+  const [failed, setFailed] = useState<string[]>([]);
   const problem = problemOf(q);
   const edit = (i: number, o: Partial<TestAnswer>) => set({answers: q.answers.map((a, n) => (n === i ? {...a, ...o} : a))});
   const load = async (f?: File) => {
     if (!f) return;
-    setBusy(true); setError('');
+    setBusy('question'); setError('');
     // The photo goes to its own question, even if another one is open by then.
-    try { const image = await uploadPhoto(f); set({image}, q.id); } catch (e) { setError(errorText(e as Error)); }
-    setBusy(false);
+    try { const image = await uploadPhoto(f); set({image, missing: ''}, q.id); } catch (e) { setError(errorText(e as Error)); }
+    setBusy('');
   };
-  const doubled = (i: number) => problem === 'same' && q.answers.some((a, n) => n !== i && a.text.trim() === q.answers[i].text.trim());
+  /** Photos fill the empty places first, then new ones. */
+  const loadAnswers = async (files: File[]) => {
+    const room = MAX_ANSWERS - q.answers.filter((a) => a.image).length, out: string[] = [];
+    setBusy('answers'); setFailed([]);
+    for (const f of files.slice(0, room)) {
+      try {
+        const image = await uploadPhoto(f);
+        set((now) => {
+          const free = now.answers.findIndex((a) => !a.image);
+          return {answers: free >= 0 ? now.answers.with(free, {...now.answers[free], image}) : now.answers.length < MAX_ANSWERS ? [...now.answers, testAnswer({image})] : now.answers};
+        }, q.id);
+      } catch (e) { out.push(`${f.name} — ${errorText(e as Error)}`); }
+    }
+    if (files.length > room) out.push(tr(`Up to ${MAX_ANSWERS} answers, ${files.length - room} not added`, `Вариантов может быть до ${MAX_ANSWERS}, не добавлено ${files.length - room}`));
+    setFailed(out); setBusy('');
+  };
+  const doubled = (i: number) => problem === 'same' && !q.photos && q.answers.some((a, n) => n !== i && a.text.trim() === q.answers[i].text.trim());
+  const tick = (a: TestAnswer, i: number) => <button type="button" className="tick-box" aria-label={tr('Correct answer', 'Верный вариант')} aria-pressed={a.ok} onClick={() => edit(i, {ok: !a.ok})}><span>{a.ok && <Icon data={Check} size={16} />}</span></button>;
+  const about = (a: TestAnswer, i: number) => ANSWER_DESCRIPTIONS && <input className="field about" aria-label={tr('Description', 'Описание')} placeholder={tr('Description', 'Описание')} maxLength={Math.max(TEXT.description, a.description.length)} value={a.description} onChange={(e) => edit(i, {description: e.target.value})} />;
+  const drop = (i: number) => <IconButton label={tr('Delete answer', 'Удалить вариант')} icon={Xmark} size={18} onClick={() => set({answers: q.answers.toSpliced(i, 1)})} />;
+  const kinds: [boolean, string][] = [[false, tr('Text', 'Текст')], [true, tr('Photos', 'Фото')]];
   return <div className="test-form">
-    {problem && <p className="error">{problemText(problem)}</p>}
-    <div className="asked-edit"><textarea className="field" aria-label={tr('Question text', 'Текст вопроса')} placeholder={tr('Question', 'Вопрос')} maxLength={TEXT.question} value={q.text} onChange={(e) => set({text: e.target.value})} />
+    {problem && <p className="error">{problemText(problem, q)}{problem === 'missing' && <button type="button" className="link" onClick={() => set({missing: ''})}>{tr('Leave without a photo', 'Оставить без фото')}</button>}</p>}
+    <div className="asked-edit"><textarea className="field" aria-label={tr('Question text', 'Текст вопроса')} placeholder={tr('Question', 'Вопрос')} aria-invalid={problem === 'long'} maxLength={Math.max(TEXT.question, q.text.length)} value={q.text} onChange={(e) => set({text: e.target.value})} />
       {q.image ? <div className="test-photo"><Pic src={q.image} alt={tr('Photo', 'Фото')} /><IconButton label={tr('Remove photo', 'Убрать фото')} icon={Xmark} onClick={() => set({image: ''})} /></div>
-        : <button type="button" className="test-photo none" disabled={busy} onClick={() => file.current?.click()}><Icon data={PicturePlus} size={26} />{busy ? tr('Uploading…', 'Загрузка…') : tr('Photo', 'Фото')}</button>}</div>
+        : <button type="button" className="test-photo none" disabled={!!busy} onClick={() => file.current?.click()}><Icon data={PicturePlus} size={26} />{busy === 'question' ? tr('Uploading…', 'Загрузка…') : tr('Photo', 'Фото')}</button>}</div>
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
+    <input ref={several} type="file" accept="image/*" multiple hidden onChange={(e) => { void loadAnswers([...e.target.files ?? []]); e.target.value = ''; }} />
     {error && <p className="error" role="alert">{error}</p>}
-    <h2>{tr('Answers', 'Варианты')}</h2>
-    {q.answers.map((a, i) => <div className="answer-edit" key={i}>
-      <button type="button" className="tick-box" aria-label={tr('Correct answer', 'Верный вариант')} aria-pressed={a.ok} onClick={() => edit(i, {ok: !a.ok})}><span>{a.ok && <Icon data={Check} size={16} />}</span></button>
-      <div className="grow"><input className="field" aria-label={tr('Answer', 'Вариант')} aria-invalid={doubled(i)} maxLength={TEXT.answer} value={a.text} onChange={(e) => edit(i, {text: e.target.value})} />
-        {ANSWER_DESCRIPTIONS && <input className="field about" aria-label={tr('Description', 'Описание')} placeholder={tr('Description', 'Описание')} maxLength={TEXT.description} value={a.description} onChange={(e) => edit(i, {description: e.target.value})} />}</div>
-      <IconButton label={tr('Delete answer', 'Удалить вариант')} icon={Xmark} size={18} onClick={() => set({answers: q.answers.toSpliced(i, 1)})} /></div>)}
-    {q.answers.length < MAX_ANSWERS && <button type="button" className="link add-answer" onClick={() => set({answers: [...q.answers, answer()]})}><Icon data={Plus} size={18} />{tr('Add answer', 'Добавить вариант')}</button>}
-    <label className="explain">{tr('Explanation', 'Пояснение')}<textarea className="field" maxLength={TEXT.explanation} value={q.explanation} onChange={(e) => set({explanation: e.target.value})} /></label>
+    <div className="answers-head"><h2>{tr('Answers', 'Варианты')}</h2><div className="seg" role="radiogroup" aria-label={tr('Answers', 'Варианты')}>{kinds.map(([v, name]) => <button type="button" key={name} role="radio" aria-checked={q.photos === v} onClick={() => set({photos: v})}>{name}</button>)}</div></div>
+    {failed.length > 0 && <p className="error" role="alert">{failed.map((t) => <span key={t}>{t}</span>)}</p>}
+    {q.photos ? <div className="answer-photos">{q.answers.map((a, i) => <div key={i}>
+      <div className={`photo-answer ${a.image ? '' : 'none'}`}>{a.image ? <Pic src={a.image} alt={a.description || `${tr('Photo', 'Фото')} ${i + 1}`} /> : <button type="button" className="fill" disabled={!!busy} aria-label={tr('Add photos', 'Добавить фото')} onClick={() => several.current?.click()}><Icon data={PicturePlus} size={26} /></button>}{tick(a, i)}{drop(i)}</div>{about(a, i)}</div>)}
+      {q.answers.length < MAX_ANSWERS && <button type="button" className="photo-answer none add-photos" disabled={!!busy} onClick={() => several.current?.click()}><Icon data={PicturePlus} size={26} />{busy === 'answers' ? tr('Uploading…', 'Загрузка…') : tr('Add photos', 'Добавить фото')}</button>}</div>
+    : <>{q.answers.map((a, i) => <div className="answer-edit" key={i}>{tick(a, i)}
+      <div className="grow"><input className="field" aria-label={tr('Answer', 'Вариант')} aria-invalid={doubled(i) || a.text.trim().length > TEXT.answer} maxLength={Math.max(TEXT.answer, a.text.length)} value={a.text} onChange={(e) => edit(i, {text: e.target.value})} />{about(a, i)}</div>
+      {drop(i)}</div>)}
+    {q.answers.length < MAX_ANSWERS && <button type="button" className="link add-answer" onClick={() => set({answers: [...q.answers, testAnswer()]})}><Icon data={Plus} size={18} />{tr('Add answer', 'Добавить вариант')}</button>}</>}
+    <label className="explain">{tr('Explanation', 'Пояснение')}<textarea className="field" maxLength={Math.max(TEXT.explanation, q.explanation.length)} value={q.explanation} onChange={(e) => set({explanation: e.target.value})} /></label>
   </div>;
 }

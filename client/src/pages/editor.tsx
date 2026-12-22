@@ -1,21 +1,24 @@
 import {CircleInfo} from '../icons.ts';
-import {useGot, useGuide, type Step} from '../guide.tsx';
+import {useGot, useGuide} from '../guide.tsx';
 import {CoverPicker} from '../CoverPicker.tsx';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Navigate, useNavigate, useParams} from 'react-router-dom';
-import {Checkbox, Icon} from '@gravity-ui/uikit';
+import {Button, Checkbox, Icon} from '@gravity-ui/uikit';
 import {Camera, Check, FileArrowDown, Funnel, Layers, Picture, PicturePlus, Plus, Xmark} from '../icons.ts';
 import {tr, ruPlural, useI18n} from '../i18n.tsx';
 import {api, store, matches, newId, uploadPhoto} from '../api.ts';
 import type {Card, DeckFull} from '../api.ts';
-import {matchPhoto, zipPhotos, type Photos} from '../import-photos.ts';
-import {parseRows, sheetRows, usable, isLink} from '../import.ts';
+import type {ApiError} from '../api.ts';
+import {DeckImport, importTips, twiceText} from './deck-import.tsx';
+import type {Imported} from './deck-import.tsx';
 import {fmt, Ask, Failed, IconButton, Main, Page, Panel, Pic, Search, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 
-interface Draft extends Card {wide?: boolean}
-const LIMIT = 1000;
-const importTips: Step[] = ['imp-1', 'imp-2', 'imp-3', 'imp-4'];
-const ok = (c: Draft) => c.images.length > 0 || (!!c.name.trim() && !!c.description.trim());
+/** A photo that did not get to the site. The card waits for another one: until then the deck cannot be saved. */
+export interface FailedPhoto {name: string; reason: string; /** The file is here and can be sent once more. */ again?: File}
+export interface Draft extends Card {wide?: boolean; failed?: FailedPhoto}
+
+const ok = (c: Draft) => !c.failed && okCard(c);
+const okCard = (c: Draft) => c.images.length > 0 || (!!c.name.trim() && !!c.description.trim());
 
 export function Editor() {
   const {t} = useI18n();
@@ -58,17 +61,22 @@ function Form({deck}: {deck: DeckFull | null}) {
     count.current = list.length;
   }, [list.length]);
   const dirty = useMemo(() => icon !== initialIcon || JSON.stringify([name, list.map((c) => [c.id, c.name, c.description, c.images])]) !== start.current, [name, list, icon, initialIcon]);
+  // Cards made from the photos chosen last: shows how many of them are here.
+  const [batch, setBatch] = useState<string[]>([]);
+  const last = list.filter((c) => batch.includes(c.id)), arrived = last.filter((c) => !c.failed).length;
+  const [notice, setNotice] = useState('');
   const [initialZip, setInitialZip] = useState<File>();
   const photos = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const focus = useRef('');
   useEffect(() => { const f = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); }; addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f); }, [dirty]);
-  const add = (c: Partial<Card>[], scroll = true) => {
+  const add = (c: Partial<Draft>[], scroll = true, focusOne = true) => {
     if (c.length && g.replay && g.step === 'a-add') g.go('a-ready');
     const fresh = c.map((x) => ({id: newId(), name: '', description: '', images: [], ...x, wide: !!x.description}));
     setList((s) => [...s, ...fresh]);
-    if (fresh.length === 1) focus.current = fresh[0].id;
+    if (focusOne && fresh.length === 1) focus.current = fresh[0].id;
     if (scroll) setTimeout(() => end.current?.scrollIntoView({block: 'end', behavior: 'smooth'}), 30);
+    return fresh.map((x) => x.id);
   };
   const set = (id: string, o: Partial<Draft>) => setList((s) => s.map((c) => (c.id === id ? {...c, ...o} : c)));
   const ready = !!name.trim() && list.length > 0 && list.every(ok);
@@ -81,17 +89,34 @@ function Form({deck}: {deck: DeckFull | null}) {
       refresh();
     } catch (e) { setError({cause: e as Error}); setBusy(''); }
   };
-  const addPhotos = async (files: FileList | null) => {
-    if (!files?.length) return;
-    const zip = Array.from(files).find(f => /\.zip$/i.test(f.name));
+  /** Sends a photo and says what went wrong, if anything. */
+  const send = async (f: File): Promise<Pick<Draft, 'images' | 'failed'>> => {
+    try { return {images: [await uploadPhoto(f)], failed: undefined}; } catch (e) {
+      const {status} = e as ApiError;
+      // Sending the same file again helps only when the file itself is fine.
+      return {images: [], failed: {name: f.name, reason: errorText(e as Error), again: status === undefined || status === 400 || status === 413 ? undefined : f}};
+    }
+  };
+  const addPhotos = async (files: File[]) => {
+    if (!files.length) return;
+    const zip = files.find(f => /\.zip$/i.test(f.name));
     if (zip) {
       if (files.length > 1) return setIssues([t('Choose one ZIP at a time.', 'Выберите один ZIP за раз.')]);
       setInitialZip(zip);
       openImport();
       return;
     }
-    setBusy('photos'); setError(undefined);
-    for (const f of files) { try { const image = await uploadPhoto(f); add([{images: [image]}]); } catch (e) { setError({cause: e as Error, file: f.name}); } }
+    setBusy('photos'); setError(undefined); setBatch([]);
+    for (const f of files) { const [id] = add([await send(f)], true, files.length === 1); setBatch((b) => [...b, id]); }
+    setBusy('');
+  };
+  const replacing = useRef('');
+  const other = useRef<HTMLInputElement>(null);
+  const resend = async (id: string, f?: File) => {
+    if (!f) return;
+    setBusy('photos');
+    const got = await send(f);
+    setList((s) => s.map((c) => (c.id === id ? {...c, ...got} : c)));
     setBusy('');
   };
   const saveBtn = <Main disabled={!ready || !!busy || !online} onClick={save}>{t('Save', 'Сохранить')} {cards(list.length, true)}</Main>;
@@ -112,28 +137,42 @@ function Form({deck}: {deck: DeckFull | null}) {
   };
   const addBtn = (t: string, icon: typeof Plus, f: () => void) => <button type="button" className="add" data-tour={icon === FileArrowDown ? "import" : undefined} disabled={!!busy}
     onDragOver={icon === Picture ? e => e.preventDefault() : undefined}
-    onDrop={icon === Picture ? e => { e.preventDefault(); if (!busy) void addPhotos(e.dataTransfer.files); } : undefined}
+    onDrop={icon === Picture ? e => { e.preventDefault(); if (!busy) void addPhotos([...e.dataTransfer.files]); } : undefined}
     onClick={f}><Icon data={icon} size={20} />{t}</button>;
+  const failure = (c: Draft) => {
+    const {name: file, reason, again} = c.failed!;
+    return <div className="photo-failed"><span className="grow"><b>{file}</b><small className="error">{reason}</small></span>
+      {again ? <Button view="outlined" size="xl" disabled={!!busy} onClick={() => void resend(c.id, again)}>{t('Try again', 'Повторить')}</Button>
+        : <Button view="outlined" size="xl" disabled={!!busy} onClick={() => { replacing.current = c.id; other.current?.click(); }}>{t('Replace', 'Заменить')}</Button>}
+      {(c.name || c.description) && <Button view="flat" size="xl" onClick={() => set(c.id, {failed: undefined})}>{t('No photo', 'Без фото')}</Button>}</div>;
+  };
+  const finish = ({added, updated, same, twice, issues: bad}: Imported) => {
+    add(added); setIssues(bad);
+    if (updated.size) setList((s) => s.map((c) => { const o = updated.get(c.id); return o ? {...c, ...o, wide: !!(o.description ?? c.description)} : c; }));
+    setNotice([same > 0 && t(`${cards(same)} already in the deck, not added again.`, `Уже в колоде, повторно не добавлено: ${cards(same)}.`), twiceText(twice)].filter(Boolean).join(' '));
+    finishImport(added.length + updated.size > 0);
+  };
   return <Page wide className="editor" title={deck ? t('Edit deck', 'Изменить колоду') : t('New deck', 'Новая колода')} back={() => (dirty ? setAsk(true) : go(back))} right={<div className="save-top">{saveBtn}</div>} foot={<div className="save-bottom">{saveBtn}</div>}>
     <div className="cover-name"><CoverPicker value={icon} onChange={setIcon} /><input className="field deck-name" placeholder={t('Deck name', 'Название колоды')} aria-label={t('Deck name', 'Название колоды')} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && g.step === 'a-name') g.got(); }} />
       {!deck && <IconButton label={t('How it works','Как это работает')} icon={CircleInfo} onClick={() => g.replayOf(['a-name','a-add','a-ready'])} />}</div>
     <div className="adds">{addBtn(t('Card', 'Карточка'), Plus, () => add([{}]))}{addBtn(t('Photos', 'Фото'), Picture, () => photos.current?.click())}{addBtn(t('Catalog', 'Каталог'), Layers, () => setPanel('library'))}{addBtn(t('Import', 'Импорт'), FileArrowDown, openImport)}</div>
-    <input ref={photos} type="file" accept="image/*,.zip" multiple hidden onChange={(e) => { void addPhotos(e.target.files); e.target.value = ''; }} />
+    <input ref={photos} type="file" accept="image/*,.zip" multiple hidden onChange={(e) => { void addPhotos([...e.target.files ?? []]); e.target.value = ''; }} />
+    <input ref={other} type="file" accept="image/*" hidden onChange={(e) => { void resend(replacing.current, e.target.files?.[0]); e.target.value = ''; }} />
+    {arrived < last.length && <p className="error photos-n" role="status">{t(`${arrived} of ${last.length} photos added`, `Добавлено ${arrived} из ${last.length} фото`)}</p>}
+    {notice && <p className="note" role="status">{notice}</p>}
     {issues.length > 0 && <div className="issues" role="status"><div><b>{issues.length === 1 ? tr("1 row needs a look", "Проверьте одну строку") : tr(`${fmt(issues.length)} rows need a look`, `Проверьте строки (${fmt(issues.length)})`)}</b><IconButton label="Close" icon={Xmark} onClick={() => setIssues([])} /></div><ul>{issues.slice(0, 50).map((t) => <li key={t}>{t}</li>)}</ul>{issues.length > 50 && <small>+{fmt(issues.length - 50)}</small>}</div>}
     {error && <p className="error" role="alert">{error.file && `${error.file} — `}{errorText(error.cause)}</p>}
-    <div className="edit-list">{list.map((c) => <div className="edit-row" key={c.id}>
-      <button type="button" className={c.images.length ? 'slot' : 'slot empty'} aria-label={c.images.length ? t(`Open card ${c.name}`, `Открыть карточку «${c.name}»`) : t('Add a picture', 'Добавить изображение')} onClick={() => setEdit(c)}>{c.images.length ? <Pic src={c.images[0]} /> : <><Icon data={PicturePlus} size={28} /><i>+</i></>}</button>
+    <div className="edit-list">{list.map((c) => { const bare = c.failed && !c.name && !c.description; return <div className={`edit-row ${c.failed ? 'failed' : ''} ${c.failed && !bare ? 'with-text' : ''}`} key={c.id}>
+      {bare ? <><span className="slot bad" aria-hidden="true">!</span>{failure(c)}</> : <><button type="button" className={c.failed ? 'slot bad' : c.images.length ? 'slot' : 'slot empty'} aria-label={c.images.length ? t(`Open card ${c.name}`, `Открыть карточку «${c.name}»`) : t('Add a picture', 'Добавить изображение')} onClick={() => setEdit(c)}>{c.images.length ? <Pic src={c.images[0]} /> : c.failed ? '!' : <><Icon data={PicturePlus} size={28} /><i>+</i></>}</button>
       <div className={`pair ${c.images.length ? 'has-pic' : ''}`}><input placeholder={t('Name', 'Название')} aria-label={t('Card name', 'Название карточки')} maxLength={200} autoFocus={focus.current === c.id} value={c.name} onChange={(e) => set(c.id, {name: e.target.value})} />
         {c.wide ? <input className="descr" placeholder={t('Description', 'Описание')} aria-label={t('Description', 'Описание')} maxLength={2000} value={c.description} autoFocus={focus.current === `${c.id}d`} onChange={(e) => set(c.id, {description: e.target.value})} />
           : <><input className="descr desk" placeholder={t('Description', 'Описание')} aria-label={t('Description', 'Описание')} maxLength={2000} value={c.description} onChange={(e) => set(c.id, {description: e.target.value})} />
-            <button type="button" className="descr more" onClick={() => { focus.current = `${c.id}d`; set(c.id, {wide: true}); }}><Icon data={Plus} size={16} />{t('Description', 'Описание')}</button></>}</div>
-      <IconButton label={t('Delete card', 'Удалить карточку')} icon={Xmark} onClick={() => setList((s) => s.filter((x) => x.id !== c.id))} /></div>)}<div ref={end} /></div>
+            <button type="button" className="descr more" onClick={() => { focus.current = `${c.id}d`; set(c.id, {wide: true}); }}><Icon data={Plus} size={16} />{t('Description', 'Описание')}</button></>}</div></>}
+      <IconButton label={t('Delete card', 'Удалить карточку')} icon={Xmark} onClick={() => setList((s) => s.filter((x) => x.id !== c.id))} />{c.failed && !bare && failure(c)}</div>; })}<div ref={end} /></div>
     <Ask open={ask} title={t('Discard changes?', 'Выйти без сохранения?')} yes={t('Discard', 'Выйти')} no={t('Keep editing', 'Остаться')} onNo={() => setAsk(false)} onYes={() => go(back)} />
-    <CardPanel card={edit} onClose={() => setEdit(null)} onDone={(c) => { set(c.id, {...c, wide: !!c.description}); setEdit(null); }} />
+    <CardPanel card={edit} onClose={() => setEdit(null)} onDone={(c) => { set(c.id, {...c, wide: !!c.description, failed: c.images.length ? undefined : c.failed}); setEdit(null); }} />
     <Library key={lang} open={panel === 'library'} onClose={() => setPanel('')} onAdd={(c) => { add(c.map(({name: n, description, images}) => ({name: n, description, images}))); setPanel(''); }} />
-    {panel === 'import' && <Import initialZip={initialZip} open onClose={() => finishImport(false)}
-      onAdd={(c, bad) => { add(c); setIssues(bad); finishImport(c.length > 0); }} />}
-
+    {panel === 'import' && <DeckImport initialZip={initialZip} deck={list} onClose={() => finishImport(false)} onDone={finish} />}
   </Page>;
 }
 
@@ -145,7 +184,7 @@ function CardPanel({card, onClose, onDone}: {card: Draft | null; onClose: () => 
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => { if (card) { setC(card); setError(undefined); } }, [card]);
   const load = async (f?: File) => { if (!f) return; setBusy(true); setError(undefined); try { const image = await uploadPhoto(f); setC((x) => ({...x!, images: [image]})); } catch (e) { setError(e as Error); } setBusy(false); };
-  return <Panel tall kind="two-part" open={!!card} title={t('Card', 'Карточка')} onClose={onClose} foot={<Main disabled={!c || !ok(c) || busy} onClick={() => onDone(c!)}>{t('Done', 'Готово')}</Main>}>{c && <>
+  return <Panel tall kind="two-part" open={!!card} title={t('Card', 'Карточка')} onClose={onClose} foot={<Main disabled={!c || !okCard(c) || busy} onClick={() => onDone(c!)}>{t('Done', 'Готово')}</Main>}>{c && <>
     <div className={`card-pic ${c.images.length ? '' : 'empty'}`}>{c.images.length ? <Pic src={c.images[0]} alt={c.name} /> : <Icon data={Picture} size={48} />}<IconButton label={c.images.length ? t('Change picture', 'Заменить изображение') : t('Add a picture', 'Добавить изображение')} icon={c.images.length ? Camera : Plus} onClick={() => file.current?.click()} /></div>
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
     <div className="part">{error && <p className="error" role="alert">{errorText(error)}</p>}
@@ -191,96 +230,4 @@ function Library({open, onClose, onAdd}: {open: boolean; onClose: () => void; on
   <Panel open={open && filter !== null} title={t('Topics', 'Темы')} onClose={() => setFilter(null)} foot={<Main onClick={() => { setTopics(filter!); setFilter(null); }}>{t('Done', 'Готово')}</Main>}>
     <label className="pick-row all"><span>{t('All topics', 'Все темы')}</span><Checkbox size="l" checked={!filter?.length} onUpdate={() => setFilter([])} /></label>
     <div className="rows">{names.map((t) => <label className="pick-row" key={t}><span className="grow"><b>{t}</b><small>{cards(all.filter((c) => c.topic === t).length)}</small></span><Checkbox size="l" checked={!!filter?.includes(t)} onUpdate={(v) => setFilter(v ? [...filter!, t] : filter!.filter((x) => x !== t))} /></label>)}</div></Panel></>;
-}
-
-function Import({open, onClose, onAdd, initialZip}: {initialZip?: File; open: boolean; onClose: () => void; onAdd: (c: Partial<Card>[], issues: string[]) => void}) {
-  const [text, setText] = useState('');
-  const [bad, setBad] = useState('');
-  const [busy, setBusy] = useState<{done: number; of: number} | null>(null);
-  const {cards} = useI18n();
-  const {online} = useSession();
-  const g = useGuide();
-  const file = useRef<HTMLInputElement>(null);
-  const archive = useRef<HTMLInputElement>(null);
-  const [zip, setZip] = useState<{name: string; photos: Photos}>();
-  const [embedded, setEmbedded] = useState<Photos>(new Map());
-  const [reading, setReading] = useState(false);
-  const locked = reading || !!busy;
-  const rows = useMemo(() => parseRows(text), [text]);
-  const local = (name: string) => matchPhoto(embedded, name) ?? (zip && matchPhoto(zip.photos, name));
-  const ready = (r: typeof rows[number]) => usable(r) || !!local(r.image);
-  const good = rows.filter(ready), wrong = rows.length - good.length;
-  const missing = rows.find(r => r.image && !isLink(r.image) && !local(r.image));
-  const many = rows.length > LIMIT;
-  // Rows in the field: the guide moves to the button that adds them.
-  useEffect(() => { if (good.length && !missing && !g.replay && ['imp-1', 'imp-2', 'imp-3', 'imp-4', 'imp-wait'].includes(g.step ?? '')) g.go('imp-add'); }, [good.length > 0, !!missing]);
-  const load = async (f?: File) => {
-    if (!f || locked) return;
-    if (!/\.(xlsx|csv|tsv|txt|zip)$/i.test(f.name)) return setBad(tr('Choose a table or ZIP.', 'Выберите таблицу или ZIP.'));
-    const isZip = /\.zip$/i.test(f.name);
-    setReading(true); setBad('');
-    try {
-      if (isZip) setZip({name: f.name, photos: await zipPhotos(f)});
-      else {
-        const photos: Photos = new Map();
-        setText(await sheetRows(f, photos));
-        setEmbedded(photos);
-      }
-    } catch {
-      setBad(isZip ? tr('Cannot read ZIP. Check that it contains photos and is under 100 MB.', 'Проверьте, что ZIP содержит фото и весит до 100 МБ.') : tr('Cannot read the table.', 'Не удалось прочитать таблицу.'));
-    } finally { setReading(false); }
-  };
-  useEffect(() => { if (initialZip) void load(initialZip); }, []);
-  const drop = (e: React.DragEvent) => {
-    e.preventDefault();
-    if (e.dataTransfer.files.length === 1) void load(e.dataTransfer.files[0]);
-    else if (e.dataTransfer.files.length) setBad(tr('Drop one file at a time.', 'Перетащите файлы по одному.'));
-  };
-  const addAll = async () => {
-    const names = [...new Set(good.map(r => r.image).filter(Boolean))];
-    const links = names.filter(isLink);
-    const got = new Map<string, string | null>();
-    setBusy({done: 0, of: names.length}); setBad('');
-    try {
-      for (let i = 0; i < links.length; i += 20) {
-        const part = links.slice(i, i + 20);
-        const r = await api<{images: (string | null)[]}>('/api/import/images', 'POST', {urls: part});
-        part.forEach((u, k) => got.set(u, r.images[k]));
-        setBusy({done: Math.min(i + 20, links.length), of: names.length});
-      }
-      const uploaded = new Map<File, string>();
-      for (const name of names) {
-        if (isLink(name)) continue;
-        const f = local(name);
-        if (!f) continue;
-        const url = uploaded.get(f) ?? await uploadPhoto(f);
-        uploaded.set(f, url);
-        got.set(name, url);
-        setBusy({done: got.size, of: names.length});
-      }
-    } catch (e) { setBad((e as Error).message); setBusy(null); return; }
-    const issues: string[] = [], out: Partial<Card>[] = [];
-    for (const r of rows) {
-      const pic = got.get(r.image);
-      if (r.image && !pic) issues.push(tr(`Row ${r.line}: the picture did not load`, `Строка ${r.line} — картинка не загрузилась`));
-      if (!r.name && !pic) { if (!r.image) issues.push(tr(`Row ${r.line}: no term and no picture, not added`, `Строка ${r.line} пропущена, нет термина и картинки`)); else issues[issues.length - 1] += tr(", not added", ", строка пропущена"); continue; }
-      out.push({name: r.name, description: r.description, images: pic ? [pic] : []});
-    }
-    onAdd(out, issues);
-  };
-  const label = busy ? (busy.of ? tr(`Loading pictures ${busy.done} / ${busy.of}`, `Загружаем картинки ${busy.done} / ${busy.of}`) : tr("Adding…", "Добавляем…")) : good.length && !many ? tr('Add','Добавить') + ' ' + cards(good.length, true) : tr("Add cards", "Добавить карточки");
-  return <Panel tall kind="two-part import" open={open} title={tr('Import','Импорт')} onClose={() => { if (!busy) onClose(); }} aside={<IconButton label={tr('How it works','Как это работает')} icon={CircleInfo} className="info" onClick={() => g.replayOf(importTips)} />}
-    foot={<Main disabled={!good.length || many || !!missing || locked || !online} onClick={() => void addAll()}>{label}</Main>}>
-    <div className="part" onDragOver={e => e.preventDefault()} onDrop={drop}><textarea className={`field paste ${many || bad ? 'bad' : ''}`} aria-label={tr('List of cards','Список карточек')} aria-invalid={many || !!bad} placeholder={tr('Paste from a spreadsheet','Вставьте строки из таблицы')} value={text} disabled={locked} onChange={(e) => { setText(e.target.value); setBad(''); }} />
-    {(many || bad) && <p className="error" role="alert">{bad || tr(`${fmt(rows.length)} rows, the limit is ${fmt(LIMIT)}`, `Строк в таблице ${fmt(rows.length)}, максимум ${fmt(LIMIT)}`)}</p>}
-    {missing && !bad && <p className="error" role="status">{local(missing.image) === null
-      ? tr(`Row ${missing.line} — duplicate filename. Include the folder, e.g. photos/${missing.image}`, `Строка ${missing.line} — имя повторяется. Укажите папку, например photos/${missing.image}`)
-      : tr(`Row ${missing.line} — check the ZIP and filename: ${missing.image}`, `Строка ${missing.line} — проверьте ZIP и имя файла «${missing.image}»`)}</p>}
-    <div className="import-files"><button type="button" className="add line-btn" disabled={locked} onClick={() => file.current?.click()}><Icon data={FileArrowDown} size={20} />{tr("Choose table", "Таблица")}</button>
-    <button type="button" className="add line-btn zip-btn" disabled={locked} onClick={() => archive.current?.click()}><Icon data={Picture} size={20} /><span>{zip?.name ?? tr('Photos (ZIP)', 'Фото (ZIP)')}</span></button></div>
-    <input ref={archive} type="file" accept=".zip" hidden onChange={e => { void load(e.target.files?.[0]); e.target.value = ''; }} />
-    <input ref={file} type="file" accept=".csv,.txt,.tsv,.xlsx,.zip" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} /></div>
-    {!(rows.length > 0 && !many) && <div className="preview none" />}{rows.length > 0 && !many && <div className="preview"><p className="preview-n">{rows.length === 1 ? tr("1 row", "1 строка") : tr(`${fmt(rows.length)} rows`, `Строк в таблице — ${fmt(rows.length)}`)}{wrong > 0 && <span className="error">, {tr(`${wrong} without a term or a picture`, `без термина и картинки — ${wrong}`)}</span>}</p>
-      {rows.slice(0, 200).map((r, i) => <div key={i} className={ready(r) ? '' : 'off'}><b>{r.name || ((isLink(r.image) || !!local(r.image)) ? tr("Picture", "Картинка") : '—')}</b><span>{r.description}</span>{(isLink(r.image) || !!local(r.image)) && <Icon data={Picture} size={16} />}</div>)}{rows.length > 200 && <div><span>+{fmt(rows.length - 200)}</span></div>}</div>}
-  </Panel>;
 }

@@ -21,6 +21,7 @@ const time = (at: number) => date(at, {day: 'numeric', month: 'short', hour: '2-
 const score = (right: number, total: number) => tr(`${right} of ${total} correct`, `${right} из ${total} верно`);
 const yourAnswer = () => tr('Your answer', 'Ваш ответ');
 const skipped = () => tr('No answer', 'Нет ответа');
+const photoN = (i: number) => `${tr('Photo', 'Фото')} ${i + 1}`;
 const title = (game: GameSummary) => game.title || tr('Game', 'Игра');
 
 export function HistoryPage() {
@@ -118,7 +119,7 @@ function Review({id}: {id: string}) {
     {!indices.length ? <p className="nothing">{tr('No mistakes', 'Ошибок нет')}</p> :
       <div className="archive-list">{indices.map(i => {
         const q = questions[i], choice = choices[i], ok = isRight(q.correct, choice);
-        const texts = (c: Choice) => q.options.filter((_, n) => includes(c, n)).map((o) => o.text ?? o.card?.name).join(', ');
+        const texts = (c: Choice) => q.options.flatMap((o, n) => (includes(c, n) ? [o.text ?? o.card?.name ?? photoN(n)] : [])).join(', ');
         const photo = q.prompt.image ?? q.options.find((_, n) => includes(q.correct, n))?.image;
         return <button key={i} onClick={() => open(i)}>
           <small>{i + 1}</small>{photo && <img loading="lazy" src={photo} alt="" />}
@@ -144,7 +145,7 @@ function Question({q, choice}: {q: SavedQuestion; choice: Choice | null}) {
       const label = ok ? chosen ? tr('Your answer · Correct', 'Ваш ответ · Верно') : tr('Correct answer', 'Правильный ответ') : chosen ? yourAnswer() : '';
       return <div key={i} className={'opt ' + (ok ? 'ok' : chosen ? 'no' : '')}>
         {image && <ZoomPic src={image} alt={card?.name} />}
-        <span className="grow">{label && <small>{label}</small>}{text ?? card?.name}</span>
+        <span className="grow">{label && <small>{label}</small>}{text ?? card?.name ?? photoN(i)}</span>
         {(ok || chosen) && <span className="mark"><Mark ok={ok} /></span>}
         {card && (card.description || card.lesson || card.images.length > 0) && <InfoButton label={tr('Description', 'Описание') + ' — ' + card.name} onClick={() => setSelected(i)} />}
       </div>;

@@ -1,9 +1,9 @@
-import type {Card} from '../../shared/quiz.ts';
+import type {Card, Playable} from '../../shared/quiz.ts';
 import type {TestQuestion} from '../../shared/test.ts';
 import {FREE_AVATARS, starterAvatar} from '../../shared/level.ts';
 
 export interface Me {studyGuideDone: boolean; importGuideDone: boolean; id: number; name: string; email: string; avatar: number; sound: boolean; avatarAnimations: boolean; xp: number}
-export interface DeckBrief {id: string; name: string; otherName?: string; icon: number | string; total: number}
+export interface DeckBrief {id: string; name: string; otherName?: string; icon: number | string; total: number; /** How many cards can be asked, by mode. */ play: Playable}
 /** pace: the deck's own number of new cards per day; ruled: a folder's number counts instead. */
 export interface Stats {total: number; learned: number; learning: number; due: number; pace: number; ruled: boolean}
 export interface Pace {n: number; folder: {id: string; name: string; n: number} | null; /** New cards a day from all decks. */ perDay: number}
@@ -106,7 +106,7 @@ export function matches(name: string, q: string, otherName?: string) {
 /** Photos are made smaller before sending: phones take pictures of 5–10 MB. */
 export async function uploadPhoto(file: File, cover = false): Promise<string> {
   const img = await createImageBitmap(file, {imageOrientation: 'from-image'}).catch(() => {
-    throw new Error('This picture cannot be read');
+    throw new Error('This photo cannot be opened');
   });
   const side = Math.min(img.width, img.height);
   const w = cover ? side : img.width, h = cover ? side : img.height;
@@ -117,7 +117,7 @@ export async function uploadPhoto(file: File, cover = false): Promise<string> {
   g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, c.width, c.height);
   img.close();
   const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.86));
-  if (!blob) throw new Error('This picture cannot be read');
+  if (!blob) throw new Error('This photo cannot be opened');
   return (await api<{image: string}>('/api/uploads', 'POST', blob)).image;
 }
 

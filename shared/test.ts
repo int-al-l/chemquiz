@@ -1,32 +1,43 @@
 // A quiz with the author's own questions and answers. In the interface it is a Quiz; in the code it is a "test",
 // because "quiz" here already means the game made from cards (shared/quiz.ts).
+import {TEXT} from './proposals.ts';
 import {shuffle} from './quiz.ts';
 
 export const MIN_ANSWERS = 2, MAX_ANSWERS = 6, MAX_TEST_QUESTIONS = 200, TEST_NAME = 80;
 /** Its picture in DeckIcon. Covers of decks end at 29. */
 export const TEST_ICON = 30;
 
-export interface TestAnswer {text: string; ok: boolean; description: string}
-export interface TestQuestion {id: string; text: string; image: string; answers: TestAnswer[]; explanation: string}
+/** The answers of a question are either all words or all photos; the other field waits in case the author switches back. */
+export interface TestAnswer {text: string; image: string; ok: boolean; description: string}
+export interface TestQuestion {
+  id: string; text: string; image: string; photos: boolean; answers: TestAnswer[]; explanation: string;
+  /** The name of a photo that was in a table but could not be found or loaded. */ missing: string;
+}
+export const testAnswer = (o: Partial<TestAnswer> = {}): TestAnswer => ({text: '', image: '', ok: false, description: '', ...o});
+export const testQuestion = (o: Partial<TestQuestion> & {id: string}): TestQuestion => ({text: '', image: '', photos: false, answers: [], explanation: '', missing: '', ...o});
 
 /** What a player may see before the answer. */
-export interface TestAsked {kind: 'test'; prompt: {text?: string; image?: string}; options: {text: string}[]; multi: boolean}
+export interface TestAsked {kind: 'test'; prompt: {text?: string; image?: string}; options: {text?: string; image?: string}[]; multi: boolean}
 /** What opens after it. */
 export interface TestKey {correct: number[]; explanation: string}
 /** One question of a game that has started: answers are shuffled, later changes of the quiz do not reach it. */
 export type TestDealt = TestAsked & TestKey & {descriptions: string[]};
 
-export type Problem = 'empty' | 'few' | 'blank' | 'same' | 'none' | 'all';
+export type Problem = 'empty' | 'missing' | 'long' | 'few' | 'blank' | 'noPhoto' | 'same' | 'none' | 'all' | 'longAnswer' | 'longMore';
 /** The first thing to fix in a question. Case matters: Co and CO are different answers. */
 export function problemOf(q: TestQuestion): Problem | null {
-  const texts = q.answers.map((a) => a.text.trim());
+  const texts = q.answers.map((a) => (q.photos ? a.image : a.text.trim()));
   const right = q.answers.filter((a) => a.ok).length;
+  if (q.missing) return 'missing';
   if (!q.text.trim() && !q.image) return 'empty';
+  if (q.text.trim().length > TEXT.question) return 'long';
   if (texts.length < MIN_ANSWERS) return 'few';
-  if (texts.some((t) => !t)) return 'blank';
+  if (texts.some((t) => !t)) return q.photos ? 'noPhoto' : 'blank';
+  if (!q.photos && texts.some((t) => t.length > TEXT.answer)) return 'longAnswer';
   if (new Set(texts).size < texts.length) return 'same';
   if (!right) return 'none';
-  return right === texts.length ? 'all' : null;
+  if (right === texts.length) return 'all';
+  return q.explanation.trim().length > TEXT.explanation || q.answers.some((a) => a.description.trim().length > TEXT.description) ? 'longMore' : null;
 }
 export const isReady = (name: string, questions: TestQuestion[]) => !!name.trim() && questions.length > 0 && questions.every((q) => !problemOf(q));
 
@@ -35,7 +46,7 @@ export function deal(q: TestQuestion): TestDealt {
   const correct = list.flatMap((a, i) => (a.ok ? [i] : []));
   return {
     kind: 'test', prompt: {...(q.text && {text: q.text}), ...(q.image && {image: q.image})},
-    options: list.map(({text}) => ({text})), multi: correct.length > 1,
+    options: list.map(({text, image}) => (q.photos ? {image} : {text})), multi: correct.length > 1,
     correct, explanation: q.explanation, descriptions: list.map((a) => a.description),
   };
 }

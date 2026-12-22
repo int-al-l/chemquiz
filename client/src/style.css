@@ -746,3 +746,35 @@ body:has(.g-modal) .guide-layer[data-page-guide] { display: none; }
   .deck-actions:has(.study-split) > .g-button { --g-button-height: 88px; flex-direction: column; }
 }
 }
+/* ---- photos that did not arrive, and cards that are already in the deck */
+.slot.bad { border: 1px solid var(--red); background: var(--red-bg); color: var(--red); font-size: 20px; font-weight: 600; }
+.photo-failed { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.photo-failed .grow { min-width: 0; overflow-wrap: anywhere; }
+.photo-failed b { display: block; font-size: 16px; line-height: 21px; font-weight: 500; }
+.photo-failed small { display: block; }
+.photo-failed .g-button { --g-button-height: 44px; --g-button-padding: 14px; --g-button-border-radius: 10px; flex: none; }
+.edit-row.with-text { flex-wrap: wrap; }
+.edit-row.with-text .photo-failed { flex: 1 0 100%; padding-left: 76px; }
+.preview .quiz-hint { padding: 10px 14px; border-bottom: 1px solid var(--line); background: #fff3e6; font-size: 15px; line-height: 21px; }
+.preview small.error { display: block; }
+.repeats .panel-body { display: block; overflow-y: auto; }
+.repeats-list > p { padding: 4px 0 12px; color: var(--soft); }
+.repeat { padding: 12px 0; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 16px; }
+.repeat .grow { min-width: 0; overflow-wrap: anywhere; }
+.repeat b { font-weight: 600; }
+.repeat .grow > :is(b, s) { display: block; }
+.repeat .grow > span { display: block; font-size: 15px; line-height: 21px; }
+.repeat s { color: var(--soft); font-size: 15px; line-height: 21px; }
+.repeat .seg { width: 330px; flex: none; }
+.repeat .grow > .photo-change { margin-top: 8px; display: flex; gap: 8px; }
+.photo-change .old { opacity: .45; }
+@media (min-width: 640px) { .panel.repeats .panel-foot .g-button { width: auto; min-width: 260px; } }
+@media (max-width: 639px) {
+  .adds { z-index: 1; }
+  .repeat { flex-direction: column; align-items: stretch; gap: 10px; }
+  .repeat .seg { width: 100%; }
+  .edit-row.with-text .photo-failed { padding-left: 0; flex-wrap: wrap; }
+  .edit-row.with-text .photo-failed .grow { flex: 1 0 100%; }
+}
+/* The button stays in sight when a note takes the place above it. */
+@media (min-width: 640px) { .opts-side > .create { position: sticky; bottom: -24px; margin: -8px -4px -24px; padding: 8px 4px 24px; background: #fff; } }

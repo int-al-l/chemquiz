@@ -1,8 +1,7 @@
 // Quizzes with the author's own questions. They live in their own tables: decks, Study and experience do not know about them.
 import {randomBytes} from 'node:crypto';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
-import {TEXT} from '../shared/proposals.ts';
-import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, asked, choiceOf, deal, isReady, isRight, problemOf} from '../shared/test.ts';
+import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, asked, choiceOf, deal, isReady, isRight, problemOf, testAnswer, testQuestion} from '../shared/test.ts';
 import type {TestDealt, TestQuestion} from '../shared/test.ts';
 import type {DB} from './db.ts';
 import type {User} from './study.ts';
@@ -10,6 +9,8 @@ import type {User} from './study.ts';
 /** `source_id` is set in a saved copy: it belongs to the person who saved it and never changes. */
 interface Row {id: string; owner_id: number; author: string; name: string; source_id: string | null; public: number; ready: number; total: number; questions: string; updated_at: number}
 const DAY = 86_400_000;
+/** Drafts may hold longer texts than a finished quiz: nothing is cut, the editor shows what to shorten. */
+const DRAFT_TEXT = 2000;
 const newId = () => randomBytes(8).toString('base64url');
 
 export function testStore(db: DB) {
@@ -20,7 +21,7 @@ export function testStore(db: DB) {
     /** The author's own quiz, a saved copy, or a quiz in Explore. A quiz with mistakes is not in Explore. */
     visible: (id: string, u: User | null) => { const t = row(id); return t && (mine(t, u) || (t.public && t.ready)) ? t : undefined; },
     copyOf: (id: string, u: User | null) => (u ? (db.prepare('SELECT id FROM tests WHERE owner_id = ? AND source_id = ?').get(u.id, id) as {id: string} | undefined)?.id ?? null : null),
-    questions: (t: Row) => JSON.parse(t.questions) as TestQuestion[],
+    questions: (t: Row) => (JSON.parse(t.questions) as TestQuestion[]).map((q) => testQuestion({...q, answers: q.answers.map(testAnswer)})),
   };
 }
 export type TestStore = ReturnType<typeof testStore>;
@@ -53,19 +54,19 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
       questions: own ? questions : questions.map(({id, text, image}) => ({id, text, image}))});
   });
 
-  const text = (maxLength: number) => ({type: 'string', maxLength, default: ''});
+  const text = {type: 'string', maxLength: DRAFT_TEXT, default: ''}, image = {type: 'string', default: '', pattern: `^$|${imagePattern}`}, yes = {type: 'boolean', default: false};
   const body = {schema: {body: {type: 'object', required: ['name', 'questions'], properties: {
     name: {type: 'string', maxLength: TEST_NAME},
     questions: {type: 'array', maxItems: MAX_TEST_QUESTIONS, items: {type: 'object', additionalProperties: false, required: ['id', 'answers'], properties: {
-      id: {type: 'string', minLength: 1, maxLength: 60}, text: text(TEXT.question), explanation: text(TEXT.explanation),
-      image: {type: 'string', default: '', pattern: `^$|${imagePattern}`},
+      id: {type: 'string', minLength: 1, maxLength: 60}, text, explanation: text, missing: text, photos: yes,
+      image,
       answers: {type: 'array', maxItems: MAX_ANSWERS, items: {type: 'object', additionalProperties: false, properties: {
-        text: text(TEXT.answer), description: text(TEXT.description), ok: {type: 'boolean', default: false}}}}}}}}}}};
+        text, image, description: text, ok: yes}}}}}}}}}};
   /** A draft is kept as it is, with mistakes too. */
   const read = (req: FastifyRequest) => {
     const b = req.body as {name: string; questions: TestQuestion[]};
-    const questions = b.questions.map((q) => ({id: q.id, text: q.text.trim(), image: q.image, explanation: q.explanation.trim(),
-      answers: q.answers.map((a) => ({text: a.text.trim(), ok: a.ok, description: a.description.trim()}))}));
+    const questions = b.questions.map((q) => ({id: q.id, text: q.text.trim(), image: q.image, photos: q.photos, missing: q.missing, explanation: q.explanation.trim(),
+      answers: q.answers.map((a) => ({text: a.text.trim(), image: a.image, ok: a.ok, description: a.description.trim()}))}));
     const name = b.name.trim();
     return {name, total: questions.length, ready: isReady(name, questions) ? 1 : 0, questions: JSON.stringify(questions)};
   };

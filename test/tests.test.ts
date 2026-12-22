@@ -7,7 +7,7 @@ import {buildApp} from '../server/app.ts';
 import {openDb} from '../server/db.ts';
 import {seed} from '../server/seed.ts';
 import type {Rooms} from '../server/live.ts';
-import {choiceOf, deal, isReady, isRight, problemOf} from '../shared/test.ts';
+import {choiceOf, deal, isReady, isRight, problemOf, testAnswer, testQuestion} from '../shared/test.ts';
 import type {TestQuestion} from '../shared/test.ts';
 
 let app: Awaited<ReturnType<typeof buildApp>>, db: ReturnType<typeof openDb>;
@@ -16,16 +16,16 @@ afterEach(async () => { await app.close(); db.close(); });
 const signIn = async (name: string) => `sid=${(await app.inject({method: 'POST', url: '/auth/demo', payload: {name, to: '/'}})).cookies.find((c) => c.name === 'sid')!.value}`;
 const call = async (cookie: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) => { const r = await app.inject({method, url, headers: {cookie}, payload}); return {...r.json(), code: r.statusCode, body: r.body}; };
 
-const q = (n: number, right = 1): TestQuestion => ({id: `q${n}`, text: `Question ${n}`, image: '', explanation: `SECRET-why-${n}`,
-  answers: Array.from({length: 4}, (_, i) => ({text: `${n}-${i < right ? 'yes' : 'no'}-${i}`, ok: i < right, description: i ? '' : `SECRET-about-${n}`}))});
+const q = (n: number, right = 1): TestQuestion => testQuestion({id: `q${n}`, text: `Question ${n}`, explanation: `SECRET-why-${n}`,
+  answers: Array.from({length: 4}, (_, i) => testAnswer({text: `${n}-${i < right ? 'yes' : 'no'}-${i}`, ok: i < right, description: i ? '' : `SECRET-about-${n}`}))});
 const make = async (cookie: string, questions: TestQuestion[], name = 'Titration') => (await call(cookie, 'POST', '/api/tests', {name, questions})).id as string;
 const publish = (cookie: string, id: string) => call(cookie, 'PUT', `/api/tests/${id}/public`, {public: true});
 /** Indices of the right options, known here by their texts. */
-const rightOf = (x: {options: {text: string}[]}) => x.options.flatMap((o, i) => (o.text.includes('yes') ? [i] : []));
+const rightOf = (x: {options: {text?: string}[]}) => x.options.flatMap((o, i) => (o.text!.includes('yes') ? [i] : []));
 
 describe('questions', () => {
   it('names the first thing to fix', () => {
-    const x = q(1), a = (text: string, ok = false) => ({text, ok, description: ''});
+    const x = q(1), a = (text: string, ok = false) => testAnswer({text, ok});
     expect(problemOf(x)).toBeNull();
     expect(problemOf({...x, text: ' '})).toBe('empty');
     expect(problemOf({...x, text: '', image: '/img/a.webp'})).toBeNull();
@@ -47,6 +47,42 @@ describe('questions', () => {
     const orders = new Set<string>();
     for (let i = 0; i < 40; i++) { const d = deal(q(1, 2)); expect(d.correct).toEqual(rightOf(d)); expect(d.multi).toBe(true); orders.add(d.options.map((o) => o.text).join()); expect(d.descriptions[d.options.findIndex((o) => o.text === '1-yes-0')]).toBe('SECRET-about-1'); }
     expect(orders.size).toBeGreaterThan(5);
+  });
+});
+
+describe('photo answers and drafts', () => {
+  const pics = (n: number, o: Partial<TestQuestion> = {}) => testQuestion({id: 'p', text: 'Find: A', photos: true, answers: Array.from({length: n}, (_, i) => testAnswer({text: 'SECRET-text', image: `/img/p${i}.webp`, ok: !i, description: `SECRET-name-${i}`})), ...o});
+  it('names what to fix', () => {
+    expect(problemOf(pics(3))).toBeNull();
+    expect(problemOf(pics(3, {missing: 'a.jpg'}))).toBe('missing');
+    expect(problemOf(pics(2, {answers: [testAnswer({image: '/img/a.webp', ok: true}), testAnswer({text: 'words'})]}))).toBe('noPhoto');
+    expect(problemOf(pics(2, {answers: [testAnswer({image: '/img/a.webp', ok: true}), testAnswer({image: '/img/a.webp'})]}))).toBe('same');
+    expect(problemOf(q(1))).toBeNull(); expect(problemOf({...q(1), text: 'x'.repeat(201)})).toBe('long');
+  });
+  it('a player gets only the photos until the answer', async () => {
+    const a = await signIn('Anna'), id = await make(a, [pics(4)]);
+    const started = await call('', 'POST', `/api/tests/${id}/play`, {}); expect(started.code).toBe(404);
+    const g = await call(a, 'POST', `/api/tests/${id}/play`, {});
+    expect(g.body).not.toMatch(/SECRET|correct/); expect(g.questions[0].options).toHaveLength(4); expect(g.questions[0].options.every((o: object) => Object.keys(o).join() === 'image')).toBe(true);
+    const right = g.questions[0].options.findIndex((o: {image: string}) => o.image === '/img/p0.webp');
+    expect((await call(a, 'POST', `/api/test-plays/${g.id}`, {i: 0, choice: [right]})).correct).toEqual([right]);
+  });
+  it('a long text is kept in a draft and does not let it be published', async () => {
+    const a = await signIn('Anna'), id = await make(a, [{...q(1), text: 'x'.repeat(900)}]);
+    expect((await call(a, 'GET', `/api/tests/${id}`)).questions[0].text).toHaveLength(900);
+    expect((await publish(a, id)).code).toBe(400);
+  });
+  it('quizzes saved before photo answers still open and play', async () => {
+    const a = await signIn('Anna'), id = await make(a, [q(1)]);
+    db.prepare('UPDATE tests SET questions = ? WHERE id = ?').run(JSON.stringify([{id: 'o', text: 'Old', image: '', explanation: '', answers: [{text: 'yes', ok: true, description: ''}, {text: 'no', ok: false, description: ''}]}]), id);
+    expect((await call(a, 'GET', `/api/tests/${id}`)).questions[0]).toMatchObject({photos: false, missing: '', answers: [{image: ''}, {image: ''}]});
+    expect((await call(a, 'POST', `/api/tests/${id}/play`, {})).questions[0].options.map((o: {text: string}) => o.text).sort()).toEqual(['no', 'yes']);
+  });
+  it('a game without questions gets no PIN', async () => {
+    const a = await signIn('Anna');
+    const {id} = await call(a, 'POST', '/api/decks', {name: 'Photos', cards: [1, 2, 3].map((i) => ({name: '', description: '', images: [`/img/p${i}.webp`]}))});
+    expect(await call(a, 'POST', '/api/live', {decks: [id], mode: 'mix', count: 10, seconds: 20})).toMatchObject({code: 400, error: 'No cards to play'});
+    expect((await call(a, 'GET', '/api/decks')).mine[0].play).toEqual({mix: 0, name: 0, find: 0, noName: 3});
   });
 });
 

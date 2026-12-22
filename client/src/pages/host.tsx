@@ -16,7 +16,7 @@ import {BoardResult, optionsClass} from './board-result.tsx';
 import {TestChoice, TestSeconds, TestSetup, usePlayable} from './test-play.tsx';
 import type {LibraryKind} from '../ui.tsx';
 import {Wager} from './wager.tsx';
-import {ModePicker, NameInstruction} from './play.tsx';
+import {ModePicker, NameInstruction, PlayCount, PlayNote, playCheck} from './play.tsx';
 
 const ALL = 9999;
 export function Host() {
@@ -37,7 +37,7 @@ export function Host() {
   }
   const all = [...(l.data?.mine ?? []), ...(l.data?.explore ?? [])];
   const chosen = all.filter((d) => s.decks.includes(d.id));
-  const total = chosen.reduce((n, d) => n + d.total, 0);
+  const check = playCheck(chosen, s.mode), total = check.can;
   const quizzes = tests.lists ? [...tests.lists.mine, ...tests.lists.explore] : [];
   const test = s.kind === 'tests' ? quizzes.find((x) => x.id === s.test) ?? quizzes[0] : undefined;
   const create = async () => {
@@ -51,8 +51,8 @@ export function Host() {
   const start = <div className="create">{error && <p className="error" role="alert">{error}</p>}<Main disabled={!(test ?? total) || !online} onClick={() => void create()}>{tr("Create game", "Создать игру")}</Main></div>;
   return <Stage className="host-setup" minZoom={1}><header><IconButton label={tr("Back", "Назад")} icon={ChevronLeft} size={28} onClick={() => go('/multiplayer')} /><h1>{tr("Host a game", "Провести игру")}</h1><LanguageSwitch /></header>{s.kind === 'tests' ? <main className="tests-host"><div className="decks-side">{tabs}<div className="decks-list">{tests.error && !tests.data ? <Failed error={tests.error} again={tests.again} /> : !tests.lists ? <Waiting slow={tests.slow} /> : <TestChoice lists={tests.lists} value={test} onChange={(id) => setS({...s, test: id})} />}</div></div>
     {test && <TestSetup test={test}><TestSeconds value={s.seconds} onChange={(seconds) => setS({...s, seconds})} />{start}</TestSetup>}</main> : l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <main>
-    <DeckTiles groups={groupsOf(l.data)} value={s.decks} onChange={(decks) => setS({...s, decks})} size={64} top={tabs} />
-    <div className="setup"><div className="host-options"><ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} />
+    <DeckTiles groups={groupsOf(l.data)} value={s.decks} onChange={(decks) => { setError(''); setS({...s, decks}); }} size={64} top={tabs} />
+    <div className="setup"><div className="host-options">{check.can < check.total && <section className="host-check"><PlayCount c={check} /><PlayNote c={check} /></section>}<ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} />
       <section><h2>{tr("Questions", "Вопросы")}</h2><Segments key={total} label={tr("Questions", "Вопросы")} value={total && s.count >= total ? ALL : s.count} options={[...[10, 20].filter((n) => !total || n < total).map((n): [number, string] => [n, String(n)]), [ALL, tr("All", "Все")] as [number, string]]} custom={{min: 1, max: Math.max(total, 1)}} onChange={(count) => setS({...s, count})} /></section>
       <section><h2>{tr("Seconds per question", "Секунд на вопрос")}</h2><Segments label={tr("Seconds per question", "Секунд на вопрос")} value={s.seconds} options={[[10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(seconds) => setS({...s, seconds})} /></section>
     </div>
@@ -111,10 +111,10 @@ export function Board() {
   const q = s.q!;
   if (s.phase === 'result') return <><Stage>{head}<BoardResult key={s.i} s={s} next={() => live.send({t: 'next', i: s.i})} /></Stage>{dialog}</>;
   const answered = <span aria-label={tr(`${s.answered} of ${s.count} answered`, `Ответили ${s.answered} из ${s.count}`)}><Icon data={Persons} size={36} /> {s.answered} / {s.count}</span>;
-  if (q.kind === 'test') return <><Stage>{head}<main className="board-test">
+  if (q.kind === 'test') return <><Stage>{head}<main className={`board-test ${q.options.some((o) => o.image) ? 'pics' : ''}`}>
     {q.prompt.text && <h1 className={q.prompt.text.length > 70 ? 'long' : ''}>{q.prompt.text}</h1>}
     <div className="res-main">{q.prompt.image && <div className="res-pic"><ZoomPic src={q.prompt.image} /></div>}
-      <div className={optionsClass(q.options)}>{q.options.map((o, i) => <div key={i} className="res-opt">{o.text}</div>)}</div></div>
+      <div className={optionsClass(q.options)}>{q.options.map((o, i) => <div key={i} className="res-opt">{o.image ? <ZoomPic src={o.image} alt={`${tr('Photo', 'Фото')} ${i + 1}`} /> : o.text}</div>)}</div></div>
     <footer><span>{q.multi && tr('Select all that apply', 'Выберите все верные варианты')}</span>{answered}</footer></main></Stage>{dialog}</>;
   return <><Stage>{head}
     <NameInstruction q={q} />

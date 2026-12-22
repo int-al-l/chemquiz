@@ -36,7 +36,7 @@ export function matchPhoto(photos: Photos, name: string) {
 }
 
 // Excel stores floating pictures in drawing anchors and in-cell pictures in rich values.
-export function workbookPhotos(bytes: ArrayBuffer, rows: unknown[][]): Photos {
+export function workbookPhotos(bytes: ArrayBuffer, rows: unknown[][], column = 2): Photos {
   const files = unpack(bytes, true);
   const photos: Photos = new Map();
   const xml = (path: string) => files[path] ? new DOMParser().parseFromString(strFromU8(files[path]), 'application/xml') : undefined;
@@ -55,7 +55,8 @@ export function workbookPhotos(bytes: ArrayBuffer, rows: unknown[][]): Photos {
     if (!path || !image.test(path) || !files[path] || !Number.isInteger(row) || row < 0 || row > 10000) return;
     while (rows.length <= row) rows.push([]);
     const name = 'Excel-' + (row + 1) + '-' + path.split('/').pop();
-    rows[row][2] = name;
+    while (rows[row].length < column) rows[row].push('');
+    rows[row][column] = name;
     photos.set(key(name), photo(files[path], name));
   }
   const book = 'xl/workbook.xml';
@@ -65,7 +66,7 @@ export function workbookPhotos(bytes: ArrayBuffer, rows: unknown[][]): Photos {
   if (drawing) {
     const links = relations(drawing);
     for (const from of nodes(xml(drawing), 'from')) {
-      if (nodes(from, 'col')[0]?.textContent !== '2') continue;
+      if (nodes(from, 'col')[0]?.textContent !== String(column)) continue;
       const id = ref(nodes(from.parentElement ?? undefined, 'blip')[0], 'embed');
       attach(Number(nodes(from, 'row')[0]?.textContent), links.get(id));
     }
@@ -80,9 +81,10 @@ export function workbookPhotos(bytes: ArrayBuffer, rows: unknown[][]): Photos {
     const richIds = nodes(meta, 'rvb').map(el => Number(ref(el, 'i')));
     for (const cell of nodes(doc, 'c')) {
       const addr = ref(cell, 'r');
-      if (!/^C\d+$/.test(addr) || !ref(cell, 'vm')) continue;
+      const [, letters, line] = /^([A-Z]+)(\d+)$/.exec(addr) ?? [];
+      if (letters !== String.fromCharCode(65 + column) || !ref(cell, 'vm')) continue;
       const i = indices[Number(ref(cell, 'vm')) - 1];
-      attach(Number(addr.slice(1)) - 1, values[richIds[i] ?? i]);
+      attach(Number(line) - 1, values[richIds[i] ?? i]);
     }
   }
   return photos;

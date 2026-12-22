@@ -3,11 +3,12 @@ import {createContext, useContext, useEffect, useState} from 'react';
 import {Link, Navigate, Outlet, useMatch, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Button, Icon} from '@gravity-ui/uikit';
 import {TEST_ICON} from '../../../shared/test.ts';
-import {Bookmark, BookmarkFill, Check, ChevronLeft, Ellipsis, Plus} from '../icons.ts';
+import {Bookmark, BookmarkFill, Check, ChevronLeft, Ellipsis, Layers, Plus} from '../icons.ts';
 import {api, matches} from '../api.ts';
 import type {AllTests, TestBrief, TestFull} from '../api.ts';
 import {currentLabels, tr, useI18n} from '../i18n.tsx';
 import {Ask, DeckIcon, Failed, IconButton, InFrame, KindTabs, Main, Page, Panel, Pic, Search, Second, TopBar, Waiting, signIn, useLoad, useSession, useWide} from '../ui.tsx';
+import {QuizFromDecks} from './quiz-from-decks.tsx';
 import './tests.css';
 
 export const useTests = () => useLoad(() => api<AllTests>('/api/tests'), 'tests');
@@ -39,10 +40,20 @@ function Frame() {
     <KindTabs value="tests" onChange={() => go('/decks')} />
     <Search value={q} onChange={setQ} label={tr('Search quizzes', 'Поиск квизов')} />
     <div className="side-rows">{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <>
-      {user ? <><div className="side-title"><h2>{tr('My quizzes', 'Мои квизы')}</h2><Link className="link" to="/quizzes/new"><Icon data={Plus} size={18} />{tr('New quiz', 'Новый квиз')}</Link></div>{mine.map(row)}</> : <SignInRow />}
+      {user ? <><div className="side-title"><h2>{tr('My quizzes', 'Мои квизы')}</h2><NewQuiz /></div>{mine.map(row)}</> : <SignInRow />}
       {explore.length > 0 && <><div className="side-title"><h2>{tr('Explore', 'Каталог')}</h2></div>{explore.map(row)}</>}
       {!!q.trim() && !(mine.length + explore.length) && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</>}</div></nav>
     <InFrame.Provider value><List.Provider value={l}><Outlet /></List.Provider></InFrame.Provider></div></div>;
+}
+/** A blank quiz or one made from decks. */
+function NewQuiz({phone}: {phone?: boolean}) {
+  const [open, setOpen] = useState<'' | 'menu' | 'decks'>('');
+  const title = tr('New quiz', 'Новый квиз');
+  const toggle = () => setOpen(open ? '' : 'menu');
+  return <><span className={`menu-wrap new-quiz ${phone ? 'up' : ''}`}>{phone ? <Main onClick={toggle}>{title}</Main> : <button type="button" className="link" aria-expanded={open === 'menu'} onClick={toggle}><Icon data={Plus} size={18} />{title}</button>}
+    {open === 'menu' && <><button type="button" className="veil" aria-label={tr('Close menu', 'Закрыть меню')} onClick={() => setOpen('')} />
+      <nav className="menu" aria-label={title}><Link to="/quizzes/new"><Icon data={Plus} size={18} />{tr('Blank quiz', 'Пустой квиз')}</Link><button type="button" onClick={() => setOpen('decks')}><Icon data={Layers} size={18} />{tr('From decks', 'Из колод')}</button></nav></>}</span>
+    {open === 'decks' && <QuizFromDecks onClose={() => setOpen('')} />}</>;
 }
 const SignInRow = () => <div className="side-title off"><span><Icon data={Plus} size={18} />{tr('New quiz', 'Новый квиз')}</span><button className="link" onClick={() => signIn('/quizzes/new')}>{tr('Sign in', 'Войти')}</button></div>;
 
@@ -60,7 +71,7 @@ function PhoneList() {
   const q = p.get('q') ?? '';
   const mine = found(l.data?.mine ?? [], q), explore = found(l.data?.explore ?? [], q);
   const rows = (list: TestBrief[]) => <div className="test-rows">{list.map((x) => <Row key={x.id} x={x} />)}</div>;
-  return <Page className="tests" title={tr('Library', 'Библиотека')} back="/" foot={user && <Main to="/quizzes/new">{tr('New quiz', 'Новый квиз')}</Main>}>
+  return <Page className="tests" title={tr('Library', 'Библиотека')} back="/" foot={user && <NewQuiz phone />}>
     <KindTabs value="tests" onChange={() => go('/decks', {replace: true})} />
     <Search value={q} onChange={(v) => setP(v ? {q: v} : {}, {replace: true})} label={tr('Search quizzes', 'Поиск квизов')} />
     {l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <>
@@ -108,7 +119,8 @@ export function Test() {
           <Icon data={d.saved ? BookmarkFill : Bookmark} size={20} />{d.saved ? tr('Saved', 'Сохранено') : tr('Save', 'Сохранить')}</Button>}</div>
     {error && <p className="error" role="alert">{error}</p>}
     <ol className="test-questions">{d.questions.map((q, i) => <li key={q.id}><span>{i + 1}</span><div className="grow">{q.text && <b>{q.text}</b>}
-      {q.answers?.filter((a) => a.ok && a.text).map((a, n) => <span className="right" key={n}><Icon data={Check} size={16} />{a.text}</span>)}</div>{q.image && <span className="mini"><Pic src={q.image} /></span>}</li>)}</ol>
+      {q.photos ? <span className="right">{q.answers?.filter((a) => a.ok && a.image).map((a) => <span className="mini" key={a.image}><Pic src={a.image} alt={a.description} /></span>)}</span>
+        : q.answers?.filter((a) => a.ok && a.text).map((a, n) => <span className="right" key={n}><Icon data={Check} size={16} />{a.text}</span>)}</div>{q.image && <span className="mini"><Pic src={q.image} /></span>}</li>)}</ol>
     <Ask open={panel === 'delete'} title={tr('Delete quiz?', 'Удалить квиз?')} note={questionsN(d.total)} yes={tr('Delete', 'Удалить')} no={tr('Cancel', 'Отмена')} onNo={() => setPanel('')} onYes={() => void remove(d.id)} />
     <Ask open={panel === 'remove'} title={tr('Remove from My quizzes?', 'Убрать из «Моих квизов»?')} yes={tr('Remove', 'Убрать')} no={tr('Cancel', 'Отмена')} onNo={() => setPanel('')} onYes={() => void remove(d.saved!)} />
     <Panel open={panel === 'signin'} title={tr('Sign in to save quizzes', 'Войдите, чтобы сохранять квизы')} onClose={() => setPanel('')}><Main disabled={!online} onClick={() => signIn(`/q/${d.id}?save=1`)}>{tr('Continue with Odan', 'Войти через Odan')}</Main></Panel>

@@ -1,7 +1,9 @@
 import {workbookPhotos, type Photos} from './import-photos.ts';
 // Lists of cards: rows pasted from Excel, Google Sheets or Numbers, .csv and .txt files, .xlsx files, Quizlet and Anki exports.
-// Column A: term, B: definition, C: a link to a picture. Other columns are not used.
+// Column A: term, B: definition, C: a photo. For a table with more columns see import-quiz.ts.
 export interface Row {name: string; description: string; image: string; /** Line of the row in the text, from 1. */ line: number}
+/** All cells of one row, cleaned from HTML. */
+export interface RawRow {cells: string[]; line: number; html: boolean}
 
 const HEAD_A = ['термин', 'название', 'вопрос', 'term', 'terms', 'word', 'words', 'front', 'question', 'name'], HEAD_B = ['определение', 'описание', 'ответ', 'definition', 'definitions', 'meaning', 'back', 'answer', 'description'];
 const ANKI_SEP: Record<string, string> = {tab: '\t', comma: ',', semicolon: ';', space: ' ', pipe: '|', colon: ':'};
@@ -41,7 +43,8 @@ function separator(line: string) {
   return bare.includes('\t') ? '\t' : bare.includes(';') ? ';' : bare.includes(',') ? ',' : '\t';
 }
 
-export function parseRows(text: string): Row[] {
+/** Reads the cells and knows nothing about what they mean. Empty rows are left out, the others keep their line numbers. */
+export function readCells(text: string): RawRow[] {
   const t = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   let i = 0, line = 1, sep = '', html = false;
   // Anki "Notes in Plain Text": lines with # at the start say how the rest is written.
@@ -56,34 +59,44 @@ export function parseRows(text: string): Row[] {
     i = end < 0 ? t.length : end + 1; line++;
   }
   if (!sep) sep = separator(t.slice(i, t.indexOf('\n', i) < 0 ? t.length : t.indexOf('\n', i)));
-  const out: Row[] = [];
-  let first = true;
+  const out: RawRow[] = [];
   while (i < t.length) {
     const at = line;
     const [all, next] = cellsAt(t, i, sep);
     line += (t.slice(i, Math.min(next, t.length)).match(/\n/g) ?? []).length;
     i = next;
     const cells = all.filter((_, k) => !skip.has(k)).map((c) => (html || /<br\s*\/?>|<\/?(b|i|u|div|span|p)\b/i.test(c) ? plain(c) : c));
-    const [a = '', b = '', c = ''] = cells;
-    if (!cells.some((x) => x.trim())) continue;
+    if (cells.some((x) => x.trim())) out.push({cells, line: at, html: html || /<br/i.test(all.join(''))});
+  }
+  return out;
+}
+export const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
+export const lines = (s: string, html: boolean) => (html ? s : s.replace(/\n/g, ' ')).replace(/[^\S\n]+/g, ' ').replace(/ *\n */g, '\n').trim();
+
+export function parseRows(text: string): Row[] {
+  const out: Row[] = [];
+  let first = true;
+  for (const {cells: [a = '', b = '', c = ''], line, html} of readCells(text)) {
     // A row of column names is not a card.
     if (first && HEAD_A.includes(a.trim().toLowerCase()) && HEAD_B.includes(b.trim().toLowerCase())) { first = false; continue; }
     first = false;
-    out.push({name: a.replace(/\s+/g, ' ').trim().slice(0, 200), description: (html || /<br/i.test(all.join("")) ? b : b.replace(/\n/g, " ")).replace(/[^\S\n]+/g, ' ').replace(/ *\n */g, '\n').trim().slice(0, 2000), image: c.trim(), line: at});
+    out.push({name: oneLine(a).slice(0, 200), description: lines(b, html).slice(0, 2000), image: c.trim(), line});
   }
   return out;
 }
 
 /** A row becomes a card when it has a term or a link to a picture. */
-export const usable = (r: Row) => !!r.name || isLink(r.image);
+/** A row without a name and a photo gives no card. */
+export const usable = (r: Row) => !!r.name || !!r.image;
 
 /** The first sheet of an .xlsx file as tab-separated text, so that it is read the same way as a pasted table. */
 export function sheetText(rows: unknown[][]): string {
   const q = (v: unknown) => { const s = v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? ''); return /["\n\t]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
-  return rows.map((r) => [q(r[0]), q(r[1]), q(r[2])].join('\t')).join('\n');
+  return rows.map((r) => Array.from(r, q).join('\t').replace(/\t+$/, '')).join('\n');
 }
 
-export async function sheetRows(file: File, photos: Photos = new Map()): Promise<string> {
+/** `column` says where the photos of the table stand, from 0. */
+export async function sheetRows(file: File, photos: Photos, column: (rows: unknown[][]) => number): Promise<string> {
   if (!/\.xlsx$/i.test(file.name)) {
     const b = await file.arrayBuffer();
     // UTF-8; Excel in Russia saves .csv in windows-1251.
@@ -92,6 +105,6 @@ export async function sheetRows(file: File, photos: Photos = new Map()): Promise
   const {readSheet} = await import('read-excel-file/browser');
   const bytes = await file.arrayBuffer();
   const rows = await readSheet(bytes);
-  for (const [name, photo] of workbookPhotos(bytes, rows)) photos.set(name, photo);
+  for (const [name, photo] of workbookPhotos(bytes, rows, column(rows))) photos.set(name, photo);
   return sheetText(rows);
 }

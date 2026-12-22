@@ -8,7 +8,8 @@ import type {FastifyReply, FastifyRequest} from 'fastify';
 import cookie from '@fastify/cookie';
 import fstatic from '@fastify/static';
 import websocket from '@fastify/websocket';
-import type {Card} from '../shared/quiz.ts';
+import {playable} from '../shared/quiz.ts';
+import type {Card, Playable} from '../shared/quiz.ts';
 import {makeWagerBoard, WAGER_DECKS} from '../shared/wagerBoard.ts';
 import {deckName, libraryCard, localCard, localFolder} from './catalog.ts';
 import {auth} from './auth.ts';
@@ -76,10 +77,19 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   const folders = folderStore(db);
   /** A link opens any deck; a deleted one stays only with those who saved it. */
   const visible = (id: string, u: User | null) => { const d = deckRow(id); return d && (!d.deleted || has(u, id)) ? d : undefined; };
+  // Counted once for every version of a deck: the lists ask for it on every page.
+  const counted = new Map<string, {at: number; play: Playable}>();
+  const playOf = (d: Deck, ru: boolean) => {
+    const key = d.id + (ru ? '/ru' : '/en'), old = counted.get(key);
+    if (old?.at === d.updated_at) return old.play;
+    const play = playable(cardsOf(d.id, ru));
+    counted.set(key, {at: d.updated_at, play});
+    return play;
+  };
   const brief = (d: Deck, ru: boolean) => {
     const total = (db.prepare('SELECT COUNT(*) c FROM cards WHERE deck_id = ?').get(d.id) as {c: number}).c;
     const name = deckName(d, ru), otherName = deckName(d, !ru);
-    return {id: d.id, name, icon: d.icon, total, ...(otherName !== name && {otherName})};
+    return {id: d.id, name, icon: d.icon, total, play: playOf(d, ru), ...(otherName !== name && {otherName})};
   };
 
   // ---- person
@@ -352,6 +362,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
       if (d && (d.public || (u && (d.owner_id === u.id || has(u, id))) || folders.inPublic(id))) list.push({id, name: deckName(d, ru), icon: d.icon, cards: cardsOf(id, ru)});
     }
     if (!list.some((d) => d.cards.length)) return reply.code(400).send({error: 'Choose a deck'});
+    if (!Rooms.canPlay(list, b.mode)) return reply.code(400).send({error: 'No cards to play'});
     const r = rooms.create(u?.id ?? null, list, b);
     reply.code(201).send({pin: r.pin, key: r.key});
   });

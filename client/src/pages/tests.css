@@ -238,3 +238,106 @@ button.test-opt.on i { border-color: #262626; background: #262626; }
   .test-editor .split > main { padding-inline: 20px; }
   .test-name { font-size: 18px; }
 }
+
+/* ---- a new quiz: blank or from decks */
+.new-quiz .menu { width: 200px; }
+.new-quiz.up { display: block; }
+.new-quiz.up .menu { top: auto; bottom: calc(100% + 8px); left: 0; width: 100%; }
+.import-add { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.test-editor .side-title > span { display: flex; }
+
+@media (min-width: 640px) and (max-width: 899px) {
+  .test-editor .side-title { flex-wrap: wrap; padding-right: 8px; }
+  .test-editor .side-title > span { margin-left: -4px; }
+  .test-editor .side-title .link { padding: 0 4px; font-size: 15px; }
+}
+
+/* ---- answers with photos */
+.answers-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.answers-head .seg { width: 200px; flex: none; padding: 3px; }
+.test-form > .error { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; overflow-wrap: anywhere; }
+.test-form > .error > span { width: 100%; }
+.answer-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.photo-answer { position: relative; height: 128px; border: 1px solid rgba(0, 0, 0, .22); border-radius: 12px; background: #fff; }
+.photo-answer > .pic { position: absolute; inset: 14px 34px 10px; width: calc(100% - 68px); height: calc(100% - 24px); }
+.photo-answer.none { border-style: dashed; border-color: rgba(0, 0, 0, .45); color: var(--soft); }
+.photo-answer .fill { position: absolute; inset: 0; width: 100%; border: 0; background: none; color: inherit; display: grid; place-items: center; }
+.photo-answer .tick-box { position: absolute; left: 0; top: 0; height: 44px; }
+.photo-answer .tick-box span { background: #fff; }
+.photo-answer .tick-box[aria-pressed=true] span { background: var(--green); }
+.photo-answer .icon-btn { position: absolute; right: 0; top: 0; color: var(--soft); }
+.answer-photos .about { margin-top: 6px; min-height: 40px; padding-inline: 12px; font-size: 14px; }
+.add-photos { padding: 8px; font-weight: 500; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.test-opts:has(> .test-opt > .pic) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.photos .test-opts { flex: 1 0 auto; grid-auto-rows: minmax(112px, 1fr); }
+.test-opt:has(> .pic) { position: relative; padding: 0; }
+.test-opt > .pic { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); }
+.test-opt > .pic ~ i, button.test-opt:has(> .pic) i { position: absolute; z-index: 1; right: 8px; top: 8px; }
+div.test-opt > .pic ~ i:not(:empty) { width: 30px; height: 30px; border-radius: 8px; background: #fff; }
+.photos .test-side:not(:has(.test-foot)) { padding-bottom: 20px; }
+.right .mini { margin-top: 0; }
+.right:has(.mini) { align-items: center; flex-wrap: wrap; }
+.right:has(.mini) svg { margin: 0; }
+@media (max-width: 639px) {
+  .photos.with-pic .test-pic { flex: none; height: clamp(110px, 100dvh - 600px, 200px); min-height: 0; }
+  .quiz-example :is(th, td):nth-child(3) { display: none; }
+  .add-photos:nth-child(odd) { grid-column: 1 / -1; height: 56px; flex-direction: row; }
+}
+@media (min-width: 640px) {
+  .answer-photos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .photo-answer { height: 150px; }
+  .test-q.photos:not(.with-pic) { width: min(840px, 100%); }
+  .test-q.photos:not(.with-pic) .test-opts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .test-q.photos .test-opts { flex: 1 1 0; min-height: 0; max-height: 540px; grid-auto-rows: minmax(90px, 1fr); }
+}
+
+/* ---- import of a quiz */
+.quiz-rows { min-height: 160px; border: 1px solid var(--line); border-radius: 12px; overflow-y: auto; }
+.quiz-rows > p { padding: 10px 14px; font-size: 16px; line-height: 22px; font-weight: 600; }
+.quiz-rows > p .error { font-weight: 500; }
+.quiz-rows li { padding: 10px 14px; border-top: 1px solid var(--line); display: flex; gap: 12px; font-size: 14px; line-height: 20px; }
+.quiz-rows li > span:first-child { min-width: 16px; color: var(--soft); font-size: 15px; font-weight: 600; }
+.quiz-rows li .grow { min-width: 0; overflow-wrap: anywhere; }
+.quiz-rows li .grow > * { display: block; }
+.quiz-rows b { font-size: 16px; line-height: 22px; font-weight: 500; }
+.quiz-rows li .grow > span { position: relative; padding-left: 22px; color: #555; }
+.quiz-rows li .grow > .yes { color: var(--green); }
+.quiz-rows .yes .g-icon { position: absolute; left: 0; top: 2px; }
+.quiz-rows .mini { flex: none; display: grid; place-items: center; color: var(--soft); }
+.quiz-rows .mini .pic, .photo-change .mini .pic { object-fit: contain; }
+.quiz-example { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; overflow-y: auto; }
+.quiz-example h3, .from-options h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
+.quiz-example .scroll { max-width: 100%; overflow-x: auto; flex: none; }
+.quiz-example table { border-collapse: collapse; font-size: 14px; line-height: 19px; }
+.quiz-example :is(th, td) { padding: 8px; border: 1px solid #ddd; text-align: left; vertical-align: top; }
+.quiz-example th { background: #f3f3f3; font-weight: 600; }
+.quiz-example p { color: var(--soft); font-size: 15px; line-height: 21px; }
+.quiz-example .link { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---- a quiz from decks */
+.from-options { min-height: 0; display: flex; flex-direction: column; gap: 20px; }
+.from-options section { display: flex; flex-direction: column; gap: 8px; }
+.from-options .chosen { flex: none; }
+.from-example { padding: 14px; border: 1px solid var(--line); border-radius: 12px; display: flex; gap: 14px; }
+.from-example > .pic-box { position: relative; width: 108px; min-height: 120px; flex: none; border: 1px solid var(--line); border-radius: 8px; }
+.from-example .pic-box .pic { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
+.from-example .grow { min-width: 0; }
+.from-example b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 16px; line-height: 21px; font-weight: 600; overflow-wrap: anywhere; }
+.from-example .grow > div { margin-top: 8px; display: grid; gap: 6px; }
+.from-example .grow > div > span { min-height: 32px; padding: 5px 10px; border: 1px solid #ddd; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.from-example .grow > div > .ok { border-color: var(--green); background: var(--green-bg); color: var(--green); font-weight: 500; }
+.from-example .grow > .photos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.from-example .grow > .photos > span { position: relative; height: 92px; padding: 0; }
+.from-example .photos .pic { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
+.from-example .photos .g-icon { position: absolute; right: 4px; top: 4px; }
+.from-decks .panel-foot .error { margin: 0 auto 0 0; align-self: center; }
+@media (min-width: 640px) {
+  .from-decks .part, .from-options { overflow-y: auto; padding: 2px; }
+  .panel.from-decks .panel-foot .g-button { width: auto; min-width: 260px; }
+}
+
+/* ---- check before a game */
+.play-note { padding: 12px 14px; border-radius: 10px; background: #fff3e2; color: var(--ink); font-size: 15px; line-height: 21px; }
+.play-note.none { background: var(--red-bg); }
+.setup .host-check { gap: 8px; }
+.host-check small { font-size: 17px; line-height: 24px; }

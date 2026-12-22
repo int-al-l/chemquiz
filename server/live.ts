@@ -4,7 +4,7 @@ import type {WebSocket} from 'ws';
 import {FREE_AVATARS, starterAvatar} from '../shared/level.ts';
 import avatars from '../shared/avatars.json' with {type: 'json'};
 import {MAX_STREAK, points} from '../shared/points.ts';
-import {clampInt, makeQuiz} from '../shared/quiz.ts';
+import {clampInt, makeQuiz, playable} from '../shared/quiz.ts';
 import type {Card, Mode, Question} from '../shared/quiz.ts';
 import {RESULT_SECONDS} from '../shared/proposals.ts';
 import type {SavedQuestion} from '../shared/history.ts';
@@ -320,7 +320,8 @@ export class Room {
   private snapshot(q: Question | TestDealt): SavedQuestion {
     const {prompt, kind, correct} = q;
     if (q.kind === 'test') return {prompt, kind, correct, explanation: q.explanation,
-      options: q.options.map(({text}, i) => ({text, ...(q.descriptions[i] && {card: {name: text, description: q.descriptions[i], images: []}})}))};
+      options: q.options.map(({text, image}, i) => ({text, image, ...(q.descriptions[i] && {card: text === undefined
+        ? {name: q.descriptions[i], description: '', images: [image!]} : {name: text, description: q.descriptions[i], images: []}})}))};
     const scenario = this.cards.get(q.cardId)?.lesson?.wrong;
     const options = q.options.map(({cardId, text, image}, i) => {
       if (scenario && i !== correct) return {text};
@@ -340,7 +341,7 @@ export class Room {
   }
   /** For the board: what opens below when an option is pressed. null: the option has nothing to add. */
   private about(q: Question | TestDealt) {
-    if (q.kind === 'test') return q.options.map(({text}, i) => (q.descriptions[i] ? {name: text, description: q.descriptions[i]} : null));
+    if (q.kind === 'test') return q.options.map(({text}, i) => (q.descriptions[i] ? {name: text ?? '', description: q.descriptions[i]} : null));
     const scenario = this.cards.get(q.cardId)?.lesson?.wrong;
     return q.options.map(({cardId, text, image}, i) => {
       if (scenario) return i === q.correct ? {name: text!, description: '', lesson: this.review(cardId).lesson} : null;
@@ -398,6 +399,8 @@ export class Room {
 
 const send = (ws: WebSocket, m: object) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 
+const modeOf = (v: unknown): Mode => (['mix', 'name', 'find'] as const).find((m) => m === v) ?? 'mix';
+
 export class Rooms {
   private map = new Map<string, Room>();
   private readonly report: (g: Finished) => void;
@@ -406,13 +409,15 @@ export class Rooms {
     let pin: string;
     do pin = String(randomInt(100_000, 1_000_000)); while (this.map.has(pin));
     const cards = decks.reduce((n, d) => n + d.cards.length, 0);
-    const mode = (['mix', 'name', 'find'] as const).find((m) => m === s.mode) ?? 'mix';
+    const mode = modeOf(s.mode);
     const room = new Room(pin, hostUser, decks, {mode, count: clampInt(s.count, 1, cards, Math.min(10, cards)), seconds: clampInt(s.seconds, 5, 120, 20), ...kind}, () => this.map.delete(pin), this.report);
     this.map.set(pin, room);
     return room;
   }
   get(pin: string) { return this.map.get(pin); }
   get size() { return this.map.size; }
+  /** Whether decks can give at least one question in this mode. */
+  static canPlay(decks: Source[], mode: unknown) { const m = modeOf(mode); return decks.some((d) => playable(d.cards)[m] > 0); }
 
   connect(ws: WebSocket, user: {id: number; avatar: number} | null) {
     let room: Room | undefined;

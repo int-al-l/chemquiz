@@ -1,5 +1,5 @@
 import {ZoomChoice, ZoomPic} from '../zoom.tsx';
-import {tr, useI18n, currentLabels} from '../i18n.tsx';
+import {tr, ruPlural, useI18n, currentLabels} from '../i18n.tsx';
 import {useEffect, useEffectEvent, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
@@ -36,6 +36,20 @@ export function ModePicker({chosen, mode, onChange}: {chosen: DeckBrief[]; mode:
   if (chosen.length && chosen.every(d => d.id === 'safety-ru' || d.id === 'element-names'))
     return <section><h2>{chosen.length === 1 && chosen[0].id === 'safety-ru' ? t('Lab scenarios', 'Ситуации в лаборатории') : t('Multiple choice', 'Выбор ответа')}</h2><p>{t('Choose one answer, then read the explanation.', 'Выберите один ответ. Затем можно прочитать пояснение.')}</p></section>;
   return <section><h2>{t('Mode', 'Режим')}</h2><Segments label={t('Mode', 'Режим')} value={mode} options={modes} onChange={onChange} note={modeNote[mode]} /></section>;
+}
+/** How many cards the game can ask in this mode, and why not all of them. */
+export function playCheck(chosen: DeckBrief[], mode: Mode) {
+  const sum = (f: (d: DeckBrief) => number) => chosen.reduce((n, d) => n + f(d), 0);
+  const total = sum((d) => d.total), can = sum((d) => d.play[mode]), noName = sum((d) => d.play.noName);
+  return {total, can, noName, alone: total - can - noName};
+}
+type Check = ReturnType<typeof playCheck>;
+export const PlayCount = ({c}: {c: Check}) => <small className={c.total && !c.can ? 'error' : ''}>{c.can === c.total ? cards(c.total)
+  : c.can ? tr(`${c.can} of ${cards(c.total)} can be played`, `В игре ${c.can} из ${c.total} ${ruPlural(c.total, 'карточки', 'карточек', 'карточек')}`) : tr(`None of ${cards(c.total)} can be played`, `Для игры не подходит ни одна карточка из ${c.total}`)}</small>;
+export function PlayNote({c}: {c: Check}) {
+  if (c.can === c.total) return null;
+  return <p className={`play-note ${c.can ? '' : 'none'}`} role="status">{[c.noName && tr(`${cards(c.noName)} ${c.noName === 1 ? 'has' : 'have'} no name.`, `Без названия: ${cards(c.noName)}.`),
+    c.alone && tr(`${cards(c.alone)} ${c.alone === 1 ? 'has' : 'have'} no other cards to choose from.`, `Не из чего составить варианты: ${cards(c.alone)}.`)].filter(Boolean).join(' ')}</p>;
 }
 const ALL = 9999;
 
@@ -86,14 +100,14 @@ function PlayCards({tabs}: {tabs: ReactNode}) {
   const whole = wholeFolder(folders, chosen.map((d) => d.id));
   const title = chosen.length === 1 ? chosen[0].name : whole?.name ?? (chosen.length ? currentLabels().decks(chosen.length) : tr('No decks', 'Нет колод'));
   const icons = (size: number) => <span className="icons">{whole && chosen.length > 1 ? <FolderIcon icon={whole.icon} size={size} /> : chosen.slice(0, 3).map((d) => <DeckIcon key={d.id} icon={d.icon} size={size} />)}</span>;
-  const total = chosen.reduce((n, d) => n + d.total, 0);
+  const check = playCheck(chosen, s.mode), total = check.can;
   const start = async (only?: string[]) => {
     setBusy(true); setError('');
     try {
       const decks = game?.decks ?? await Promise.all(s.decks.map((id) => api<DeckFull>(`/api/decks/${id}`)));
       store.set('play', s);
       const q = makeQuiz(decks.map((d) => d.cards), s.mode, s.count === ALL ? total : clampInt(s.count, 1, total, 10), only);
-      if (!q.length) setError(tr('Add card names to play a quiz.', 'Чтобы начать квиз, добавьте названия карточек.'));
+      if (!q.length) setError(currentLabels().errorText({message: 'No cards to play'}));
       else setGame({decks, round: (game?.round ?? 0) + 1, q});
     } catch (e) { setError(currentLabels().errorText(e as Error)); }
     setBusy(false);
@@ -103,12 +117,12 @@ function PlayCards({tabs}: {tabs: ReactNode}) {
   const counts = <Segments key={total} label={tr("Questions", "Вопросы")} value={total && s.count >= total ? ALL : s.count} options={[...[10, 20].filter((n) => !total || n < total).map((n): [number, string] => [n, String(n)]), [ALL, tr("All", "Все")] as [number, string]]} custom={{min: 1, max: Math.max(total, 1)}} onChange={(count) => setS({...s, count})} />;
   if (wide) return <Page wide title={tr("Play", "Играть")} back={back} className="setup">{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !data ? <Waiting slow={l.slow} /> : <>
     <DeckTiles groups={groupsOf(data)} value={s.decks} onChange={(decks) => setS({...s, decks})} size={56} top={tabs} />
-    <div className="opts-side"><div className="chosen-top">{icons(56)}<span><b>{title}</b><small>{cards(total)}</small></span></div><ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} /><section><h2>{tr("Questions", "Вопросы")}</h2>{counts}</section>
+    <div className="opts-side"><div className="chosen-top">{icons(56)}<span><b>{title}</b><PlayCount c={check} /></span></div><PlayNote c={check} /><ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} /><section><h2>{tr("Questions", "Вопросы")}</h2>{counts}</section>
       <section><h2>{tr("Seconds per question", "Секунд на вопрос")}</h2><Segments label={tr("Seconds per question", "Секунд на вопрос")} value={s.timer ? s.seconds : 0} options={[[0, tr("Off", "Выкл.")], [10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(n) => setS({...s, timer: n > 0, seconds: n || s.seconds})} /></section>
       <div className="create">{error && <p className="error" role="alert">{error}</p>}<Main disabled={!total || busy || !online} onClick={() => void start()}>{tr("Start", "Начать")}</Main></div></div></>}</Page>;
   return <Page title={tr("Play", "Играть")} back={back} className="setup" foot={<>{error && <p className="error" role="alert">{error}</p>}<Main disabled={!total || busy || !online} onClick={() => void start()}>{tr("Start", "Начать")}</Main></>}>
     {l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !data ? <Waiting slow={l.slow} /> : <>
-      {tabs}<button type="button" className="chosen" onClick={() => { setDraft(s.decks); setOpen(true); }}>{icons(52)}<span className="grow"><b>{title}</b><small>{cards(total)}</small></span><Icon data={ChevronRight} size={18} /></button>
+      {tabs}<button type="button" className="chosen" onClick={() => { setDraft(s.decks); setOpen(true); }}>{icons(52)}<span className="grow"><b>{title}</b><PlayCount c={check} /></span><Icon data={ChevronRight} size={18} /></button><PlayNote c={check} />
       <ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} />
       <section><h2>{tr("Questions", "Вопросы")}</h2>{counts}</section>
       <section><h2 className="row"><span>{tr("Timer", "Таймер")}</span><Toggle label={tr("Timer", "Таймер")} checked={s.timer} onChange={(timer) => setS({...s, timer})} /></h2>{s.timer && <Segments label={tr("Timer", "Таймер")} value={s.seconds} options={[[10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(seconds) => setS({...s, seconds})} note={tr("Seconds per question", "Секунд на вопрос")} />}</section></>}

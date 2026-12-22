@@ -29,7 +29,7 @@ export function labels(lang: Language) {
 const errors = new Map([
   ['No connection', 'Нет соединения'],
   ['Something went wrong', 'Что-то пошло не так'],
-  ['This picture cannot be read', 'Не удалось открыть изображение'],
+  ['This photo cannot be opened', 'Не удалось открыть фото'],
   ['Use a JPEG, PNG or WebP picture', 'Выберите изображение в формате JPEG, PNG или WebP'],
   ['Sign in', 'Войдите в аккаунт'],
   ['Wrong origin', 'Запрос с другого сайта отклонён'],
@@ -37,6 +37,7 @@ const errors = new Map([
   ['Deck not found', 'Колода не найдена'],
   ['Quiz not found', 'Квиз не найден'],
   ['Not your quiz', 'Этот квиз может менять только его автор'],
+  ['No cards to play', 'В этих колодах нет карточек для игры'],
   ['Fix the questions first', 'Сначала исправьте ошибки в вопросах'],
   ['Not your folder', 'Эту папку может менять только её автор'],
   ['Folder not found', 'Папка не найдена'],

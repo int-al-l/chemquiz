@@ -33,21 +33,24 @@ export function TestQuestionView({q, picks, onPicks, send, busy, result, childre
   }, [!!result, q.options.length]);
   // Mounted anew for every question: a phone may have been scrolled down to the last answers.
   useEffect(() => { scrollTo(0, 0); }, []);
-  const dense = (q.prompt.text?.length ?? 0) > 110 || q.options.some((o) => o.text!.length > 45);
-  const option = (text: string, i: number) => {
-    if (!result) return <button type="button" key={i} className={`test-opt ${picks.includes(i) ? 'on' : ''}`} aria-pressed={q.multi || busy ? picks.includes(i) : undefined} disabled={busy} onClick={() => toggle(i)}>
-      {q.multi && <i>{picks.includes(i) && <Icon data={Check} size={15} />}</i>}<span className="grow">{text}</span></button>;
+  const dense = (q.prompt.text?.length ?? 0) > 110 || q.options.some((o) => (o.text?.length ?? 0) > 45);
+  const photos = q.options.some((o) => o.image);
+  const option = ({text, image}: Shown['options'][number], i: number) => {
+    const name = `${tr('Photo', 'Фото')} ${i + 1}`;
+    if (!result) return <button type="button" key={i} className={`test-opt ${picks.includes(i) ? 'on' : ''}`} aria-pressed={q.multi || busy ? picks.includes(i) : undefined} disabled={busy} aria-label={image && name} onClick={() => toggle(i)}>
+      {q.multi && <i>{picks.includes(i) && <Icon data={Check} size={15} />}</i>}{image ? <Pic src={image} /> : <span className="grow">{text}</span>}</button>;
     const ok = includes(result.correct, i), chosen = includes(result.choice, i);
     // With one right answer there is nothing to miss: it is simply shown.
     const kind = ok ? (chosen || !q.multi ? 'ok' : 'missed') : chosen ? 'no' : 'rest';
-    return <div key={i} className={`test-opt ${kind}`}><i>{kind !== 'rest' && <Icon data={ok ? Check : Xmark} size={22} />}</i><span className="grow">{text}</span>
-      <small>{{ok: tr('Correct', 'Верно'), missed: tr('Missed', 'Пропущено'), no: tr('Wrong', 'Неверно'), rest: ''}[kind]}</small></div>;
+    const mark = kind !== 'rest' && <Icon data={ok ? Check : Xmark} size={22} />, word = {ok: tr('Correct', 'Верно'), missed: tr('Missed', 'Пропущено'), no: tr('Wrong', 'Неверно'), rest: ''}[kind];
+    if (image) return <div key={i} role="img" aria-label={word ? `${name}, ${word}` : name} className={`test-opt ${kind}`}><Pic src={image} /><i>{mark}</i></div>;
+    return <div key={i} className={`test-opt ${kind}`}><i>{mark}</i><span className="grow">{text}</span><small>{word}</small></div>;
   };
-  return <div className={`test-q ${q.prompt.image ? 'with-pic' : ''} ${q.options.length > 4 ? 'many' : ''} ${dense ? 'dense' : ''}`}>
+  return <div className={`test-q ${q.prompt.image ? 'with-pic' : ''} ${q.options.length > 4 ? 'many' : ''} ${dense ? 'dense' : ''} ${photos ? 'photos' : ''}`}>
     {q.prompt.image && <div className="test-pic"><Pic src={q.prompt.image} alt={q.prompt.text ? '' : tr('Question photo', 'Фото к вопросу')} /></div>}
     <div className="test-side">
       {(q.prompt.text || (q.multi && !result)) && <div className="test-ask">{q.prompt.text && <h1>{q.prompt.text}</h1>}{q.multi && !result && <p>{tr('Select all that apply', 'Выберите все верные варианты')}</p>}</div>}
-      <div className="test-opts">{q.options.map((o, i) => option(o.text!, i))}</div>
+      <div className="test-opts">{q.options.map((o, i) => option(o, i))}</div>
       {result?.explanation && <p className="test-explain">{result.explanation}</p>}
       {(children || (q.multi && !result)) && <div className="test-foot">{children ?? <Main disabled={busy || !picks.length} onClick={() => send(picks)}>{tr('Submit', 'Ответить')}</Main>}</div>}
     </div>
@@ -78,7 +81,7 @@ function Game({g, seconds, preview, exit, again}: {g: Started; seconds: number; 
   const x = g.questions[i], done = answers[i], n = g.questions.length;
   useHush(!!x);
   useEffect(() => { if (!x && user && !preview) refresh(); }, [!x]);
-  useEffect(() => { const next = g.questions[i + 1]?.prompt.image; if (next) new Image().src = next; }, [i]);
+  useEffect(() => { const next = g.questions[i + 1]; for (const src of [next?.prompt.image, ...next?.options.map((o) => o.image) ?? []]) if (src) new Image().src = src; }, [i]);
   const send = async (choice: number[]) => {
     if (done || (waiting && !error)) return;
     setWaiting(choice); setError('');
@@ -99,7 +102,7 @@ function Game({g, seconds, preview, exit, again}: {g: Started; seconds: number; 
     return <div className={`page focus big res play-res ${missed.length ? '' : 'alone'}`}><div className="col"><header className="head"><IconButton label={tr('Close', 'Закрыть')} icon={Xmark} onClick={() => (preview ? exit() : go('/'))} /></header>
       <main><div className="result"><Avatar n={avatar} size={84} mood={missed.length * 2 <= n ? 'victory' : 'sad'} /><span>{testName(g.name)}</span><strong className="score">{n - missed.length} / {n}</strong></div>
         {missed.length > 0 && <div className="miss"><h2 className="sub">{tr('Mistakes', 'Ошибки')}</h2><div className="box mistakes">{missed.map(({q, k}) => <div className="line" key={k}>{q.prompt.image && <span className="mini"><Pic src={q.prompt.image} /></span>}<span className="grow">{q.prompt.text && <b>{q.prompt.text}</b>}
-          {answers[k].correct.map((c) => <span className="right" key={c}><Icon data={Check} size={16} />{q.options[c].text}</span>)}</span></div>)}</div></div>}</main>
+          {answers[k].correct.map((c) => <span className="right" key={c}><Icon data={Check} size={16} />{q.options[c].image ? <span className="mini"><Pic src={q.options[c].image} alt={`${tr('Photo', 'Фото')} ${c + 1}`} /></span> : q.options[c].text}</span>)}</span></div>)}</div></div>}</main>
       <div className="foot stack"><Main onClick={preview ? exit : again}>{preview ? tr('Back to editing', 'Вернуться в редактор') : tr('Play again', 'Сыграть ещё раз')}</Main></div></div></div>;
   }
   return <div className="page focus test-game"><div className="col">

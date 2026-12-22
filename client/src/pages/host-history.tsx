@@ -67,18 +67,18 @@ export function HostReport({game, name, subtitle}: {game: HostReview; name: stri
         <Avatar n={p.avatar} size={38} avatarNumber={p.avatarNumber} /><b className="grow">{p.name}</b>
         <small>{ratio(playerScore(p, questions), total)}</small><Icon data={ChevronRight} />
       </button>) : questions.map((question, index) => {
-        const answer = Array.isArray(question.correct) ? {text: question.correct.map(i => question.options[i].text).join(', '), image: undefined} : question.options[question.correct];
-        const image = question.prompt.image ?? answer.image;
-        const chosen = player?.choices[index];
-        const option = chosen == null ? undefined : [chosen].flat().map(i => {
+        const labels = (choice: number | number[]) => [choice].flat().map(i => {
           const o = question.options[i];
-          return o.text ?? o.card?.name;
+          return o.text ?? o.card?.name ?? `${tr('Photo', 'Фото')} ${i + 1}`;
         }).join(', ');
+        const image = question.prompt.image ?? (typeof question.correct === 'number' ? question.options[question.correct].image : undefined);
+        const chosen = player?.choices[index];
+        const option = chosen == null ? undefined : labels(chosen);
         const ok = isRight(question.correct, chosen);
         const count = player ? 0 : roster.filter(p => correct(p, index, questions)).length;
         return <button key={index} onClick={() => showQuestion(index)}>
           <small>{index + 1}</small>{image && <img loading="lazy" src={image} alt="" />}
-          <span className="grow"><b>{question.prompt.image ? answer.text : question.prompt.text}</b>
+          <span className="grow"><b>{question.prompt.image ? labels(question.correct) : question.prompt.text}</b>
             {player ? <small className={ok ? 'tick' : 'error'}>{ok ? tr('Correct', 'Верно') :
               option ? tr('Answer', 'Ответ') + ' · ' + option : skipped()}</small> :
               <span className="archive-bar"><span style={{width: percent(count, roster.length)}} /></span>}

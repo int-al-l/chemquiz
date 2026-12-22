@@ -4,7 +4,7 @@ import {dayOf, grade, preview} from '../server/srs.ts';
 import {points} from '../shared/points.ts';
 import {badName} from '../server/names.ts';
 import {safePath} from '../server/auth.ts';
-import {clampInt, makeQuestion, makeQuiz} from '../shared/quiz.ts';
+import {clampInt, makeQuestion, makeQuiz, playable} from '../shared/quiz.ts';
 import {parseRows, usable} from '../client/src/import.ts';
 
 const card = (n: number, pic = true, description = `text ${n}`) => ({id: `c${n}`, name: `Card ${n}`, description, images: pic ? [`/img/c${n}.webp`] : []});
@@ -101,7 +101,24 @@ describe('import, more', () => {
 it('keeps picture-only cards out of quiz prompts and answers', () => {
   const picture = {id: 'photo', name: '', description: '', images: ['/img/beaker.webp']};
   const named = {...picture, id: 'named', name: 'Beaker'};
-  const quiz = makeQuiz([[picture, named]], 'name', 2);
-  expect(quiz.map(q => q.cardId)).toEqual(['named']);
-  expect(quiz[0].options.map(o => o.text)).toEqual(['Beaker']);
+  // A question with one option is not a question.
+  expect(makeQuiz([[picture, named]], 'name', 2)).toEqual([]);
+  const other = {...named, id: 'other', name: 'Flask', images: ['/img/flask.webp']};
+  const quiz = makeQuiz([[picture, named, other]], 'name', 3);
+  expect(quiz.map(q => q.cardId).sort()).toEqual(['named', 'other']);
+  for (const q of quiz) expect(q.options.map(o => o.text).sort()).toEqual(['Beaker', 'Flask']);
+  expect(playable([picture, named, other])).toEqual({mix: 2, name: 2, find: 2, noName: 1});
+});
+
+it('counts the cards that can be asked and uses the only direction a card has', () => {
+  const c = (id: string, name: string, description = '', image = '') => ({id, name, description, images: image ? [image] : []});
+  expect(playable([1, 2, 3, 4].map((i) => c(`p${i}`, '', '', `/p${i}.webp`)))).toEqual({mix: 0, name: 0, find: 0, noName: 4});
+  // One photo card among text cards can be named, but there are no other photos to find it among.
+  const mixed = [c('a', 'A', 'one', '/a.webp'), c('b', 'B', 'two'), c('c', 'C', 'three')];
+  expect(playable(mixed)).toEqual({mix: 3, name: 3, find: 2, noName: 0});
+  for (let i = 0; i < 20; i++) for (const q of makeQuiz([mixed], 'mix', 3)) { expect(q.options.length).toBeGreaterThan(1); if (q.cardId === 'a') expect(q.kind).toBe('name'); }
+  // One picture on two cards is never shown as two answers.
+  const twins = [c('a', 'A', '', '/x.webp'), c('b', 'B', '', '/x.webp'), c('c', 'C', '', '/y.webp')];
+  for (let i = 0; i < 20; i++) for (const q of makeQuiz([twins], 'find', 3)) { const s = q.options.map((o) => o.image); expect(new Set(s).size).toBe(s.length); }
+  expect(playable([c('a', 'A', 'one')])).toMatchObject({mix: 0, noName: 0});
 });
