@@ -16,6 +16,7 @@ export interface Live {
   // board
   pin?: string; players?: Row[]; right?: number;
   // player
+  alternatives?: (Pick<Card, 'name' | 'description' | 'lesson'> & {index: number; image?: string})[];
   me?: {id: number; name: string; avatar: number; avatarNumber?: number; score: number; choice: number | null; gained: number; right: number; ok: boolean | null; place: number};
   others?: string[]; wrong?: {id: string; name: string; description: string; images: string[]}[]; table?: Row[];
 }

@@ -295,11 +295,23 @@ export class Room {
       }
       const common = this.common();
       if (this.host) send(this.host, this.forHost(common));
-      for (const p of this.active) send(p.ws!, this.forPlayer(p, common));
+      const playerState = this.phase === 'result'
+        ? {...common, alternatives: this.alternatives(this.questions[this.i])}
+        : common;
+      for (const p of this.active) send(p.ws!, this.forPlayer(p, playerState));
     }, 60);
   }
-  private review(q: Question) {
-    const {name, description, lesson} = this.cards.get(q.cardId)!;
+  private alternatives(q: Question) {
+    // Scenario distractors are plain strings without cards of their own.
+    if (this.cards.get(q.cardId)?.lesson?.wrong) return;
+    return q.options.flatMap(({cardId, image}, index) => {
+      const card = this.cards.get(cardId);
+      if (index === q.correct || !card || (!card.description && !card.lesson?.note)) return [];
+      return [{index, image: image ?? card.images[0], ...this.review(cardId)}];
+    });
+  }
+  private review(cardId: string) {
+    const {name, description, lesson} = this.cards.get(cardId)!;
     return {name, description, lesson: lesson && {note: lesson.note, ref: lesson.ref, url: lesson.url}};
   }
   private common() {
@@ -312,7 +324,7 @@ export class Room {
       totalMs: this.phase === 'question' ? this.settings.seconds * 1000 : this.phase === 'countdown' ? COUNTDOWN_MS : 0,
       i: this.i, n: this.questions.length, answered: participants.filter((p) => p.choice !== null).length, seconds: this.settings.seconds,
       // Neither the answer nor the explanation leaves the server before the result.
-      ...(this.phase === 'result' ? {correct: q.correct, review: this.review(q)} : {}),
+      ...(this.phase === 'result' ? {correct: q.correct, review: this.review(q.cardId)} : {}),
       q: q && (this.phase === 'question' || this.phase === 'result') ? {kind: q.kind, prompt: q.prompt, options: q.options.map(({text, image}) => ({text, image}))} : null,
     };
   }

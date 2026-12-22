@@ -571,6 +571,14 @@ describe('multiplayer', () => {
     const result = await player.until((m) => m.phase === 'result');
     expect(result.review.description).toMatch(/[а-яё]/i);
     expect(result.review.name).toBe(q.options[result.correct].text);
+    expect(result.alternatives.map((c: {index: number}) => c.index))
+      .toEqual(q.options.map((_: unknown, i: number) => i).filter((i: number) => i !== result.correct));
+    for (const card of result.alternatives) {
+      expect(card.name).toBe(q.options[card.index].text);
+      expect(card.description).toMatch(/[а-яё]/i);
+      expect(card.image).toBeTruthy();
+    }
+    expect(await board.until(m => m.phase === 'result')).not.toHaveProperty('alternatives');
   }, 10_000);
   it('a whole game: answers, points, reconnection, the end', async () => {
     const {pin, key} = await game('', {count: 1});
@@ -627,6 +635,7 @@ describe('multiplayer', () => {
     const again = await line({t: 'host', pin, key}); await again.until((m) => m.phase === 'question' && !m.paused);
     const question = await a.until((m) => m.phase === 'question');
     expect(question).not.toHaveProperty('review');
+    expect(question).not.toHaveProperty('alternatives');
     expect(again.got.at(-1)).not.toHaveProperty('review');
     a.say({t: 'answer', i: 0, choice: 0});
     const result = await a.until((m) => m.phase === 'result');
@@ -648,6 +657,7 @@ describe('multiplayer', () => {
     const next = await a.until((m) => m.phase === 'countdown' && m.i === 1);
     expect(next).toMatchObject({me: {choice: null}});
     expect(next).not.toHaveProperty('review');
+    expect(next).not.toHaveProperty('alternatives');
   }, 20_000);
   it('one account plays from one device, and may host and play at once', async () => {
     const me = await signIn('Anna');

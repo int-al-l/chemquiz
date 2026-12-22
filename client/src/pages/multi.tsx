@@ -9,7 +9,7 @@ import {place, useLeft, useLive} from '../live.ts';
 import type {Live} from '../live.ts';
 import {AVATARS, Ask, Avatar, Countdown, DeckIcon, Failed, IconButton, Main, OPTION, Page, Panel, Pic, Points, QuestionTimer, Second, Steps, Tile, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {Asked} from './play.tsx';
-import {QuestionReview} from './question-review.tsx';
+import {OtherAnswers, QuestionReview} from './question-review.tsx';
 import {Wager} from './wager.tsx';
 import {PlayerLobby} from './player-lobby.tsx';
 
@@ -101,6 +101,7 @@ export function Join() {
 
 function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object) => void; leave: () => void}) {
   const {user, refresh} = useSession();
+  const wide = useWide();
   const go = useNavigate();
   const [table, setTable] = useState(false);
   const over = s.phase === 'final' && !!s.revealed;
@@ -143,7 +144,9 @@ function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object)
       </div>
       <strong className="score pts"><Points plus n={me.gained} size={32} /></strong>
     </div>
-    <QuestionReview s={s} />
+    <QuestionReview key={s.i} s={s}>
+      {!wide && !!s.alternatives?.length && <OtherAnswers cards={s.alternatives} choice={me.choice} />}
+    </QuestionReview>
   </div><p className="wait-host">{tr("Waiting for host…", "Ждём ведущего…")}</p></>;
   else if (!s.revealed) body = <div className="center"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={120} /><h2>{me.name}</h2></div>;
   else { body = <div className="center"><div className="sum"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={120} mood={me.right * 2 >= s.n ? 'victory' : 'sad'} /><b>{me.name}</b></div><div className="fin"><strong className="score place">{place(me.place)}</strong><Points n={me.score} size={24} /><p className="note"><Icon data={Check} size={16} /> {me.right} / {s.n}</p></div></div>;
