@@ -97,6 +97,7 @@
   font-weight: 500;
 }
 .other-answers button.chosen { background: var(--red-bg); border-color: #f6ccd6; }
+@media (hover: hover) { .other-answers button:hover { border-color: var(--link); } }
 .other-answers button:active { border-color: var(--link); }
 .other-answers i { display: flex; background: none; }
 .other-answers button > svg { color: var(--link); }

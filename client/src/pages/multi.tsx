@@ -101,7 +101,6 @@ export function Join() {
 
 function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object) => void; leave: () => void}) {
   const {user, refresh} = useSession();
-  const wide = useWide();
   const go = useNavigate();
   const [table, setTable] = useState(false);
   const over = s.phase === 'final' && !!s.revealed;
@@ -145,7 +144,7 @@ function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object)
       <strong className="score pts"><Points plus n={me.gained} size={32} /></strong>
     </div>
     <QuestionReview key={s.i} s={s}>
-      {!wide && !!s.alternatives?.length && <OtherAnswers cards={s.alternatives} choice={me.choice} />}
+      {!!s.alternatives?.length && <OtherAnswers cards={s.alternatives} choice={me.choice} />}
     </QuestionReview>
   </div><p className="wait-host">{tr("Waiting for host…", "Ждём ведущего…")}</p></>;
   else if (!s.revealed) body = <div className="center"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={120} /><h2>{me.name}</h2></div>;
