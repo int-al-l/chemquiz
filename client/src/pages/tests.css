@@ -280,7 +280,7 @@ div.test-opt > .pic ~ i:not(:empty) { width: 30px; height: 30px; border-radius: 
 .right:has(.mini) svg { margin: 0; }
 @media (max-width: 639px) {
   .photos.with-pic .test-pic { flex: none; height: clamp(110px, 100dvh - 600px, 200px); min-height: 0; }
-  .quiz-example :is(th, td):nth-child(3) { display: none; }
+  .quiz-import .table-example :is(th, td):nth-child(3) { display: none; }
   .add-photos:nth-child(odd) { grid-column: 1 / -1; height: 56px; flex-direction: row; }
 }
 @media (min-width: 640px) {
@@ -305,14 +305,7 @@ div.test-opt > .pic ~ i:not(:empty) { width: 30px; height: 30px; border-radius: 
 .quiz-rows .yes .g-icon { position: absolute; left: 0; top: 2px; }
 .quiz-rows .mini { flex: none; display: grid; place-items: center; color: var(--soft); }
 .quiz-rows .mini .pic, .photo-change .mini .pic { object-fit: contain; }
-.quiz-example { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; overflow-y: auto; }
-.quiz-example h3, .from-options h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
-.quiz-example .scroll { max-width: 100%; overflow-x: auto; flex: none; }
-.quiz-example table { border-collapse: collapse; font-size: 14px; line-height: 19px; }
-.quiz-example :is(th, td) { padding: 8px; border: 1px solid #ddd; text-align: left; vertical-align: top; }
-.quiz-example th { background: #f3f3f3; font-weight: 600; }
-.quiz-example p { color: var(--soft); font-size: 15px; line-height: 21px; }
-.quiz-example .link { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+.from-options h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
 
 /* ---- a quiz from decks */
 .from-options { min-height: 0; display: flex; flex-direction: column; gap: 20px; }

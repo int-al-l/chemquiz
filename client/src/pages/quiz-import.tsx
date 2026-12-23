@@ -1,22 +1,24 @@
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {Icon} from '@gravity-ui/uikit';
 import {MAX_ANSWERS, MAX_TEST_QUESTIONS, MIN_ANSWERS, problemOf, testQuestion} from '../../../shared/test.ts';
 import type {TestQuestion} from '../../../shared/test.ts';
-import {Check, CircleInfo, FileArrowDown, Picture} from '../icons.ts';
-import {newId} from '../api.ts';
+import {Check, CircleInfo, Picture} from '../icons.ts';
+import {newId, store} from '../api.ts';
+import {useGuide} from '../guide.tsx';
+import type {Step} from '../guide.tsx';
 import {currentLabels, tr, useI18n} from '../i18n.tsx';
 import {parseQuiz, photoColumn} from '../import-quiz.ts';
 import {IconButton, Main, Panel, useSession} from '../ui.tsx';
-import {ImportInput, LocalPic, isLink, photoError, photoNames, takeFiles, takeLinks, useImportFiles} from './import-files.tsx';
+import {ImportInput, LocalPic, TableExample, isLink, photoError, photoNames, takeFiles, takeLinks, useImportFiles} from './import-files.tsx';
 import {problemText} from './test-problems.ts';
 
+const tips: Step[] = ['quiz-1', 'quiz-2', 'quiz-3', 'quiz-4'];
 /** `room`: how many questions the quiz can still take. */
 export function QuizImport({room, onClose, onAdd}: {room: number; onClose: () => void; onAdd: (q: TestQuestion[]) => void}) {
-  const {lang, errorText} = useI18n();
+  const {errorText} = useI18n();
   const {online} = useSession();
   const files = useImportFiles(photoColumn);
   const {text, local, setBad} = files;
-  const [example, setExample] = useState(false);
   const [busy, setBusy] = useState<{done: number; of: number} | null>(null);
   const rows = useMemo(() => parseQuiz(text).map((r) => ({...r, q: testQuestion({id: newId(), text: r.text, explanation: r.explanation, answers: r.answers})})), [text]);
   const errorOf = (r: typeof rows[number]) => {
@@ -42,26 +44,29 @@ export function QuizImport({room, onClose, onAdd}: {room: number; onClose: () =>
   const label = busy ? (busy.of ? tr(`Loading pictures ${busy.done} / ${busy.of}`, `Загружаем картинки ${busy.done} / ${busy.of}`) : tr('Adding…', 'Добавляем…'))
     : good.length && !many ? `${tr('Add', 'Добавить')} ${questions(good.length)}` : tr('Add questions', 'Добавить вопросы');
   const has = rows.length > 0;
+  // The guide opens by itself once in a browser, and leaves with the window or when rows appear.
+  const g = useGuide(), guide = useRef(g);
+  guide.current = g;
+  const stop = () => { if (guide.current.step?.startsWith('quiz-')) guide.current.end(); };
+  useEffect(() => { if (!store.get('quiz-import-guide', false)) { store.set('quiz-import-guide', true); g.replayOf(tips); } return stop; }, []);
+  useEffect(() => { if (has) stop(); }, [has]);
   return <Panel tall kind="two-part import quiz-import" open title={tr('Import', 'Импорт')} onClose={() => { if (!busy) onClose(); }}
-    aside={<IconButton label={tr('Example', 'Пример')} icon={CircleInfo} className="info" onClick={() => setExample(!example)} />}
+    aside={<IconButton label={tr('How it works', 'Как это работает')} icon={CircleInfo} className="info" onClick={() => g.replayOf(tips)} />}
     foot={<Main disabled={!good.length || many || locked || !online} onClick={() => void add()}>{label}</Main>}>
     <ImportInput files={files} locked={locked} label={tr('Table with questions', 'Таблица с вопросами')}
       wrong={many ? tr(`A quiz has up to ${MAX_TEST_QUESTIONS} questions, ${room} more can be added`, `В квизе может быть до ${MAX_TEST_QUESTIONS} вопросов, можно добавить ещё ${room}`) : ''} />
-    {has && !example ? <div className="quiz-rows"><p>{questions(rows.length)}{wrong > 0 && <span className="error">, {tr(`${wrong} to fix`, `исправить ${wrong}`)}</span>}</p>
+    {has ? <div className="quiz-rows"><p>{questions(rows.length)}{wrong > 0 && <span className="error">, {tr(`${wrong} to fix`, `исправить ${wrong}`)}</span>}</p>
       <ol>{rows.map((r, i) => { const photo = r.photo && !isLink(r.photo) && local(r.photo);
         return <li key={r.line}><span>{i + 1}</span><div className="grow"><b>{r.text || (r.photo ? tr('Photo question', 'Вопрос по фото') : tr('New question', 'Новый вопрос'))}</b>{errors[i] && <small className="error">{errors[i]}</small>}
           {r.answers.map((a, k) => <span key={k} className={a.ok ? 'yes' : ''}>{a.ok && <Icon data={Check} size={16} />}{a.text}</span>)}</div>
           {photo ? <span className="mini"><LocalPic file={photo} /></span> : isLink(r.photo) && <span className="mini"><Icon data={Picture} size={20} /></span>}</li>; })}</ol></div>
-      : <Example lang={lang} />}
+      : <QuizExample />}
   </Panel>;
 }
 
-function Example({lang}: {lang: string}) {
-  const head = [tr('Question', 'Вопрос'), tr('Photo', 'Фото'), tr('Explanation', 'Пояснение'), tr('Answer 1', 'Вариант 1'), tr('Answer 2', 'Вариант 2')];
-  const rows = [[tr('What does a burette deliver?', 'Что отмеряет бюретка?'), '', tr('An exact volume.', 'Точный объём.'), tr('*Exact volume', '*Точный объём'), tr('Any volume', 'Любой объём')],
-    [tr('Which is a primary standard?', 'Что служит первичным стандартом?'), 'flask.jpg', '', '*Na₂CO₃', 'NaOH']];
-  return <div className="quiz-example"><h3>{tr('Example', 'Пример')}</h3>
-    <div className="scroll"><table><thead><tr>{head.map((t) => <th key={t}>{t}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r[0]}>{r.map((t, i) => <td key={i}>{t}</td>)}</tr>)}</tbody></table></div>
-    <p>{tr(`Put * before every correct answer. From ${MIN_ANSWERS} to ${MAX_ANSWERS} answers.`, `Поставьте * перед каждым верным вариантом. Вариантов от ${MIN_ANSWERS} до ${MAX_ANSWERS}.`)}</p>
-    <a className="link" href={`/templates/quiz-${lang === 'ru' ? 'ru' : 'en'}.xlsx`} download><Icon data={FileArrowDown} size={18} />{tr('Download example', 'Скачать пример')}</a></div>;
+function QuizExample() {
+  return <TableExample file="quiz" head={[tr('Question', 'Вопрос'), tr('Photo', 'Фото'), tr('Explanation', 'Пояснение'), tr('Answer 1', 'Вариант 1'), tr('Answer 2', 'Вариант 2')]}
+    rows={[[tr('What is the formula of water?', 'Какая формула у воды?'), '', tr('Two hydrogen atoms and one oxygen atom.', 'Два атома водорода и один атом кислорода.'), '*H₂O', 'CO₂'],
+      [tr('What is in the photo?', 'Что на фото?'), 'flask.jpg', '', tr('*Flask', '*Колба'), tr('Test tube', 'Пробирка')]]}
+    note={tr(`Put * before every correct answer. From ${MIN_ANSWERS} to ${MAX_ANSWERS} answers. The row with column names is optional: without it, keep the columns in this order.`, `Поставьте * перед каждым верным вариантом. Вариантов от ${MIN_ANSWERS} до ${MAX_ANSWERS}. Строка с названиями столбцов необязательна: без неё оставьте столбцы в этом порядке.`)} />;
 }

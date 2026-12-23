@@ -6,16 +6,15 @@ import type {Step} from '../guide.tsx';
 import {tr, useI18n} from '../i18n.tsx';
 import {diffImport} from '../import-diff.ts';
 import {looksLikeQuiz} from '../import-quiz.ts';
-import {parseRows, usable as ready} from '../import.ts';
+import {deckPhotoColumn, parseRows, usable as ready} from '../import.ts';
 import {samePicture} from '../photo-print.ts';
 import {IconButton, Main, Panel, Pic, fmt, useSession} from '../ui.tsx';
 import type {Draft} from './editor.tsx';
-import {ImportInput, LocalPic, isLink, photoError, photoNames, takeFiles, takeLinks, useImportFiles} from './import-files.tsx';
+import {ImportInput, LocalPic, TableExample, isLink, photoError, photoNames, takeFiles, takeLinks, useImportFiles} from './import-files.tsx';
 
 export const importTips: Step[] = ['imp-1', 'imp-2', 'imp-3', 'imp-4'];
 const LIMIT = 1000;
 const isPhotoName = (s: string) => /\.(jpe?g|png|webp|gif|bmp|svg|avif|heic|tiff?)$/i.test(s);
-const third = () => 2;
 type Row = ReturnType<typeof parseRows>[number];
 type Photo = File | string | undefined;
 type Choice = 'update' | 'new' | 'skip';
@@ -26,7 +25,7 @@ export function DeckImport({deck, initialZip, onClose, onDone}: {deck: Draft[]; 
   const {cards, errorText} = useI18n();
   const {online} = useSession();
   const g = useGuide();
-  const files = useImportFiles(third, initialZip);
+  const files = useImportFiles(deckPhotoColumn, initialZip);
   const {text, local, setBad} = files;
   const [busy, setBusy] = useState<{done: number; of: number} | null>(null);
   const [repeats, setRepeats] = useState<Repeats | null>(null);
@@ -92,7 +91,9 @@ export function DeckImport({deck, initialZip, onClose, onDone}: {deck: Draft[]; 
       {quiz && <p className="quiz-hint">{tr('Only the first three columns are used here. To import questions with answers, open Quizzes, New quiz, Import.', 'Здесь используются только первые три столбца. Вопросы с вариантами импортируйте в разделе «Квизы», «Новый квиз», «Импорт».')}</p>}
       {rows.slice(0, 200).map((r, i) => { const pic = isLink(r.image) || !!local(r.image);
         return <div key={i} className={ready(r) ? '' : 'off'}><b>{r.name || (pic ? tr('Picture', 'Картинка') : '—')}</b><span>{r.description}{missing(r) && <small className="error">{photoError(r.image, local)}</small>}</span>{pic && <Icon data={Picture} size={16} />}</div>; })}{rows.length > 200 && <div><span>+{fmt(rows.length - 200)}</span></div>}</div>
-      : <div className="preview none" />}
+      : <TableExample file="deck" head={[tr('Name', 'Название'), tr('Description', 'Описание'), tr('Photo', 'Фото')]}
+        rows={[[tr('Separatory funnel', 'Делительная воронка'), tr('Separates two liquids that do not mix.', 'Разделяет две несмешивающиеся жидкости.'), 'funnel.jpg'], [tr('Condenser', 'Холодильник'), tr('Cools vapor and turns it into a liquid.', 'Охлаждает пар и превращает его в жидкость.'), '']]}
+        note={tr('One row is one card. Photos are optional. The row with column names is optional too: without it, keep the columns in this order.', 'Одна строка — одна карточка. Фото необязательны. Строка с названиями столбцов тоже: без неё оставьте столбцы в этом порядке.')} />}
   </Panel>;
 }
 

@@ -5,7 +5,24 @@ export interface Row {name: string; description: string; image: string; /** Line
 /** All cells of one row, cleaned from HTML. */
 export interface RawRow {cells: string[]; line: number; html: boolean}
 
-const HEAD_A = ['термин', 'название', 'вопрос', 'term', 'terms', 'word', 'words', 'front', 'question', 'name'], HEAD_B = ['определение', 'описание', 'ответ', 'definition', 'definitions', 'meaning', 'back', 'answer', 'description'];
+// Names of columns that people really use; the first row with them is not a card.
+const NAMES = /^(термины?|названи[ея]|имя|слов[оа]|карточк[аи]|вопросы?|понятие|лицевая сторона|terms?|names?|words?|cards?|title|front|questions?)$/;
+const ABOUT = /^(определени[ея]|описани[ея]|значени[ея]|текст|перевод|ответы?|обратная сторона|definitions?|descriptions?|meanings?|text|translation|back|answers?)$/;
+const PICTURE = /^(фото|фотографи[яи]|картинк[аи]|изображени[ея]|рисунок|photos?|pictures?|images?)( \(?(url|link|ссылка)\)?)?$/;
+/** "A · Name", "NAME:" and "Name *" are all "name". */
+export const headName = (c: unknown) => String(c ?? '').replace(/^\s*[A-Za-z]\s*·\s*/, '').replace(/[\s:*.]+$/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+interface DeckColumns {name: number; description: number; image: number}
+const USUAL: DeckColumns = {name: 0, description: 1, image: 2};
+/** With names the columns may stand in any order. A column without a name keeps its usual place, if that is free. */
+function deckHead(cells: unknown[]): DeckColumns | null {
+  const names = cells.map(headName), at = (r: RegExp) => names.findIndex((n) => r.test(n));
+  const name = at(NAMES), about = at(ABOUT), picture = at(PICTURE);
+  if (name < 0 || (about < 0 && picture < 0 && !/^(термин|название|term|name)$/.test(names[name])) || (about < 0 && picture < 0 && names.some((n, i) => n && i !== name))) return null;
+  const free = (i: number, ...used: number[]) => (used.includes(i) ? -1 : i);
+  const description = about >= 0 ? about : free(1, name, picture);
+  return {name, description, image: picture >= 0 ? picture : free(2, name, description)};
+}
+export const deckPhotoColumn = (rows: unknown[][]) => { const c = rows.length ? deckHead(rows[0]) : null; return c && c.image >= 0 ? c.image : 2; };
 const ANKI_SEP: Record<string, string> = {tab: '\t', comma: ',', semicolon: ';', space: ' ', pipe: '|', colon: ':'};
 export const isLink = (s: string) => /^https?:\/\/\S+$/i.test(s.trim());
 
@@ -74,15 +91,11 @@ export const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 export const lines = (s: string, html: boolean) => (html ? s : s.replace(/\n/g, ' ')).replace(/[^\S\n]+/g, ' ').replace(/ *\n */g, '\n').trim();
 
 export function parseRows(text: string): Row[] {
-  const out: Row[] = [];
-  let first = true;
-  for (const {cells: [a = '', b = '', c = ''], line, html} of readCells(text)) {
-    // A row of column names is not a card.
-    if (first && HEAD_A.includes(a.trim().toLowerCase()) && HEAD_B.includes(b.trim().toLowerCase())) { first = false; continue; }
-    first = false;
-    out.push({name: oneLine(a).slice(0, 200), description: lines(b, html).slice(0, 2000), image: c.trim(), line});
-  }
-  return out;
+  const raw = readCells(text), head = raw.length ? deckHead(raw[0].cells) : null, at = head ?? USUAL;
+  return (head ? raw.slice(1) : raw).map(({cells, line, html}) => {
+    const cell = (i: number) => (i < 0 ? '' : cells[i] ?? '');
+    return {name: oneLine(cell(at.name)).slice(0, 200), description: lines(cell(at.description), html).slice(0, 2000), image: cell(at.image).trim(), line};
+  });
 }
 
 /** A row becomes a card when it has a term or a link to a picture. */

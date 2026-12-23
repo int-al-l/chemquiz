@@ -5,7 +5,7 @@ import {Icon} from '@gravity-ui/uikit';
 import {FileArrowDown, Picture} from '../icons.ts';
 import {api, uploadPhoto} from '../api.ts';
 import type {ApiError} from '../api.ts';
-import {tr} from '../i18n.tsx';
+import {tr, useI18n} from '../i18n.tsx';
 import {isLink, sheetRows} from '../import.ts';
 import {matchPhoto, zipPhotos, type Photos} from '../import-photos.ts';
 
@@ -92,4 +92,13 @@ export function LocalPic({file}: {file: File}) {
   const url = useMemo(() => URL.createObjectURL(file), [file]);
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
   return <img className="pic" src={url} alt="" />;
+}
+
+/** Shown until there are rows: what the table looks like, and the same table as a file. */
+export function TableExample({file, head, rows, note}: {file: 'quiz' | 'deck'; head: string[]; rows: string[][]; note: string}) {
+  const {lang} = useI18n();
+  return <div className="table-example"><h3>{tr('Example', 'Пример')}</h3>
+    <div className="scroll"><table><thead><tr>{head.map((t) => <th key={t}>{t}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r[0]}>{r.map((t, i) => <td key={i}>{t}</td>)}</tr>)}</tbody></table></div>
+    <p>{note}</p>
+    <a className="link" href={`/templates/${file}-${lang === 'ru' ? 'ru' : 'en'}.xlsx`} download><Icon data={FileArrowDown} size={18} />{tr('Download example', 'Скачать пример')}</a></div>;
 }

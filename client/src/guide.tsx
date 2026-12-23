@@ -7,11 +7,13 @@ import {createPortal} from 'react-dom';
 import {useLocation} from 'react-router-dom';
 import {api} from './api.ts';
 import type {Me} from './api.ts';
+import {deckPrompt, quizPrompt} from './import-prompts.ts';
 import {useSession, useWide} from './ui.tsx';
 
 export type Step =
   | 'a-decks' | 'a-save' | 'a-name' | 'a-add' | 'a-ready'
   | 'imp-btn' | 'imp-1' | 'imp-2' | 'imp-3' | 'imp-4' | 'imp-wait' | 'imp-add'
+  | 'quiz-1' | 'quiz-2' | 'quiz-3' | 'quiz-4'
   | 'c-decks' | 'c-row'
   | 'how' | 'pick' | 'total' | 's-modal' | 's-all';
 /** A: the screen with no decks, C: decks but none in Study, save: the first Save of a deck, import: the first new deck. */
@@ -167,7 +169,23 @@ const Table = () => <table className="tip-table">
     <tr><td>{tr('Water','Вода')}</td><td>H₂O</td><td>water.jpg</td></tr>
   </tbody>
 </table>;
-const imp = (n: number, text: string, body: ReactNode, target: string): Tip => ({targets: [[target]], text, body, btn: 'Next', skip: true, count: `${n} / 4`, dialog: '.import.panel'});
+/** What each column of a quiz table is for. */
+const QuizColumns = () => <table className="tip-table columns"><tbody>{[
+  [tr('Question', 'Вопрос'), tr('text of the question', 'текст вопроса')],
+  [tr('Photo', 'Фото'), tr('file name or link, may be empty', 'имя файла или ссылка, можно оставить пустым')],
+  [tr('Explanation', 'Пояснение'), tr('shown after the answer, may be empty', 'видно после ответа, можно оставить пустым')],
+  [tr('Answer 1 … 6', 'Вариант 1 … 6'), tr('from 2 to 6 answers, put * before every correct one', 'от 2 до 6 вариантов, * ставится перед каждым верным')],
+].map(([a, b]) => <tr key={a}><th>{a}</th><td>{b}</td></tr>)}</tbody></table>;
+/** The last tip of both import guides. */
+function AiHelp({prompt, check}: {prompt: (t: typeof tr) => string; check: string}) {
+  const [state, setState] = useState<'' | 'copied' | 'failed'>('');
+  const copy = async () => { try { await navigator.clipboard.writeText(prompt(tr)); setState('copied'); } catch { setState('failed'); } };
+  return <><p>{tr('A prompt is a ready instruction for AI. It describes the table this window can read, so you don’t have to format anything yourself.', 'Промт — это готовая инструкция для ИИ. В нём описано, какую таблицу принимает это окно, поэтому оформлять её самому не нужно.')}</p>
+    <ol><li>{tr('Copy the prompt and send it to any AI chat.', 'Скопируйте промт и отправьте в любой чат с ИИ.')}</li><li>{tr('Tell it the topic or attach your notes.', 'Напишите тему или приложите свой конспект.')}</li><li>{check}</li></ol>
+    <button type="button" className="guide-copy" onClick={() => void copy()}>{state === 'copied' ? tr('Copied', 'Скопировано') : tr('Copy prompt', 'Скопировать промт')}</button>
+    {state === 'failed' && <p className="error" role="alert">{tr('Could not copy. Allow access to the clipboard and try again.', 'Не удалось скопировать. Разрешите доступ к буферу обмена и повторите.')}</p>}</>;
+}
+const imp = (n: number, text: string, body: ReactNode, target: string): Tip => ({targets: [[target]], text, body, btn: n === 4 ? 'Got it' : 'Next', skip: true, count: `${n} / 4`, dialog: '.import.panel'});
 function tipOf(step: Step, wide: boolean): Tip | null {
   switch (step) {
     case 'a-decks': return {targets: wide ? [['.side-list']] : undefined, text: tr("Create your own deck or pick one from Explore", "Создайте свою колоду или выберите готовую в каталоге"), skip: true};
@@ -176,10 +194,14 @@ function tipOf(step: Step, wide: boolean): Tip | null {
     case 'imp-btn': return {targets: [['[data-tour=import]']], text: tr("Have a list in a spreadsheet? Import it to add many cards at once", "Уже есть таблица? Импортируйте её, чтобы добавить сразу много карточек"), skip: true, btn: 'Got it'};
     case 'a-add': return {targets: [['.editor .adds']], text: tr("Add cards: one by one, from photos, from the library or import a list", "Добавьте карточки по одной, из фото, из каталога или импортируйте список"), skip: true};
     case 'a-ready': return {targets: [['.editor .save-top .main-btn', '.editor .save-bottom .main-btn']], text: tr("Tap Save when your deck is ready", "Когда колода будет готова, нажмите «Сохранить»"), skip: true, inline: true};
-    case 'imp-1': return imp(1, tr("Paste a list or choose a file", "Вставьте список или выберите файл"), <p>{tr("Copy rows from Excel, Google Sheets or Numbers, or export a set from Quizlet or Anki as text. One row is one card.", "Скопируйте строки из Excel, Google Таблиц или Numbers либо экспортируйте набор из Quizlet или Anki в текстовый файл. Каждая строка станет карточкой.")}</p>, '.import .paste');
-    case 'imp-2': return imp(2, tr('How to format your table', 'Как оформить таблицу'), <><p>{tr('Use two columns for name and description. For photos, add an optional third column. Leave it blank where there’s no photo.', 'Для названия и описания хватит двух столбцов. Если есть фото, добавьте столбец C. В строках без фото оставьте его пустым.')}</p><Table /><p>{tr('Paste rows or choose .xlsx, .csv or .txt.', 'Вставьте строки или выберите .xlsx, .csv или .txt.')}</p></>, '.import .line-btn');
-    case 'imp-3': return imp(3, tr('Adding photos', 'Как добавить фото'), <p>{tr('Drop a ZIP onto the table field or choose Photos (ZIP). Enter each filename in C, including its extension. You can also use a direct image link or upload an Excel file with photos in C.', 'Перетащите ZIP в поле таблицы или нажмите «Фото (ZIP)». В C укажите имя файла с расширением, например water.jpg. Также подойдёт прямая ссылка или файл Excel с фотографиями в C.')}</p>, '.import .zip-btn');
-    case 'imp-4': return imp(4, tr("Let AI make the file", "Как подготовить файл с помощью ИИ"), <p>{tr("Ask any AI chat, for example: “Make a table of 20 lab glassware items: name in column A, a short definition in B”. Then paste the result here and check it.", "Попросите ИИ составить таблицу из 20 предметов лабораторной посуды с названием в столбце A и кратким определением в B. Вставьте результат сюда и проверьте его.")}</p>, '.import .line-btn');
+    case 'imp-1': return imp(1, tr('Import adds many cards at once', 'Импорт добавляет сразу много карточек'), <p>{tr('It turns a ready list into cards: one row is one card. Paste rows from Excel, Google Sheets or Numbers here. Sets from Quizlet or Anki work too, export them as text.', 'Он превращает готовый список в карточки: одна строка станет одной карточкой. Вставьте сюда строки из Excel, Google Таблиц или Numbers. Подойдёт и набор из Quizlet или Anki, экспортированный в текст.')}</p>, '.import .paste');
+    case 'imp-2': return imp(2, tr('How to format your table', 'Как оформить таблицу'), <><p>{tr('Use two columns for name and description. For photos, add an optional third column. Leave it blank where there’s no photo.', 'Для названия и описания хватит двух столбцов. Если есть фото, добавьте столбец C. В строках без фото оставьте его пустым.')}</p><Table /><p>{tr('The first row with column names is optional. With it, the columns can go in any order.', 'Первая строка с названиями столбцов необязательна. С ней столбцы могут идти в любом порядке.')}</p></>, '.import .line-btn');
+    case 'imp-3': return imp(3, tr('Adding photos', 'Как добавить фото'), <p>{tr('Drop a ZIP onto the table field or choose Photos (ZIP). In the Photo column, enter each filename with its extension, for example water.jpg. You can also use a direct image link or an Excel file with photos in that column.', 'Перетащите ZIP в поле таблицы или нажмите «Фото (ZIP)». В столбце «Фото» укажите имя файла с расширением, например water.jpg. Также подойдёт прямая ссылка или файл Excel с фотографиями в этом столбце.')}</p>, '.import .zip-btn');
+    case 'imp-4': return imp(4, tr('No table? AI can make it', 'Нет таблицы? Её составит ИИ'), <AiHelp prompt={deckPrompt} check={tr('Choose the finished file here or paste the text from the chat. Check the cards: AI can make mistakes.', 'Выберите здесь готовый файл или вставьте текст из чата. Проверьте карточки: ИИ может ошибаться.')} />, '.import .line-btn');
+    case 'quiz-1': return imp(1, tr('Import adds many questions at once', 'Импорт добавляет сразу много вопросов'), <p>{tr('It turns a ready table into quiz questions: one row is one question. Paste rows from Excel, Google Sheets or Numbers here.', 'Он превращает готовую таблицу в вопросы квиза: одна строка станет одним вопросом. Вставьте сюда строки из Excel, Google Таблиц или Numbers.')}</p>, '.import .paste');
+    case 'quiz-2': return imp(2, tr('How to format your table', 'Как оформить таблицу'), <><p>{tr('The columns go in this order:', 'Столбцы идут в таком порядке:')}</p><QuizColumns /><p>{tr('The first row with column names is optional. With it, the columns can go in any order.', 'Первая строка с названиями столбцов необязательна. С ней столбцы могут идти в любом порядке.')}</p></>, '.import .line-btn');
+    case 'quiz-3': return imp(3, tr('Adding photos', 'Как добавить фото'), <p>{tr('Put the photos in a ZIP and choose it here. In the Photo column, enter each filename with its extension, for example flask.jpg. You can also use a direct image link or an Excel file with photos in that column.', 'Соберите фото в ZIP и выберите его здесь. В столбце «Фото» укажите имя файла с расширением, например flask.jpg. Также подойдёт прямая ссылка или файл Excel с фотографиями в этом столбце.')}</p>, '.import .zip-btn');
+    case 'quiz-4': return imp(4, tr('No table? AI can make it', 'Нет таблицы? Её составит ИИ'), <AiHelp prompt={quizPrompt} check={tr('Choose the finished file here or paste the text from the chat. Check the questions: AI can make mistakes.', 'Выберите здесь готовый файл или вставьте текст из чата. Проверьте вопросы: ИИ может ошибаться.')} />, '.import .line-btn');
     case 'imp-wait': return null;
     case 'imp-add': return {targets: [['.import .panel-foot .main-btn']], text: tr("Check the rows and add them as cards", "Проверьте строки и добавьте карточки"), skip: true, dialog: '.import.panel'};
     case 'c-decks': return {targets: wide ? [['.side-list .side-rows']] : undefined, text: tr("Pick a deck to study", "Выберите колоду для обучения"), skip: true};
