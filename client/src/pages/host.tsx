@@ -102,21 +102,22 @@ export function Board() {
     live.send({t: 'start'});
   }} close={() => (s.count ? setAsk(true) : leave())} />{dialog}</>;
   if (s.phase === 'final') return <Final s={s} again={() => live.send({t: 'again'})} close={leave} />;
-  const head = <header>
+  const head = (extra?: ReactNode) => <header>
     <IconButton className="cross plain" size={32} label={tr("Leave game", "Покинуть игру")} icon={Xmark} onClick={() => setAsk(true)} />
     {s.phase === 'question' && <QuestionTimer left={secondsLeft} seconds={s.seconds} iconSize={36} />}
+    {extra}
     <Steps i={s.i + 1} n={s.n} /><span className="of">{s.i + 1}/{s.n}</span>
   </header>;
-  if (s.phase === 'countdown') return <><Stage>{head}<main className="board-count"><Countdown left={left} total={s.totalMs} run={!s.paused} i={s.i + 1} /></main></Stage>{dialog}</>;
+  if (s.phase === 'countdown') return <><Stage>{head()}<main className="board-count"><Countdown left={left} total={s.totalMs} run={!s.paused} i={s.i + 1} /></main></Stage>{dialog}</>;
   const q = s.q!;
-  if (s.phase === 'result') return <><Stage>{head}<BoardResult key={s.i} s={s} next={() => live.send({t: 'next', i: s.i})} /></Stage>{dialog}</>;
+  if (s.phase === 'result') return <><Stage><BoardResult header={head} key={s.i} s={s} next={() => live.send({t: 'next', i: s.i})} /></Stage>{dialog}</>;
   const answered = <span aria-label={tr(`${s.answered} of ${s.count} answered`, `Ответили ${s.answered} из ${s.count}`)}><Icon data={Persons} size={36} /> {s.answered} / {s.count}</span>;
-  if (q.kind === 'test') return <><Stage>{head}<main className={`board-test ${q.options.some((o) => o.image) ? 'pics' : ''}`}>
+  if (q.kind === 'test') return <><Stage>{head()}<main className={`board-test ${q.options.some((o) => o.image) ? 'pics' : ''}`}>
     {q.prompt.text && <h1 className={q.prompt.text.length > 70 ? 'long' : ''}>{q.prompt.text}</h1>}
     <div className="res-main">{q.prompt.image && <div className="res-pic"><ZoomPic src={q.prompt.image} /></div>}
       <div className={optionsClass(q.options)}>{q.options.map((o, i) => <div key={i} className="res-opt">{o.image ? <ZoomPic src={o.image} alt={`${tr('Photo', 'Фото')} ${i + 1}`} /> : o.text}</div>)}</div></div>
     <footer><span>{q.multi && tr('Select all that apply', 'Выберите все верные варианты')}</span>{answered}</footer></main></Stage>{dialog}</>;
-  return <><Stage>{head}
+  return <><Stage>{head()}
     <NameInstruction q={q} />
       <div className={`board-q ${q.options.some((o) => o.image) ? 'pics' : ''}`}>{q.options.some((o) => o.image) ? <h1>{q.prompt.text}</h1> : <div className="asked">{q.prompt.image ? <ZoomPic src={q.prompt.image} /> : <h1>{q.prompt.text}</h1>}</div>}
         <div className="board-side"><div className="board-opts">{q.options.map((o, i) => <div key={i} className={`opt ${OPTION[i][1]}`}><i><Icon data={OPTION[i][0]} size={44} /></i>{o.image ? <ZoomPic src={o.image} /> : <span>{o.text}</span>}</div>)}</div><footer>{answered}</footer></div></div>

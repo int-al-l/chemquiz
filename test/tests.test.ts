@@ -194,7 +194,7 @@ describe('multiplayer', () => {
     ws.send(JSON.stringify(hello));
     return {ws, got, say: (m: object) => ws.send(JSON.stringify(m)), until: (f: (m: M) => boolean): Promise<M> => vi.waitFor(() => { const m = got.findLast(f); if (!m) throw new Error('waiting'); return m; }, {timeout: 9000, interval: 15})};
   };
-  it('a whole quiz: complete answers, counts without names, nothing before the end of the round, reconnections', async () => {
+  it('a whole quiz: complete answers, host standings and counts, nothing before the end of the round, reconnections', async () => {
     const h = await signIn('Host'), a = await signIn('Anna');
     const id = await make(h, [q(1, 2), q(2)]);
     expect((await call(a, 'POST', '/api/live', {test: id})).code).toBe(404);
@@ -222,13 +222,15 @@ describe('multiplayer', () => {
     expect(res.counts).toEqual([0, 1, 2, 3].map((i) => Number(right.includes(i)) + Number(i === right[0] || i === wrong[0])));
     expect(res).toMatchObject({correct: right, explanation: 'SECRET-why-1', players: []});
     expect(res.about.filter(Boolean)).toEqual([{name: '1-yes-0', description: 'SECRET-about-1'}]);
-    expect(JSON.stringify(res)).not.toMatch(/Anna|Ben|score/);
+    expect(res.right).toBe(1);
+    expect(res.standings).toMatchObject([{name: 'Anna', place: 1}, {name: 'Ben', place: 2, gained: 0}]);
+    expect(JSON.stringify(res.standings)).not.toContain('choice');
     expect((await anna.until((m) => m.phase === 'result')).me).toMatchObject({ok: true, choice: right});
     expect((await ben.until((m) => m.phase === 'result')).me).toMatchObject({ok: false, gained: 0});
     // The result screen survives a new connection, and waits for Next.
     ben.ws.terminate(); board.ws.terminate();
     board = await line({t: 'host', pin, key}, h); ben = await line({t: 'join', pin, token});
-    expect(await board.until((m) => m.phase === 'result')).toMatchObject({counts: res.counts, about: res.about});
+    expect(await board.until((m) => m.phase === 'result')).toMatchObject({counts: res.counts, about: res.about, standings: res.standings});
     expect(await ben.until((m) => m.phase === 'result')).toMatchObject({correct: right, explanation: 'SECRET-why-1', me: {choice: [right[0], wrong[0]].sort()}});
     board.say({t: 'next', i: 0});
     const y = await anna.until((m) => m.phase === 'question' && m.i === 1);

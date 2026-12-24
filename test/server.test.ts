@@ -657,7 +657,9 @@ describe('multiplayer', () => {
     const ra = await a.until((m) => m.phase === 'result'), rb = await b2.until((m) => m.phase === 'result');
     expect(ra.me).toMatchObject({ok: true, place: 1}); expect(ra.me.gained).toBeGreaterThan(900);
     expect(rb.me).toMatchObject({ok: false, gained: 0, place: 2}); expect(rb).toMatchObject({correct: right, totalMs: 0, leftMs: 0});
-    expect((await board.until((m) => m.phase === 'result'))).toMatchObject({counts: [0, 1, 2, 3].map((i) => Number(i === right || i === (right + 1) % 4)), correct: right, players: []});
+    expect((await board.until((m) => m.phase === 'result'))).toMatchObject({counts: [0, 1, 2, 3].map((i) => Number(i === right || i === (right + 1) % 4)), correct: right, players: [],
+      right: 1, standings: [{place: 1, score: ra.me.score, gained: ra.me.gained}, {place: 2, score: 0, gained: 0}]});
+    expect(ra).not.toHaveProperty('standings');
     board.got.length = 0;
     a.ws.terminate();
     expect(await board.until((m) => m.phase === 'result')).toMatchObject({count: 2, counts: [0, 1, 2, 3].map((i) => Number(i === right || i === (right + 1) % 4))});

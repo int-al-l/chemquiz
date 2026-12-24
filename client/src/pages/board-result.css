@@ -46,3 +46,8 @@
 .board-test.pics .res-opt .pic { inset: 20px; width: calc(100% - 40px); height: calc(100% - 40px); }
 .board-res.of-test .res-pic + .photos .pic { inset: 10px 44px 20px 92px; width: calc(100% - 136px); height: calc(100% - 30px); }
 .board-res.of-test .res-pic + .photos .under { left: 16px; bottom: 20px; gap: 4px; }
+
+.board header .seg-wrap { flex: none; width: 410px; font-size: 21px; }
+.board .round-scores { flex: 1; min-height: 0; gap: 10px; }
+.round-scores .round-gain { color: #12804b; font-weight: 500; }
+.board-res .res-foot > .grow { flex: 1; font-size: 26px; }

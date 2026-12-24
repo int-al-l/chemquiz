@@ -375,9 +375,12 @@ export class Room {
     const q = this.questions[this.i];
     return {
       ...common, pin: this.pin, revealed: this.revealed,
-      // Between questions the board shows how many people chose each option, without names, places or points.
       players: this.phase === 'lobby' || this.phase === 'final' ? s.map(row) : [],
-      ...(this.phase === 'result' && {counts: q.options.map((_, i) => s.filter((p) => includes(p.choice, i)).length), about: this.about(q)}),
+      ...(this.phase === 'result' && {
+        standings: s.slice(0, 5).map((p) => ({...row(p), gained: p.gained})),
+        right: s.filter((p) => isRight(q.correct, p.choice)).length,
+        counts: q.options.map((_, i) => s.filter((p) => includes(p.choice, i)).length), about: this.about(q),
+      }),
     };
   }
   private forPlayer(p: Player, common: object) {

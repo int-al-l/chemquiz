@@ -1,16 +1,16 @@
-// The board after a question, for quizzes and for decks: how many people chose each option, and a word about any of them.
+import type {ReactNode} from 'react';
 import {useState} from 'react';
 import {Icon} from '@gravity-ui/uikit';
 import {includes} from '../../../shared/test.ts';
 import {Check, CircleInfo} from '../icons.ts';
 import {tr} from '../i18n.tsx';
 import type {Live} from '../live.ts';
-import {LessonNote, Main, Pic} from '../ui.tsx';
+import {Avatar, LessonNote, Main, Pic, Points, Segments} from '../ui.tsx';
 import './board-result.css';
 
 export const optionsClass = (list: {text?: string; image?: string}[]) => `res-opts n${list.length} ${list.some((o) => o.image) ? 'photos' : ''} ${list.some((o) => (o.text?.length ?? 0) > 30) ? 'long-text' : ''}`;
 /** Mounted anew for every question. */
-export function BoardResult({s, next}: {s: Live; next: () => void}) {
+export function BoardResult({s, next, header}: {header: (extra: ReactNode) => ReactNode; s: Live; next: () => void}) {
   const {prompt, options, kind} = s.q!;
   const about = s.about!, counts = s.counts!, correct = s.correct!;
   // A quiz starts with the explanation of the question, a deck with its right card.
@@ -20,7 +20,19 @@ export function BoardResult({s, next}: {s: Live; next: () => void}) {
   const info = about[at];
   const length = info ? info.description.length + (info.lesson?.note.length ?? 0) + (info.lesson?.url ? 120 : 0) : s.explanation?.length ?? 0;
   const people = Math.max(1, s.count);
-  return <main className={`board-res ${pics ? 'pics' : ''} ${kind === 'test' ? 'of-test' : ''}`}>
+  const [view, setView] = useState<'scores' | 'review'>('scores');
+  const advance = <Main onClick={next}>{s.i + 1 === s.n ? tr('Show results', 'Показать итоги') : tr('Next', 'Далее')}</Main>;
+  const head = header(s.standings && <Segments label={tr('Round results', 'Итоги вопроса')} value={view} onChange={setView}
+    options={[['scores', tr('Leaderboard', 'Рейтинг')], ['review', tr('Answer review', 'Разбор ответов')]]} />);
+  if (view === 'scores' && s.standings) return <>{head}<main className="board-res">
+    <h1>{tr('Leaderboard', 'Рейтинг')}</h1>
+    <ol className="top5 round-scores">{s.standings.map((p) => <li key={p.id}>
+      <span>{p.place}</span><Avatar n={p.avatar} avatarNumber={p.avatarNumber} size={48} /><b>{p.name}</b>
+      {p.gained > 0 && <span className="round-gain">+{p.gained}</span>}<Points n={p.score} size={24} />
+    </li>)}</ol>
+    <div className="res-foot"><span className="grow">{tr('Correct answers', 'Верных ответов')}: {s.right} / {s.count}</span>{advance}</div>
+  </main></>;
+  return <>{head}<main className={`board-res ${pics ? 'pics' : ''} ${kind === 'test' ? 'of-test' : ''}`}>
     <h1 className={(prompt.text?.length ?? 0) > 70 ? 'long' : ''}>{pics && kind !== 'test' ? tr(`Find: ${prompt.text}`, `Найдите: ${prompt.text}`) : prompt.text ?? (kind === 'test' ? '' : tr('What is this?', 'Что это?'))}</h1>
     <div className="res-main">
       {(!pics || kind === 'test') && prompt.image && <div className="res-pic"><Pic src={prompt.image} /></div>}
@@ -38,6 +50,6 @@ export function BoardResult({s, next}: {s: Live; next: () => void}) {
     </div>
     <div className="res-foot"><div className={`res-about ${length > 270 ? 'small' : length > 120 ? 'mid' : ''}`} aria-live="polite" key={at}>
       {info ? <>{info.name && <b>{info.name}</b>}{info.description && <p>{info.description}</p>}{info.lesson && <LessonNote lesson={info.lesson} />}</> : s.explanation && <p>{s.explanation}</p>}</div>
-      <Main onClick={next}>{s.i + 1 === s.n ? tr('Show results', 'Показать итоги') : tr('Next', 'Далее')}</Main></div>
-  </main>;
+      {advance}</div>
+  </main></>;
 }

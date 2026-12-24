@@ -17,6 +17,7 @@ export interface Live {
   review?: Pick<Card, 'name' | 'description' | 'lesson'>;
   // board
   pin?: string; players?: Row[];
+  standings?: (Row & {gained: number})[]; right?: number;
   /** After a question: how many people chose each option, and what is said about it. */
   counts?: number[]; about?: ({name: string; description: string; lesson?: Card['lesson']} | null)[];
   // player
