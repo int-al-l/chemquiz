@@ -98,12 +98,17 @@ describe('access', () => {
     ] as ['GET', string, object?][]) expect((await call(out, method, url, body)).code, `${method} ${url}`).toBe(404);
     expect((await call(out, 'POST', '/api/live', {decks: [d]})).code).toBe(400);
     expect((await call(out, 'GET', `/api/study?decks=${d}&extra=1`)).groups).toEqual([]);
-    // Saved while it was open, the deck closes again.
+    // Publishing makes the deck available for personal copies. Group members still use the shared deck.
     await call(ann, 'PUT', `/api/decks/${d}/public`, {public: true});
-    expect((await call(out, 'PUT', `/api/decks/${d}/saved`, {})).code).toBe(200);
-    expect((await call(out, 'GET', '/api/decks')).mine).toHaveLength(1);
+    expect(await call(sam, 'PUT', `/api/decks/${d}/saved`, {})).toMatchObject({code: 200, id: d});
+    const copy = await call(out, 'PUT', `/api/decks/${d}/saved`, {});
+    expect(copy.code).toBe(200);
+    expect(copy.id).not.toBe(d);
+    const list = await call(out, 'GET', '/api/decks');
+    expect(list.mine).toMatchObject([{id: copy.id, own: true}]);
+    expect(list.explore).toEqual(expect.arrayContaining([expect.objectContaining({id: d})]));
     await call(ann, 'PUT', `/api/decks/${d}/public`, {public: false});
-    expect((await call(out, 'GET', '/api/decks')).mine).toEqual([]);
+    expect((await call(out, 'GET', '/api/decks')).mine).toMatchObject([{id: copy.id, own: true}]);
     expect((await call(out, 'GET', `/api/decks/${d}`)).code).toBe(404);
   });
   it('lets a member study and play, but not edit or see the answers', async () => {

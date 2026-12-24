@@ -287,7 +287,7 @@ describe('localized responses', () => {
     expect(folder.decks).toHaveLength(13);
     expect(folder.decks[0].name).toBe('Колбы и сосуды');
     const url = '/api/decks/flasks';
-    await call(cookie, 'PUT', url + '/saved');
+    db.prepare("INSERT INTO saved SELECT id, 'flasks', ? FROM users WHERE name = ?").run(Date.now(), 'Анна');
     const d = await russian(url, cookie);
     expect(d.cards[0].name).toBe('Круглодонная колба');
     expect((await russian('/api/decks', cookie)).mine[0].name).toBe(d.name);
@@ -301,6 +301,44 @@ describe('localized responses', () => {
     expect(en.stats).toMatchObject({learning: 1});
     expect((await russian(url, cookie)).stats).toEqual(en.stats);
     expect((await call(cookie, 'GET', '/api/study')).groups[0].cards[0].id).toBe(group.cards[1].id);
+
+    const xp = (await call(cookie, 'GET', '/api/me')).user.xp;
+    const {id} = (await app.inject({method: 'PUT', url: url + '/saved', headers: {cookie, 'x-lang': 'ru'}})).json();
+    const copy = await russian(`/api/decks/${id}`, cookie);
+    expect(copy).toMatchObject({name: d.name, own: true, stats: en.stats, pace: {n: 10}});
+    expect((await call(cookie, 'GET', '/api/me')).user.xp).toBe(xp);
+    const library = await russian('/api/decks', cookie);
+    expect(library.mine.map((deck: {id: string}) => deck.id)).toEqual([id]);
+    expect(library.explore.map((deck: {id: string}) => deck.id)).toContain('flasks');
+    expect((await russian('/api/study', cookie)).groups[0]).toMatchObject({deckId: id, cards: expect.arrayContaining([expect.objectContaining({id: copy.cards[1].id})])});
+  });
+
+  it('saves an editable catalog copy in the chosen language and keeps the original in Explore', async () => {
+    const cookie = await signIn('Анна'), other = await signIn('Борис');
+    const url = '/api/decks/ghs', original = await russian(url, cookie);
+    const save = () => app.inject({method: 'PUT', url: url + '/saved', headers: {cookie, 'x-lang': 'ru'}});
+    const [saved, retried] = await Promise.all([save(), save()]);
+    const {id} = saved.json();
+    expect(id).not.toBe('ghs');
+    expect(retried.json().id).toBe(id);
+    const path = `/api/decks/${id}`;
+    const copy = await call(cookie, 'GET', path);
+    expect(copy).toMatchObject({name: original.name, icon: original.icon, own: true, public: false});
+    expect(copy.cards.map(({id: _id, ...c}: Card) => c)).toEqual(original.cards.map(({id: _id, ...c}: Card) => c));
+    expect(copy.cards[0].id).not.toEqual(original.cards[0].id);
+    const library = await call(cookie, 'GET', '/api/decks');
+    expect(library.mine).toMatchObject([{id, own: true}]);
+    expect(library.explore).toEqual(expect.arrayContaining([expect.objectContaining({id: 'ghs'})]));
+    expect((await russian(url, cookie)).copyId).toBe(id);
+    expect((await russian(url, other)).copyId).toBeNull();
+    const body = {name: 'Мои знаки', cards: [{...copy.cards[0], description: 'Моё пояснение'}, ...copy.cards.slice(1)]};
+    expect((await call(other, 'PUT', path, body)).code).toBe(403);
+    expect((await call(cookie, 'PUT', path, body)).code).toBe(200);
+    expect((await call(cookie, 'GET', path)).cards[0]).toMatchObject({id: copy.cards[0].id, description: 'Моё пояснение'});
+    expect((await russian(url, cookie)).cards).toEqual(original.cards);
+    expect((await call(cookie, 'DELETE', path)).code).toBe(200);
+    expect((await russian(url, cookie)).copyId).toBeNull();
+    expect((await save()).json().id).not.toBe(id);
   });
 
   it('does not translate names or editable copies in a user deck', async () => {

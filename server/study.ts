@@ -1,5 +1,6 @@
 import type {DB} from './db.ts';
 import {GROUP_DECKS, OPEN_DECK} from './access.ts';
+import type {Card} from '../shared/quiz.ts';
 import {makePlan} from './pace.ts';
 import type {Plan} from './pace.ts';
 import {XP_FIRST, XP_LEARNED} from '../shared/level.ts';
@@ -12,7 +13,7 @@ export interface User {
 export interface Answer {id: string; cardId: string; rating: number; at: number; showMs?: number; extra?: boolean}
 
 interface Row {
-  id: string; deck_id: string; name: string; description: string; images: string; position: number;
+  id: string; deck_id: string; name: string; description: string; images: string; topic: string; lesson: string | null; position: number;
   state: string | null; due_day: number | null; interval: number | null; again_day: number | null; intro_day: number | null;
 }
 /** Where a card stands today: forgotten, new but not remembered yet, to review, new. The order is that of the buttons. */
@@ -78,7 +79,8 @@ export function studyQueue(db: DB, u: User, deckIds: string[] | null, extra: boo
       const p = pick(d.rows, day, plan.room(d.id));
       list = p.list; plan.take(d.id, p.usedNew);
     }
-    if (list.length) groups.push({deckId: d.id, cards: list.map((r) => ({id: r.id, name: r.name, description: r.description, images: JSON.parse(r.images), intervals: preview(r.state, day), kind: kindOf(r, day)}))});
+    if (list.length) groups.push({deckId: d.id, cards: list.map((r) => ({id: r.id, name: r.name, description: r.description, images: JSON.parse(r.images),
+      topic: r.topic, ...(r.lesson && {lesson: JSON.parse(r.lesson) as Card['lesson']}), intervals: preview(r.state, day), kind: kindOf(r, day)}))});
   }
   return {groups, fresh: decks.reduce((n, d) => n + d.rows.filter((r) => !r.state).length, 0), left: leftToday(db, u, day), hasDecks: all.length > 0, inStudy: plan.active.size > 0, next: nextDay(db, u, day)};
 }

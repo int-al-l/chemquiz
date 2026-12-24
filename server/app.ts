@@ -35,9 +35,10 @@ import {addNew, deckStats, myDeckIds, planOf, playMistakes, profile, saveAnswers
 import type {Answer, User} from './study.ts';
 
 interface Deck {id: string; owner_id: number | null; author: string; name: string; icon: number | string; public: number; deleted: number; updated_at: number; group_id: string | null; edited_by: number | null}
-interface CardRow {id: string; name: string; description: string; images: string; topic: string; version: number}
+interface CardRow {id: string; name: string; description: string; images: string; topic: string; lesson: string | null; version: number}
 const inRussian = (req: FastifyRequest) => req.headers['x-lang'] === 'ru';
-const readCard = (c: CardRow) => ({id: c.id, name: c.name, description: c.description, images: JSON.parse(c.images) as string[], topic: c.topic});
+const readCard = (c: CardRow): Card & {topic: string} => ({id: c.id, name: c.name, description: c.description,
+  images: JSON.parse(c.images), topic: c.topic, ...(c.lesson && {lesson: JSON.parse(c.lesson)})});
 const ICONS = 8, MAX_CARDS = 2000, AVATARS = 35;
 const str = {type: 'string'}, ids = (max: number) => ({type: 'array', maxItems: max, items: str});
 
@@ -83,6 +84,8 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   const has = (u: User | null, id: string) => isSaved(u, id) || inSavedFolder(u, id);
   const groups = access(db);
   const folders = folderStore(db, groups);
+  const canCopy = (d: Deck, u: User | null) => (!u || d.owner_id !== u.id) && (!!d.public || folders.inPublic(d.id) || (d.owner_id === null && d.group_id === null));
+  const copyOf = db.prepare('SELECT id FROM decks WHERE owner_id = ? AND source_id = ? AND source_id IS NOT NULL AND deleted = 0');
   /** A link opens any personal deck; a deleted one stays only with those who saved it. A deck of a group opens to its people and from Explore. */
   const visible = (id: string, u: User | null) => { const d = deckRow(id);
     return d && (d.group_id ? !d.deleted && (!!d.public || !!groups.role(d.group_id, u?.id) || folders.inPublic(id)) : !d.deleted || has(u, id)) ? d : undefined; };
@@ -161,7 +164,8 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const opened = new Map(u ? (db.prepare('SELECT deck_id, at FROM opened WHERE user_id = ?').all(u.id) as {deck_id: string; at: number}[]).map((r) => [r.deck_id, r.at]) : []);
     const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d, inRussian(req)), ...deckStats(db, u!, id, undefined, plan!), own: d.owner_id === u!.id, group: groups.places('deck', d, u!.id)[0]?.name, movable: folders.movable(u!, id), at: opened.get(id) ?? d.updated_at}; })
       .sort((a, b) => Number(b.due > 0) - Number(a.due > 0) || b.at - a.at);
-    const explore = (db.prepare(`SELECT d.*, (SELECT COUNT(*) FROM saved s WHERE s.deck_id = d.id) n FROM decks d
+    const explore = (db.prepare(`SELECT d.*, (SELECT COUNT(*) FROM saved s WHERE s.deck_id = d.id)
+      + (SELECT COUNT(*) FROM decks c WHERE c.source_id = d.id AND c.deleted = 0) n FROM decks d
       WHERE d.public = 1 AND d.deleted = 0 ORDER BY n DESC, d.created_at`).all() as Deck[]).filter((d) => !mineIds.has(d.id)).map((d) => brief(d, inRussian(req)));
     const myFolders = u ? folders.mine(u) : [], other = folders.explore(u);
     // A folder of Explore can hold decks that are not there one by one.
@@ -173,12 +177,14 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const d = visible((req.params as {id: string}).id, u);
     if (!d) return reply.code(404).send({error: 'Deck not found'});
     const own = !!u && d.owner_id === u.id, places = groups.places('deck', d, u?.id), member = !own && places.length > 0, saved = !member && isSaved(u, d.id);
+    const copyable = !member && canCopy(d, u);
+    const copyId = u && !own && !member ? (copyOf.get(u.id, d.id) as {id: string} | undefined)?.id ?? null : null;
     // In a deck of a group every card is saved on its own, so its editors get the versions.
     const edit = groups.canEdit(d.group_id, u?.id), full = edit ? new Map((db.prepare('SELECT id, version FROM cards WHERE deck_id = ? AND deleted_at IS NULL').all(d.id) as CardRow[]).map((c) => [c.id, c.version])) : null;
     const editor = places.length && d.edited_by ? {name: (db.prepare('SELECT name FROM users WHERE id = ?').get(d.edited_by) as {name: string}).name, you: d.edited_by === u?.id} : undefined;
     const mine = !!u && (own || member || has(u, d.id));
     if (u) db.prepare('INSERT INTO opened VALUES (?,?,?) ON CONFLICT (user_id, deck_id) DO UPDATE SET at = excluded.at').run(u.id, d.id, Date.now());
-    reply.send({...brief(d, inRussian(req)), author: d.author, own, edit: own || edit, groups: places, owned: !!d.group_id, at: d.updated_at, editedBy: editor, saved, inFolder: !own && !member && !saved && inSavedFolder(u, d.id), folder: folders.holding(d.id, u), public: !!d.public, cards: cardsOf(d.id, inRussian(req)).map((c) => (full ? {...c, v: full.get(c.id)} : c)), stats: mine ? deckStats(db, u!, d.id) : null, pace: mine ? paceOf(u!, d.id) : null});
+    reply.send({...brief(d, inRussian(req)), author: d.author, own, edit: own || edit, groups: places, owned: !!d.group_id, at: d.updated_at, editedBy: editor, saved, copyable, copyId, inFolder: !own && !member && !saved && inSavedFolder(u, d.id), folder: folders.holding(d.id, u), public: !!d.public, cards: cardsOf(d.id, inRussian(req)).map((c) => (full ? {...c, v: full.get(c.id)} : c)), stats: mine ? deckStats(db, u!, d.id) : null, pace: mine ? paceOf(u!, d.id) : null});
   });
 
   const paceOf = (u: User, id: string) => { const p = planOf(db, u); return {n: p.own.get(id) ?? 0, folder: p.ruler.get(id) ?? null, perDay: p.perDay}; };
@@ -202,7 +208,9 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   const writeCards = (deckId: string, cards: Body['cards']) => {
     const old = new Set((db.prepare('SELECT id FROM cards WHERE deck_id = ? AND deleted_at IS NULL').all(deckId) as {id: string}[]).map((r) => r.id));
     const ins = db.prepare(`INSERT INTO cards (id, deck_id, position, name, description, images) VALUES (?,?,?,?,?,?)
-      ON CONFLICT (id) DO UPDATE SET position = excluded.position, name = excluded.name, description = excluded.description, images = excluded.images`);
+      ON CONFLICT (id) DO UPDATE SET position = excluded.position,
+      lesson = CASE WHEN cards.name = excluded.name AND cards.description = excluded.description AND cards.images = excluded.images THEN cards.lesson END,
+      name = excluded.name, description = excluded.description, images = excluded.images`);
     const kept = new Set<string>();
     cards.forEach((c, i) => {
       // A known id keeps the card's schedule; anything else becomes a new card.
@@ -259,13 +267,36 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     db.prepare('UPDATE decks SET public = ? WHERE id = ?').run((req.body as {public: boolean}).public ? 1 : 0, d.id);
     reply.send({ok: true});
   });
+  const copyDeck = db.transaction((d: Deck, u: User, ru: boolean) => {
+    const existing = (copyOf.get(u.id, d.id) as {id: string} | undefined)?.id;
+    if (existing) return existing;
+    const id = randomBytes(8).toString('base64url'), now = Date.now();
+    db.prepare('INSERT INTO decks (id, owner_id, author, name, icon, source_id, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)')
+      .run(id, u.id, u.name, deckName(d, ru), d.icon, d.id, now, now);
+    const insert = db.prepare('INSERT INTO cards (id, deck_id, position, name, description, images, topic, lesson) VALUES (?,?,?,?,?,?,?,?)');
+    const wasSaved = isSaved(u, d.id), moveProgress = wasSaved && !inSavedFolder(u, d.id);
+    const moveCard = ['progress', 'reviews', 'xp'].map((table) => db.prepare(`UPDATE ${table} SET card_id = ? WHERE user_id = ? AND card_id = ?`));
+    cardsOf(d.id, ru).forEach((c, i) => {
+      const cardId = randomUUID();
+      insert.run(cardId, id, i, c.name, c.description, JSON.stringify(c.images), c.topic, c.lesson ? JSON.stringify(c.lesson) : null);
+      if (moveProgress) for (const move of moveCard) move.run(cardId, u.id, c.id);
+    });
+    if (wasSaved) {
+      db.prepare('UPDATE folder_decks SET deck_id = ? WHERE deck_id = ? AND folder_id IN (SELECT id FROM folders WHERE owner_id = ?)').run(id, d.id, u.id);
+      if (moveProgress) db.prepare('UPDATE deck_pace SET deck_id = ? WHERE user_id = ? AND deck_id = ?').run(id, u.id, d.id);
+      db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(u.id, d.id);
+    }
+    return id;
+  });
   app.put('/api/decks/:id/saved', (req, reply) => {
     const u = need(req, reply); if (!u) return;
     const d = visible((req.params as {id: string}).id, u);
     if (!d) return reply.code(404).send({error: 'Deck not found'});
     const firstDeck = emptyLibrary(u);
-    if (d.owner_id !== u.id && !groups.places('deck', d, u.id).length) db.prepare('INSERT OR IGNORE INTO saved VALUES (?,?,?)').run(u.id, d.id, Date.now());
-    reply.send({ok: true, firstDeck});
+    const member = groups.places('deck', d, u.id).length > 0;
+    if (!member && canCopy(d, u)) return reply.send({ok: true, id: copyDeck.immediate(d, u, inRussian(req)), firstDeck});
+    if (d.owner_id !== u.id && !member) db.prepare('INSERT OR IGNORE INTO saved VALUES (?,?,?)').run(u.id, d.id, Date.now());
+    reply.send({ok: true, id: d.id, firstDeck});
   });
   app.delete('/api/decks/:id/saved', (req, reply) => {
     const u = need(req, reply); if (!u) return;

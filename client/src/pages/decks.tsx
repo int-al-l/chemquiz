@@ -197,18 +197,20 @@ function QuestionTopics({deck}: {deck: DeckFull}) {
     </section>)}</div>;
 }
 
-/** A deck saved through a folder can only be removed with that folder. */
 export function DeckActions({item, total, onPace, onInfo, onStudy, onSave, onSignIn, onDelete}: {
   item: DeckFull | FolderFull; total: number; onPace: () => void; onInfo: () => void; onStudy: () => void; onSave: (on: boolean) => Promise<void>; onSignIn: () => void; onDelete?: () => void;
 }) {
   const {user, online} = useSession();
   const {t, errorText} = useI18n();
+  const copyable = 'copyable' in item && item.copyable;
+  const copyId = 'copyId' in item ? item.copyId : null;
   const inFolder = 'inFolder' in item && item.inFolder;
   // People of a group have its things as they are, there is nothing to save.
   const member = 'groups' in item ? item.groups.length > 0 : !!item.group;
-  const saved = item.saved || inFolder;
+  const saved = !copyable && (item.saved || inFolder);
   const quiz = 'decks' in item ? `/play?folder=${item.id}` : `/play?decks=${item.id}`;
-  const label = inFolder ? t('Saved with the folder', 'Сохранено вместе с папкой')
+  const label = copyable ? t('Save an editable copy to My decks', 'Сохранить редактируемую копию в мои колоды')
+    : inFolder ? t('Saved with the folder', 'Сохранено вместе с папкой')
     : saved ? t('Saved, remove from My decks', 'Сохранено, убрать из моих колод') : t('Save to My decks', 'Сохранить в мои колоды');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -245,10 +247,12 @@ export function DeckActions({item, total, onPace, onInfo, onStudy, onSave, onSig
     {item.own && onDelete && <Button className="second-btn" view="outlined-danger" size="xl" width="max" disabled={!online} onClick={onDelete}>
       <Icon data={TrashBin} size={20} />{t('Delete', 'Удалить')}
     </Button>}
-    {!item.own && !member && <Button data-tour={saved ? undefined : "save-deck"} className="second-btn deck-save" view="outlined" size="xl" width="max" selected={saved}
-      disabled={!online || inFolder || busy} aria-label={label} title={label} onClick={toggle}>
-      <Icon data={saved ? BookmarkFill : Bookmark} size={20} />{saved ? t('Saved', 'Сохранено') : t('Save', 'Сохранить')}
-    </Button>}
+    {!item.own && !member && (copyId ? <Second to={`/d/${copyId}`}><Icon data={BookmarkFill} size={20} />{t('My copy', 'Моя копия')}</Second>
+      : <Button data-tour={saved ? undefined : "save-deck"} className="second-btn deck-save" view="outlined" size="xl" width="max" selected={saved}
+        disabled={!online || (inFolder && !copyable) || busy} aria-label={label} title={label} onClick={toggle}>
+        <Icon data={saved ? BookmarkFill : Bookmark} size={20} />
+        {saved ? t('Saved', 'Сохранено') : copyable && (item.saved || inFolder) ? t('Copy', 'Копировать') : t('Save', 'Сохранить')}
+      </Button>)}
     <span className="deck-message" role="status">{message}</span>
   </div>
   {!wide && detail && <PaceLine text={detail} onInfo={onInfo} onChange={onPace} />}</>;
@@ -258,7 +262,9 @@ export function Deck() {
   const l = useDeck();
   const list = useContext(List);
   const d = l.data;
+  const {id} = useParams();
   const {user, online} = useSession();
+  const {errorText} = useI18n();
   const go = useNavigate();
   const [panel, setPanel] = useState<'' | 'share' | 'menu' | 'move' | 'quiz' | 'delete' | 'signin' | 'trash'>('');
   const base = useBase();
@@ -269,6 +275,7 @@ export function Deck() {
   const [p, setP] = useSearchParams();
   const g = useGuide();
   const [ask, setAsk] = useState<Asking | null>(null);
+  const [saveError, setSaveError] = useState('');
   const loc = useLocation();
   const afterSave = (firstDeck: boolean, then = false) => {
     if (firstDeck) g.start('save', 'how');
@@ -276,27 +283,47 @@ export function Deck() {
     setAsk({how: firstDeck, guided: firstDeck, then});
   };
   const change = () => { if (g.step === 'c-row' && !g.replay) { g.go('pick'); setAsk({how: false, guided: true}); } else setAsk({how: false}); };
-  // Consume the creation result once, so refreshing the deck won't reopen the guide.
+  // Open the pace window on the new deck, once its own settings have loaded.
   useEffect(() => {
-    const firstDeck = (loc.state as {firstDeck?: boolean} | null)?.firstDeck;
-    if (typeof firstDeck !== 'boolean') return;
-    afterSave(firstDeck);
+    const state = loc.state as {firstDeck?: boolean; then?: boolean} | null;
+    if (!d || d.id !== id || typeof state?.firstDeck !== 'boolean') return;
+    if (d.pace?.n || d.pace?.folder) {
+      if (state.then) return void go(`/study?decks=${d.id}`, {replace: true});
+    } else afterSave(state.firstDeck, state.then);
     go(loc.pathname + loc.search, {replace: true, state: null});
-  }, [loc.state]);
+  }, [loc.state, id, d?.id]);
   const save = async (on: boolean, then = false) => {
     const path = `/api/decks/${d!.id}/saved`;
-    l.setData({...d!, saved: on});
+    setSaveError('');
     try {
       if (on) {
-        const {firstDeck} = await api<{firstDeck: boolean}>(path, 'PUT', {});
+        const {id: savedId, firstDeck} = await api<{id: string; firstDeck: boolean}>(path, 'PUT', {});
+        if (savedId !== d!.id) {
+          setAsk(null);
+          setPanel('');
+          return go(`/d/${savedId}`, {state: {firstDeck, then}});
+        }
         afterSave(firstDeck, then);
       } else await api(path, 'DELETE', {});
     } finally { l.again(); list?.again(); }
   };
+  const saveAndReport = (then = false) => void save(true, then).catch((e) => setSaveError(errorText(e)));
   // Back from the sign-in: the deck is saved by itself.
-  useEffect(() => { if (user && d && p.get('save')) { setP({}, {replace: true}); if (!d.own && !d.saved && !d.inFolder && !d.groups.length) void save(true); } }, [user, d?.id]);
+  useEffect(() => {
+    if (user && d && d.id === id && p.get('save')) {
+      setP({}, {replace: true});
+      if (d.copyId) go(`/d/${d.copyId}`, {replace: true});
+      else if (!d.own && !d.groups.length && (d.copyable || (!d.saved && !d.inFolder))) saveAndReport();
+    }
+  }, [user, id, d?.id]);
   if (!d || l.error?.status === 404) return <Page wide back={base || '/decks'} title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
-  const study = () => (!user ? setPanel('signin') : !d.pace ? void save(true, true) : d.pace.folder || d.pace.n ? go(`/study?decks=${d.id}`) : setAsk(askNow(user, true)));
+  const study = () => {
+    if (!user) return setPanel('signin');
+    if (d.copyId) return go(`/d/${d.copyId}`, {state: {firstDeck: false, then: true}});
+    if (!d.pace) return saveAndReport(true);
+    if (d.pace.folder || d.pace.n) return go(`/study?decks=${d.id}`);
+    setAsk(askNow(user, true));
+  };
   const pace = async (n: number) => { await api(`/api/decks/${d.id}/pace`, 'PUT', {n}); if (ask?.guided && n && g.step && !g.replay) { g.go('s-modal'); return void go('/study'); } if (ask?.then && n) return void go(`/study?decks=${d.id}`); setAsk(null); l.again(); list?.again(); };
   const pics = d.cards.some((c) => c.images.length);
   const place = d.groups.find((g) => base.endsWith(`/${g.id}`)) ?? d.groups[0], here = !!place && place.role !== 'member', member = !d.own && !!place;
@@ -314,6 +341,7 @@ export function Deck() {
       : <span className="acts deck-move">{d.saved && <IconButton label={tr("Move to folder", "Переместить в папку")} icon={FolderPic} onClick={() => setPanel('move')} />}</span>}>
     <DeckActions key={d.id} item={d} total={d.total} onDelete={() => setPanel('delete')} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')}
       onInfo={() => setAsk({how: true, only: true})} onPace={() => d.pace?.folder ? go(`${d.folder?.group ? base : ''}/f/${d.pace.folder.id}`, {state: {ask: {how: false}}}) : change()} />
+    {saveError && <p role="alert">{saveError}</p>}
     {!list && <div className="row browse-row"><h2 className="section">{tr("Cards", "Карточки")}</h2>
       {d.total > 0 && <Link className="link" to={`${base}/d/${d.id}/cards/1`}><Icon data={CardsIcon} size={18} />{tr("Browse cards", "Листать")}</Link>}
     </div>}

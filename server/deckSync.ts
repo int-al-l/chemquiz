@@ -40,13 +40,13 @@ export function deckSync(app: FastifyInstance, db: DB, groups: Access, {need, im
   const log = db.prepare('INSERT INTO card_history (card_id, user_id, who, at, version, name, description, images) VALUES (?,?,?,?,?,?,?,?)');
   const foreign = db.prepare('SELECT 1 FROM card_history WHERE card_id = ? AND version > ? AND user_id IS NOT ?');
   const lastOf = db.prepare('SELECT * FROM card_history WHERE card_id = ? ORDER BY id DESC LIMIT 1');
-  const write = db.prepare('UPDATE cards SET name = ?, description = ?, images = ?, version = version + 1, deleted_at = NULL, deleted_by = NULL WHERE id = ?');
+  const write = db.prepare('UPDATE cards SET name = ?, description = ?, images = ?, lesson = CASE WHEN ? THEN lesson END, version = version + 1, deleted_at = NULL, deleted_by = NULL WHERE id = ?');
   type Text = {name: string; description: string; images: string};
   const text = (c: Sent): Text => ({name: c.name.trim(), description: c.description.trim(), images: JSON.stringify(c.images)});
   const same = (a: Text, b: Text) => a.name === b.name && a.description === b.description && a.images === b.images;
   const empty = (c: Sent) => !c.images.length && (!c.name.trim() || !c.description.trim());
   const save = (c: Card, t: Text, u: User, now: number, fresh = false) => {
-    write.run(t.name, t.description, t.images, c.id);
+    write.run(t.name, t.description, t.images, Number(same(c, t)), c.id);
     const last = lastOf.get(c.id) as {id: number; user_id: number | null; at: number; version: number | null; fresh?: number} | undefined;
     const typing = !fresh && last?.version === c.version && last.user_id === u.id && now - last.at < ONE_ENTRY_MS
       && (db.prepare('SELECT COUNT(*) n FROM card_history WHERE card_id = ?').get(c.id) as {n: number}).n > 1;

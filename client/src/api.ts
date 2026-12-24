@@ -18,7 +18,7 @@ export interface AllDecks {mine: MyDeck[]; explore: DeckBrief[]; folders: Folder
 export interface FolderFull {icon: number | string; id: string; name: string; author: string; own: boolean; group: Place | null; saved: boolean; public: boolean; decks: (DeckBrief & {stats: Stats | null})[]; changes: {added: DeckBrief[]; removed: string[]; decks: string[]} | null; pace: FolderPace | null; sample: Card | null}
 /** groups: those in which this person sees it. owned: it belongs to a group and not to a person. v: the version of a card, only for editors of a group. */
 interface InGroups {edit: boolean; groups: Place[]; owned: boolean; at: number; editedBy?: {name: string; you: boolean}}
-export interface DeckFull extends DeckBrief, InGroups {author: string; own: boolean; saved: boolean; inFolder: boolean; folder: {id: string; own: boolean; group: boolean} | null; public: boolean; cards: (Card & {v?: number})[]; stats: Stats | null; pace: Pace | null}
+export interface DeckFull extends DeckBrief, InGroups {author: string; own: boolean; saved: boolean; copyable: boolean; copyId: string | null; inFolder: boolean; folder: {id: string; own: boolean; group: boolean} | null; public: boolean; cards: (Card & {v?: number})[]; stats: Stats | null; pace: Pace | null}
 /** Where a card stands today; the order is that of the buttons Again, Hard, Good, Easy. */
 export const KINDS = ['forgot', 'learn', 'review', 'new'] as const;
 export type Kind = (typeof KINDS)[number];
