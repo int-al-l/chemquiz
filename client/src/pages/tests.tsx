@@ -52,7 +52,7 @@ function Frame() {
     <div className="side-rows">{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <>
       {user ? <><div className="side-title" data-tour="quizzes"><h2><Link to="/quizzes">{tr('My quizzes', 'Мои квизы')}</Link></h2><NewQuiz /></div><QuizFolders items={mine} row={row} active={id} expand={!!q} /></> : <SignInRow />}
       {shared.length > 0 && <><div className="side-title"><h2><Link to="/groups">{tr('Groups', 'Группы')}</Link></h2></div>{shared.map(row)}</>}
-      {explore.length > 0 && <><div className="side-title" data-tour="shared-quizzes"><h2><Link to={catalogUrl}>{tr('Explore', 'Каталог')}</Link></h2></div><QuizFolders items={explore} row={row} active={id} expand={!!q} /></>}
+      {(!q.trim() || explore.length > 0) && <><div className="side-title" data-tour="shared-quizzes"><h2><Link to={catalogUrl}>{tr('Explore', 'Каталог')}</Link></h2></div><QuizFolders items={explore} row={row} active={id} expand={!!q} /></>}
       {!!q.trim() && !(mine.length + shared.length + explore.length) && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</>}</div></nav>
     <InFrame.Provider value><List.Provider value={l}><Outlet context={q} /></List.Provider></InFrame.Provider></div></div>;
 }
@@ -121,7 +121,7 @@ function PhoneList() {
       {!user && <SignInRow />}
       {mine.length > 0 && rows(mine)}
       {shared.length > 0 && <><h2 className="section">{tr('Groups', 'Группы')}</h2>{rows(shared)}</>}
-      {explore.length > 0 && <><h2 className="section" data-tour="shared-quizzes">{tr('Explore', 'Каталог')}</h2>{rows(explore)}</>}
+      {(!q.trim() || explore.length > 0) && <><h2 className="section" data-tour="shared-quizzes">{tr('Explore', 'Каталог')}</h2>{explore.length ? rows(explore) : <p className="nothing">{tr('No new quizzes in the catalog', 'В каталоге пока нет новых квизов')}</p>}</>}
       {!!q.trim() && !(mine.length + shared.length + explore.length) && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</>}
   </Page>;
 }
