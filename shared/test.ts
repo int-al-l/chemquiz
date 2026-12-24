@@ -4,7 +4,7 @@ import {TEXT} from './proposals.ts';
 import {shuffle} from './quiz.ts';
 
 export const MIN_ANSWERS = 2, MAX_ANSWERS = 6, MAX_TEST_QUESTIONS = 200, TEST_NAME = 80;
-/** Its picture in DeckIcon. Covers of decks end at 29. */
+/** Its picture in DeckIcon. Reserved between the original and additional covers. */
 export const TEST_ICON = 30;
 
 /** The answers of a question are either all words or all photos; the other field waits in case the author switches back. */

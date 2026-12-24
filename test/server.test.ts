@@ -1188,7 +1188,11 @@ it('stores presets and uploaded covers for decks and folders', async () => {
     await call(me, 'PUT', url, {...body, icon: image});
     await call(me, 'PUT', url, {...body, name: 'Lab II'});
     expect(await call(me, 'GET', url)).toMatchObject({name: 'Lab II', icon: image});
-    for (const icon of [30, -1, 'https://example.com/image.jpg']) {
+    for (const icon of [31, 60]) {
+      await call(me, 'PUT', url, {...body, icon});
+      expect((await call(me, 'GET', url)).icon).toBe(icon);
+    }
+    for (const icon of [30, 61, -1, 'https://example.com/image.jpg']) {
       expect((await call(me, 'PUT', url, {...body, icon})).code).toBe(400);
     }
   }

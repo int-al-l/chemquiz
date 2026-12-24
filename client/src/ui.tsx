@@ -1,3 +1,4 @@
+import {GraduationCap, BookOpen, Books, Pencil, Calculator, ScalesBalanced, Magnet, ChartPie, ChartLine, Puzzle, Globe, Compass, MapPin, Plane, Rocket, Sun, Moon, Cloud, Snowflake, Binoculars, Cpu, Code, Keyboard, Bug, Camera, Palette, MusicNote, Headphones, Medal, Target} from '@gravity-ui/icons';
 import {ZoomButton, ZoomPic} from './zoom.tsx';
 import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import type {CSSProperties, ReactNode} from 'react';
@@ -40,6 +41,12 @@ const DECK: [IconData, string, string][] = [
   [drawing('M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5m-9 5v10M8 5l9 5'), ...BLUE],
   [FolderPic, 'rgba(0,0,0,.06)', 'rgba(0,0,0,.7)'],
   [Sheet, ...AMBER], // TEST_ICON
+  [GraduationCap, ...BLUE],  [BookOpen, ...GREEN],  [Books, ...AMBER],  [Pencil, ...ORANGE],  [Calculator, ...BLUE],
+  [ScalesBalanced, ...GREEN],  [Magnet, ...AMBER],  [ChartPie, ...ORANGE],  [ChartLine, ...BLUE],  [Puzzle, ...GREEN],
+  [Globe, ...AMBER],  [Compass, ...ORANGE],  [MapPin, ...BLUE],  [Plane, ...GREEN],  [Rocket, ...AMBER],
+  [Sun, ...ORANGE],  [Moon, ...BLUE],  [Cloud, ...GREEN],  [Snowflake, ...AMBER],  [Binoculars, ...ORANGE],
+  [Cpu, ...BLUE],  [Code, ...GREEN],  [Keyboard, ...AMBER],  [Bug, ...ORANGE],  [Camera, ...BLUE],
+  [Palette, ...GREEN],  [MusicNote, ...AMBER],  [Headphones, ...ORANGE],  [Medal, ...BLUE],  [Target, ...GREEN],
 ];
 export function DeckIcon({icon, size = 52}: {icon: number | string; size?: number}) {
   if (typeof icon === "string") return <img className="deck-icon" style={{width: size, height: size, objectFit: "cover"}} src={icon} alt="" />;
