@@ -539,6 +539,36 @@ describe('multiplayer', () => {
     board.say({t: 'leave'});
     expect((await back.until((m) => m.phase === 'final')).table).toContainEqual(expect.objectContaining({id, avatar, avatarNumber}));
   });
+  it('sends confirmed scores and places after a round and retains them in the next question', async () => {
+    const {pin, key} = await game();
+    const board = await line({t: 'host', pin, key});
+    const a = await line({t: 'join', pin, name: 'Anna'});
+    const b = await line({t: 'join', pin, name: 'Ben'});
+    const c = await line({t: 'join', pin, name: 'Cara'});
+    const d = await line({t: 'join', pin, name: 'Dan'});
+    await board.until((m) => m.count === 4);
+    board.say({t: 'start'});
+    const first = await a.until((m) => m.phase === 'question' && m.i === 0);
+    expect(first.me).toMatchObject({score: 0, place: 0});
+    expect(first.table).toEqual([]);
+    [a, b, c, d].forEach((player, choice) => player.say({t: 'answer', i: 0, choice}));
+    const review = await a.until((m) => m.phase === 'result' && m.i === 0);
+    const hostReview = await board.until((m) => m.phase === 'result' && m.i === 0);
+    expect(review.table.map((row: {place: number}) => row.place)).toEqual([1, 2, 2, 2]);
+    expect(review.table[0].score).toBeGreaterThan(0);
+    expect(review.table).toEqual(hostReview.standings.map(({gained, ...row}: {gained: number}) => row));
+    expect(review.table.find((row: {id: number}) => row.id === review.me.id)).toMatchObject({score: review.me.score, place: review.me.place});
+    board.say({t: 'next', i: 0});
+    const countdown = await a.until((m) => m.phase === 'countdown' && m.i === 1);
+    expect(countdown.table).toEqual(review.table);
+    const {token} = await a.until((m) => m.t === 'joined');
+    a.ws.terminate();
+    const back = await line({t: 'join', pin, token});
+    const next = await back.until((m) => m.phase === 'question' && m.i === 1);
+    expect(next.table).toEqual(review.table);
+    expect(next.me).toMatchObject({score: review.me.score, place: review.me.place});
+    expect(next).not.toHaveProperty('correct');
+  }, 12_000);
   it('a finished game is written down for those who are signed in, a stopped one is not', async () => {
     const h = await signIn('Host'), u = await signIn('Anna');
     const run = async (stop: boolean) => {

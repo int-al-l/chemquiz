@@ -26,6 +26,7 @@ interface Player {
   score: number; streak: number; right: number; gained: number; choice: Choice | null; place: number; wrong: string[]; choices: (Choice | null)[];
 }
 const playerInfo = ({id, name, avatar, avatarNumber, score}: Player) => ({id, name, avatar, avatarNumber, score});
+const rankingRow = (p: Player) => ({...playerInfo(p), place: p.place});
 type Phase = 'lobby' | 'countdown' | 'question' | 'result' | 'final';
 
 export interface Settings {only?: string[]; mode: Mode; count: number; seconds: number; wager?: {ru: boolean}; /** A quiz instead of decks, as it was when the game was created. */ test?: {name: string; questions: TestQuestion[]}}
@@ -311,9 +312,12 @@ export class Room {
       }
       const common = this.common();
       if (this.host) send(this.host, this.forHost(common));
-      const playerState = this.phase === 'result'
+      const review = this.phase === 'result'
         ? {...common, ...this.alternatives(this.questions[this.i])}
         : common;
+      const ranked = this.phase === 'result' || ((this.phase === 'countdown' || this.phase === 'question') && this.i > 0) ||
+        (this.phase === 'final' && this.revealed);
+      const playerState = {...review, table: ranked ? this.sorted().map(rankingRow) : []};
       for (const p of this.active) send(p.ws!, this.forPlayer(p, playerState));
     }, 60);
   }
@@ -370,28 +374,26 @@ export class Room {
     };
   }
   private forHost(common: object) {
-    const row = (p: Player) => ({...playerInfo(p), place: p.place});
     const s = this.phase === 'lobby' ? this.active : this.sorted();
     const q = this.questions[this.i];
     return {
       ...common, pin: this.pin, revealed: this.revealed,
-      players: this.phase === 'lobby' || this.phase === 'final' ? s.map(row) : [],
+      players: this.phase === 'lobby' || this.phase === 'final' ? s.map(rankingRow) : [],
       ...(this.phase === 'result' && {
-        standings: s.slice(0, 5).map((p) => ({...row(p), gained: p.gained})),
+        standings: s.slice(0, 5).map((p) => ({...rankingRow(p), gained: p.gained})),
         right: s.filter((p) => isRight(q.correct, p.choice)).length,
         counts: q.options.map((_, i) => s.filter((p) => includes(p.choice, i)).length), about: this.about(q),
       }),
     };
   }
-  private forPlayer(p: Player, common: object) {
+  private forPlayer(p: Player, common: {table: ReturnType<typeof rankingRow>[]}) {
     const over = this.phase === 'final' && this.revealed;
     return {
       ...common, me: {...playerInfo(p), choice: p.choice, gained: p.gained, right: p.right,
-        ok: this.phase === 'result' ? isRight(this.questions[this.i].correct, p.choice) : null, place: this.phase === 'result' || over ? p.place : 0},
+        ok: this.phase === 'result' ? isRight(this.questions[this.i].correct, p.choice) : null, place: common.table.length ? p.place : 0},
       others: this.phase === 'lobby' ? this.active.filter((x) => x !== p).slice(-60).map((x) => x.name) : [],
       revealed: this.revealed,
       wrong: over ? this.mistakes(p) : [],
-      table: over ? this.sorted().map((x) => ({...playerInfo(x), place: x.place})) : [],
     };
   }
   private mistakes(p: Player): Card[] {

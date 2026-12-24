@@ -8,7 +8,8 @@ import {LessonNote, OPTION, Panel} from '../ui.tsx';
 import './question-review.css';
 
 /** Only mounted after the room has closed answers for this question. */
-export function QuestionReview({s, children}: {children?: ReactNode; s: Partial<Pick<Live, 'q' | 'correct' | 'review'>>}) {
+export function QuestionReview({s, children, compact = false}: {children?: ReactNode; s: Partial<Pick<Live, 'q' | 'correct' | 'review'>>; compact?: boolean}) {
+  const [showExplanation, setShowExplanation] = useState(false);
   const {prompt, options} = s.q!;
   const correct = s.correct as number; // only games with cards come here
   const answer = options[correct];
@@ -16,18 +17,33 @@ export function QuestionReview({s, children}: {children?: ReactNode; s: Partial<
   const image = prompt.image ?? answer.image;
   const text = answer.text ?? prompt.text;
   const review = s.review;
-  return <article className="question-review" aria-label={tr('Explanation', 'Разбор')}>
-    {image ? <ZoomPic src={image} alt={review?.name} /> : <h1>{prompt.text}</h1>}
-    <div className="review-answer" aria-label={tr('Correct answer', 'Правильный ответ')} role="group">
-      <i className={OPTION[correct][1]}><Icon data={OPTION[correct][0]} size={24} /></i>
-      <b className="grow">{text}</b><Icon className="tick" data={Check} size={24} />
-    </div>
-    {image && review && <>
-      {review.name !== text && <b>{review.name}</b>}
-      {review.description && <p>{review.description}</p>}
-    </>}
+  const showName = image && review && review.name !== text;
+  const description = image && review?.description;
+  const explanation = (showName || description || review?.lesson) ? <>
+    {showName && <b>{review.name}</b>}
+    {description && <p>{description}</p>}
     {review?.lesson && <LessonNote lesson={review.lesson} />}
+  </> : null;
+  const explanationLabel = tr('Explanation', 'Объяснение');
+  const correctLabel = tr('Correct answer', 'Правильный ответ');
+  const answerContent = <>
+    <i className={OPTION[correct][1]}><Icon data={OPTION[correct][0]} size={24} /></i>
+    <b className="grow">{text}</b><Icon className="tick" data={Check} size={24} />
+  </>;
+  return <article className={`question-review${compact ? ' compact-review' : ''}`} aria-label={tr('Explanation', 'Разбор')}>
+    {image ? <ZoomPic src={image} alt={review?.name} /> : <h1>{prompt.text}</h1>}
+    {compact && explanation
+      ? <button type="button" className="review-answer" aria-haspopup="dialog"
+          aria-label={tr(`Open explanation for the correct answer “${text}”`, `Открыть объяснение правильного ответа «${text}»`)}
+          onClick={() => setShowExplanation(true)}>
+        {answerContent}<Icon className="review-info" data={CircleInfo} size={22} />
+      </button>
+      : <div className="review-answer" aria-label={correctLabel} role="group">{answerContent}</div>}
+    {!compact && explanation}
     {children}
+    {compact && showExplanation && <Panel open title={explanationLabel} kind="review-details" onClose={() => setShowExplanation(false)}>
+      {explanation}
+    </Panel>}
   </article>;
 }
 

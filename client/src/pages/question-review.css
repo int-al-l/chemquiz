@@ -45,18 +45,52 @@
   .player-result .review-answer { padding-block: 8px; }
 }
 @media (max-width: 639px) {
-  .focus .col:has(.player-result) { flex: none; }
+  .focus .col:has(.player-result) {
+    flex: none;
+    height: auto;
+    min-height: 100dvh;
+  }
   .player-result .center { flex: none; flex-direction: row; text-align: left; }
   .result-place { flex: 1; font-size: 18px; }
   .player-result .score.pts { font-size: 24px; line-height: 1.2; }
   .player-result .score.pts .points { gap: 6px; }
   .player-result .points svg { width: 22px; height: 22px; }
   .player-result .question-review {
-    flex: 1;
+    flex: none;
+    overflow: visible;
     padding: 16px;
     font-size: clamp(16px, 4.5vw, 18px);
     border: 1px solid var(--line);
     border-radius: 16px;
+  }
+  .player-result .compact-review {
+    gap: 8px;
+    padding: 12px;
+  }
+  .focus .col > main:has(.compact-review) { gap: 10px; padding-block: 10px; }
+  .compact-review > .pic {
+    flex: none;
+    min-height: 0;
+    height: clamp(64px, 15dvh, 116px);
+  }
+  .compact-review .review-answer {
+    padding: 10px;
+    gap: 8px;
+    font-size: 1em;
+  }
+  .compact-review .review-answer svg { flex-shrink: 0; }
+  button.review-answer {
+    min-height: 44px;
+    border: 0;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .review-answer .review-info { color: var(--link); }
+  .compact-review .other-answers { gap: 6px; padding-top: 8px; }
+  .compact-review .other-answers button {
+    min-height: 44px;
+    padding-block: 6px;
   }
   .wait-host { padding-bottom: env(safe-area-inset-bottom); }
 }
@@ -85,6 +119,7 @@
 .other-answers button:active { border-color: var(--link); }
 .other-answers i { display: flex; background: none; }
 .other-answers button > svg { color: var(--link); }
+.review-details .panel-body { overflow-wrap: anywhere; line-height: 1.4; }
 .other-answers small, .answer-detail small { display: block; color: var(--red); font-size: 13px; font-weight: 600; }
 .answer-detail .info-pic { height: min(28dvh, 220px); border: none; padding: 0; }
 .answer-detail .info-text { color: var(--ink); }
