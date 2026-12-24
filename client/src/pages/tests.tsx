@@ -1,6 +1,6 @@
 // Quizzes with the author's own questions: the list in Library and the page of one quiz.
 import {createContext, useContext, useEffect, useState} from 'react';
-import {Link, Navigate, Outlet, useMatch, useNavigate, useParams, useSearchParams} from 'react-router-dom';
+import {Link, Outlet, useMatch, useNavigate, useOutletContext, useParams, useSearchParams} from 'react-router-dom';
 import {Button, Icon} from '@gravity-ui/uikit';
 import {TEST_ICON} from '../../../shared/test.ts';
 import {Bookmark, BookmarkFill, Check, ChevronLeft, Ellipsis, Layers, Plus} from '../icons.ts';
@@ -19,6 +19,7 @@ const Draft = () => <span className="draft">{tr('Draft', 'Черновик')}</s
 const found = (list: TestBrief[], q: string) => list.filter((x) => matches(testName(x.name), q));
 
 const List = createContext<ReturnType<typeof useTests> | null>(null);
+const catalogUrl = '/quizzes?view=catalog';
 function Row({x, on}: {x: TestBrief; on?: boolean}) {
   return <Link className={`side-deck ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined} to={`/q/${x.id}`}>
     <DeckIcon icon={TEST_ICON} size={44} /><span className="grow"><b>{testName(x.name)}</b><small>{questionsN(x.total)}{!x.own && by(x)}</small></span>{!x.ready && <Draft />}
@@ -40,17 +41,17 @@ function Frame() {
     <KindTabs value="tests" onChange={() => go('/decks')} />
     <Search value={q} onChange={setQ} label={tr('Search quizzes', 'Поиск квизов')} />
     <div className="side-rows">{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <>
-      {user ? <><div className="side-title"><h2>{tr('My quizzes', 'Мои квизы')}</h2><NewQuiz /></div>{mine.map(row)}</> : <SignInRow />}
-      {explore.length > 0 && <><div className="side-title"><h2>{tr('Explore', 'Каталог')}</h2></div>{explore.map(row)}</>}
+      {user ? <><div className="side-title"><h2><Link to="/quizzes">{tr('My quizzes', 'Мои квизы')}</Link></h2><NewQuiz /></div>{mine.map(row)}</> : <SignInRow />}
+      {explore.length > 0 && <><div className="side-title"><h2><Link to={catalogUrl}>{tr('Explore', 'Каталог')}</Link></h2></div>{explore.map(row)}</>}
       {!!q.trim() && !(mine.length + explore.length) && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</>}</div></nav>
-    <InFrame.Provider value><List.Provider value={l}><Outlet /></List.Provider></InFrame.Provider></div></div>;
+    <InFrame.Provider value><List.Provider value={l}><Outlet context={q} /></List.Provider></InFrame.Provider></div></div>;
 }
 /** A blank quiz or one made from decks. */
-function NewQuiz({phone}: {phone?: boolean}) {
+function NewQuiz({phone, primary}: {phone?: boolean; primary?: boolean}) {
   const [open, setOpen] = useState<'' | 'menu' | 'decks'>('');
   const title = tr('New quiz', 'Новый квиз');
   const toggle = () => setOpen(open ? '' : 'menu');
-  return <><span className={`menu-wrap new-quiz ${phone ? 'up' : ''}`}>{phone ? <Main onClick={toggle}>{title}</Main> : <button type="button" className="link" aria-expanded={open === 'menu'} onClick={toggle}><Icon data={Plus} size={18} />{title}</button>}
+  return <><span className={`menu-wrap new-quiz ${phone ? 'up' : ''}`}>{phone ? <Main onClick={toggle}>{title}</Main> : <button type="button" className={primary ? 'new-deck' : 'link'} aria-expanded={open === 'menu'} onClick={toggle}><Icon data={Plus} size={18} />{title}</button>}
     {open === 'menu' && <><button type="button" className="veil" aria-label={tr('Close menu', 'Закрыть меню')} onClick={() => setOpen('')} />
       <nav className="menu" aria-label={title}><Link to="/quizzes/new"><Icon data={Plus} size={18} />{tr('Blank quiz', 'Пустой квиз')}</Link><button type="button" onClick={() => setOpen('decks')}><Icon data={Layers} size={18} />{tr('From decks', 'Из колод')}</button></nav></>}</span>
     {open === 'decks' && <QuizFromDecks onClose={() => setOpen('')} />}</>;
@@ -58,11 +59,40 @@ function NewQuiz({phone}: {phone?: boolean}) {
 const SignInRow = () => <div className="side-title off"><span><Icon data={Plus} size={18} />{tr('New quiz', 'Новый квиз')}</span><button className="link" onClick={() => signIn('/quizzes/new')}>{tr('Sign in', 'Войти')}</button></div>;
 
 export function Tests() {
-  const l = useContext(List);
-  if (!useContext(InFrame)) return <PhoneList />;
-  const first = l?.data && [...l.data.mine, ...l.data.explore][0];
-  return first ? <Navigate to={`/q/${first.id}`} replace /> : <section className="pane" />;
+  return useContext(InFrame) ? <QuizOverview /> : <PhoneList />;
 }
+
+function QuizOverview() {
+  const {user} = useSession();
+  const [params] = useSearchParams();
+  const q = useOutletContext<string>();
+  const {data, error, slow, again} = useContext(List)!;
+  const catalog = !user || params.get('view') === 'catalog';
+  const quizzes = found((catalog ? data?.explore : data?.mine) ?? [], q);
+  return <section className="pane deck-overview quiz-overview">
+    <header>
+      <h1>{catalog ? tr('Explore', 'Каталог') : tr('My quizzes', 'Мои квизы')}</h1>
+      {!catalog && <NewQuiz primary />}
+    </header>
+    {!data ? (error ? <Failed error={error} again={again} /> : <Waiting slow={slow} />) : <>
+      {quizzes.length === 0 && <p>{q.trim() ? tr('Nothing found', 'Ничего не найдено')
+        : catalog ? tr('The catalog is empty', 'Каталог пока пуст') : tr('No quizzes yet', 'Здесь пока нет квизов')}</p>}
+      <div className="deck-tiles">
+        {quizzes.map((x) => <Link className="deck-tile quiz-tile" key={x.id} to={`/q/${x.id}`}>
+          <span className="tile-head">
+            <DeckIcon icon={TEST_ICON} />
+            {!x.ready && <Draft />}
+            {x.ready && !catalog && !x.own && <small className="saved-mark"><Icon data={BookmarkFill} size={15} />{tr('Saved', 'Сохранено')}</small>}
+          </span>
+          <b>{testName(x.name)}</b>
+          <small>{questionsN(x.total)}{!x.own && by(x)}</small>
+        </Link>)}
+        {!catalog && <Link className="deck-tile browse-tile" to={catalogUrl}><Icon data={Layers} size={28} />{tr('Browse catalog', 'Открыть каталог')}</Link>}
+      </div>
+    </>}
+  </section>;
+}
+
 function PhoneList() {
   const l = useTests();
   const {user} = useSession();
@@ -106,7 +136,7 @@ export function Test() {
   useEffect(() => { if (user && d && p.get('save')) { setP({}, {replace: true}); if (!d.own && !d.saved) void save(); } }, [user, d?.id]);
   if (!d) return <Page wide back="/quizzes" title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
   const remove = (what: string) => run(async () => { await api(`/api/tests/${what}`, 'DELETE', {});
-    // Out of the list at once: the list opens its first quiz.
+    // Remove the quiz from the current list while the fresh data loads.
     if (list?.data) list.setData({...list.data, mine: list.data.mine.filter((x) => x.id !== what)});
     list?.again(); go('/quizzes', {replace: true}); });
   const menu = d.own && <span className="menu-wrap"><IconButton label={tr('More', 'Ещё')} icon={Ellipsis} onClick={() => setPanel('menu')} />

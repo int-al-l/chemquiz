@@ -338,3 +338,9 @@ div.test-opt > .pic ~ i:not(:empty) { width: 30px; height: 30px; border-radius: 
 .test-form .change-image:hover { background: rgba(0,0,0,.03); }
 .answers-head { flex-wrap: wrap; }
 .answers-head .seg > :last-child { flex: 1.8; }
+
+@media (min-width: 640px) {
+  .quiz-overview .new-deck { border: 0; color: var(--ink); }
+  .quiz-tile { min-height: 174px; }
+  .quiz-tile > small:last-child { margin-top: auto; padding-top: 10px; overflow-wrap: anywhere; }
+}
