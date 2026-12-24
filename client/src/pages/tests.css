@@ -9,6 +9,7 @@
 .side-deck > .grow { min-width: 0; }
 .test-rows { margin: 0 -10px; display: flex; flex-direction: column; gap: 4px; }
 .test-rows .side-deck { min-height: 64px; padding: 8px 10px; border-radius: 12px; display: flex; align-items: center; gap: 12px; }
+.test-rows .side-deck > a:not(.cat-link) { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
 .test-rows .grow { display: flex; flex-direction: column; gap: 2px; }
 .test-rows b { font-weight: 500; font-size: 16px; line-height: 22px; overflow-wrap: anywhere; }
 .tests .side-title.off { min-height: 44px; display: flex; align-items: center; justify-content: space-between; color: var(--soft); font-weight: 500; }
@@ -17,7 +18,8 @@
 .test-title { display: flex; flex-direction: column; gap: 4px; }
 .test-title .t { font-size: 28px; line-height: 1.25; overflow-wrap: anywhere; }
 .test-title small { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 16px; line-height: 22px; white-space: pre-wrap; }
-.test-actions { flex: none; display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.test-actions { flex: none; display: grid; grid-template-columns: 2fr minmax(max-content, 1fr); gap: 12px; }
+.quiz-folder-page .test-actions { grid-template-columns: 1fr; }
 .test-actions .g-button { --g-button-height: 52px; --g-button-padding: 8px; }
 .test-questions li { padding: 13px 0; border-top: 1px solid var(--line); display: flex; gap: 12px; font-size: 16px; line-height: 22px; }
 .test-questions li > span:first-child { min-width: 20px; color: var(--soft); font-weight: 600; }

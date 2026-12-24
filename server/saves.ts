@@ -1,0 +1,34 @@
+// How many people have saved what is in Explore, when it was first shown there, and which of it is made by the OdanQuiz team.
+// The number is always counted from the records of saves, so it cannot differ from them.
+import type {DB} from './db.ts';
+
+/** `quizzes` is a ready folder of quizzes: it lives in the code, as its quizzes do. */
+export type SaveKind = 'deck' | 'folder' | 'quiz' | 'quizzes';
+export interface Marks {saves: number; ours: boolean; shownAt: number}
+
+/** One person counts once, and the author does not count. */
+const COUNT: Record<SaveKind, string> = {
+  deck: `SELECT COUNT(*) n FROM (SELECT user_id FROM saved WHERE deck_id = @id UNION SELECT owner_id FROM decks WHERE source_id = @id AND deleted = 0 AND counted = 1)
+    WHERE user_id IS NOT (SELECT owner_id FROM decks WHERE id = @id)`,
+  folder: 'SELECT COUNT(*) n FROM saved_folders WHERE folder_id = @id AND user_id IS NOT (SELECT owner_id FROM folders WHERE id = @id)',
+  quiz: 'SELECT COUNT(*) n FROM tests WHERE source_id = @id AND deleted = 0 AND owner_id IS NOT (SELECT owner_id FROM tests WHERE id = @id)',
+  quizzes: 'SELECT COUNT(*) n FROM saved_quiz_folders WHERE folder_id = @id',
+};
+export function saveStore(db: DB) {
+  const count = Object.fromEntries(Object.entries(COUNT).map(([k, sql]) => [k, db.prepare(sql)])) as Record<SaveKind, ReturnType<DB['prepare']>>;
+  const row = db.prepare('SELECT shown_at, ours FROM catalog WHERE kind = ? AND id = ?');
+  const saves = (kind: SaveKind, id: string) => (count[kind].get({id}) as {n: number}).n;
+  /** Ready materials are the team's without a record; for the rest the team decides with `server/badge.ts`. An editable copy is never the team's. */
+  const marks = (kind: SaveKind, x: {id: string; owner_id: number | null; group_id: string | null; source_id?: string | null}): Marks => {
+    const r = row.get(kind, x.id) as {shown_at: number | null; ours: number | null} | undefined;
+    return {saves: saves(kind, x.id), ours: !x.source_id && (r?.ours == null ? x.owner_id === null && x.group_id === null : !!r.ours), shownAt: r?.shown_at ?? 0};
+  };
+  /** Quizzes in the code have no rows of their own. Those of the first run come last in New, later ones have the day they appeared. */
+  const appeared = (kind: 'quiz' | 'quizzes', ids: string[]) => {
+    const first = !db.prepare('SELECT 1 FROM catalog WHERE kind = ? AND shown_at = 0').get(kind), at = first ? 0 : Date.now();
+    const add = db.prepare(`INSERT INTO catalog (kind, id, shown_at) VALUES (?,?,?) ON CONFLICT (kind, id) DO UPDATE SET shown_at = COALESCE(shown_at, excluded.shown_at)`);
+    db.transaction(() => { for (const id of ids) add.run(kind, id, at); })();
+  };
+  return {saves, marks, appeared};
+}
+export type SaveStore = ReturnType<typeof saveStore>;

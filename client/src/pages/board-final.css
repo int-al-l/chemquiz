@@ -1,0 +1,17 @@
+.final-scene { position: absolute; inset: 0; overflow: hidden; font-weight: 600; font-variant-numeric: tabular-nums; user-select: none; }
+.final-scene svg { position: absolute; left: 0; top: 0; display: block; }
+.final-scene text { dominant-baseline: central; fill: #262626; }
+.final-scene text[fill] { fill: revert-layer; }
+/* These layers are drawn once. Only their visible part and place change. */
+.final-scene :is(.fin-sea, .fin-wave, .fin-ways-deep, .fin-ways-top, .fin-ways-deep > svg, .fin-ways-top > svg) { will-change: transform; }
+.final-scene :is(.fin-ways-deep, .fin-ways-top) { position: absolute; inset: 0; overflow: hidden; }
+.final-scene .fin-sea { position: absolute; inset: 0; }
+.final-scene .fin-wave { animation: sea 4.83s linear infinite; }
+.final-scene .fin-two-wave { animation-duration: 6.2s; animation-direction: reverse; }
+@keyframes sea { to { transform: translateX(-439.82px); } }
+.final-scene .fin-air circle { animation: air 8s linear infinite; }
+@keyframes air { to { transform: translateY(var(--up)); } }
+.final-scene.fin-over :is(.fin-sea, .fin-net, .fin-ways-deep, .fin-ways-top, .fin-live) { display: none; }
+.board.final > .cross { position: absolute; left: 20px; top: 16px; z-index: 2; width: 44px; height: 44px; }
+.final-buttons { position: absolute; right: 48px; bottom: 20px; z-index: 2; display: flex; gap: 12px; }
+.final-buttons .g-button { --g-button-height: 52px; width: auto; padding-inline: 28px; }

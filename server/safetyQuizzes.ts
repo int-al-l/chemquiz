@@ -16,3 +16,5 @@ function catalog(lang: 'ru' | 'en') {
   }));
 }
 export const safetyQuizzes = {ru: catalog('ru'), en: catalog('en')};
+/** Ready folders of quizzes in Explore. A folder is saved as a whole and has its own number of saves. */
+export const quizFolders = [{id: 'lab-safety', name: {ru: 'ТБ', en: 'Lab safety'}, quizzes: [...safetyQuizzes.en.keys()]}];

@@ -32,10 +32,6 @@
 .answer-avatar .round.big { position: absolute; bottom: -3px; right: -6px; width: 42%; height: 42%; border: 2px solid white; }
 .calm-game .answer-avatar .round svg { width: 68%; height: 68%; }
 @media (prefers-reduced-motion: reduce) { .av-details { display: none; } }
-/* Keep the reveal order, without moving the players up the podium. */
-.podium[data-static=true]:not(.shown) .step { animation-name: av-reveal; animation-duration: 0s; }
-@keyframes av-reveal { from { visibility: hidden; } to { visibility: visible; } }
-
 /* Only a second (or later) copy of an avatar in the same room needs a number. */
 .avatar:has(.avatar-number) { container-type: inline-size; overflow: visible; }
 .avatar:has(.avatar-number) img { border-radius: 50%; }

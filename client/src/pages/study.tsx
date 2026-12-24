@@ -1,6 +1,5 @@
 import {useGuide} from '../guide.tsx';
 import {CircleInfo} from '../icons.ts';
-import {StudyGuide} from './study-guide.tsx';
 import {currentLabels, tr, ruPlural} from '../i18n.tsx';
 import {Fragment, useEffect, useRef, useState} from 'react';
 import {useLocation, useNavigate, useSearchParams} from 'react-router-dom';
@@ -166,5 +165,5 @@ function Empty({kind}: {kind: 'A' | 'C'}) {
     <h1>{a ? tr("No decks in Study yet", "Пока нет колод") : tr("Nothing to study yet", "Пока нечего учить")}</h1>
     <p>{a ? tr("Study is based on spaced repetition system: cards come back right before you'd forget them.", "В основе обучения лежит интервальное повторение. Карточка возвращается, когда вы уже готовы её забыть.") : tr("Choose a deck and how many new cards a day to learn.", "Выберите колоду и укажите, сколько новых карточек хотите учить каждый день.")}</p>
     {a && <ol className="es-steps">{[tr("Create a deck or save one from Explore", "Создайте колоду или сохраните её из каталога"), tr("Choose how many new cards a day to learn", "Выберите число новых карточек в день"), tr("Come back daily: Study builds one deck from all your decks", "Заходите каждый день за подборкой из всех ваших колод")].map((t, i) => <li key={t}><i>{i + 1}</i>{t}</li>)}</ol>}
-    <button type="button" className="es-go" onClick={start}>{a ? tr('Decks','Колоды') : tr("Set up Study", "Настроить обучение")}</button>{!a && <StudyGuide />}</div></main></Shell>;
+    <button type="button" className="es-go" onClick={start}>{a ? tr('Decks','Колоды') : tr("Set up Study", "Настроить обучение")}</button></div></main></Shell>;
 }

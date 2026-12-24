@@ -26,6 +26,7 @@ import {deckSync} from './deckSync.ts';
 import {groupRoutes} from './groups.ts';
 import {presence} from './presence.ts';
 import {folderRoutes, folderStore} from './folders.ts';
+import {saveStore} from './saves.ts';
 import {testRoutes, testStore} from './tests.ts';
 import {Rooms} from './live.ts';
 import type {Source} from './live.ts';
@@ -34,7 +35,7 @@ import {setDeckPace} from './pace.ts';
 import {addNew, deckStats, myDeckIds, planOf, playMistakes, profile, saveAnswers, studyQueue, xpOf} from './study.ts';
 import type {Answer, User} from './study.ts';
 
-interface Deck {id: string; owner_id: number | null; author: string; name: string; icon: number | string; public: number; deleted: number; updated_at: number; group_id: string | null; edited_by: number | null}
+interface Deck {id: string; owner_id: number | null; author: string; name: string; icon: number | string; public: number; deleted: number; updated_at: number; group_id: string | null; edited_by: number | null; source_id: string | null; counted: number}
 interface CardRow {id: string; name: string; description: string; images: string; topic: string; lesson: string | null; version: number}
 const inRussian = (req: FastifyRequest) => req.headers['x-lang'] === 'ru';
 const readCard = (c: CardRow): Card & {topic: string} => ({id: c.id, name: c.name, description: c.description,
@@ -84,10 +85,12 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     WHERE x.user_id = @u AND x.deck_id = @d AND ${OPEN_FOLDER}`).get({u: u.id, d: id});
   const has = (u: User | null, id: string) => isSaved(u, id) || inSavedFolder(u, id);
   const groups = access(db);
-  const folders = folderStore(db, groups);
+  const saves = saveStore(db);
+  const folders = folderStore(db, groups, saves);
   const inCatalog = (d: Deck) => !!d.public || folders.inPublic(d.id);
-  const libraryDeck = db.prepare('SELECT id FROM decks WHERE owner_id = ? AND source_id = ? AND source_id IS NOT NULL AND deleted = 0');
-  const inLibrary = (u: User, id: string) => (libraryDeck.get(u.id, id) as {id: string} | undefined)?.id ?? null;
+  const libraryDeck = db.prepare('SELECT id, counted FROM decks WHERE owner_id = ? AND source_id = ? AND source_id IS NOT NULL AND deleted = 0');
+  const libraryCopy = (u: User, id: string) => libraryDeck.get(u.id, id) as {id: string; counted: number} | undefined;
+  const inLibrary = (u: User, id: string) => libraryCopy(u, id)?.id ?? null;
   /** A link opens any personal deck; a deleted one stays only with those who saved it. A deck of a group opens to its people and from Explore. */
   const visible = (id: string, u: User | null) => { const d = deckRow(id);
     return d && (d.group_id ? !d.deleted && (!!d.public || !!groups.role(d.group_id, u?.id) || folders.inPublic(id)) : !d.deleted || has(u, id)) ? d : undefined; };
@@ -166,28 +169,33 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const opened = new Map(u ? (db.prepare('SELECT deck_id, at FROM opened WHERE user_id = ?').all(u.id) as {deck_id: string; at: number}[]).map((r) => [r.deck_id, r.at]) : []);
     const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d, inRussian(req)), ...deckStats(db, u!, id, undefined, plan!), own: d.owner_id === u!.id, group: groups.places('deck', d, u!.id)[0]?.name, movable: folders.movable(u!, id), at: opened.get(id) ?? d.updated_at}; })
       .sort((a, b) => Number(b.due > 0) - Number(a.due > 0) || b.at - a.at);
-    const explore = (db.prepare(`SELECT d.*, (SELECT COUNT(*) FROM saved s WHERE s.deck_id = d.id)
-      + (SELECT COUNT(*) FROM decks c WHERE c.source_id = d.id AND c.deleted = 0) n FROM decks d
-      WHERE d.public = 1 AND d.deleted = 0 ORDER BY n DESC, d.created_at`).all() as Deck[]).filter((d) => !mineIds.has(d.id)).map((d) => brief(d, inRussian(req)));
+    // What the person has saved stays in Explore too; `saved` lets other pages show it once.
+    const shown = (d: Deck) => { const m = saves.marks('deck', d); return {...brief(d, inRussian(req)), author: d.author, ...m, saves: d.public ? m.saves : 0, saved: mineIds.has(d.id) || (!!u && !!inLibrary(u, d.id))}; };
+    const explore = (db.prepare('SELECT * FROM decks WHERE public = 1 AND deleted = 0 ORDER BY created_at').all() as Deck[])
+      .filter((d) => !u || (d.owner_id !== u.id && !groups.places('deck', d, u.id).length)).map(shown).sort((a, b) => b.saves - a.saves);
     const myFolders = u ? folders.mine(u, inRussian(req)) : [], other = folders.explore(u);
     // A folder of Explore can hold decks that are not there one by one.
-    for (const id of new Set(other.flatMap((f) => f.decks))) if (!mineIds.has(id) && !explore.some((d) => d.id === id)) explore.push(brief(deckRow(id)!, inRussian(req)));
+    for (const id of new Set(other.flatMap((f) => f.decks))) if (!explore.some((d) => d.id === id)) explore.push(shown(deckRow(id)!));
     reply.send({mine, explore, perDay: plan?.perDay ?? 0, folders: myFolders, exploreFolders: other.map((f) => localFolder(f, inRussian(req)))});
   });
   app.get('/api/decks/:id', (req, reply) => {
     const u = who(req, reply);
     const d = visible((req.params as {id: string}).id, u);
     if (!d) return reply.code(404).send({error: 'Deck not found'});
-    const own = !!u && d.owner_id === u.id, places = groups.places('deck', d, u?.id), member = !own && places.length > 0, saved = !member && isSaved(u, d.id);
-    const inFolder = !own && !member && inSavedFolder(u, d.id);
-    const personalEdit = !own && !member && (saved || inFolder);
-    const libraryId = u && !own && !member && !personalEdit ? inLibrary(u, d.id) : null;
+    const own = !!u && d.owner_id === u.id, places = groups.places('deck', d, u?.id), member = !own && places.length > 0, alone = !member && isSaved(u, d.id);
+    const withFolder = !own && !member && inSavedFolder(u, d.id);
+    const personalEdit = !own && !member && (alone || withFolder);
+    const copy = u && !own && !member && !personalEdit ? libraryCopy(u, d.id) : undefined, libraryId = copy?.id ?? null;
+    // A saved copy knows the deck it was made from while that deck can still be saved: there the save is taken back.
+    const original = own && d.source_id && d.counted ? visible(d.source_id, u) : undefined, source = original && !original.deleted && original.owner_id !== u!.id && !groups.places('deck', original, u!.id).length && inCatalog(original) ? original : undefined;
+    const saved = !!source || alone || !!copy?.counted, inFolder = !saved && (withFolder || !!copy), marks = saves.marks('deck', d);
+    const number = (x: Deck) => (x.public ? saves.saves('deck', x.id) : 0);
     // In a deck of a group every card is saved on its own, so its editors get the versions.
     const edit = groups.canEdit(d.group_id, u?.id), full = edit ? new Map((db.prepare('SELECT id, version FROM cards WHERE deck_id = ? AND deleted_at IS NULL').all(d.id) as CardRow[]).map((c) => [c.id, c.version])) : null;
     const editor = places.length && d.edited_by ? {name: (db.prepare('SELECT name FROM users WHERE id = ?').get(d.edited_by) as {name: string}).name, you: d.edited_by === u?.id} : undefined;
     const mine = !!u && (own || member || has(u, d.id));
     if (u) db.prepare('INSERT INTO opened VALUES (?,?,?) ON CONFLICT (user_id, deck_id) DO UPDATE SET at = excluded.at').run(u.id, d.id, Date.now());
-    reply.send({...brief(d, inRussian(req)), author: d.author, own, edit: own || edit || personalEdit, groups: places, owned: !!d.group_id, at: d.updated_at, editedBy: editor, saved, libraryId, inFolder: inFolder && !saved, folder: folders.holding(d.id, u), public: !!d.public, cards: cardsOf(d.id, inRussian(req)).map((c) => (full ? {...c, v: full.get(c.id)} : c)), stats: mine ? deckStats(db, u!, d.id) : null, pace: mine ? paceOf(u!, d.id) : null});
+    reply.send({...brief(d, inRussian(req)), author: d.author, own, edit: own || edit || personalEdit, groups: places, owned: !!d.group_id, at: d.updated_at, editedBy: editor, saved, saves: d.public || !source ? number(d) : number(source), ours: marks.ours, source: source?.id ?? null, libraryId, inFolder, folder: folders.holding(d.id, u), public: !!d.public, cards: cardsOf(d.id, inRussian(req)).map((c) => (full ? {...c, v: full.get(c.id)} : c)), stats: mine ? deckStats(db, u!, d.id) : null, pace: mine ? paceOf(u!, d.id) : null});
   });
 
   const paceOf = (u: User, id: string) => { const p = planOf(db, u); return {n: p.own.get(id) ?? 0, folder: p.ruler.get(id) ?? null, perDay: p.perDay}; };
@@ -226,10 +234,14 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   // Saved decks keep their original card IDs until a personal edit needs its own storage.
   const storePersonalDeck = db.transaction((d: Deck, u: User, ru: boolean, edit?: Body) => {
     const existing = inLibrary(u, d.id);
-    if (existing && !edit) return existing;
+    if (existing && !edit) { db.prepare('UPDATE decks SET counted = 1 WHERE id = ?').run(existing); return existing; }
+    // Saved again: the same copy comes back with its cards and progress.
+    const before = !edit && !has(u, d.id) && (db.prepare('SELECT id FROM decks WHERE owner_id = ? AND source_id = ? AND deleted = 1 AND unsaved_at IS NOT NULL ORDER BY unsaved_at DESC LIMIT 1').get(u.id, d.id) as {id: string} | undefined)?.id;
+    if (before) { db.prepare('UPDATE decks SET deleted = 0, unsaved_at = NULL, counted = 1 WHERE id = ?').run(before); return before; }
     const id = randomBytes(8).toString('base64url'), now = Date.now();
-    db.prepare('INSERT INTO decks (id, owner_id, author, name, icon, source_id, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)')
-      .run(id, u.id, u.name, edit?.name.trim() ?? deckName(d, ru), edit?.icon ?? d.icon, existing ? null : d.id, now, now);
+    db.prepare('INSERT INTO decks (id, owner_id, author, name, icon, source_id, created_at, updated_at, counted) VALUES (?,?,?,?,?,?,?,?,?)')
+      // An edit inside a saved folder makes a copy, but does not save the deck itself.
+      .run(id, u.id, u.name, edit?.name.trim() ?? deckName(d, ru), edit?.icon ?? d.icon, existing ? null : d.id, now, now, !edit || isSaved(u, d.id) ? 1 : 0);
     const insert = db.prepare('INSERT INTO cards (id, deck_id, position, name, description, images, topic, lesson) VALUES (?,?,?,?,?,?,?,?)');
     const migrate = has(u, d.id);
     const moveCard = migrate ? ['progress', 'reviews', 'xp'].map((table) => db.prepare(`UPDATE ${table} SET card_id = ? WHERE user_id = ? AND card_id = ?`)) : [];
@@ -301,32 +313,41 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     db.prepare('UPDATE decks SET public = ? WHERE id = ?').run((req.body as {public: boolean}).public ? 1 : 0, d.id);
     reply.send({ok: true});
   });
+  /** Takes the save back, by the id of the deck or of its copy. The copy is hidden and not erased: what was learned and changed waits in it. */
+  const unsave = db.transaction((u: User, id: string, ru: boolean) => {
+    const d = deckRow(id);
+    let copy = d?.owner_id === u.id && d.source_id ? (d.deleted ? null : d.id) : inLibrary(u, id);
+    // A deck saved without a copy: its progress goes to a copy first, so that it is found when the deck is saved again.
+    if (!copy && d && !d.deleted && isSaved(u, id) && inCatalog(d) && !inSavedFolder(u, id)) copy = storePersonalDeck(d, u, ru);
+    // In a saved folder the copy stays: the folder is still saved.
+    if (copy) { if (inSavedFolder(u, copy)) db.prepare('UPDATE decks SET counted = 0 WHERE id = ?').run(copy); else folders.hide(u.id, copy); }
+    if (db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(u.id, id).changes) { folders.takeOut(u.id, id); if (!has(u, id)) setDeckPace(db, u.id, id, 0); }
+  });
   app.put('/api/decks/:id/saved', (req, reply) => {
     const u = need(req, reply); if (!u) return;
     const d = visible((req.params as {id: string}).id, u);
     if (!d) return reply.code(404).send({error: 'Deck not found'});
     const firstDeck = emptyLibrary(u);
     const member = groups.places('deck', d, u.id).length > 0;
-    if (d.owner_id !== u.id && !member && inCatalog(d)) return reply.send({ok: true, id: storePersonalDeck.immediate(d, u, inRussian(req)), firstDeck});
+    if (d.owner_id !== u.id && !member && (inCatalog(d) || inLibrary(u, d.id))) return reply.send({ok: true, id: storePersonalDeck.immediate(d, u, inRussian(req)), firstDeck});
     if (d.owner_id !== u.id && !member) db.prepare('INSERT OR IGNORE INTO saved VALUES (?,?,?)').run(u.id, d.id, Date.now());
     reply.send({ok: true, id: d.id, firstDeck});
   });
   app.delete('/api/decks/:id/saved', (req, reply) => {
     const u = need(req, reply); if (!u) return;
-    const id = (req.params as {id: string}).id;
-    if (db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(u.id, id).changes) { folders.takeOut(u.id, id); if (!has(u, id)) setDeckPace(db, u.id, id, 0); }
+    unsave.immediate(u, (req.params as {id: string}).id, inRussian(req));
     reply.send({ok: true});
   });
   const perfect = (u: User, total: number, right: number) => { if (total >= PERFECT_QUESTIONS && right === total) prizes.give(u, 'perfect'); };
-  const tests = testStore(db, groups);
-  testRoutes(app, db, tests, {need, who, imagePattern, perfect, groups});
+  const tests = testStore(db, groups, saves);
+  testRoutes(app, db, tests, {need, who, imagePattern, perfect, groups, saves});
   const editing = presence(app, {need, open: (kind, id, u) => {
     if (kind === 'deck') { const d = visible(id, u); return d && groups.places('deck', d, u.id).length ? {at: d.updated_at, edit: groups.canEdit(d.group_id, u.id)} : null; }
     const t = tests.visible(id, u); return t && tests.places(t, u).length ? {at: t.updated_at, edit: !!t.group_id && tests.canEdit(t, u)} : null;
   }});
   deckSync(app, db, groups, {need, imagePattern, maxCards: MAX_CARDS});
   groupRoutes(app, db, groups, {need, folders, brief: (id, ru) => brief(deckRow(id)!, ru), gone: editing.gone});
-  folderRoutes(app, db, folders, {need, who, groups, brief: (id, ru) => { const d = deckRow(id); return d && brief(d, ru); }});
+  folderRoutes(app, db, folders, {need, who, groups, saves, brief: (id, ru) => { const d = deckRow(id); return d && brief(d, ru); }});
 
   app.get('/api/library', (req, reply) => {
     if (!need(req, reply)) return;

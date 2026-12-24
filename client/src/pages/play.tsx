@@ -10,7 +10,7 @@ import {startCountdown} from '../playTimer.ts';
 import {clampInt, makeQuiz} from '../../../shared/quiz.ts';
 import type {Mode, Question} from '../../../shared/quiz.ts';
 import {api, beep, guestAvatar, later, store} from '../api.ts';
-import type {AllDecks, Card, DeckBrief, DeckFull, FolderBrief, FolderFull} from '../api.ts';
+import type {DeckChoice, Card, DeckBrief, DeckFull, FolderBrief, FolderFull} from '../api.ts';
 import {TestGame, TestPlaySetup} from './test-play.tsx';
 import type {LibraryKind} from '../ui.tsx';
 import {Ask, Avatar, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, KindTabs, Main, Mark, Page, Panel, Pic, Pick, QuestionTimer, Second, Segments, Steps, Toggle, Waiting, cards, useDecks, useHush, useLoad, useSession, useWide} from '../ui.tsx';
@@ -91,7 +91,7 @@ function PlayCards({tabs}: {tabs: ReactNode}) {
     const d = asked ? await api<DeckFull>(`/api/decks/${asked.split(',')[0]}`).catch(() => null) : null;
     return {decks: d ? [d] : []};
   }, `${asked}/${askedFolder}/${currentLabels().lang}`);
-  const data: AllDecks | undefined = l.data && extra.data && (() => {
+  const data: DeckChoice | undefined = l.data && extra.data && (() => {
     const {decks, folder} = extra.data, base = l.data, known = [...base.mine, ...base.explore], has = [...base.folders, ...base.exploreFolders];
     return {...base, explore: [...decks.filter((d) => !known.some((k) => k.id === d.id)), ...base.explore], exploreFolders: folder && !has.some((f) => f.id === folder.id) ? [folder, ...base.exploreFolders] : base.exploreFolders};
   })();

@@ -1,4 +1,4 @@
-import {safetyQuizzes} from './safetyQuizzes.ts';
+import {quizFolders, safetyQuizzes} from './safetyQuizzes.ts';
 import elements from '../data/element-names.json' with {type: 'json'};
 // Quizzes with the author's own questions. They live in their own tables: decks, Study and experience do not know about them.
 import {randomBytes} from 'node:crypto';
@@ -7,6 +7,7 @@ import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, asked, choiceOf, deal, sampl
 import type {TestDealt, TestQuestion} from '../shared/test.ts';
 import type {Access, Place} from './access.ts';
 import type {DB} from './db.ts';
+import type {SaveStore} from './saves.ts';
 import type {User} from './study.ts';
 
 /** `source_id` is set in a saved copy: it belongs to the person who saved it and never changes. */
@@ -36,7 +37,9 @@ function elementQuiz(lang: 'ru' | 'en'): Row {
 const builtIn = {ru: elementQuiz('ru'), en: elementQuiz('en')};
 const localized = (req: FastifyRequest) => builtIn[req.headers['x-lang'] === 'ru' ? 'ru' : 'en'];
 
-export function testStore(db: DB, groups: Access) {
+export function testStore(db: DB, groups: Access, saves: SaveStore) {
+  saves.appeared('quiz', [builtIn.en.id, ...safetyQuizzes.en.keys()]);
+  saves.appeared('quizzes', quizFolders.map((f) => f.id));
   const row = (id: string) => db.prepare('SELECT * FROM tests WHERE id = ?').get(id) as Row | undefined;
   const mine = (t: Row, u: User | null) => !!u && t.owner_id === u.id;
   const places = (t: Row, u: User | null): Place[] => (t.source_id ? [] : groups.places('quiz', t, u?.id));
@@ -58,8 +61,8 @@ export function testStore(db: DB, groups: Access) {
 }
 export type TestStore = ReturnType<typeof testStore>;
 
-export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need, who, imagePattern, perfect, groups}: {
-  groups: Access;
+export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need, who, imagePattern, perfect, groups, saves}: {
+  groups: Access; saves: SaveStore;
   need: (req: FastifyRequest, reply: FastifyReply) => User | null; who: (req: FastifyRequest, reply: FastifyReply) => User | null;
   imagePattern: string; perfect: (u: User, total: number, right: number) => void;
 }) {
@@ -81,16 +84,38 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
       const names = new Map(folders.map(f => [f.test_id, f.folder]));
       for (const t of mine) t.folder = names.get(t.id);
     }
+    const ru = req.headers['x-lang'] === 'ru';
+    // What the person has saved stays in Explore too; `saved` lets other pages show it once.
     const saved = new Set(mine.map((t) => t.source_id));
     const explore = (db.prepare(`SELECT ${COLUMNS} FROM tests WHERE public = 1 AND ready = 1 AND deleted = 0 ORDER BY created_at DESC, rowid DESC`).all() as Row[])
-      .filter((t) => t.owner_id !== u?.id && !saved.has(t.id) && !tests.places(t, u).length);
+      .filter((t) => t.owner_id !== u?.id && !tests.places(t, u).length);
     const shared = u ? (db.prepare(`SELECT ${COLUMNS} FROM tests WHERE deleted = 0 AND (owner_id IS NULL OR owner_id != @u) AND (group_id IN (SELECT group_id FROM group_members WHERE user_id = @u)
       OR id IN (SELECT s.item_id FROM group_shares s JOIN group_members m ON m.group_id = s.group_id AND m.user_id = @u WHERE s.kind = 'quiz' AND s.removed_at IS NULL))
       ORDER BY updated_at DESC, rowid DESC`).all({u: u.id}) as Row[]) : [];
     const quiz = localized(req);
-    if (!saved.has(quiz.id)) explore.push(quiz);
-    explore.push(...safetyQuizzes[req.headers['x-lang'] === 'ru' ? 'ru' : 'en'].values());
-    reply.send({mine: mine.map((t) => brief(t, u)), groups: shared.map((t) => brief(t, u)), explore: explore.map((t) => ({...brief(t), own: false}))});
+    explore.push(quiz, ...safetyQuizzes[ru ? 'ru' : 'en'].values());
+    reply.send({mine: mine.map((t) => brief(t, u)), groups: shared.map((t) => brief(t, u)), explore: explore.map((t) => ({...brief(t), own: false, ...saves.marks('quiz', t), saved: saved.has(t.id)})),
+      folders: quizFolders.map((f) => folderBrief(f, u, ru))});
+  });
+  // ---- ready folders of quizzes: saved as a whole, nothing is copied and the quizzes inside keep their own numbers
+  const folderBrief = (f: typeof quizFolders[number], u: User | null, ru: boolean) => ({id: f.id, name: f.name[ru ? 'ru' : 'en'], author: 'OdanQuiz', quizzes: f.quizzes, ...saves.marks('quizzes', {id: f.id, owner_id: null, group_id: null}),
+    saved: !!u && !!db.prepare('SELECT 1 FROM saved_quiz_folders WHERE user_id = ? AND folder_id = ?').get(u.id, f.id)});
+  const readyFolder = (req: FastifyRequest, reply: FastifyReply) => {
+    const f = quizFolders.find((x) => x.id === (req.params as {id: string}).id);
+    if (!f) reply.code(404).send({error: 'Folder not found'});
+    return f;
+  };
+  app.put('/api/quiz-folders/:id/saved', (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const f = readyFolder(req, reply); if (!f) return;
+    db.prepare('INSERT OR IGNORE INTO saved_quiz_folders VALUES (?,?,?)').run(u.id, f.id, Date.now());
+    reply.send({ok: true});
+  });
+  app.delete('/api/quiz-folders/:id/saved', (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const f = readyFolder(req, reply); if (!f) return;
+    db.prepare('DELETE FROM saved_quiz_folders WHERE user_id = ? AND folder_id = ?').run(u.id, f.id);
+    reply.send({ok: true});
   });
   app.get('/api/tests/:id', (req: Req, reply) => {
     const u = who(req, reply);
@@ -98,8 +123,10 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
     if (!t) return missing(reply);
     const own = tests.mine(t, u) && !t.source_id, edit = tests.canEdit(t, u), places = tests.places(t, u);
     const questions = tests.questions(t);
+    // A saved copy shows the number and the label of the quiz it was made from, while that quiz is in Explore.
+    const original = t.source_id ? tests.visible(t.source_id, u, req.headers['x-lang'] === 'ru') : undefined, from = original ?? t, marks = saves.marks('quiz', from);
     const editor = edit && t.edited_by ? {name: (db.prepare('SELECT name FROM users WHERE id = ?').get(t.edited_by) as {name: string}).name, you: t.edited_by === u?.id} : undefined;
-    reply.send({...brief(t, u), own, edit, groups: places, owned: !!t.group_id, at: t.updated_at, editedBy: editor, public: !!t.public, saved: t.source_id ? t.id : own ? null : tests.copyOf(t.id, u),
+    reply.send({...brief(t, u), own, edit, groups: places, owned: !!t.group_id, at: t.updated_at, editedBy: editor, public: !!t.public, saved: t.source_id ? t.id : own ? null : tests.copyOf(t.id, u), saves: from.public ? marks.saves : 0, ours: marks.ours, source: original?.id ?? null,
       // Only those who write the quiz get the answers. Others see what is asked, and nothing that hints at the answer.
       questions: edit ? questions.map(({by: _, ...q}: Stored) => q) : (t.group_id ? questions.filter((q) => !problemOf(q)) : questions).map(({id, text, image}) => ({id, text, image}))});
   });
@@ -122,7 +149,7 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
     return {name, total: questions.length, ready: isReady(name, questions) ? 1 : 0, questions: JSON.stringify(questions)};
   };
   const insert = db.prepare(`INSERT INTO tests (id, owner_id, author, name, source_id, ready, total, questions, created_at, updated_at)
-    VALUES (@id, @owner, @author, @name, @source, @ready, @total, @questions, @now, @now)`);
+    VALUES (@id, @owner, @author, @name, @source, @ready, @total, @questions, @now, @now) ON CONFLICT (owner_id, source_id) DO NOTHING`);
   app.post('/api/tests', body, (req, reply) => {
     const u = need(req, reply); if (!u) return;
     const id = newId();
@@ -212,10 +239,16 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
     if (tests.mine(t, u) || tests.places(t, u).length) return reply.send({id: t.id});
     let id = tests.copyOf(t.id, u);
     if (!id) {
-      id = newId();
-      insert.run({id, owner: u.id, author: t.author, name: t.name, source: t.id, ready: 1, total: t.total, questions: t.questions, now: Date.now()});
+      insert.run({id: newId(), owner: u.id, author: t.author, name: t.name, source: t.id, ready: 1, total: t.total, questions: t.questions, now: Date.now()});
+      id = tests.copyOf(t.id, u);
     }
     reply.send({id});
+  });
+  /** Takes the save back, by the id of the quiz or of its copy: the copy is removed. */
+  app.delete('/api/tests/:id/saved', (req: Req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    db.prepare('DELETE FROM tests WHERE owner_id = @u AND source_id IS NOT NULL AND (id = @id OR source_id = @id)').run({u: u.id, id: req.params.id});
+    reply.send({ok: true});
   });
 
   // A personal folder exists while it contains quizzes. Moving a copy never changes its source.

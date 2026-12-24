@@ -7,6 +7,7 @@ import {MAX_STREAK, points} from '../shared/points.ts';
 import {clampInt, makeQuiz, playable} from '../shared/quiz.ts';
 import type {Card, Mode, Question} from '../shared/quiz.ts';
 import {RESULT_SECONDS} from '../shared/proposals.ts';
+import {finalTimes} from '../shared/final.ts';
 import type {SavedQuestion} from '../shared/history.ts';
 import {TEST_ICON, asked, choiceOf, dealInOrder, sampleQuestions, includes, isRight} from '../shared/test.ts';
 import type {Choice, TestDealt, TestQuestion} from '../shared/test.ts';
@@ -16,14 +17,13 @@ import {badName} from './names.ts';
 import type {Finished} from './achievements.ts';
 
 const COUNTDOWN_MS = 3_000;   // 3, 2, 1 before every question
-const REVEAL_MS = 6_000;      // places 3, 2, 1 open one by one on the board
 const BOARD_LOST_MS = 120_000;
 const FINISHED_MS = 15 * 60_000;
 const LOBBY_MS = 6 * 3_600_000;
 
 interface Player {
   token: string; id: number; name: string; avatar: number; avatarNumber?: number; userId: number | null; ws: WebSocket | null;
-  score: number; streak: number; right: number; gained: number; choice: Choice | null; place: number; wrong: string[]; choices: (Choice | null)[];
+  score: number; streak: number; right: number; gained: number; choice: Choice | null; place: number; wrong: string[]; choices: (Choice | null)[]; /** Points for every question. */ gains: number[];
 }
 const playerInfo = ({id, name, avatar, avatarNumber, score}: Player) => ({id, name, avatar, avatarNumber, score});
 const rankingRow = (p: Player) => ({...playerInfo(p), place: p.place});
@@ -104,6 +104,7 @@ export class Room {
     if (m.t === 'start' && this.phase === 'lobby' && this.active.length) this.start();
     else if (m.t === 'next' && this.phase === 'result' && m.i === this.i) this.next();
     else if (m.t === 'again' && this.phase === 'final') this.lobby();
+    else if (m.t === 'shown' && this.phase === 'final' && !this.wager) this.reveal();
     else if (m.t === 'leave') {
       if (this.running && !this.wager) this.finish(true); else this.end();
     } else if (this.wager) this.wagerAction('host', m);
@@ -113,7 +114,7 @@ export class Room {
     this.wager = null;
     for (const [k, p] of this.players) {
       if (!p.ws) this.players.delete(k);
-      else Object.assign(p, {score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: [], choices: []});
+      else Object.assign(p, {score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: [], choices: [], gains: []});
     }
     this.run(LOBBY_MS, () => this.end());
     this.push();
@@ -152,7 +153,7 @@ export class Room {
       if (!name || badName(name)) return {error: 'Choose another name'};
       if ([...this.players.values()].some((x) => x.name.toLowerCase() === name.toLowerCase())) return {error: 'Name is taken'};
       p = {token: randomBytes(18).toString('base64url'), id: this.nextId++, name, ...this.gameAvatar(user?.avatar ?? starterAvatar(m.avatar)), userId: user?.id ?? null,
-        ws: null, score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: [], choices: []};
+        ws: null, score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: [], choices: [], gains: []};
       this.players.set(p.token, p);
     }
     if (p.ws && p.ws !== ws) p.ws.close();
@@ -246,6 +247,7 @@ export class Room {
     this.phase = 'result';
     for (const p of this.players.values()) {
       p.choices[this.i] = p.choice;
+      p.gains[this.i] = p.gained;
       p.score += p.gained;
       p.streak = isRight(q.correct, p.choice) ? Math.min(MAX_STREAK, p.streak + 1) : 0;
       if (isRight(q.correct, p.choice)) p.right++; else if (q.kind !== 'test') p.wrong.push(q.cardId);
@@ -281,9 +283,15 @@ export class Room {
         questions: this.hostUser || players.some(p => p.userId) ? this.questions.map(q => this.snapshot(q)) : undefined,
       });
     }
-    this.revealed = early || !this.host;
-    const bye = () => this.run(FINISHED_MS, () => this.end());
-    if (this.revealed) bye(); else this.run(REVEAL_MS, () => { this.revealed = true; bye(); this.push(); });
+    // The phones wait for the big screen. It says when the leaderboard is there; the timer is for a screen that stays silent.
+    if (early || !this.host) return this.reveal();
+    this.run((finalTimes(this.questions.length, this.players.size).shown + 2) * 1000, () => this.reveal());
+    this.push();
+  }
+  private reveal() {
+    if (this.revealed) return;
+    this.revealed = true;
+    this.run(FINISHED_MS, () => this.end());
     this.push();
   }
   end() {
@@ -378,7 +386,7 @@ export class Room {
     const q = this.questions[this.i];
     return {
       ...common, pin: this.pin, revealed: this.revealed,
-      players: this.phase === 'lobby' || this.phase === 'final' ? s.map(rankingRow) : [],
+      players: this.phase === 'lobby' || this.phase === 'final' ? s.map((p) => ({...rankingRow(p), ...(this.phase === 'final' && {gains: p.gains})})) : [],
       ...(this.phase === 'result' && {
         standings: s.slice(0, 5).map((p) => ({...rankingRow(p), gained: p.gained})),
         right: s.filter((p) => isRight(q.correct, p.choice)).length,

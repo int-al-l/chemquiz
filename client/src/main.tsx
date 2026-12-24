@@ -15,7 +15,7 @@ import {EachDeck} from './pages/pace.tsx';
 import {HistoryPage} from './pages/history.tsx';
 import {Home, NotFound, Profile, Settings, SignInError} from './pages/home.tsx';
 import {Browse, Deck, Decks, DecksFrame} from './pages/decks.tsx';
-import {Test, Tests, TestsFrame} from './pages/tests.tsx';
+import {QuizFolderPage, Test, Tests, TestsFrame} from './pages/tests.tsx';
 import {NewTest, TestEditor} from './pages/test-editor.tsx';
 import {Changes, Folder} from './pages/folders.tsx';
 import {Group, Groups, GroupsFrame, JoinPage} from './pages/groups.tsx';
@@ -63,7 +63,7 @@ function App() {
       <Route path="/settings/wager" element={<Wager />} />
       <Route element={<DecksFrame />}><Route path="/decks" element={<Decks />} /><Route path="/decks/mine" element={<Decks only="mine" />} /><Route path="/decks/explore" element={<Decks only="explore" />} />
       <Route path="/d/:id" element={<Deck />} /><Route path="/d/:id/cards/:n" element={<Browse />} /><Route path="/f/:id" element={<Folder />} /><Route path="/f/:id/changes" element={<Changes />} /></Route>
-      <Route element={<TestsFrame />}><Route path="/quizzes" element={<Tests />} /><Route path="/q/:id" element={<Test />} /></Route>
+      <Route element={<TestsFrame />}><Route path="/quizzes" element={<Tests />} /><Route path="/q/:id" element={<Test />} /><Route path="/quizzes/f/:id" element={<QuizFolderPage />} /></Route>
       <Route element={<GroupsFrame />}><Route path="/groups" element={<Groups />} /><Route path="/groups/:g" element={<Group />} />
         <Route element={<BackInFrame.Provider value><Outlet /></BackInFrame.Provider>}><Route path="/groups/:g/d/:id" element={<Deck />} /><Route path="/groups/:g/d/:id/cards/:n" element={<Browse />} /><Route path="/groups/:g/f/:id" element={<Folder />} /><Route path="/groups/:g/q/:id" element={<Test />} /></Route></Route>
       <Route path="/groups/:g/d/:id/edit" element={editor} /><Route path="/groups/:g/q/:id/edit" element={<TestEditor />} /><Route path="/g/:code" element={<JoinPage />} />

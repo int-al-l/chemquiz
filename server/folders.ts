@@ -6,6 +6,7 @@ import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
 import type {DB} from './db.ts';
 import {FOR_ALL, IN_FOLDER, OPEN_DECK, OPEN_FOLDER} from './access.ts';
 import type {Access, Place} from './access.ts';
+import type {SaveStore} from './saves.ts';
 import {dropFolderDecks, setDeckPace, setFolderPace} from './pace.ts';
 import {deckStats, planOf} from './study.ts';
 import type {User} from './study.ts';
@@ -21,7 +22,7 @@ interface Tools {
 }
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
-export function folderStore(db: DB, groups: Access) {
+export function folderStore(db: DB, groups: Access, saves: SaveStore) {
   const ids = (sql: string) => { const q = db.prepare(sql); return (...p: unknown[]) => (q.all(...p) as {id: string}[]).map((r) => r.id); };
   const row = (id: string) => db.prepare('SELECT * FROM folders WHERE id = ?').get(id) as Folder | undefined;
   const saved = (u: User | null, id: string) => !!u && !!db.prepare('SELECT 1 FROM saved_folders WHERE user_id = ? AND folder_id = ?').get(u.id, id);
@@ -45,6 +46,35 @@ export function folderStore(db: DB, groups: Access) {
   /** What this person has in the folder. */
   const decks = (f: Folder, u: User | null) => (u && !member(f, u) && saved(u, f.id) ? accepted(u.id, f.id) : current(f.id, u));
   const update = (f: Folder, u: User) => !f.deleted && !same(entries(u, f.id).map((d) => d.original), current(f.id, u));
+  /** Hides a copy of a deck with its progress until the person saves it again. */
+  const hide = (userId: number, deck: string) => {
+    db.prepare('UPDATE decks SET deleted = 1, unsaved_at = ? WHERE id = ? AND owner_id = ?').run(Date.now(), deck, userId);
+    setDeckPace(db, userId, deck, 0);
+  };
+  /** Takes a saved folder out. Decks the person has edited in it go with it and are remembered. */
+  const forget = (userId: number, id: string) => {
+    const edited = db.prepare(`SELECT d.id, d.counted, x.original_id FROM saved_folder_decks x JOIN decks d ON d.id = x.deck_id WHERE x.user_id = ? AND x.folder_id = ? AND x.original_id IS NOT NULL AND d.owner_id = x.user_id AND d.deleted = 0`)
+      .all(userId, id) as {id: string; counted: number; original_id: string}[];
+    db.prepare('DELETE FROM saved_folder_decks WHERE user_id = ? AND folder_id = ?').run(userId, id);
+    for (const d of edited) {
+      db.prepare('INSERT OR REPLACE INTO folder_copies (user_id, folder_id, original_id, deck_id) VALUES (?,?,?,?)').run(userId, id, d.original_id, d.id);
+      if (!d.counted && !db.prepare('SELECT 1 FROM saved_folder_decks WHERE user_id = ? AND deck_id = ?').get(userId, d.id)) hide(userId, d.id);
+    }
+  };
+  /** The folder is saved again: the decks edited in it come back to their places. */
+  const recall = (userId: number, id: string) => {
+    const list = db.prepare(`SELECT c.original_id, d.id, d.deleted FROM folder_copies c JOIN decks d ON d.id = c.deck_id JOIN saved_folder_decks x ON x.user_id = c.user_id AND x.folder_id = c.folder_id AND x.deck_id = c.original_id
+      WHERE c.user_id = ? AND c.folder_id = ? AND d.owner_id = c.user_id AND (d.deleted = 0 OR d.unsaved_at IS NOT NULL)`).all(userId, id) as {original_id: string; id: string; deleted: number}[];
+    for (const d of list) {
+      if (d.deleted) {
+        // If the deck was saved on its own meanwhile, there is already a copy that keeps its link to the original.
+        const other = db.prepare('SELECT 1 FROM decks a JOIN decks b ON b.owner_id = a.owner_id AND b.source_id = a.source_id AND b.deleted = 0 WHERE a.id = ?').get(d.id);
+        db.prepare('UPDATE decks SET deleted = 0, unsaved_at = NULL, counted = 0, source_id = CASE WHEN ? THEN NULL ELSE source_id END WHERE id = ?').run(other ? 1 : 0, d.id);
+      }
+      db.prepare('UPDATE saved_folder_decks SET deck_id = ?, original_id = ? WHERE user_id = ? AND folder_id = ? AND deck_id = ?').run(d.id, d.original_id, userId, id, d.original_id);
+    }
+    db.prepare('DELETE FROM folder_copies WHERE user_id = ? AND folder_id = ?').run(userId, id);
+  };
   const accept = (userId: number, id: string, list: string[]) => {
     const edited = new Map((db.prepare('SELECT original_id, deck_id FROM saved_folder_decks WHERE user_id = ? AND folder_id = ? AND original_id IS NOT NULL')
       .all(userId, id) as {original_id: string; deck_id: string}[]).map((d) => [d.original_id, d.deck_id]));
@@ -58,10 +88,10 @@ export function folderStore(db: DB, groups: Access) {
     const own = f.owner_id === u.id;
     return {...details(f, member(f, u) ? null : u, ru), author: f.author, own, group: groups.places('folder', f, u.id)[0]?.name, update: !own && !member(f, u) && update(f, u), decks: decks(f, u)};
   });
-  /** Folders of Explore, the most saved first; empty ones are not shown. */
+  /** Folders of Explore, the most saved first; empty ones are not shown. Those the person has saved stay there too. */
   const explore = (u: User | null) => (db.prepare(`SELECT f.*, (SELECT COUNT(*) FROM saved_folders s WHERE s.folder_id = f.id) n FROM folders f
-    WHERE f.public = 1 AND f.deleted = 0 ORDER BY n DESC, f.created_at`).all() as Folder[]).filter((f) => !u || (f.owner_id !== u.id && !member(f, u) && !saved(u, f.id)))
-    .map((f) => ({id: f.id, icon: f.icon, name: f.name, author: f.author, own: false, update: false, decks: current(f.id, u)})).filter((f) => f.decks.length);
+    WHERE f.public = 1 AND f.deleted = 0 ORDER BY n DESC, f.created_at`).all() as Folder[]).filter((f) => !u || (f.owner_id !== u.id && !member(f, u)))
+    .map((f) => ({id: f.id, icon: f.icon, name: f.name, author: f.author, own: false, update: false, decks: current(f.id, u), ...saves.marks('folder', f), saved: saved(u, f.id)})).filter((f) => f.decks.length);
   /** Is the deck shown to everybody inside a folder of Explore? */
   const inPublic = (deck: string) => !!db.prepare('SELECT 1 FROM folder_decks x JOIN folders f ON f.id = x.folder_id JOIN decks d ON d.id = x.deck_id WHERE x.deck_id = ? AND f.public = 1 AND f.deleted = 0 AND ' + FOR_ALL).get(deck);
   /** Only own decks and decks saved one by one can be put into own folders. */
@@ -81,10 +111,10 @@ export function folderStore(db: DB, groups: Access) {
     return r ? {id: r.id, own: r.k === 0, group: r.k === 1} : null;
   };
   const visible = (id: string, u: User | null) => { const f = row(id); return f && (f.group_id ? !f.deleted && (!!f.public || member(f, u)) : !f.deleted || saved(u, id)) ? f : undefined; };
-  return {row, member, saved, current, accepted, decks, accept, entries, details, mine, explore, inPublic, movable, takeOut, put, visible, holding};
+  return {row, member, saved, current, accepted, decks, accept, hide, forget, recall, entries, details, mine, explore, inPublic, movable, takeOut, put, visible, holding};
 }
 
-export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof folderStore>, {need, who, brief, groups}: Tools & {groups: Access}) {
+export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof folderStore>, {need, who, brief, groups, saves}: Tools & {groups: Access; saves: SaveStore}) {
   const idOf = (req: FastifyRequest) => (req.params as {id: string}).id;
   const body = (properties: Record<string, object>, required = Object.keys(properties)) => ({schema: {body: {type: 'object', required, properties}}});
   const name = {type: 'string', minLength: 1, maxLength: 80}, list = {type: 'array', maxItems: 500, items: {type: 'string'}};
@@ -101,7 +131,7 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     if (!x) return reply.code(404).send({error: 'Folder not found'});
     const isOwn = !!u && x.owner_id === u.id, member = f.member(x, u), saved = !member && f.saved(u, x.id);
     const group: Place | null = groups.places('folder', x, u?.id)[0] ?? null;
-    const ru = req.headers['x-lang'] === 'ru';
+    const ru = req.headers['x-lang'] === 'ru', marks = saves.marks('folder', x);
     const mine = u && (isOwn || member || saved), plan = mine ? planOf(db, u) : null;
     const full = (id: string) => ({...brief(id, ru)!, stats: mine ? deckStats(db, u, id, undefined, plan!) : null});
     const has = f.decks(x, u), cur = f.current(x.id, u);
@@ -112,7 +142,7 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     const sum = () => has.reduce((n, d) => n + ((plan!.ruler.get(d)?.id ?? x.id) === x.id ? plan!.own.get(d) ?? 0 : 0), 0);
     const pace = mine ? {n: [...plan!.ruler.values()].find((r) => r.id === x.id)?.n ?? 0, sum: sum(), perDay: plan!.perDay} : null;
     const first = has.length ? db.prepare('SELECT id, name, description, images FROM cards WHERE deck_id = ? ORDER BY position LIMIT 1').get(has[0]) as {images: string} | undefined : undefined;
-    reply.send({...f.details(x, saved ? u : null, ru), author: x.author, own: isOwn, group, saved, public: !!x.public, decks: has.map(full), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
+    reply.send({...f.details(x, saved ? u : null, ru), author: x.author, own: isOwn, group, saved, public: !!x.public, ours: marks.ours, saves: x.public ? marks.saves : 0, decks: has.map(full), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
   });
   app.post('/api/folders', body({name, icon: iconSchema, deck: {type: 'string'}}, ['name']), (req, reply) => {
     const u = need(req, reply); if (!u) return;
@@ -175,6 +205,7 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
       const cur = f.current(x.id, u);
       db.prepare('INSERT INTO saved_folders (user_id, folder_id, at) VALUES (?,?,?)').run(u.id, x.id, Date.now());
       f.accept(u.id, x.id, cur);
+      f.recall(u.id, x.id);
     })();
     reply.send({ok: true});
   });
@@ -194,7 +225,7 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
   });
   app.delete('/api/folders/:id/saved', (req, reply) => {
     const u = need(req, reply); if (!u) return;
-    db.transaction(() => { dropFolderDecks(db, u.id, idOf(req)); setFolderPace(db, u.id, idOf(req), 0); f.accept(u.id, idOf(req), []); db.prepare('DELETE FROM saved_folders WHERE user_id = ? AND folder_id = ?').run(u.id, idOf(req)); })();
+    db.transaction(() => { dropFolderDecks(db, u.id, idOf(req)); setFolderPace(db, u.id, idOf(req), 0); f.forget(u.id, idOf(req)); db.prepare('DELETE FROM saved_folders WHERE user_id = ? AND folder_id = ?').run(u.id, idOf(req)); })();
     reply.send({ok: true});
   });
   /** The person agrees to the list they have seen. If the author has changed it since, they look again. */

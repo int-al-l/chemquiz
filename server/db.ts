@@ -189,5 +189,35 @@ export function openDb(file: string): DB {
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     test_id TEXT NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
     folder TEXT NOT NULL, PRIMARY KEY(user_id, test_id))`);
+  // ---- Explore: saves, the first showing and the label of the team.
+  // An editable copy that the person has taken out of My decks waits here with its progress until they save the deck again.
+  add('decks', 'unsaved_at', 'INTEGER');
+  // 0: the copy was made by editing a deck inside a saved folder, so the deck itself is not saved.
+  if (!columns('decks').some((c) => c.name === 'counted')) db.exec(`ALTER TABLE decks ADD COLUMN counted INTEGER NOT NULL DEFAULT 1;
+    UPDATE decks SET counted = 0 WHERE id IN (SELECT deck_id FROM saved_folder_decks WHERE original_id IS NOT NULL)`);
+  const older = !db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog'").get();
+  db.exec(`
+  -- shown_at: the first showing in Explore. ours: 1 or 0 set by the team, empty means that only ready materials have the label.
+  CREATE TABLE IF NOT EXISTS catalog (
+    kind TEXT NOT NULL, id TEXT NOT NULL, shown_at INTEGER, ours INTEGER, PRIMARY KEY (kind, id)) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS saved_quiz_folders (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, folder_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, folder_id));
+  -- Decks edited in a saved folder, while the folder is not saved.
+  CREATE TABLE IF NOT EXISTS folder_copies (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+    original_id TEXT NOT NULL, deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE, PRIMARY KEY (user_id, folder_id, original_id));
+  CREATE INDEX IF NOT EXISTS saved_quiz_folders_folder ON saved_quiz_folders(folder_id);
+  CREATE INDEX IF NOT EXISTS saved_deck ON saved(deck_id);
+  CREATE INDEX IF NOT EXISTS saved_folders_folder ON saved_folders(folder_id);
+  CREATE INDEX IF NOT EXISTS tests_source ON tests(source_id) WHERE source_id IS NOT NULL`);
+  for (const [table, kind] of [['decks', 'deck'], ['folders', 'folder'], ['tests', 'quiz']]) {
+    // Nobody wrote the first showing down before, so those already in Explore have the day they were made.
+    // Ready materials have no such day: they come last in New.
+    if (older) db.exec(`INSERT INTO catalog (kind, id, shown_at) SELECT '${kind}', id, CASE WHEN owner_id IS NULL AND group_id IS NULL THEN 0 ELSE created_at END FROM ${table} WHERE public = 1`);
+    for (const [name, event] of [['insert', 'INSERT'], ['update', 'UPDATE OF public']]) db.exec(`CREATE TRIGGER IF NOT EXISTS ${table}_shown_${name} AFTER ${event} ON ${table} WHEN NEW.public = 1 BEGIN
+      INSERT INTO catalog (kind, id, shown_at) VALUES ('${kind}', NEW.id, CAST(unixepoch('subsec') * 1000 AS INTEGER))
+        ON CONFLICT (kind, id) DO UPDATE SET shown_at = COALESCE(shown_at, excluded.shown_at);
+    END`);
+  }
   return db;
 }

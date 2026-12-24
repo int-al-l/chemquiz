@@ -17,6 +17,8 @@ export function labels(lang: Language) {
   const cards = (n: number, acc = false) => `${fmt(n)} ${t(n === 1 ? 'card' : 'cards', ruPlural(n, acc ? 'карточку' : 'карточка', 'карточки', 'карточек'))}`;
   const decks = (n: number, acc = false) => `${fmt(n)} ${t(n === 1 ? 'deck' : 'decks', ruPlural(n, acc ? 'колоду' : 'колода', 'колоды', 'колод'))}`;
   const questions = (n: number) => `${fmt(n)} ${t(n === 1 ? 'question' : 'questions', ruPlural(n, 'вопрос', 'вопроса', 'вопросов'))}`;
+  const quizzes = (n: number) => `${fmt(n)} ${t(n === 1 ? 'quiz' : 'quizzes', ruPlural(n, 'квиз', 'квиза', 'квизов'))}`;
+  const saves = (n: number) => `${fmt(n)} ${t(n === 1 ? 'save' : 'saves', ruPlural(n, 'сохранение', 'сохранения', 'сохранений'))}`;
   const people = (n: number) => `${fmt(n)} ${t(n === 1 ? 'member' : 'members', ruPlural(n, 'участник', 'участника', 'участников'))}`;
   const students = (n: number) => `${fmt(n)} ${t(n === 1 ? 'student' : 'students', ruPlural(n, 'ученик', 'ученика', 'учеников'))}`;
   /** Now, 5 minutes ago, yesterday, 20 Dec. */
@@ -36,7 +38,7 @@ export function labels(lang: Language) {
     if (status === 413) return 'Слишком большой объём данных';
     return errors.get(message) ?? (status === 400 ? 'Проверьте введённые данные' : 'Что-то пошло не так');
   };
-  return {lang, t, cards, decks, questions, people, students, ago, fmt, errorText};
+  return {lang, t, cards, decks, questions, quizzes, saves, people, students, ago, fmt, errorText};
 }
 
 const errors = new Map([

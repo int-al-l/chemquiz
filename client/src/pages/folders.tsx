@@ -10,6 +10,7 @@ import {api} from '../api.ts';
 import type {ApiError, DeckBrief, FolderFull, Stats} from '../api.ts';
 import {Ask, Failed, FolderIcon, IconButton, InFrame, Main, Page, Panel, Pick, Second, StatsLine, Toggle, Waiting, decksN, signIn, useDecks, useLoad, useSession} from '../ui.tsx';
 import {DeckActions, List, Mine, Other} from './decks.tsx';
+import {Facts} from './catalog.tsx';
 import {ExploreLine, takeOut, useBase, useGroupsChanged} from './group-parts.tsx';
 import {AddWindow} from './groups.tsx';
 
@@ -33,7 +34,12 @@ export function Folder() {
   const [ask, setAsk] = useState<Asking | null>(null);
   const loc = useLocation();
   useEffect(() => { const a = (loc.state as {ask?: Asking} | null)?.ask; if (a) { setAsk(a); go(loc.pathname + loc.search, {replace: true, state: null}); } }, [loc.state]);
-  const save = async (on: boolean, then = false) => { l.setData({...f!, saved: on}); try { await api(`/api/folders/${f!.id}/saved`, on ? 'PUT' : 'DELETE', {}); if (on) setAsk(askNow(user, then)); } finally { l.again(); list?.again(); } };
+  const save = async (on: boolean, then = false) => {
+    // The button and the number change at once and go back if the server refuses.
+    const was = f!, before = list?.data, step = on ? 1 : -1;
+    l.setData({...was, saved: on, saves: was.public ? Math.max(0, was.saves + step) : 0});
+    if (list && before) list.setData({...before, folders: on ? before.folders : before.folders.filter((x) => x.id !== was.id), exploreFolders: before.exploreFolders.map((x) => (x.id === was.id ? {...x, saved: on, saves: Math.max(0, x.saves + step)} : x))});
+    try { await api(`/api/folders/${f!.id}/saved`, on ? 'PUT' : 'DELETE', {}); if (on) setAsk(askNow(user, then)); } catch (e) { l.setData(was); if (list && before) list.setData(before); throw e; } finally { l.again(); list?.again(); } };
   // Back from the sign-in: the folder is saved by itself.
   useEffect(() => { if (user && f && p.get('save')) { setP({}, {replace: true}); if (!f.own && !f.saved && !f.group) void save(true); } }, [user, f?.id]);
   if (!f || l.error?.status === 404) return <Page wide back={base || '/decks'} title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
@@ -46,7 +52,7 @@ export function Folder() {
   const change = (then: boolean) => (!mine && !p0!.n && p0!.sum ? go(each, {state: {then}}) : setAsk(then && !mine ? askNow(user, true) : {how: false, then}));
   const study = () => (!user ? setPanel('signin') : !p0 ? void save(true, true) : p0.n || p0.sum ? go(to) : change(true));
   const pace = async (n: number) => { await api(`/api/folders/${f.id}/pace`, 'PUT', {n}); if (ask?.then && (n || (mine && p0!.sum))) return void go(to); setAsk(null); l.again(); list?.again(); };
-  return <Page wide className="deck-page folder-page" back={base || '/decks'} title={<Title icon={f.icon} name={f.name}>{mine && total > 0 ? <StatsLine s={{total, learned: sum('learned'), learning: sum('learning'), due: sum('due')}} /> : <small>{decksN(f.decks.length)}{!mine && ` · ${tr('by', 'автор')} ${f.author}`}</small>}</Title>}
+  return <Page wide className="deck-page folder-page" back={base || '/decks'} title={<Title icon={f.icon} name={f.name}>{mine && total > 0 ? <StatsLine s={{total, learned: sum('learned'), learning: sum('learning'), due: sum('due')}} /> : <Facts count={decksN(f.decks.length)} author={mine ? undefined : f.author} ours={f.ours} saves={f.saves} />}{mine && total > 0 && (f.ours || f.saves > 0) && <Facts count="" ours={f.ours} saves={f.saves} />}</Title>}
     right={here ? <span className="acts"><button className="link" onClick={() => setPanel('add')}><Icon data={Plus} size={18} />{tr('Add deck', 'Добавить колоду')}</button><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
       {panel === 'menu' && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setPanel('')} /><nav className="menu wide-menu" aria-label={tr("Folder menu", "Меню папки")}><button type="button" onClick={() => setPanel('name')}>{tr("Edit", "Изменить")}</button>
         {place.role === 'owner' && <ExploreLine url={`/api/folders/${f.id}`} on={f.public} onChange={(v) => l.setData({...f, public: v})} again={l.again} />}

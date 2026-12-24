@@ -622,6 +622,29 @@ describe('multiplayer', () => {
     await run(false);
     await vi.waitFor(() => expect(db.prepare('SELECT user_id, hosted, players FROM games ORDER BY hosted').all()).toEqual([{user_id: 2, hosted: 0, players: 3}, {user_id: 1, hosted: 1, players: 3}]), {timeout: 7000});
   }, 25_000);
+  it('at the end the board gets the points of every question, and the phones wait for the board', async () => {
+    const {pin, key} = await game('', {count: 2});
+    const board = await line({t: 'host', pin, key}), a = await line({t: 'join', pin, name: 'Anna'}), b = await line({t: 'join', pin, name: 'Ben'});
+    await board.until((m) => m.count === 2);
+    board.say({t: 'start'});
+    for (const i of [0, 1]) {
+      await a.until((m) => m.phase === 'question' && m.i === i);
+      a.say({t: 'answer', i, choice: 0}); b.say({t: 'answer', i, choice: 1});
+      const round = await board.until((m) => m.phase === 'result' && m.i === i);
+      expect(JSON.stringify(round)).not.toContain('gains');
+      board.say({t: 'next', i});
+    }
+    const end = await board.until((m) => m.phase === 'final');
+    expect(end).toMatchObject({revealed: false, players: [{place: 1}, {}]});
+    for (const p of end.players) { expect(p.gains).toHaveLength(2); expect(p.gains[0] + p.gains[1]).toBe(p.score); }
+    const wait = await a.until((m) => m.phase === 'final');
+    expect(wait).toMatchObject({revealed: false, table: []}); expect(JSON.stringify(wait)).not.toContain('gains');
+    board.say({t: 'shown'});
+    const shown = await a.until((m) => m.phase === 'final' && m.revealed);
+    expect(shown.table).toHaveLength(2); expect(JSON.stringify(shown)).not.toContain('gains');
+    board.say({t: 'again'});
+    await board.until((m) => m.phase === 'lobby');
+  }, 15_000);
   it('archives a game even when every participant is a guest', async () => {
     const h = await signIn('Host');
     const {pin, key} = await game(h, {count: 1});

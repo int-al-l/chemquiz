@@ -12,7 +12,8 @@ import {api, beep, prepareSound, store} from '../api.ts';
 import {WARNING_SECONDS} from '../playTimer.ts';
 import {useLeft, useLive} from '../live.ts';
 import type {Live, Row} from '../live.ts';
-import {AnswerSymbol, Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, KindTabs, Main, OPTION, Page, Points, QuestionTimer, Second, Segments, Stage, Steps, Tile, Waiting, useDecks, useHush, useSession} from '../ui.tsx';
+import {AnswerSymbol, Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, KindTabs, Main, OPTION, Page, QuestionTimer, Segments, Stage, Steps, Tile, Waiting, useDecks, useHush, useSession} from '../ui.tsx';
+import {BoardFinal} from './board-final.tsx';
 import {BoardResult, optionsClass} from './board-result.tsx';
 import {TestChoice, TestCount, TestSeconds, TestSetup, usePlayable} from './test-play.tsx';
 import type {LibraryKind} from '../ui.tsx';
@@ -81,6 +82,9 @@ export function Board() {
   const wager = s ? 'wager' in s : !!route.state?.wager;
   const left = useLeft(wager ? null : s);
   const secondsLeft = Math.ceil(left / 1000);
+  // The tubes belong to a game that ended on this screen. After a reload the leaderboard opens at once.
+  const played = useRef(false);
+  if (s && s.phase !== 'final') played.current = s.phase !== 'lobby';
   const sound = user?.sound ?? true;
   const lastTick = useRef(WARNING_SECONDS + 1);
   useEffect(() => {
@@ -107,7 +111,7 @@ export function Board() {
     if (sound) prepareSound();
     live.send({t: 'start'});
   }} close={() => (s.count ? setAsk(true) : leave())} />{dialog}</>;
-  if (s.phase === 'final') return <Final s={s} again={() => live.send({t: 'again'})} close={leave} />;
+  if (s.phase === 'final') return <BoardFinal s={s} replay={played.current} onStart={() => { played.current = false; }} shown={() => live.send({t: 'shown'})} again={() => live.send({t: 'again'})} close={leave} />;
   const head = (extra?: ReactNode) => <header>
     <IconButton className="cross plain" size={32} label={tr("Leave game", "Покинуть игру")} icon={Xmark} onClick={() => setAsk(true)} />
     {s.phase === 'question' && <QuestionTimer left={secondsLeft} seconds={s.seconds} iconSize={36} />}
@@ -155,15 +159,4 @@ function Lobby({s, start, close}: {s: Live; start: () => void; close: () => void
     <button type="button" className="qr" aria-label={tr("Show the QR code full screen", "Показать QR-код на весь экран")} onClick={() => setBig(true)}><span dangerouslySetInnerHTML={{__html: svg}} /><small>{location.host}/join</small><b>{pin}</b></button>
     <div className="start"><Main disabled={!s.count} onClick={start}>{tr("Start", "Начать")}</Main></div>
     {big && <button type="button" className="qr-full" aria-label={tr("Close the QR code", "Закрыть QR-код")} onClick={() => setBig(false)}><span dangerouslySetInnerHTML={{__html: svg}} /><span><small>{location.host}/join</small><b>{pin}</b></span></button>}</Stage>;
-}
-function Final({s, again, close}: {s: Live; again: () => void; close: () => void}) {
-  const {user} = useSession();
-  const [table, setTable] = useState(false);
-  const p = s.players!;
-  const pod = [p[1], p[0], p[2]];
-  return <Stage className="final"><header><button type="button" className="cross plain" aria-label={table ? tr("Back", "Назад") : tr("Leave game", "Покинуть игру")} onClick={() => (table ? setTable(false) : close())}><Icon data={Xmark} size={28} /></button><h1>{table && tr("Leaderboard", "Рейтинг")}</h1><span /></header>
-    {table ? <ol className="full-table">{p.map((x) => <li key={x.id}><span>{x.place}</span><Avatar n={x.avatar} avatarNumber={x.avatarNumber} size={32} /><b>{x.name}</b><Points n={x.score} size={18} /></li>)}</ol>
-      : <div className="final-split"><div data-static={user?.avatarAnimations === false} className={`podium ${s.revealed ? 'shown' : ''}`}>{pod.map((x, i) => x ? <div key={x.id} className={`step s${[2, 1, 3][i]}`}><Avatar n={x.avatar} avatarNumber={x.avatarNumber} mood="victory" size={i === 1 ? 120 : 92} /><b>{x.name}</b><Points n={x.score} size={24} /><span>{x.place}</span></div> : <div key={i} className="step none" />)}</div>
-        <div className={`rest ${s.revealed ? 'on' : ''}`}><ol className="top5">{p.slice(3, 10).map((x) => <li key={x.id}><span>{x.place}</span><Avatar n={x.avatar} avatarNumber={x.avatarNumber} size={40} /><b>{x.name}</b><Points n={x.score} size={22} /></li>)}</ol>
-          <div className="two">{p.length > 3 && <Second onClick={() => setTable(true)}>{tr("Leaderboard", "Рейтинг")}</Second>}<Main onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Main></div></div></div>}</Stage>;
 }

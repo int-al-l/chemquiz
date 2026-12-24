@@ -8,7 +8,7 @@ import {TEST_ICON, includes, isRight} from '../../../shared/test.ts';
 import type {TestAsked, TestKey} from '../../../shared/test.ts';
 import {Check, ChevronLeft, Xmark} from '../icons.ts';
 import {api, beep, guestAvatar} from '../api.ts';
-import type {AllTests, TestBrief} from '../api.ts';
+import type {TestBrief} from '../api.ts';
 import {tr, useI18n} from '../i18n.tsx';
 import {AnswerSymbol, OPTION, Ask, Avatar, DeckIcon, Failed, IconButton, Main, Page, Pic, Segments, Steps, TopBar, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {PlayTimer} from './play.tsx';
@@ -117,18 +117,19 @@ function Game({g, seconds, preview, exit, again}: {g: Started; seconds: number; 
 }
 
 // ---- choosing a quiz: the same in Play and in Host a game
+type Lists = Record<'mine' | 'groups' | 'explore', TestBrief[]>;
 /** Quizzes that can be played: the person's own and saved ones, then Explore. `extra` was opened by its link. */
 export function usePlayable(extra: string | null) {
   const l = useTests();
   const more = useLoad(() => (extra ? api<TestBrief>(`/api/tests/${extra}`).catch(() => null) : Promise.resolve(null)), String(extra) + useI18n().lang);
   const loaded = l.data && more.data !== undefined;
-  const mine = (l.data?.mine ?? []).filter((x) => x.ready), groups = (l.data?.groups ?? []).filter((x) => x.ready), explore = l.data?.explore ?? [];
+  const mine = (l.data?.mine ?? []).filter((x) => x.ready), groups = (l.data?.groups ?? []).filter((x) => x.ready), explore: TestBrief[] = (l.data?.explore ?? []).filter((x) => !x.saved || x.folder);
   const x = more.data;
   if (x && x.ready && ![...mine, ...groups, ...explore].some((y) => y.id === x.id)) explore.unshift(x);
-  const lists: AllTests | undefined = loaded ? {mine, groups, explore} : undefined;
+  const lists: Lists | undefined = loaded ? {mine, groups, explore} : undefined;
   return {...l, lists};
 }
-export function TestChoice({lists, value, onChange}: {lists: AllTests; value?: TestBrief; onChange: (id: string) => void}) {
+export function TestChoice({lists, value, onChange}: {lists: Lists; value?: TestBrief; onChange: (id: string) => void}) {
   const row = (x: TestBrief) => <button type="button" role="radio" aria-checked={x.id === value?.id} key={x.id} onClick={() => onChange(x.id)}>
     <DeckIcon icon={TEST_ICON} size={48} /><span className="grow"><b>{testName(x.name)}</b><small>{questionsN(x.total)}{!x.own && (x.group ? ` · ${x.group}` : ` · ${tr('by', 'автор')} ${x.author}`)}</small></span><i /></button>;
   if (!lists.mine.length && !lists.groups.length && !lists.explore.length) return <p className="nothing">{tr('No quizzes yet', 'Пока нет квизов')}</p>;

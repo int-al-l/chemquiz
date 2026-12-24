@@ -1,0 +1,81 @@
+// Explore: the order, the filter, a row with the number of saves and the OdanQuiz label.
+import {useId, useSyncExternalStore, useState} from 'react';
+import type {ReactNode} from 'react';
+import {Link} from 'react-router-dom';
+import {Icon, Label, Popover, Sheet} from '@gravity-ui/uikit';
+import {Bookmark, ChevronDown, SealCheck} from '../icons.ts';
+import {matches} from '../api.ts';
+import type {AllDecks, AllTests, DeckBrief, ExploreDeck, ExploreFolder, ExploreTest, Marks, QuizFolder} from '../api.ts';
+import {currentLabels, tr} from '../i18n.tsx';
+import {DeckIcon, FolderIcon, cards, decksN, loose, useWide} from '../ui.tsx';
+import './catalog.css';
+
+// ---- the order and the filter are the same for decks and quizzes and stay while the site is open
+interface Choice {sort: 'popular' | 'new'; ours: boolean}
+let choice: Choice = {sort: 'popular', ours: false};
+const listeners = new Set<() => void>();
+const choose = (x: Partial<Choice>) => { choice = {...choice, ...x}; listeners.forEach((f) => f()); };
+export const useChoice = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => choice);
+
+/** Popular: more saves first, then the newer one. New: by the first showing in Explore. */
+const arrange = <T,>(items: T[], marks: (x: T) => Marks, sort: Choice['sort']) => [...items].sort((a, b) => {
+  const x = marks(a), y = marks(b);
+  return (sort === 'popular' ? y.saves - x.saves : 0) || y.shownAt - x.shownAt;
+});
+export type DeckItem = {f: ExploreFolder} | {d: ExploreDeck};
+/** Folders and decks in one list. Without a search the decks of a folder are found inside it. */
+export function exploreDecks(all: AllDecks, q: string, {sort, ours}: Choice): DeckItem[] {
+  const folders = all.exploreFolders.filter((f) => !ours || f.ours);
+  const decks = (q.trim() ? all.explore : loose({folders, decks: all.explore})).filter((d) => !ours || d.ours);
+  return arrange<DeckItem>([...folders.filter((f) => matches(f.name, q, f.otherName)).map((f) => ({f})), ...decks.filter((d) => matches(d.name, q, d.otherName)).map((d) => ({d}))], (x) => ('f' in x ? x.f : x.d), sort);
+}
+export type TestItem = {f: QuizFolder} | {x: ExploreTest};
+export function exploreTests(all: AllTests, q: string, {sort, ours}: Choice): TestItem[] {
+  const folders = all.folders.filter((f) => !ours || f.ours), inside = new Set(q.trim() ? [] : folders.flatMap((f) => f.quizzes));
+  const quizzes = all.explore.filter((x) => (!ours || x.ours) && !inside.has(x.id));
+  return arrange<TestItem>([...folders.filter((f) => matches(f.name, q)).map((f) => ({f})), ...quizzes.filter((x) => matches(x.name, q, x.folder)).map((x) => ({x}))], (x) => ('f' in x ? x.f : x.x), sort);
+}
+export function Sort() {
+  const {sort} = useChoice();
+  return <span className="cat-sort"><select aria-label={tr('Sort', 'Сортировка')} value={sort} onChange={(e) => choose({sort: e.target.value as Choice['sort']})}>
+    <option value="popular">{tr('Popular', 'Популярные')}</option><option value="new">{tr('New', 'Новые')}</option></select><Icon data={ChevronDown} size={16} /></span>;
+}
+export function OnlyOurs() {
+  const {ours} = useChoice();
+  return <button type="button" className="cat-ours" aria-pressed={ours} onClick={() => choose({ours: !ours})}>{tr('From OdanQuiz', 'От OdanQuiz')}</button>;
+}
+
+// ---- what is written about one material
+export function Saves({n, size = 16}: {n: number; size?: number}) {
+  return n > 0 ? <span className="saves" role="img" aria-label={currentLabels().saves(n)}><Icon data={Bookmark} size={size} />{currentLabels().fmt(n)}</span> : null;
+}
+/** The label says who made the material; a press explains it and never opens the material. */
+export function Badge() {
+  const [open, setOpen] = useState(false);
+  const wide = useWide();
+  const text = tr('Created by the OdanQuiz team.', 'Материал создан командой OdanQuiz.');
+  const label = <Label theme="info" size="s" icon={<Icon data={SealCheck} size={14} />}>OdanQuiz</Label>;
+  if (wide) return <Popover trigger="click" placement="bottom" open={open} onOpenChange={setOpen} content={<p className="badge-text">{text}</p>} aria-label={text}>
+    <button type="button" className="badge">{label}</button></Popover>;
+  return <><button type="button" className="badge" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>{label}</button>
+    <Sheet open={open} onOpenChange={setOpen} aria-label="OdanQuiz"><p className="badge-text">{text}</p></Sheet></>;
+}
+/** «12 cards · by Maria»; the label stands instead of the author. */
+export const Facts = ({count, author, ours, saves = 0}: {count: ReactNode; author?: string; ours?: boolean; saves?: number}) =>
+  <small className="facts">{(count || author) && <span>{count}{!ours && author && ` · ${tr('by', 'автор')} ${author}`}</span>}{ours && <Badge />}<Saves n={saves} size={18} /></small>;
+
+/** A row of Explore. The link covers the row and the label lies over it, so one button is never inside another. */
+export function CatalogRow({to, icon, name, count, m, on, className = 'side-deck', end, onClick}: {
+  to: string; icon: ReactNode; name: string; count: string; m: Marks & {author: string}; on?: boolean; className?: string; end?: ReactNode; onClick?: () => void;
+}) {
+  const id = useId();
+  return <div className={`${className} cat-row ${on ? 'on' : ''}`}>
+    <Link to={to} className="cat-link" aria-labelledby={id} aria-current={on ? 'page' : undefined} onClick={onClick} />
+    {icon}<span className="grow"><b id={id}>{name}</b><Facts count={count} author={m.author} ours={m.ours} /></span><Saves n={m.saves} />{end}
+  </div>;
+}
+export const DeckRow = ({d, ...rest}: {d: ExploreDeck; on?: boolean; className?: string; onClick?: () => void; size?: number}) =>
+  <CatalogRow to={`/d/${d.id}`} icon={<DeckIcon icon={d.icon} size={rest.size} />} name={d.name} count={cards(d.total)} m={d} {...rest} />;
+export const FolderRow = ({f, ...rest}: {f: ExploreFolder; on?: boolean; className?: string; end?: ReactNode; size?: number}) =>
+  <CatalogRow to={`/f/${f.id}`} icon={<FolderIcon icon={f.icon} size={rest.size} />} name={f.name} count={decksN(f.decks.length)} m={f} {...rest} />;
+export const inExplore = (d: DeckBrief): d is ExploreDeck => 'saves' in d;

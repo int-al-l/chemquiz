@@ -132,7 +132,7 @@ describe('library', () => {
     expect((await call(b, 'PUT', `/api/tests/${id}/saved`, {})).id).toBe(copy);
     expect((await call(b, 'GET', `/api/tests/${id}`)).saved).toBe(copy);
     const list = await call(b, 'GET', '/api/tests');
-    expect(list.explore.filter((x: {folder?: string}) => !x.folder)).toMatchObject([{id: 'element-names'}]); expect(list.mine).toMatchObject([{id: copy, own: false, author: 'Anna', name: 'Titration'}]);
+    expect(list.explore.filter((x: {folder?: string}) => !x.folder)).toMatchObject([{id, saved: true, saves: 1}, {id: 'element-names'}]); expect(list.mine).toMatchObject([{id: copy, own: false, author: 'Anna', name: 'Titration'}]);
     await call(a, 'PUT', `/api/tests/${id}`, {name: 'Changed', questions: [q(8), q(9)]});
     const same = async () => { const c = await call(b, 'GET', `/api/tests/${copy}`); expect(c).toMatchObject({name: 'Titration', total: 1, saved: copy, own: false, questions: [{id: 'q1', text: 'Question 1', image: ''}]}); expect(c.body).not.toContain('SECRET'); };
     await same();

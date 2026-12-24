@@ -203,6 +203,8 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
       else {
         // Only the owner of a group shows its things in Explore.
         db.prepare(`UPDATE ${TABLE[b.kind]} SET owner_id = NULL, group_id = ?, public = ?, edited_by = ? WHERE id = ?`).run(g.id, role === 'owner' ? x.public : 0, u.id, x.id);
+        // It is the group's deck now, not somebody's saved copy.
+        if (b.kind === 'deck') db.prepare('UPDATE decks SET source_id = NULL WHERE id = ?').run(x.id);
         if (b.kind === 'deck') {
           folders.takeOut(u.id, x.id); beginHistory(db, x.id, u, x.updated_at);
           db.prepare('DELETE FROM folder_decks WHERE deck_id = ? AND folder_id IN (SELECT f.id FROM folders f JOIN group_shares s ON s.group_id = f.group_id WHERE s.kind = ? AND s.item_id = ? AND s.group_id != ?)').run(x.id, 'deck', x.id, g.id);

@@ -1,6 +1,6 @@
 import {GraduationCap, BookOpen, Books, Pencil, Calculator, ScalesBalanced, Magnet, ChartPie, ChartLine, Puzzle, Globe, Compass, MapPin, Plane, Rocket, Sun, Moon, Cloud, Snowflake, Binoculars, Cpu, Code, Keyboard, Bug, Camera, Palette, MusicNote, Headphones, Medal, Target} from '@gravity-ui/icons';
 import {ZoomButton, ZoomPic} from './zoom.tsx';
-import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
+import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {CSSProperties, ReactNode} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {Button, Checkbox, Icon, Modal, Popup, Switch, TextInput} from '@gravity-ui/uikit';
@@ -13,7 +13,7 @@ import avatars from '../../shared/avatars.json';
 import {AvatarArt, type Mood} from './AvatarArt.tsx';
 import {levelOf} from '../../shared/level.ts';
 import {api, loginUrl, matches} from './api.ts';
-import type {AllDecks, ApiError, Card, DeckBrief, FolderBrief, Me, Stats} from './api.ts';
+import type {AllDecks, ApiError, Card, DeckBrief, DeckChoice, FolderBrief, Me, Stats} from './api.ts';
 
 export interface Session {user: Me | null; demo: boolean; profileUrl: string; online: boolean; setUser: (u: Me | null) => void;
   /** Asks the server for new achievements. */ refresh: () => void; hush: (by: 1 | -1) => void}
@@ -296,7 +296,7 @@ export function Countdown({left, total, run, i}: {left: number; total: number; r
     <b>{Math.min(3, Math.max(1, Math.ceil(left / 1000)))}</b></div>;
 }
 /** The board is laid out for 1280 × 720 and grows or shrinks with the window; the spare side becomes part of the picture. */
-export function Stage({className = '', children, minZoom = 0}: {className?: string; children?: ReactNode; minZoom?: number}) {
+export function Stage({className = '', children, minZoom = 0}: {className?: string; children?: ReactNode | ((width: number, height: number) => ReactNode); minZoom?: number}) {
   const box = useRef<HTMLDivElement>(null);
   const [v, setV] = useState(() => ({w: innerWidth, h: innerHeight}));
   useLayoutEffect(() => {
@@ -310,7 +310,7 @@ export function Stage({className = '', children, minZoom = 0}: {className?: stri
   const z = Math.max(minZoom, Math.min(v.w / 1280, v.h / 720));
   // Windows with a question stand outside the board, so they get the same scale.
   useEffect(() => { const s = document.documentElement.style; s.setProperty('--board', String(Math.max(z, .75))); return () => { s.removeProperty('--board'); }; }, [z]);
-  return <div className="board-box" ref={box}><div className={`board ${className}`} style={{zoom: z, width: v.w / z, height: v.h / z}}>{children}</div></div>;
+  return <div className="board-box" ref={box}><div className={`board ${className}`} style={{zoom: z, width: v.w / z, height: v.h / z}}>{typeof children === 'function' ? children(v.w / z, v.h / z) : children}</div></div>;
 }
 /** A card on a phone: a tap turns it over. */
 export function Flip({on, onTurn, card, shot = 0}: {on: boolean; onTurn: () => void; card: Card; shot?: number}) {
@@ -348,8 +348,8 @@ export function useWide() {
 /** Decks to choose from: folders first, then the decks outside them. A search looks through all decks. */
 export interface Group {title?: string; folders: FolderBrief[]; decks: DeckBrief[]}
 /** Own and saved decks, and those of groups; an own deck shown to a group stays with the own ones. */
-export const splitMine = (d: AllDecks) => ({own: {folders: d.folders.filter((f) => !f.group), decks: d.mine.filter((x) => x.own || !x.group)}, groups: {folders: d.folders.filter((f) => f.group), decks: d.mine.filter((x) => !x.own && x.group)}});
-export const groupsOf = (d: AllDecks): Group[] => [{title: tr('My decks', 'Мои колоды'), ...splitMine(d).own}, {title: tr('Groups', 'Группы'), ...splitMine(d).groups}, {title: tr('Explore', 'Каталог'), folders: d.exploreFolders, decks: d.explore}];
+export const splitMine = (d: DeckChoice) => ({own: {folders: d.folders.filter((f) => !f.group), decks: d.mine.filter((x) => x.own || !x.group)}, groups: {folders: d.folders.filter((f) => f.group), decks: d.mine.filter((x) => !x.own && x.group)}});
+export const groupsOf = (d: DeckChoice): Group[] => [{title: tr('My decks', 'Мои колоды'), ...splitMine(d).own}, {title: tr('Groups', 'Группы'), ...splitMine(d).groups}, {title: tr('Explore', 'Каталог'), folders: d.exploreFolders, decks: d.explore}];
 export const loose = <T extends DeckBrief>(g: {folders: FolderBrief[]; decks: T[]}) => { const inside = new Set(g.folders.flatMap((f) => f.decks)); return g.decks.filter((d) => !inside.has(d.id)); };
 const part = (f: FolderBrief, value: string[]) => f.decks.filter((id) => value.includes(id)).length;
 /** The folder whose decks are exactly the chosen ones. */
@@ -428,7 +428,14 @@ export function Failed({error, again, title}: {error?: ApiError; again: () => vo
   const {t, errorText} = useI18n();
   return <div className="center" role="alert"><span className="round red">!</span><h2>{title ?? (error?.status === 404 ? errorText(error) : error?.status === 0 ? t('No connection', 'Нет соединения') : t('Something went wrong', 'Что-то пошло не так'))}</h2>{error?.status !== 404 && <Main onClick={again}>{t('Try again', 'Попробовать ещё раз')}</Main>}</div>;
 }
-export function useDecks() {
+/** Everything in Library: what is saved is both in My decks and in Explore. */
+export function useLibrary() {
   const {lang} = useI18n();
   return useLoad(() => api<AllDecks>('/api/decks'), lang);
+}
+/** The same for choosing decks: a saved one is there once. */
+export function useDecks() {
+  const l = useLibrary(), all = l.data;
+  const data = useMemo((): DeckChoice | undefined => all && {...all, explore: all.explore.filter((d) => !d.saved || !all.mine.some((m) => m.id === d.id)), exploreFolders: all.exploreFolders.filter((f) => !f.saved)}, [all]);
+  return {...l, data};
 }
