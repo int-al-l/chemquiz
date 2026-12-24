@@ -122,3 +122,11 @@ it('counts the cards that can be asked and uses the only direction a card has', 
   for (let i = 0; i < 20; i++) for (const q of makeQuiz([twins], 'find', 3)) { const s = q.options.map((o) => o.image); expect(new Set(s).size).toBe(s.length); }
   expect(playable([c('a', 'A', 'one')])).toMatchObject({mix: 0, noName: 0});
 });
+
+it('asks only selected cards and keeps the full deck for distractors', () => {
+  const deck = [card(1), card(2), card(3)];
+  expect(playable(deck, new Set(['c2']))).toMatchObject({mix: 1, name: 1, find: 1});
+  const qs = makeQuiz([deck], 'mix', 10, ['c2']);
+  expect(qs.map(q => q.cardId)).toEqual(['c2']);
+  expect(qs[0].options.length).toBeGreaterThan(1);
+});

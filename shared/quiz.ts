@@ -40,10 +40,11 @@ const canAsk = (card: Card, deck: Card[], kind: 'name' | 'find') => !!card.lesso
 const kindsOf = (card: Card, deck: Card[], mode: Mode) => (['name', 'find'] as const).filter((k) => (mode === 'mix' || mode === k) && canAsk(card, deck, k));
 
 export interface Playable {/** Cards that can be asked in each mode. */ mix: number; name: number; find: number; noName: number}
-export function playable(cards: Card[]): Playable {
+export function playable(cards: Card[], only?: ReadonlySet<string>): Playable {
   const named = cards.filter((c) => quizName(c).trim());
-  const n = (mode: Mode) => named.filter((c) => kindsOf(c, named, mode).length > 0).length;
-  return {mix: n('mix'), name: n('name'), find: n('find'), noName: cards.length - named.length};
+  const selected = only ? named.filter(c => only.has(c.id)) : named;
+  const n = (mode: Mode) => selected.filter((c) => kindsOf(c, named, mode).length > 0).length;
+  return {mix: n('mix'), name: n('name'), find: n('find'), noName: (only ? cards.filter(c => only.has(c.id)).length : cards.length) - selected.length};
 }
 
 export function makeQuestion(card: Card, deck: Card[], mode: Mode): Question {
@@ -84,7 +85,8 @@ export function makeQuestion(card: Card, deck: Card[], mode: Mode): Question {
 
 export function makeQuiz(decks: Card[][], mode: Mode, count: number, only?: string[]): Question[] {
   // Picture-only flashcards have no text for either side of a quiz question.
-  const all = decks.map((deck) => deck.filter((card) => quizName(card).trim())).flatMap((d) => d.map((card) => ({card, d}))).filter((x) => (!only || only.includes(x.card.id)) && kindsOf(x.card, x.d, mode).length > 0);
+  const ids = only && new Set(only);
+  const all = decks.map((deck) => deck.filter((card) => quizName(card).trim())).flatMap((d) => d.map((card) => ({card, d}))).filter((x) => (!ids || ids.has(x.card.id)) && kindsOf(x.card, x.d, mode).length > 0);
   const pool = shuffle(all);
   // Alternate only when the whole selection has difficulty labels. A review may have uneven groups.
   if (pool.length && pool.every(({card}) => card.lesson?.easy !== undefined)) {

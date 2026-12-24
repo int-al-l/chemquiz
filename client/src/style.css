@@ -816,3 +816,8 @@ body:has(.g-modal) .guide-layer[data-page-guide] { display: none; }
 }
 .table-example .mini { display: block; width: 36px; height: 36px; margin: 0; }
 .table-example .mini .pic { object-fit: contain; }
+
+.card-bulk {display:block; color:#0670d8; font-weight:600; padding:14px 0}
+.card-pick {display:flex; align-items:center; gap:14px; min-height:56px; padding:8px 0; border-bottom:1px solid #8883; cursor:pointer; overflow-wrap:anywhere}
+.card-pick input {width:20px; height:20px; flex:none; accent-color:#0670d8}
+.card-pick img {width:44px; height:44px; object-fit:contain}

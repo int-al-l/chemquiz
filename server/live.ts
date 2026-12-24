@@ -28,7 +28,7 @@ interface Player {
 const playerInfo = ({id, name, avatar, avatarNumber, score}: Player) => ({id, name, avatar, avatarNumber, score});
 type Phase = 'lobby' | 'countdown' | 'question' | 'result' | 'final';
 
-export interface Settings {mode: Mode; count: number; seconds: number; wager?: {ru: boolean}; /** A quiz instead of decks, as it was when the game was created. */ test?: {name: string; questions: TestQuestion[]}}
+export interface Settings {only?: string[]; mode: Mode; count: number; seconds: number; wager?: {ru: boolean}; /** A quiz instead of decks, as it was when the game was created. */ test?: {name: string; questions: TestQuestion[]}}
 export interface Source {id: string; name: string; icon: number | string; cards: Card[]}
 
 export class Room {
@@ -218,7 +218,7 @@ export class Room {
       this.push();
       return;
     }
-    this.questions = this.settings.test ? sampleQuestions(this.settings.test.questions, this.settings.count).map(dealInOrder) : makeQuiz(this.decks.map((d) => d.cards), this.settings.mode, this.settings.count);
+    this.questions = this.settings.test ? sampleQuestions(this.settings.test.questions, this.settings.count).map(dealInOrder) : makeQuiz(this.decks.map((d) => d.cards), this.settings.mode, this.settings.count, this.settings.only);
     this.i = -1; this.revealed = false;
     this.next();
   }
@@ -408,11 +408,12 @@ export class Rooms {
   private map = new Map<string, Room>();
   private readonly report: (g: Finished) => void;
   constructor(report: (g: Finished) => void = () => {}) { this.report = report; }
-  create(hostUser: number | null, decks: Source[], s: {mode?: unknown; count?: unknown; seconds?: unknown}, kind: Pick<Settings, 'wager' | 'test'> = {}) {
+  create(hostUser: number | null, decks: Source[], s: {mode?: unknown; count?: unknown; seconds?: unknown}, kind: Pick<Settings, 'wager' | 'test' | 'only'> = {}) {
     let pin: string;
     do pin = String(randomInt(100_000, 1_000_000)); while (this.map.has(pin));
-    const cards = kind.test?.questions.length ?? decks.reduce((n, d) => n + d.cards.length, 0);
     const mode = modeOf(s.mode);
+    const only = kind.only && new Set(kind.only);
+    const cards = kind.test?.questions.length ?? decks.reduce((n, d) => n + (only ? playable(d.cards, only)[mode] : d.cards.length), 0);
     const room = new Room(pin, hostUser, decks, {mode, count: clampInt(s.count, 1, cards, kind.test ? cards : Math.min(10, cards)), seconds: clampInt(s.seconds, 5, 120, 20), ...kind}, () => this.map.delete(pin), this.report);
     this.map.set(pin, room);
     return room;
@@ -420,7 +421,7 @@ export class Rooms {
   get(pin: string) { return this.map.get(pin); }
   get size() { return this.map.size; }
   /** Whether decks can give at least one question in this mode. */
-  static canPlay(decks: Source[], mode: unknown) { const m = modeOf(mode); return decks.some((d) => playable(d.cards)[m] > 0); }
+  static canPlay(decks: Source[], mode: unknown, ids?: string[]) { const m = modeOf(mode), only = ids && new Set(ids); return decks.some((d) => playable(d.cards, only)[m] > 0); }
 
   connect(ws: WebSocket, user: {id: number; avatar: number} | null) {
     let room: Room | undefined;

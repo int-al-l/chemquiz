@@ -429,9 +429,9 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   });
 
   // ---- multiplayer
-  app.post('/api/live', {schema: {body: {type: 'object', anyOf: [{required: ['decks']}, {required: ['test']}], properties: {decks: {...ids(200), minItems: 1}, test: str}}}}, (req, reply) => {
+  app.post('/api/live', {schema: {body: {type: 'object', anyOf: [{required: ['decks']}, {required: ['test']}], properties: {decks: {...ids(200), minItems: 1}, only: {...ids(10000), minItems: 1}, test: str}}}}, (req, reply) => {
     const u = user(req);
-    const b = req.body as {decks?: string[]; test?: string; mode?: string; count?: number; seconds?: number};
+    const b = req.body as {decks?: string[]; only?: string[]; test?: string; mode?: string; count?: number; seconds?: number};
     // A game has either one quiz or decks, never both.
     if (b.test !== undefined) {
       const t = tests.visible(b.test, u, inRussian(req));
@@ -449,8 +449,8 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
       if (d && (d.public || (u && (d.owner_id === u.id || has(u, id) || groups.places('deck', d, u.id).length)) || folders.inPublic(id))) list.push({id, name: deckName(d, ru), icon: d.icon, cards: cardsOf(id, ru)});
     }
     if (!list.some((d) => d.cards.length)) return reply.code(400).send({error: 'Choose a deck'});
-    if (!Rooms.canPlay(list, b.mode)) return reply.code(400).send({error: 'No cards to play'});
-    const r = rooms.create(u?.id ?? null, list, b);
+    if (!Rooms.canPlay(list, b.mode, b.only)) return reply.code(400).send({error: 'No cards to play'});
+    const r = rooms.create(u?.id ?? null, list, b, {only: b.only});
     reply.code(201).send({pin: r.pin, key: r.key});
   });
   app.get('/api/live/:pin', (req, reply) => {

@@ -1,3 +1,4 @@
+import {CardPicker, type Selection, deckKey} from './card-picker.tsx';
 import {ZoomPic} from '../zoom.tsx';
 import {currentLabels, tr, LanguageSwitch} from '../i18n.tsx';
 import {useEffect, useMemo, useRef, useState} from 'react';
@@ -23,6 +24,7 @@ export function Host() {
   const go = useNavigate();
   const {online} = useSession();
   const l = useDecks();
+  const [selection, setSelection] = useState<Selection>();
   const [small, setSmall] = useState(() => innerWidth < 640);
   useEffect(() => { const f = () => setSmall(innerWidth < 640); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
   const [s, setS] = useState(() => store.get<{decks: string[]; mode: Mode; count: number; seconds: number; kind?: LibraryKind; test?: string}>('host', {decks: [], mode: 'mix', count: 10, seconds: 20}));
@@ -38,13 +40,16 @@ export function Host() {
   }
   const all = [...(l.data?.mine ?? []), ...(l.data?.explore ?? [])];
   const chosen = all.filter((d) => s.decks.includes(d.id));
-  const check = playCheck(chosen, s.mode), total = check.can;
+  const key = deckKey(chosen);
+  const subset = selection?.key === key ? selection : undefined;
+  const picker = chosen.length > 0 && <CardPicker key={key} decks={chosen} value={subset} change={setSelection} />;
+  const check = playCheck(subset?.briefs ?? chosen, s.mode), total = check.can;
   const quizzes = tests.lists ? [...tests.lists.mine, ...tests.lists.groups, ...tests.lists.explore] : [];
   const test = s.kind === 'tests' ? quizzes.find((x) => x.id === s.test) ?? quizzes[0] : undefined;
   const create = async () => {
     try {
       store.set('host', s);
-      const r = await api<{pin: string; key: string}>('/api/live', 'POST', test ? {test: test.id, count: quizCount || undefined, seconds: s.seconds} : {decks: chosen.map((d) => d.id), mode: s.mode, count: s.count === ALL ? total : Math.min(s.count, total), seconds: s.seconds});
+      const r = await api<{pin: string; key: string}>('/api/live', 'POST', test ? {test: test.id, count: quizCount || undefined, seconds: s.seconds} : {only: subset?.ids, decks: chosen.map((d) => d.id), mode: s.mode, count: s.count === ALL ? total : Math.min(s.count, total), seconds: s.seconds});
       store.set(`host-${r.pin}`, r.key); go(`/host/${r.pin}`);
     } catch (e) { setError(currentLabels().errorText(e as Error)); }
   };
@@ -53,7 +58,7 @@ export function Host() {
   return <Stage className="host-setup" minZoom={1}><header><IconButton label={tr("Back", "Назад")} icon={ChevronLeft} size={28} onClick={() => go('/multiplayer')} /><h1>{tr("Host a game", "Провести игру")}</h1><LanguageSwitch /></header>{s.kind === 'tests' ? <main className="tests-host"><div className="decks-side">{tabs}<div className="decks-list">{tests.error && !tests.data ? <Failed error={tests.error} again={tests.again} /> : !tests.lists ? <Waiting slow={tests.slow} /> : <TestChoice lists={tests.lists} value={test} onChange={(id) => {setQuizCount(0); setS({...s, test: id});}} />}</div></div>
     {test && <TestSetup test={test}><TestCount test={test} value={quizCount} onChange={setQuizCount} /><TestSeconds value={s.seconds} onChange={(seconds) => setS({...s, seconds})} />{start}</TestSetup>}</main> : l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <main>
     <DeckTiles groups={groupsOf(l.data)} value={s.decks} onChange={(decks) => { setError(''); setS({...s, decks}); }} size={64} top={tabs} />
-    <div className="setup"><div className="host-options">{check.can < check.total && <section className="host-check"><PlayCount c={check} /><PlayNote c={check} /></section>}<ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} />
+    <div className="setup"><div className="host-options">{check.can < check.total && <section className="host-check"><PlayCount c={check} /><PlayNote c={check} /></section>}{picker}<ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} />
       <section><h2>{tr("Questions", "Вопросы")}</h2><Segments key={total} label={tr("Questions", "Вопросы")} value={total && s.count >= total ? ALL : s.count} options={[...[10, 20].filter((n) => !total || n < total).map((n): [number, string] => [n, String(n)]), [ALL, tr("All", "Все")] as [number, string]]} custom={{min: 1, max: Math.max(total, 1)}} onChange={(count) => setS({...s, count})} /></section>
       <section><h2>{tr("Seconds per question", "Секунд на вопрос")}</h2><Segments label={tr("Seconds per question", "Секунд на вопрос")} value={s.seconds} options={[[10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(seconds) => setS({...s, seconds})} /></section>
     </div>
