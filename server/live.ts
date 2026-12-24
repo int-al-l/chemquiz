@@ -8,7 +8,7 @@ import {clampInt, makeQuiz, playable} from '../shared/quiz.ts';
 import type {Card, Mode, Question} from '../shared/quiz.ts';
 import {RESULT_SECONDS} from '../shared/proposals.ts';
 import type {SavedQuestion} from '../shared/history.ts';
-import {TEST_ICON, asked, choiceOf, dealInOrder, includes, isRight} from '../shared/test.ts';
+import {TEST_ICON, asked, choiceOf, dealInOrder, sampleQuestions, includes, isRight} from '../shared/test.ts';
 import type {Choice, TestDealt, TestQuestion} from '../shared/test.ts';
 import {makeWagerBoard} from '../shared/wagerBoard.ts';
 import {PICKS, WagerGame, type Action} from '../shared/wagerGame.ts';
@@ -218,7 +218,7 @@ export class Room {
       this.push();
       return;
     }
-    this.questions = this.settings.test?.questions.map(dealInOrder) ?? makeQuiz(this.decks.map((d) => d.cards), this.settings.mode, this.settings.count);
+    this.questions = this.settings.test ? sampleQuestions(this.settings.test.questions, this.settings.count).map(dealInOrder) : makeQuiz(this.decks.map((d) => d.cards), this.settings.mode, this.settings.count);
     this.i = -1; this.revealed = false;
     this.next();
   }
@@ -411,9 +411,9 @@ export class Rooms {
   create(hostUser: number | null, decks: Source[], s: {mode?: unknown; count?: unknown; seconds?: unknown}, kind: Pick<Settings, 'wager' | 'test'> = {}) {
     let pin: string;
     do pin = String(randomInt(100_000, 1_000_000)); while (this.map.has(pin));
-    const cards = decks.reduce((n, d) => n + d.cards.length, 0);
+    const cards = kind.test?.questions.length ?? decks.reduce((n, d) => n + d.cards.length, 0);
     const mode = modeOf(s.mode);
-    const room = new Room(pin, hostUser, decks, {mode, count: clampInt(s.count, 1, cards, Math.min(10, cards)), seconds: clampInt(s.seconds, 5, 120, 20), ...kind}, () => this.map.delete(pin), this.report);
+    const room = new Room(pin, hostUser, decks, {mode, count: clampInt(s.count, 1, cards, kind.test ? cards : Math.min(10, cards)), seconds: clampInt(s.seconds, 5, 120, 20), ...kind}, () => this.map.delete(pin), this.report);
     this.map.set(pin, room);
     return room;
   }

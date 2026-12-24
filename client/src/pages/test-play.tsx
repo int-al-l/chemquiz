@@ -1,3 +1,4 @@
+import {QuizFolders} from './quiz-folders.tsx';
 // Playing a quiz alone. Questions come without answers; the server checks every answer and only then sends the explanation.
 import {useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
@@ -60,10 +61,10 @@ export function TestQuestionView({live, q, picks, onPicks, send, busy, result, c
 
 interface Started {id: string; name: string; questions: TestAsked[]}
 type Answered = TestKey & {choice: number[]};
-export function TestGame({id, seconds, preview = false, exit}: {id: string; seconds: number; preview?: boolean; exit: () => void}) {
+export function TestGame({id, count, seconds, preview = false, exit}: {id: string; count?: number; seconds: number; preview?: boolean; exit: () => void}) {
   const {errorText} = useI18n();
   const [round, setRound] = useState(0);
-  const l = useLoad(() => api<Started>(`/api/tests/${id}/play`, 'POST', {preview}), `${id}/${round}`);
+  const l = useLoad(() => api<Started>(`/api/tests/${id}/play`, 'POST', {preview, count: count || undefined}), `${id}/${round}`);
   if (!l.data) return <Page back={exit} title="">{l.error ? <Failed error={l.error} title={l.error.status === 400 ? errorText(l.error) : undefined} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
   return <Game key={l.data.id} g={l.data} seconds={seconds} preview={preview} exit={exit} again={() => setRound(round + 1)} />;
 }
@@ -119,7 +120,7 @@ function Game({g, seconds, preview, exit, again}: {g: Started; seconds: number; 
 /** Quizzes that can be played: the person's own and saved ones, then Explore. `extra` was opened by its link. */
 export function usePlayable(extra: string | null) {
   const l = useTests();
-  const more = useLoad(() => (extra ? api<TestBrief>(`/api/tests/${extra}`).catch(() => null) : Promise.resolve(null)), String(extra));
+  const more = useLoad(() => (extra ? api<TestBrief>(`/api/tests/${extra}`).catch(() => null) : Promise.resolve(null)), String(extra) + useI18n().lang);
   const loaded = l.data && more.data !== undefined;
   const mine = (l.data?.mine ?? []).filter((x) => x.ready), groups = (l.data?.groups ?? []).filter((x) => x.ready), explore = l.data?.explore ?? [];
   const x = more.data;
@@ -131,9 +132,18 @@ export function TestChoice({lists, value, onChange}: {lists: AllTests; value?: T
   const row = (x: TestBrief) => <button type="button" role="radio" aria-checked={x.id === value?.id} key={x.id} onClick={() => onChange(x.id)}>
     <DeckIcon icon={TEST_ICON} size={48} /><span className="grow"><b>{testName(x.name)}</b><small>{questionsN(x.total)}{!x.own && (x.group ? ` · ${x.group}` : ` · ${tr('by', 'автор')} ${x.author}`)}</small></span><i /></button>;
   if (!lists.mine.length && !lists.groups.length && !lists.explore.length) return <p className="nothing">{tr('No quizzes yet', 'Пока нет квизов')}</p>;
-  return <div className="test-choice" role="radiogroup" aria-label={tr('Quizzes', 'Квизы')}>{lists.mine.map(row)}
+  return <div className="test-choice" role="radiogroup" aria-label={tr('Quizzes', 'Квизы')}><QuizFolders items={lists.mine} row={row} active={value?.id} />
     {lists.groups.length > 0 && <h2>{tr('Groups', 'Группы')}</h2>}{lists.groups.map(row)}
-    {lists.explore.length > 0 && <h2>{tr('Explore', 'Каталог')}</h2>}{lists.explore.map(row)}</div>;
+    {lists.explore.length > 0 && <h2>{tr('Explore', 'Каталог')}</h2>}<QuizFolders items={lists.explore} row={row} active={value?.id} /></div>;
+}
+export function TestCount({test, value, onChange}: {test: TestBrief; value: number; onChange: (n: number) => void}) {
+  const total = test.available ?? test.total;
+  if (total < 2) return null;
+  const label = tr('Questions', 'Вопросы');
+  const choices = [5, 10, 15].filter(n => n < total).map((n): [number, string] => [n, String(n)]);
+  return <section className="test-seconds"><h2>{label}</h2>
+    <Segments<number> key={test.id} label={label} value={value >= total ? 0 : value}
+      options={[...choices, [0, tr('All', 'Все')]]} custom={{min: 1, max: total}} onChange={onChange} /></section>;
 }
 export function TestSeconds({value, onChange, off}: {value: number; onChange: (n: number) => void; off?: boolean}) {
   const label = tr('Seconds per question', 'Секунд на вопрос');
@@ -144,8 +154,9 @@ export const TestSetup = ({test, children}: {test?: TestBrief; children: ReactNo
   {test && <><DeckIcon icon={TEST_ICON} size={160} /><h1>{testName(test.name)}</h1><small>{questionsN(test.total)}</small></>}{children}</div></div>;
 
 export function TestPlaySetup({tabs, asked, back, seconds, onSeconds, chosen, onChoose, start}: {
-  tabs: ReactNode; asked: string | null; back: () => void; seconds: number; onSeconds: (n: number) => void; chosen: string; onChoose: (id: string) => void; start: (id: string) => void;
+  tabs: ReactNode; asked: string | null; back: () => void; seconds: number; onSeconds: (n: number) => void; chosen: string; onChoose: (id: string) => void; start: (id: string, count: number) => void;
 }) {
+  const [count, setCount] = useState(0);
   const l = usePlayable(asked);
   const {online} = useSession();
   const wide = useWide();
@@ -153,9 +164,9 @@ export function TestPlaySetup({tabs, asked, back, seconds, onSeconds, chosen, on
   const test = all.find((x) => x.id === chosen) ?? all[0];
   const title = tr('Play', 'Играть');
   useEffect(() => { document.title = `${title} · OdanQuiz`; }, [title]);
-  const list = l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.lists ? <Waiting slow={l.slow} /> : <TestChoice lists={l.lists} value={test} onChange={onChoose} />;
-  const pick = <TestSeconds off value={seconds} onChange={onSeconds} />;
-  const go = <Main disabled={!test || !online} onClick={() => start(test!.id)}>{tr('Start', 'Начать')}</Main>;
+  const list = l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.lists ? <Waiting slow={l.slow} /> : <TestChoice lists={l.lists} value={test} onChange={id => {setCount(0); onChoose(id);}} />;
+  const pick = test && <><TestCount test={test} value={count} onChange={setCount} /><TestSeconds off value={seconds} onChange={onSeconds} /></>;
+  const go = <Main disabled={!test || !online} onClick={() => start(test!.id, count)}>{tr('Start', 'Начать')}</Main>;
   if (!wide) return <Page className="tests-setup" title={title} back={back} foot={go}>{tabs}{list}{test && pick}</Page>;
   return <div className="page frame tests-setup"><TopBar /><div className="split"><nav className="side-list" aria-label={tr('Quizzes', 'Квизы')}>
     <div className="head"><IconButton className="back-button" label={tr('Back', 'Назад')} icon={ChevronLeft} onClick={back} /><h1>{title}</h1></div>{tabs}<div className="side-rows">{list}</div></nav>

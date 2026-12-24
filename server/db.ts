@@ -177,5 +177,9 @@ export function openDb(file: string): DB {
   add('cards', 'version', 'INTEGER NOT NULL DEFAULT 1');
   add('cards', 'deleted_at', 'INTEGER');
   add('cards', 'deleted_by', 'INTEGER REFERENCES users(id) ON DELETE SET NULL');
+  db.exec(`CREATE TABLE IF NOT EXISTS quiz_filing (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    test_id TEXT NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
+    folder TEXT NOT NULL, PRIMARY KEY(user_id, test_id))`);
   return db;
 }

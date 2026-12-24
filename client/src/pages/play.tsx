@@ -62,9 +62,10 @@ export function Play() {
 function PlayTest({tabs, asked}: {tabs: ReactNode; asked: string | null}) {
   const [s, setS] = useState(() => ({id: '', seconds: 0, ...store.get<{id?: string; seconds?: number}>('play-test', {}), ...(asked && {id: asked})}));
   const [on, setOn] = useState(false);
-  if (on) return <TestGame id={s.id} seconds={s.seconds} exit={() => setOn(false)} />;
+  const [quizCount, setQuizCount] = useState(0);
+  if (on) return <TestGame count={quizCount} id={s.id} seconds={s.seconds} exit={() => setOn(false)} />;
   return <TestPlaySetup tabs={tabs} asked={asked} back={() => (history.length > 1 && asked ? history.back() : (location.href = '/'))} seconds={s.seconds} onSeconds={(seconds) => setS({...s, seconds})}
-    chosen={s.id} onChoose={(id) => setS({...s, id})} start={(id) => { store.set('play-test', {...s, id}); setS({...s, id}); setOn(true); }} />;
+    chosen={s.id} onChoose={(id) => setS({...s, id})} start={(id, n) => { setQuizCount(n); store.set('play-test', {...s, id}); setS({...s, id}); setOn(true); }} />;
 }
 
 function PlayCards({tabs}: {tabs: ReactNode}) {

@@ -27,7 +27,7 @@ export interface StudyGroup {deckId: string; name: string; icon: number | string
 export interface Study {folder?: string; decks?: string[] | null; groups: StudyGroup[]; /** New cards not started yet in the chosen decks. */ fresh: number; /** Cards left for today in all decks. */ left: number; hasDecks: boolean; inStudy: boolean; next: {inDays: number; cards: number} | null}
 export type {Card};
 /** A quiz with the author's own questions. own: false in Explore and in saved copies. */
-export interface TestBrief {id: string; name: string; total: number; author: string; own: boolean; ready: boolean; group?: string}
+export interface TestBrief {folder?: string; available?: number; id: string; name: string; total: number; author: string; own: boolean; ready: boolean; group?: string}
 export interface AllTests {mine: TestBrief[]; groups: TestBrief[]; explore: TestBrief[]}
 /** Others get questions without answers. saved: the id of the person's copy. */
 export type TestFull = TestBrief & InGroups & {public: boolean; saved: string | null; questions: (Pick<TestQuestion, 'id' | 'text' | 'image'> & Partial<TestQuestion>)[]};

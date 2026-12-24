@@ -1,3 +1,5 @@
+import {FileQuiz, QuizFolders} from './quiz-folders.tsx';
+import {Folder as FolderSymbol} from '../icons.ts';
 // Quizzes with the author's own questions: the list in Library and the page of one quiz.
 import {createContext, useContext, useEffect, useState} from 'react';
 import {Link, Outlet, useMatch, useNavigate, useOutletContext, useParams, useSearchParams} from 'react-router-dom';
@@ -17,12 +19,12 @@ import type {TestQuestion} from '../../../shared/test.ts';
 import {problemText} from './test-problems.ts';
 import './tests.css';
 
-export const useTests = () => useLoad(() => api<AllTests>('/api/tests'), 'tests');
+export const useTests = () => useLoad(() => api<AllTests>('/api/tests'), 'tests' + useI18n().lang);
 export const testName = (name: string) => name || tr('New quiz', 'Новый квиз');
 export const questionsN = (n: number) => currentLabels().questions(n);
 const by = (x: {author: string; group?: string}) => (x.group ? ` · ${x.group}` : ` · ${tr('by', 'автор')} ${x.author}`);
 const Draft = () => <span className="draft">{tr('Draft', 'Черновик')}</span>;
-const found = (list: TestBrief[], q: string) => list.filter((x) => matches(testName(x.name), q));
+const found = (list: TestBrief[], q: string) => list.filter((x) => matches(testName(x.name), q, x.folder));
 
 const List = createContext<ReturnType<typeof useTests> | null>(null);
 const catalogUrl = '/quizzes?view=catalog';
@@ -48,9 +50,9 @@ function Frame() {
     <KindTabs value="tests" onChange={() => go('/decks')} />
     <Search value={q} onChange={setQ} label={tr('Search quizzes', 'Поиск квизов')} />
     <div className="side-rows">{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <>
-      {user ? <><div className="side-title" data-tour="quizzes"><h2><Link to="/quizzes">{tr('My quizzes', 'Мои квизы')}</Link></h2><NewQuiz /></div>{mine.map(row)}</> : <SignInRow />}
+      {user ? <><div className="side-title" data-tour="quizzes"><h2><Link to="/quizzes">{tr('My quizzes', 'Мои квизы')}</Link></h2><NewQuiz /></div><QuizFolders items={mine} row={row} active={id} expand={!!q} /></> : <SignInRow />}
       {shared.length > 0 && <><div className="side-title"><h2><Link to="/groups">{tr('Groups', 'Группы')}</Link></h2></div>{shared.map(row)}</>}
-      {explore.length > 0 && <><div className="side-title" data-tour="shared-quizzes"><h2><Link to={catalogUrl}>{tr('Explore', 'Каталог')}</Link></h2></div>{explore.map(row)}</>}
+      {explore.length > 0 && <><div className="side-title" data-tour="shared-quizzes"><h2><Link to={catalogUrl}>{tr('Explore', 'Каталог')}</Link></h2></div><QuizFolders items={explore} row={row} active={id} expand={!!q} /></>}
       {!!q.trim() && !(mine.length + shared.length + explore.length) && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</>}</div></nav>
     <InFrame.Provider value><List.Provider value={l}><Outlet context={q} /></List.Provider></InFrame.Provider></div></div>;
 }
@@ -95,7 +97,7 @@ function QuizOverview() {
       {quizzes.length === 0 && <p>{q.trim() ? tr('Nothing found', 'Ничего не найдено')
         : catalog ? tr('The catalog is empty', 'Каталог пока пуст') : tr('No quizzes yet', 'Здесь пока нет квизов')}</p>}
       <div className="deck-tiles">
-        {quizzes.map(tile)}
+        <QuizFolders items={quizzes} row={tile} expand={!!q} tiles />
         {!catalog && <Link className="deck-tile browse-tile" to={catalogUrl}><Icon data={Layers} size={28} />{tr('Browse catalog', 'Открыть каталог')}</Link>}
       </div>
       {shared.length > 0 && <><h2 className="section">{tr('Groups', 'Группы')}</h2><div className="deck-tiles">{shared.map(tile)}</div></>}
@@ -111,7 +113,7 @@ function PhoneList() {
   const [p, setP] = useSearchParams();
   const q = p.get('q') ?? '';
   const mine = found(l.data?.mine ?? [], q), shared = found(l.data?.groups ?? [], q), explore = found(l.data?.explore ?? [], q);
-  const rows = (list: TestBrief[]) => <div className="test-rows">{list.map((x) => <Row key={x.id} x={x} />)}</div>;
+  const rows = (list: TestBrief[]) => <div className="test-rows"><QuizFolders items={list} row={x => <Row key={x.id} x={x} />} expand={!!q} /></div>;
   return <Page className="tests" title={tr('Library', 'Библиотека')} back="/" foot={user && <NewQuiz phone />} right={user && <InfoButton label={tr('How it works', 'Как это работает')} onClick={() => { setP({}, {replace: true}); g.replayOf(libraryTips('tests', !!l.data?.explore.length)); }} />}>
     <KindTabs value="tests" onChange={() => go('/decks', {replace: true})} />
     <Search value={q} onChange={(v) => setP(v ? {q: v} : {}, {replace: true})} label={tr('Search quizzes', 'Поиск квизов')} />
@@ -126,13 +128,13 @@ function PhoneList() {
 
 export function Test() {
   const {id} = useParams();
-  const l = useLoad(() => api<TestFull>(`/api/tests/${id}`), id!);
+  const l = useLoad(() => api<TestFull>(`/api/tests/${id}`), id! + useI18n().lang);
   const list = useContext(List);
   const {user, online} = useSession();
   const {errorText} = useI18n();
   const go = useNavigate();
   const [p, setP] = useSearchParams();
-  const [panel, setPanel] = useState<'' | 'menu' | 'delete' | 'remove' | 'signin'>('');
+  const [panel, setPanel] = useState<'' | 'menu' | 'delete' | 'remove' | 'signin' | 'file'>('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const d = l.data;
@@ -163,8 +165,9 @@ export function Test() {
       : d.owned ? <>{place.role === 'owner' && <ExploreLine url={`/api/tests/${d.id}`} on={d.public} disabled={!d.public && (!d.total || (d.questions as TestQuestion[]).some((q) => problemOf(q)))} onChange={(v) => l.setData({...d, public: v})} again={l.again} />}
           <button type="button" className="danger" onClick={() => gone(tr('Quiz deleted', 'Квиз удалён'))}>{tr('Delete', 'Удалить')}</button></>
         : <button type="button" className="danger" onClick={() => gone()}>{place.kind === 'class' ? tr('Remove from the class', 'Убрать из класса') : tr('Remove from the group', 'Убрать из группы')}</button>}</nav></>}</span>;
-  return <Page wide className="test-page" back={home} right={menu || undefined}
+  return <Page wide className="test-page" back={home} right={<>{(d.own || d.saved === d.id) && <IconButton icon={FolderSymbol} label={tr('Move to folder', 'Переместить в папку')} onClick={() => setPanel('file')} />}{menu}</>}
     title={<span className="test-title"><span className="t">{testName(d.name)}</span><small>{questionsN(d.total)}{!d.own && !member && by(d)}{!d.ready && <Draft />}</small>{about && <small className="about">{about}</small>}</span>}>
+    {panel === 'file' && <FileQuiz id={d.id} close={() => setPanel('')} done={() => {setPanel(''); list?.again();}} />}
     <div className="test-actions"><Main disabled={!d.ready} to={`/play?quiz=${d.id}`}>{tr('Play', 'Играть')}</Main>
       {d.edit ? <Second to={`${base}/q/${d.id}/edit`}>{tr('Edit', 'Редактировать')}</Second>
         : !member && <Button className="second-btn" view="outlined" size="xl" width="max" disabled={!online || busy} selected={!!d.saved} onClick={() => (!user ? setPanel('signin') : d.saved ? setPanel('remove') : void save())}>

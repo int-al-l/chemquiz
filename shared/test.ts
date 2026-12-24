@@ -42,6 +42,11 @@ export function problemOf(q: TestQuestion): Problem | null {
 }
 export const isReady = (name: string, questions: TestQuestion[]) => !!name.trim() && questions.length > 0 && questions.every((q) => !problemOf(q));
 
+/** Preserve the original order in previews and when playing the whole quiz. */
+export function sampleQuestions(questions: TestQuestion[], count?: number) {
+  return count && count > 0 && count < questions.length ? shuffle(questions).slice(0, count) : questions;
+}
+
 export function deal(q: TestQuestion): TestDealt {
   return dealInOrder({...q, answers: shuffle(q.answers)});
 }

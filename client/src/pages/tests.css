@@ -361,3 +361,12 @@ div.test-opt > .pic ~ i:not(:empty) { width: 30px; height: 30px; border-radius: 
 .photos .live-answer > .pic { inset: 36px 5px 5px; width: calc(100% - 10px); height: calc(100% - 41px); background: white; border-radius: 8px; }
 .board-test.pics .res-opt.live-answer .answer-symbol { height: 56px; }
 .board-test.pics .res-opt.live-answer .pic { inset: 56px 8px 8px; width: calc(100% - 16px); height: calc(100% - 64px); background: white; border-radius: 10px; }
+
+.quiz-folder { min-width: 0; grid-column: 1 / -1; }
+.quiz-folder summary { display: flex; align-items: center; gap: 12px; padding: 8px 10px; cursor: pointer; list-style: none; }
+.quiz-folder summary::-webkit-details-marker { display: none; }
+.quiz-folder summary::after { content: '›'; font-size: 24px; }
+.quiz-folder[open] > summary::after { transform: rotate(90deg); }
+.quiz-folder-items { display: flex; flex-direction: column; padding-left: 14px; gap: 6px; }
+.test-choice .quiz-folder button { width: 100%; }
+.quiz-folder summary b { overflow-wrap: anywhere; }

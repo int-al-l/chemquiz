@@ -1,15 +1,16 @@
+import {safetyQuizzes} from './safetyQuizzes.ts';
 import elements from '../data/element-names.json' with {type: 'json'};
 // Quizzes with the author's own questions. They live in their own tables: decks, Study and experience do not know about them.
 import {randomBytes} from 'node:crypto';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
-import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, asked, choiceOf, deal, isReady, isRight, problemOf, testAnswer, testQuestion} from '../shared/test.ts';
+import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, asked, choiceOf, deal, sampleQuestions, isReady, isRight, problemOf, testAnswer, testQuestion} from '../shared/test.ts';
 import type {TestDealt, TestQuestion} from '../shared/test.ts';
 import type {Access, Place} from './access.ts';
 import type {DB} from './db.ts';
 import type {User} from './study.ts';
 
 /** `source_id` is set in a saved copy: it belongs to the person who saved it and never changes. */
-interface Row {id: string; owner_id: number | null; author: string; name: string; source_id: string | null; public: number; ready: number; total: number; questions: string; updated_at: number;
+interface Row {folder?: string; id: string; owner_id: number | null; author: string; name: string; source_id: string | null; public: number; ready: number; total: number; questions: string; updated_at: number;
   group_id: string | null; deleted: number; edited_by: number | null; good: number}
 /** `by` is the person who wrote the question as it is now; it stays on the server. */
 type Stored = TestQuestion & {by?: number};
@@ -48,6 +49,8 @@ export function testStore(db: DB, groups: Access) {
     /** The author's own quiz, a saved copy, or a quiz in Explore. A quiz with mistakes is not in Explore. */
     visible: (id: string, u: User | null, ru = false) => {
       if (id === builtIn.en.id) return builtIn[ru ? 'ru' : 'en'];
+      const safety = safetyQuizzes[ru ? 'ru' : 'en'].get(id);
+      if (safety) return safety;
       const t = row(id); return t && !t.deleted && (mine(t, u) || (t.public && t.ready) || places(t, u).length > 0) ? t : undefined; },
     copyOf: (id: string, u: User | null) => (u ? (db.prepare('SELECT id FROM tests WHERE owner_id = ? AND source_id = ?').get(u.id, id) as {id: string} | undefined)?.id ?? null : null),
     questions: (t: Row) => (JSON.parse(t.questions) as Stored[]).map((q) => testQuestion({...q, answers: q.answers.map(testAnswer)})),
@@ -65,7 +68,7 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
   const brief = (t: Omit<Row, 'questions'>, u: User | null = null) => {
     const edit = tests.canEdit(t as Row, u);
     // Those who do not edit a quiz of a group see it without the questions that are skipped.
-    return {id: t.id, name: t.name, total: t.group_id && !edit ? t.good : t.total, author: t.author, own: !!u && t.owner_id === u.id && !t.source_id,
+    return {folder: t.folder, available: t.group_id ? t.good : t.total, id: t.id, name: t.name, total: t.group_id && !edit ? t.good : t.total, author: t.author, own: !!u && t.owner_id === u.id && !t.source_id,
       ready: tests.playable(t as Row), group: tests.places(t as Row, u)[0]?.name};
   };
   const COLUMNS = 'id, owner_id, author, name, source_id, public, ready, total, updated_at, group_id, good, deleted';
@@ -73,6 +76,11 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
   app.get('/api/tests', (req, reply) => {
     const u = who(req, reply);
     const mine = u ? db.prepare(`SELECT ${COLUMNS} FROM tests WHERE owner_id = ? AND deleted = 0 ORDER BY updated_at DESC, rowid DESC`).all(u.id) as Row[] : [];
+    if (u) {
+      const folders = db.prepare('SELECT test_id, folder FROM quiz_filing WHERE user_id = ?').all(u.id) as {test_id: string; folder: string}[];
+      const names = new Map(folders.map(f => [f.test_id, f.folder]));
+      for (const t of mine) t.folder = names.get(t.id);
+    }
     const saved = new Set(mine.map((t) => t.source_id));
     const explore = (db.prepare(`SELECT ${COLUMNS} FROM tests WHERE public = 1 AND ready = 1 AND deleted = 0 ORDER BY created_at DESC, rowid DESC`).all() as Row[])
       .filter((t) => t.owner_id !== u?.id && !saved.has(t.id) && !tests.places(t, u).length);
@@ -81,6 +89,7 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
       ORDER BY updated_at DESC, rowid DESC`).all({u: u.id}) as Row[]) : [];
     const quiz = localized(req);
     if (!saved.has(quiz.id)) explore.push(quiz);
+    explore.push(...safetyQuizzes[req.headers['x-lang'] === 'ru' ? 'ru' : 'en'].values());
     reply.send({mine: mine.map((t) => brief(t, u)), groups: shared.map((t) => brief(t, u)), explore: explore.map((t) => ({...brief(t), own: false}))});
   });
   app.get('/api/tests/:id', (req: Req, reply) => {
@@ -209,15 +218,28 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
     reply.send({id});
   });
 
+  // A personal folder exists while it contains quizzes. Moving a copy never changes its source.
+  app.put('/api/tests/:id/folder', {schema: {body: {type: 'object', required: ['name'], properties: {
+    name: {type: 'string', maxLength: 80}}}}}, (req: Req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const t = tests.row(req.params.id);
+    if (!t || t.deleted || !tests.mine(t, u)) return missing(reply);
+    const name = (req.body as {name: string}).name.trim();
+    if (name) db.prepare('INSERT INTO quiz_filing VALUES (?,?,?) ON CONFLICT(user_id,test_id) DO UPDATE SET folder=excluded.folder').run(u.id, t.id, name);
+    else db.prepare('DELETE FROM quiz_filing WHERE user_id=? AND test_id=?').run(u.id, t.id);
+    reply.send({ok: true});
+  });
+
   // ---- Play. The questions are dealt here and the answers are checked here.
-  app.post('/api/tests/:id/play', {schema: {body: {type: 'object', properties: {preview: {type: 'boolean', default: false}}}}}, (req: Req, reply) => {
+  app.post('/api/tests/:id/play', {schema: {body: {type: 'object', properties: {count: {type: 'integer', minimum: 1, maximum: MAX_TEST_QUESTIONS}, preview: {type: 'boolean', default: false}}}}}, (req: Req, reply) => {
     const u = who(req, reply);
     const t = tests.visible(req.params.id, u, req.headers['x-lang'] === 'ru');
     if (!t) return missing(reply);
     const preview = (req.body as {preview: boolean}).preview;
     if (preview && !tests.canEdit(t, u)) return reply.code(403).send({error: 'Not your quiz'});
     if (!preview && !tests.playable(t)) return reply.code(400).send({error: 'Fix the questions first'});
-    const questions = tests.questions(t).filter((q) => !problemOf(q)).map(deal);
+    const valid = tests.questions(t).filter((q) => !problemOf(q));
+    const questions = sampleQuestions(valid, preview ? undefined : (req.body as {count?: number}).count).map(deal);
     if (!questions.length) return reply.code(400).send({error: 'Fix the questions first'});
     const id = randomBytes(18).toString('base64url'), now = Date.now();
     db.prepare('DELETE FROM test_plays WHERE at < ?').run(now - DAY);
