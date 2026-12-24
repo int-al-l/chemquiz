@@ -44,7 +44,7 @@ function Form({deck}: {deck: DeckFull | null}) {
   const {online, refresh, user} = useSession();
   const base = useBase(), back = deck ? `${base}/d/${deck.id}` : '/decks';
   // A deck of a group has no Save: every card is saved on its own.
-  const shared = !!deck?.owned;
+  const shared = !!deck?.owned && deck.groups.length > 0;
   const [initialIcon] = useState(() => deck?.icon ?? Math.floor(Math.random() * 8));
   const [icon, setIcon] = useState(initialIcon);
   const [name, setName] = useState(deck?.name ?? '');

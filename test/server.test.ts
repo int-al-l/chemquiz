@@ -329,16 +329,46 @@ describe('localized responses', () => {
     const library = await call(cookie, 'GET', '/api/decks');
     expect(library.mine).toMatchObject([{id, own: true}]);
     expect(library.explore).toEqual(expect.arrayContaining([expect.objectContaining({id: 'ghs'})]));
-    expect((await russian(url, cookie)).copyId).toBe(id);
-    expect((await russian(url, other)).copyId).toBeNull();
+    expect((await russian(url, cookie)).libraryId).toBe(id);
+    expect((await russian(url, other)).libraryId).toBeNull();
     const body = {name: 'Мои знаки', cards: [{...copy.cards[0], description: 'Моё пояснение'}, ...copy.cards.slice(1)]};
     expect((await call(other, 'PUT', path, body)).code).toBe(403);
     expect((await call(cookie, 'PUT', path, body)).code).toBe(200);
     expect((await call(cookie, 'GET', path)).cards[0]).toMatchObject({id: copy.cards[0].id, description: 'Моё пояснение'});
     expect((await russian(url, cookie)).cards).toEqual(original.cards);
     expect((await call(cookie, 'DELETE', path)).code).toBe(200);
-    expect((await russian(url, cookie)).copyId).toBeNull();
+    expect((await russian(url, cookie)).libraryId).toBeNull();
     expect((await save()).json().id).not.toBe(id);
+  });
+
+  it('edits a deck inside an already saved catalog folder and keeps its study progress there', async () => {
+    const cookie = await signIn('Анна'), other = await signIn('Борис');
+    const folder = '/api/folders/lab-glassware', deck = '/api/decks/flasks';
+    await call(cookie, 'PUT', folder + '/saved');
+    await call(cookie, 'PUT', folder + '/pace', {n: 10});
+    expect(await call(cookie, 'PUT', folder, {name: 'Моя посуда', icon: 29})).toMatchObject({code: 200});
+    expect(await russian(folder, cookie)).toMatchObject({name: 'Моя посуда', icon: 29, changes: null});
+    expect(await russian(folder, other)).toMatchObject({name: 'Лабораторная посуда и оборудование'});
+
+    const before = await russian(deck, cookie);
+    expect(before).toMatchObject({edit: true, own: false, inFolder: true, pace: {folder: {id: 'lab-glassware', name: 'Моя посуда', n: 10}}});
+    const body = {name: 'Мои колбы', icon: before.icon, cards: [{...before.cards[0], description: 'Моя заметка'}, ...before.cards.slice(1)]};
+    expect((await call(other, 'PUT', deck, body)).code).toBe(403);
+    await call(cookie, 'POST', '/api/study/answers', {answers: [answer(before.cards[0].id, 3)]});
+    const xp = (await call(cookie, 'GET', '/api/me')).user.xp;
+    const result = await app.inject({method: 'PUT', url: deck, headers: {cookie, 'x-lang': 'ru'}, payload: body});
+    expect(result.statusCode).toBe(200);
+    const {id} = result.json();
+    const updated = await russian(folder, cookie);
+    expect(updated).toMatchObject({changes: null, decks: [{id, name: 'Мои колбы', stats: {learning: 1}}, ...updated.decks.slice(1)]});
+    expect(updated.decks.map((d: {id: string}) => d.id)).not.toContain('flasks');
+    expect(await russian(`/api/decks/${id}`, cookie)).toMatchObject({own: true, cards: [{description: 'Моя заметка'}, ...before.cards.slice(1).map(({name}: Card) => ({name}))]});
+    expect((await russian(deck, other)).cards[0].description).toBe(before.cards[0].description);
+    expect((await call(cookie, 'GET', '/api/me')).user.xp).toBe(xp);
+    const study = await call(cookie, 'GET', '/api/study?folder=lab-glassware');
+    expect(study.folder).toBe('Моя посуда');
+    expect(study.decks).toContain(id);
+    expect(study.decks).not.toContain('flasks');
   });
 
   it('does not translate names or editable copies in a user deck', async () => {

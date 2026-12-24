@@ -32,21 +32,31 @@ export function folderStore(db: DB, groups: Access) {
   const current = (id: string, u: User | null) => now({folder: id, u: u?.id ?? 0});
   const kept = ids(`SELECT d.id FROM saved_folder_decks x JOIN decks d ON d.id = x.deck_id WHERE x.user_id = @u AND x.folder_id = @folder AND ${OPEN_DECK} ORDER BY x.position, x.rowid`);
   const accepted = (userId: number, folder: string) => kept({u: userId, folder});
+  const entries = (u: User, id: string) => db.prepare(`SELECT x.deck_id id, COALESCE(x.original_id, x.deck_id) original
+    FROM saved_folder_decks x JOIN decks d ON d.id = x.deck_id WHERE x.user_id = @u AND x.folder_id = @folder AND ${OPEN_DECK}`)
+    .all({u: u.id, folder: id}) as {id: string; original: string}[];
+  const details = (f: Folder, u: User | null, ru: boolean) => {
+    const original = localFolder({id: f.id, name: f.name, icon: f.icon}, ru);
+    const personal = u && db.prepare('SELECT name, icon FROM saved_folders WHERE user_id = ? AND folder_id = ?').get(u.id, f.id) as {name: string | null; icon: number | string | null} | null | undefined;
+    return personal?.name ? {id: f.id, name: personal.name, icon: personal.icon ?? f.icon} : original;
+  };
   /** The folder belongs to a group of this person. They see it as it is now and do not save it. */
   const member = (f: Folder, u: User | null) => !!groups.role(f.group_id, u?.id);
   /** What this person has in the folder. */
   const decks = (f: Folder, u: User | null) => (u && !member(f, u) && saved(u, f.id) ? accepted(u.id, f.id) : current(f.id, u));
-  const update = (f: Folder, u: User) => !f.deleted && !same(accepted(u.id, f.id), current(f.id, u));
+  const update = (f: Folder, u: User) => !f.deleted && !same(entries(u, f.id).map((d) => d.original), current(f.id, u));
   const accept = (userId: number, id: string, list: string[]) => {
+    const edited = new Map((db.prepare('SELECT original_id, deck_id FROM saved_folder_decks WHERE user_id = ? AND folder_id = ? AND original_id IS NOT NULL')
+      .all(userId, id) as {original_id: string; deck_id: string}[]).map((d) => [d.original_id, d.deck_id]));
     db.prepare('DELETE FROM saved_folder_decks WHERE user_id = ? AND folder_id = ?').run(userId, id);
-    const ins = db.prepare('INSERT INTO saved_folder_decks (user_id, folder_id, deck_id, position) VALUES (?,?,?,?)');
-    list.forEach((d, i) => ins.run(userId, id, d, i));
+    const ins = db.prepare('INSERT INTO saved_folder_decks (user_id, folder_id, deck_id, position, original_id) VALUES (?,?,?,?,?)');
+    list.forEach((d, i) => { const personal = edited.get(d); ins.run(userId, id, personal ?? d, i, personal ? d : null); });
   };
-  const mine = (u: User) => (db.prepare(`SELECT * FROM folders f WHERE ((owner_id = @u AND deleted = 0) OR id IN (SELECT folder_id FROM saved_folders WHERE user_id = @u)
+  const mine = (u: User, ru: boolean) => (db.prepare(`SELECT * FROM folders f WHERE ((owner_id = @u AND deleted = 0) OR id IN (SELECT folder_id FROM saved_folders WHERE user_id = @u)
     OR (deleted = 0 AND group_id IN (SELECT group_id FROM group_members WHERE user_id = @u)))
     AND ${OPEN_FOLDER} ORDER BY name COLLATE NOCASE, id`).all({u: u.id}) as Folder[]).map((f) => {
     const own = f.owner_id === u.id;
-    return {id: f.id, icon: f.icon, name: f.name, author: f.author, own, group: groups.places('folder', f, u.id)[0]?.name, update: !own && !member(f, u) && update(f, u), decks: decks(f, u)};
+    return {...details(f, member(f, u) ? null : u, ru), author: f.author, own, group: groups.places('folder', f, u.id)[0]?.name, update: !own && !member(f, u) && update(f, u), decks: decks(f, u)};
   });
   /** Folders of Explore, the most saved first; empty ones are not shown. */
   const explore = (u: User | null) => (db.prepare(`SELECT f.*, (SELECT COUNT(*) FROM saved_folders s WHERE s.folder_id = f.id) n FROM folders f
@@ -71,7 +81,7 @@ export function folderStore(db: DB, groups: Access) {
     return r ? {id: r.id, own: r.k === 0, group: r.k === 1} : null;
   };
   const visible = (id: string, u: User | null) => { const f = row(id); return f && (f.group_id ? !f.deleted && (!!f.public || member(f, u)) : !f.deleted || saved(u, id)) ? f : undefined; };
-  return {row, member, saved, current, accepted, decks, accept, mine, explore, inPublic, movable, takeOut, put, visible, holding};
+  return {row, member, saved, current, accepted, decks, accept, entries, details, mine, explore, inPublic, movable, takeOut, put, visible, holding};
 }
 
 export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof folderStore>, {need, who, brief, groups}: Tools & {groups: Access}) {
@@ -95,12 +105,14 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     const mine = u && (isOwn || member || saved), plan = mine ? planOf(db, u) : null;
     const full = (id: string) => ({...brief(id, ru)!, stats: mine ? deckStats(db, u, id, undefined, plan!) : null});
     const has = f.decks(x, u), cur = f.current(x.id, u);
-    const changes = saved && !x.deleted && !same(has, cur) ? {added: cur.filter((d) => !has.includes(d)).map((d) => brief(d, ru)), removed: has.filter((d) => !cur.includes(d)), decks: cur} : null;
+    const entries = saved ? f.entries(u!, x.id) : [];
+    const changes = saved && !x.deleted && !same(entries.map((d) => d.original), cur)
+      ? {added: cur.filter((d) => !entries.some((e) => e.original === d)).map((d) => brief(d, ru)), removed: entries.filter((d) => !cur.includes(d.original)).map((d) => d.id), decks: cur} : null;
     // What its decks bring a day by themselves; those ruled by another folder bring nothing here.
     const sum = () => has.reduce((n, d) => n + ((plan!.ruler.get(d)?.id ?? x.id) === x.id ? plan!.own.get(d) ?? 0 : 0), 0);
     const pace = mine ? {n: [...plan!.ruler.values()].find((r) => r.id === x.id)?.n ?? 0, sum: sum(), perDay: plan!.perDay} : null;
     const first = has.length ? db.prepare('SELECT id, name, description, images FROM cards WHERE deck_id = ? ORDER BY position LIMIT 1').get(has[0]) as {images: string} | undefined : undefined;
-    reply.send({...localFolder({id: x.id, icon: x.icon, name: x.name}, ru), author: x.author, own: isOwn, group, saved, public: !!x.public, decks: has.map(full), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
+    reply.send({...f.details(x, saved ? u : null, ru), author: x.author, own: isOwn, group, saved, public: !!x.public, decks: has.map(full), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
   });
   app.post('/api/folders', body({name, icon: iconSchema, deck: {type: 'string'}}, ['name']), (req, reply) => {
     const u = need(req, reply); if (!u) return;
@@ -114,9 +126,16 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     reply.code(201).send({id});
   });
   app.put('/api/folders/:id', body({name, icon: iconSchema}, ['name']), (req, reply) => {
-    const o = own(req, reply); if (!o) return;
     const {name, icon} = req.body as {name: string; icon?: number | string};
     const n = name.trim();
+    const u = need(req, reply); if (!u) return;
+    const x = f.visible(idOf(req), u);
+    if (x && !f.member(x, u) && f.saved(u, x.id)) {
+      if (!n) return reply.code(400).send({error: 'Enter a name'});
+      db.prepare('UPDATE saved_folders SET name = ?, icon = COALESCE(?, icon) WHERE user_id = ? AND folder_id = ?').run(n, icon ?? null, u.id, x.id);
+      return reply.send({ok: true});
+    }
+    const o = own(req, reply); if (!o) return;
     if (!n) return reply.code(400).send({error: 'Enter a name'});
     db.prepare('UPDATE folders SET name = ?, icon = ? WHERE id = ?').run(n, icon ?? o.x.icon, o.x.id);
     reply.send({ok: true});
@@ -154,7 +173,7 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     if (!x) return reply.code(404).send({error: 'Folder not found'});
     if (x.owner_id !== u.id && !f.member(x, u) && !f.saved(u, x.id)) db.transaction(() => {
       const cur = f.current(x.id, u);
-      db.prepare('INSERT INTO saved_folders VALUES (?,?,?)').run(u.id, x.id, Date.now());
+      db.prepare('INSERT INTO saved_folders (user_id, folder_id, at) VALUES (?,?,?)').run(u.id, x.id, Date.now());
       f.accept(u.id, x.id, cur);
     })();
     reply.send({ok: true});

@@ -22,7 +22,8 @@ export function makePlan(db: DB, u: User, day: number, mine: string[]): Plan {
       WHERE p.user_id = @u AND f.owner_id = @u AND f.deleted = 0
     UNION ALL SELECT x.deck_id, f.id, f.name, p.n, 1 FROM folder_pace p JOIN folders f ON f.id = p.folder_id JOIN folder_decks x ON x.folder_id = f.id
       JOIN group_members m ON m.group_id = f.group_id AND m.user_id = @u WHERE p.user_id = @u AND f.deleted = 0
-    UNION ALL SELECT x.deck_id, f.id, f.name, p.n, 2 FROM folder_pace p JOIN folders f ON f.id = p.folder_id JOIN saved_folder_decks x ON x.folder_id = f.id AND x.user_id = @u
+    UNION ALL SELECT x.deck_id, f.id, COALESCE(s.name, f.name), p.n, 2 FROM folder_pace p JOIN folders f ON f.id = p.folder_id JOIN saved_folder_decks x ON x.folder_id = f.id AND x.user_id = @u
+      JOIN saved_folders s ON s.user_id = x.user_id AND s.folder_id = x.folder_id
       WHERE p.user_id = @u AND ${OPEN_FOLDER} ORDER BY 5, 2`).all({u: u.id}) as (Ruler & {deck: string})[]) if (!ruler.has(r.deck)) ruler.set(r.deck, {id: r.id, name: r.name, n: r.n});
   const own = new Map((db.prepare('SELECT deck_id, n FROM deck_pace WHERE user_id = ?').all(u.id) as {deck_id: string; n: number}[]).map((r) => [r.deck_id, r.n]));
   const key = (deck: string) => (ruler.has(deck) ? `f:${ruler.get(deck)!.id}` : `d:${deck}`);

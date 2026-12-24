@@ -109,6 +109,10 @@ export function openDb(file: string): DB {
   if (!(db.pragma('table_info(decks)') as {name: string}[]).some((c) => c.name === 'source_id')) db.exec('ALTER TABLE decks ADD COLUMN source_id TEXT');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS decks_active_copy ON decks(source_id, owner_id) WHERE source_id IS NOT NULL AND deleted = 0');
   if (!(db.pragma('table_info(cards)') as {name: string}[]).some((c) => c.name === 'lesson')) db.exec('ALTER TABLE cards ADD COLUMN lesson TEXT');
+  const savedFolderColumns = new Set((db.pragma('table_info(saved_folders)') as {name: string}[]).map((c) => c.name));
+  if (!savedFolderColumns.has('name')) db.exec('ALTER TABLE saved_folders ADD COLUMN name TEXT');
+  if (!savedFolderColumns.has('icon')) db.exec('ALTER TABLE saved_folders ADD COLUMN icon INTEGER');
+  if (!(db.pragma('table_info(saved_folder_decks)') as {name: string}[]).some((c) => c.name === 'original_id')) db.exec('ALTER TABLE saved_folder_decks ADD COLUMN original_id TEXT');
   if (!(db.pragma('table_info(folders)') as {name: string}[]).some((c) => c.name === 'icon')) db.exec('ALTER TABLE folders ADD COLUMN icon INTEGER NOT NULL DEFAULT 29');
   if (!has.has('title')) db.exec("ALTER TABLE games ADD COLUMN title TEXT NOT NULL DEFAULT ''; ALTER TABLE games ADD COLUMN score INTEGER NOT NULL DEFAULT 1; UPDATE games SET score = 0 WHERE place IS NULL");
   const userColumns = new Set((db.pragma('table_info(users)') as {name: string}[]).map((c) => c.name));

@@ -202,15 +202,13 @@ export function DeckActions({item, total, onPace, onInfo, onStudy, onSave, onSig
 }) {
   const {user, online} = useSession();
   const {t, errorText} = useI18n();
-  const copyable = 'copyable' in item && item.copyable;
-  const copyId = 'copyId' in item ? item.copyId : null;
+  const libraryId = 'libraryId' in item ? item.libraryId : null;
   const inFolder = 'inFolder' in item && item.inFolder;
   // People of a group have its things as they are, there is nothing to save.
   const member = 'groups' in item ? item.groups.length > 0 : !!item.group;
-  const saved = !copyable && (item.saved || inFolder);
+  const saved = item.saved || inFolder;
   const quiz = 'decks' in item ? `/play?folder=${item.id}` : `/play?decks=${item.id}`;
-  const label = copyable ? t('Save an editable copy to My decks', 'Сохранить редактируемую копию в мои колоды')
-    : inFolder ? t('Saved with the folder', 'Сохранено вместе с папкой')
+  const label = inFolder ? t('Saved with the folder', 'Сохранено вместе с папкой')
     : saved ? t('Saved, remove from My decks', 'Сохранено, убрать из моих колод') : t('Save to My decks', 'Сохранить в мои колоды');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -247,11 +245,11 @@ export function DeckActions({item, total, onPace, onInfo, onStudy, onSave, onSig
     {item.own && onDelete && <Button className="second-btn" view="outlined-danger" size="xl" width="max" disabled={!online} onClick={onDelete}>
       <Icon data={TrashBin} size={20} />{t('Delete', 'Удалить')}
     </Button>}
-    {!item.own && !member && (copyId ? <Second to={`/d/${copyId}`}><Icon data={BookmarkFill} size={20} />{t('My copy', 'Моя копия')}</Second>
+    {!item.own && !member && (libraryId ? <Second to={`/d/${libraryId}`}><Icon data={BookmarkFill} size={20} />{t('In My decks', 'В библиотеке')}</Second>
       : <Button data-tour={saved ? undefined : "save-deck"} className="second-btn deck-save" view="outlined" size="xl" width="max" selected={saved}
-        disabled={!online || (inFolder && !copyable) || busy} aria-label={label} title={label} onClick={toggle}>
+        disabled={!online || inFolder || busy} aria-label={label} title={label} onClick={toggle}>
         <Icon data={saved ? BookmarkFill : Bookmark} size={20} />
-        {saved ? t('Saved', 'Сохранено') : copyable && (item.saved || inFolder) ? t('Copy', 'Копировать') : t('Save', 'Сохранить')}
+        {saved ? t('Saved', 'Сохранено') : t('Save', 'Сохранить')}
       </Button>)}
     <span className="deck-message" role="status">{message}</span>
   </div>
@@ -312,14 +310,14 @@ export function Deck() {
   useEffect(() => {
     if (user && d && d.id === id && p.get('save')) {
       setP({}, {replace: true});
-      if (d.copyId) go(`/d/${d.copyId}`, {replace: true});
-      else if (!d.own && !d.groups.length && (d.copyable || (!d.saved && !d.inFolder))) saveAndReport();
+      if (d.libraryId) go(`/d/${d.libraryId}`, {replace: true});
+      else if (!d.own && !d.groups.length && !d.saved && !d.inFolder) saveAndReport();
     }
   }, [user, id, d?.id]);
   if (!d || l.error?.status === 404) return <Page wide back={base || '/decks'} title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
   const study = () => {
     if (!user) return setPanel('signin');
-    if (d.copyId) return go(`/d/${d.copyId}`, {state: {firstDeck: false, then: true}});
+    if (d.libraryId) return go(`/d/${d.libraryId}`, {state: {firstDeck: false, then: true}});
     if (!d.pace) return saveAndReport(true);
     if (d.pace.folder || d.pace.n) return go(`/study?decks=${d.id}`);
     setAsk(askNow(user, true));
@@ -338,7 +336,8 @@ export function Deck() {
           <button type="button" className="danger" onClick={() => { setPanel(''); void takeOut(place, 'deck', d.id, () => { list?.again(); go(home, {replace: true}); }, tr('Deck deleted', 'Колода удалена')); }}>{tr("Delete", "Удалить")}</button></>
         : <><button type="button" onClick={() => setPanel('move')}>{tr("Move to folder", "Переместить в папку")}</button>
           <button type="button" className="danger" onClick={() => { setPanel(''); void takeOut(place, 'deck', d.id, () => { list?.again(); go(home, {replace: true}); }); }}>{place.kind === 'class' ? tr('Remove from the class', 'Убрать из класса') : tr('Remove from the group', 'Убрать из группы')}</button></>)}</span>
-      : <span className="acts deck-move">{d.saved && <IconButton label={tr("Move to folder", "Переместить в папку")} icon={FolderPic} onClick={() => setPanel('move')} />}</span>}>
+      : <span className="acts deck-move">{d.edit && !member && <Link className="link" to={`/d/${d.id}/edit`}>{tr('Edit', 'Редактировать')}</Link>}
+        {d.saved && <IconButton label={tr("Move to folder", "Переместить в папку")} icon={FolderPic} onClick={() => setPanel('move')} />}</span>}>
     <DeckActions key={d.id} item={d} total={d.total} onDelete={() => setPanel('delete')} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')}
       onInfo={() => setAsk({how: true, only: true})} onPace={() => d.pace?.folder ? go(`${d.folder?.group ? base : ''}/f/${d.pace.folder.id}`, {state: {ask: {how: false}}}) : change()} />
     {saveError && <p role="alert">{saveError}</p>}

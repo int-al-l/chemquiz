@@ -38,8 +38,8 @@ export function seed(db: DB, file?: URL) {
       const users = db.prepare(`SELECT user_id FROM saved WHERE deck_id IN (${q(old)}) UNION SELECT user_id FROM saved WHERE deck_id IN (${q(list)}) GROUP BY user_id HAVING COUNT(*) = ?`)
         .all(...old, ...list.map((d) => d.id), list.length) as {user_id: number}[];
       for (const {user_id} of users) {
-        db.prepare('INSERT INTO saved_folders VALUES (?,?,?)').run(user_id, f.id, Date.now());
-        list.forEach((d, i) => { db.prepare('INSERT INTO saved_folder_decks VALUES (?,?,?,?)').run(user_id, f.id, d.id, i); db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(user_id, d.id); });
+        db.prepare('INSERT INTO saved_folders (user_id, folder_id, at) VALUES (?,?,?)').run(user_id, f.id, Date.now());
+        list.forEach((d, i) => { db.prepare('INSERT INTO saved_folder_decks (user_id, folder_id, deck_id, position) VALUES (?,?,?,?)').run(user_id, f.id, d.id, i); db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(user_id, d.id); });
       }
     }
     // The cards have moved with everyone's progress, so the old deck can go.
