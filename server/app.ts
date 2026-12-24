@@ -275,6 +275,30 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const u = need(req, reply); if (!u) return reply;
     return reply.send({images: await keep((req.body as {urls: string[]}).urls, uploads)});
   });
+  // Only the rendered PNG travels with the card or quiz. Keep the editable source private.
+  app.get<{Params: {name: string}}>('/api/drawings/:name', async (req, reply) => {
+    const u = need(req, reply); if (!u) return reply;
+    const row = db.prepare('SELECT ket FROM drawings WHERE owner_id = ? AND image = ?').get(u.id, '/uploads/' + req.params.name);
+    return reply.header('Cache-Control', 'no-store').send(row ?? {ket: null});
+  });
+  app.post<{Body: {ket: string; png: string}}>('/api/drawings', {
+    schema: {body: {type: 'object', required: ['ket', 'png'], properties: {
+      ket: {type: 'string', maxLength: 1000000}, png: {type: 'string', maxLength: 3000000},
+    }}},
+  }, async (req, reply) => {
+    const u = need(req, reply); if (!u) return reply;
+    const {ket, png} = req.body;
+    const bytes = Buffer.from(png, 'base64');
+    let nodes;
+    try { nodes = JSON.parse(ket)?.root?.nodes; } catch { /* Invalid document */ }
+    if (!Array.isArray(nodes) || !nodes.length || bytes.length < 33 || bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+      return reply.code(400).send({error: 'Invalid drawing'});
+    }
+    const name = randomUUID() + '.png', image = '/uploads/' + name;
+    await writeFile(join(uploads, name), bytes);
+    db.prepare('INSERT INTO drawings (image, owner_id, ket) VALUES (?, ?, ?)').run(image, u.id, ket);
+    return reply.code(201).send({image});
+  });
   app.post('/api/uploads', async (req, reply) => {
     const u = need(req, reply); if (!u) return reply;
     const b = req.body as Buffer;

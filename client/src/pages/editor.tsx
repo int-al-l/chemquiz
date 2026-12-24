@@ -1,10 +1,11 @@
+import {ImageSource} from '../ImageSource.tsx';
 import {CircleInfo} from '../icons.ts';
 import {useGot, useGuide} from '../guide.tsx';
 import {CoverPicker} from '../CoverPicker.tsx';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Navigate, useNavigate, useParams} from 'react-router-dom';
 import {Button, Checkbox, Icon} from '@gravity-ui/uikit';
-import {Camera, Check, FileArrowDown, Funnel, Layers, Picture, PicturePlus, Plus, Xmark} from '../icons.ts';
+import {Check, FileArrowDown, Funnel, Layers, Picture, PicturePlus, Plus, Xmark} from '../icons.ts';
 import {tr, ruPlural, useI18n} from '../i18n.tsx';
 import {api, store, matches, newId, uploadPhoto} from '../api.ts';
 import type {Card, DeckFull} from '../api.ts';
@@ -66,6 +67,7 @@ function Form({deck}: {deck: DeckFull | null}) {
   const last = list.filter((c) => batch.includes(c.id)), arrived = last.filter((c) => !c.failed).length;
   const [notice, setNotice] = useState('');
   const [initialZip, setInitialZip] = useState<File>();
+  const [addingImage, setAddingImage] = useState(false);
   const photos = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const focus = useRef('');
@@ -155,7 +157,8 @@ function Form({deck}: {deck: DeckFull | null}) {
   return <Page wide className="editor" title={deck ? t('Edit deck', 'Изменить колоду') : t('New deck', 'Новая колода')} back={() => (dirty ? setAsk(true) : go(back))} right={<div className="save-top">{saveBtn}</div>} foot={<div className="save-bottom">{saveBtn}</div>}>
     <div className="cover-name"><CoverPicker value={icon} onChange={setIcon} /><input className="field deck-name" placeholder={t('Deck name', 'Название колоды')} aria-label={t('Deck name', 'Название колоды')} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && g.step === 'a-name') g.got(); }} />
       {!deck && <IconButton label={t('How it works','Как это работает')} icon={CircleInfo} onClick={() => g.replayOf(['a-name','a-add','a-ready'])} />}</div>
-    <div className="adds">{addBtn(t('Card', 'Карточка'), Plus, () => add([{}]))}{addBtn(t('Photos', 'Фото'), Picture, () => photos.current?.click())}{addBtn(t('Catalog', 'Каталог'), Layers, () => setPanel('library'))}{addBtn(t('Import', 'Импорт'), FileArrowDown, openImport)}</div>
+    <div className="adds">{addBtn(t('Card', 'Карточка'), Plus, () => add([{}]))}{addBtn(t('Photos', 'Фото'), Picture, () => setAddingImage(true))}{addBtn(t('Catalog', 'Каталог'), Layers, () => setPanel('library'))}{addBtn(t('Import', 'Импорт'), FileArrowDown, openImport)}</div>
+    {addingImage && <ImageSource onClose={() => setAddingImage(false)} onUpload={() => photos.current?.click()} onDraw={image => add([{images: [image]}])} />}
     <input ref={photos} type="file" accept="image/*,.zip" multiple hidden onChange={(e) => { void addPhotos([...e.target.files ?? []]); e.target.value = ''; }} />
     <input ref={other} type="file" accept="image/*" hidden onChange={(e) => { void resend(replacing.current, e.target.files?.[0]); e.target.value = ''; }} />
     {arrived < last.length && <p className="error photos-n" role="status">{t(`${arrived} of ${last.length} photos added`, `Добавлено ${arrived} из ${last.length} фото`)}</p>}
@@ -181,11 +184,20 @@ function CardPanel({card, onClose, onDone}: {card: Draft | null; onClose: () => 
   const [c, setC] = useState<Draft | null>(card);
   const [error, setError] = useState<Error>();
   const [busy, setBusy] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (card) { setC(card); setError(undefined); } }, [card]);
-  const load = async (f?: File) => { if (!f) return; setBusy(true); setError(undefined); try { const image = await uploadPhoto(f); setC((x) => ({...x!, images: [image]})); } catch (e) { setError(e as Error); } setBusy(false); };
+  useEffect(() => { if (card) { setChoosing(false); setC(card); setError(undefined); } }, [card]);
+  const load = async (f?: File) => { if (!f) return; setBusy(true); setError(undefined); try { const image = await uploadPhoto(f); setC(x => x && x.id === card?.id ? {...x, images: [image, ...x.images.slice(1)]} : x); } catch (e) { setError(e as Error); } setBusy(false); };
   return <Panel tall kind="two-part" open={!!card} title={t('Card', 'Карточка')} onClose={onClose} foot={<Main disabled={!c || !okCard(c) || busy} onClick={() => onDone(c!)}>{t('Done', 'Готово')}</Main>}>{c && <>
-    <div className={`card-pic ${c.images.length ? '' : 'empty'}`}>{c.images.length ? <Pic src={c.images[0]} alt={c.name} /> : <Icon data={Picture} size={48} />}<IconButton label={c.images.length ? t('Change picture', 'Заменить изображение') : t('Add a picture', 'Добавить изображение')} icon={c.images.length ? Camera : Plus} onClick={() => file.current?.click()} /></div>
+    <div className={c.images.length ? 'card-pic' : 'card-pic empty'}>
+      <button type="button" className="card-image" disabled={busy} onClick={() => setChoosing(true)}
+        aria-label={c.images.length ? t('Change image', 'Заменить изображение') : t('Add image', 'Добавить изображение')}>
+        {c.images.length ? <Pic src={c.images[0]} alt={c.name} /> : <><Icon data={PicturePlus} size={32} />{t('Add image', 'Добавить изображение')}</>}
+      </button>
+      {c.images.length > 0 && <IconButton className="remove-picture" label={t('Remove image', 'Удалить изображение')} icon={Xmark} onClick={() => setC({...c, images: c.images.slice(1)})} />}
+    </div>
+    {choosing && <ImageSource image={c.images[0]} onClose={() => setChoosing(false)} onUpload={() => file.current?.click()}
+      onDraw={image => { setError(undefined); setC({...c, images: [image, ...c.images.slice(1)]}); }} />}
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
     <div className="part">{error && <p className="error" role="alert">{errorText(error)}</p>}
     <input className="field strong" placeholder={t('Name', 'Название')} aria-label={t('Name', 'Название')} maxLength={200} value={c.name} onChange={(e) => setC({...c, name: e.target.value})} />

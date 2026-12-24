@@ -357,6 +357,23 @@ describe('decks', () => {
     expect(ok.statusCode).toBe(201);
     expect((await call(a, 'POST', '/api/decks', {name: 'x', cards: [{name: 'x', images: [ok.json().image]}]})).code).toBe(201);
   });
+  it('shares a drawing as a PNG and keeps its editable document with the author', async () => {
+    const author = await signIn('Ada'), player = await signIn('Ben');
+    const ket = JSON.stringify({root: {nodes: [{type: 'text', content: 'example'}]}});
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    const save = (source: string, data = png) => call(author, 'POST', '/api/drawings', {ket: source, png: data});
+    expect((await save('{"root":{"nodes":[]}}')).code).toBe(400);
+    expect((await save(ket, 'bad')).code).toBe(400);
+    const {image, code} = await save(ket);
+    expect(code).toBe(201);
+    const source = image.replace('/uploads/', '/api/drawings/');
+    expect((await call(author, 'GET', source)).ket).toBe(ket);
+    expect((await call(player, 'GET', source)).ket).toBeNull();
+    expect((await app.inject({url: source})).statusCode).toBe(401);
+    const rendered = await app.inject({url: image});
+    expect(rendered.headers['content-type']).toBe('image/png');
+    expect(rendered.rawPayload.toString('base64')).toBe(png);
+  });
   it('requests from another site are refused', async () => {
     const cookie = await signIn('Anna');
     expect((await app.inject({method: 'POST', url: '/api/decks', headers: {cookie, origin: 'https://evil.com', host: 'localhost'}, payload: {name: 'x', cards: words(1)}})).statusCode).toBe(403);

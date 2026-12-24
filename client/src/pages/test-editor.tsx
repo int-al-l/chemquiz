@@ -1,3 +1,4 @@
+import {ImageSource} from '../ImageSource.tsx';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {KeyboardEvent, PointerEvent as ReactPointerEvent} from 'react';
 import {Navigate, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
@@ -207,7 +208,7 @@ function Questions({list, at, open, move}: {list: TestQuestion[]; at: number; op
     return <div key={q.id} className={`test-row ${i === at ? 'on' : ''} ${drag?.from === i ? 'held' : ''}`} style={y === undefined ? undefined : {transform: `translateY(${y}px)`}}>
       <button type="button" className="grip" aria-label={tr(`Move question ${i + 1}`, `Переместить вопрос ${i + 1}`)} onPointerDown={(e) => grab(e, i)} onKeyDown={(e) => key(e, i)}><Icon data={Grip} size={16} /></button>
       <button type="button" className="to-question" aria-current={i === at ? 'true' : undefined} onClick={() => open(i)}><span className="n">{i + 1}</span>
-        <span className="grow"><b>{q.text.trim() || (q.image || q.missing ? tr('Photo question', 'Вопрос по фото') : tr('New question', 'Новый вопрос'))}</b>{problem && <small className="error">{problemText(problem, q)}</small>}</span><Icon className="phone-only" data={ChevronRight} size={18} /></button>
+        <span className="grow"><b>{q.text.trim() || (q.image || q.missing ? tr('Image question', 'Вопрос с изображением') : tr('New question', 'Новый вопрос'))}</b>{problem && <small className="error">{problemText(problem, q)}</small>}</span><Icon className="phone-only" data={ChevronRight} size={18} /></button>
     </div>;
   })}</div>;
 }
@@ -215,6 +216,8 @@ function Questions({list, at, open, move}: {list: TestQuestion[]; at: number; op
 function Form({q, set}: {q: TestQuestion; set: (o: Change, id?: string) => void}) {
   const {errorText} = useI18n();
   const file = useRef<HTMLInputElement>(null), several = useRef<HTMLInputElement>(null);
+  const [target, setTarget] = useState<'question' | 'add' | number>();
+  const selected = useRef<number | undefined>(undefined);
   const [busy, setBusy] = useState<'' | 'question' | 'answers'>('');
   const [error, setError] = useState('');
   const [failed, setFailed] = useState<string[]>([]);
@@ -227,17 +230,22 @@ function Form({q, set}: {q: TestQuestion; set: (o: Change, id?: string) => void}
     try { const image = await uploadPhoto(f); set({image, missing: ''}, q.id); } catch (e) { setError(errorText(e as Error)); }
     setBusy('');
   };
+  const putAnswer = (image: string, index?: number) => {
+    set((now) => {
+      const i = index ?? now.answers.findIndex(a => !a.image);
+      if (i >= 0 && now.answers[i]) return {answers: now.answers.with(i, {...now.answers[i], image})};
+      return now.answers.length < MAX_ANSWERS ? {answers: [...now.answers, testAnswer({image})]} : {};
+    }, q.id);
+  };
   /** Photos fill the empty places first, then new ones. */
   const loadAnswers = async (files: File[]) => {
-    const room = MAX_ANSWERS - q.answers.filter((a) => a.image).length, out: string[] = [];
+    const index = selected.current;
+    const room = index !== undefined && q.answers[index]?.image ? 1 : MAX_ANSWERS - q.answers.filter((a) => a.image).length, out: string[] = [];
     setBusy('answers'); setFailed([]);
-    for (const f of files.slice(0, room)) {
+    for (const [position, f] of files.slice(0, room).entries()) {
       try {
         const image = await uploadPhoto(f);
-        set((now) => {
-          const free = now.answers.findIndex((a) => !a.image);
-          return {answers: free >= 0 ? now.answers.with(free, {...now.answers[free], image}) : now.answers.length < MAX_ANSWERS ? [...now.answers, testAnswer({image})] : now.answers};
-        }, q.id);
+        putAnswer(image, position === 0 ? index : undefined);
       } catch (e) { out.push(`${f.name} — ${errorText(e as Error)}`); }
     }
     if (files.length > room) out.push(tr(`Up to ${MAX_ANSWERS} answers, ${files.length - room} not added`, `Вариантов может быть до ${MAX_ANSWERS}, не добавлено ${files.length - room}`));
@@ -246,21 +254,34 @@ function Form({q, set}: {q: TestQuestion; set: (o: Change, id?: string) => void}
   const doubled = (i: number) => problem === 'same' && !q.photos && q.answers.some((a, n) => n !== i && a.text.trim() === q.answers[i].text.trim());
   const tick = (a: TestAnswer, i: number) => <button type="button" className="tick-box" aria-label={tr('Correct answer', 'Верный вариант')} aria-pressed={a.ok} onClick={() => edit(i, {ok: !a.ok})}><span>{a.ok && <Icon data={Check} size={16} />}</span></button>;
   const about = (a: TestAnswer, i: number) => ANSWER_DESCRIPTIONS && <input className="field about" aria-label={tr('Description', 'Описание')} placeholder={tr('Description', 'Описание')} maxLength={Math.max(TEXT.description, a.description.length)} value={a.description} onChange={(e) => edit(i, {description: e.target.value})} />;
-  const drop = (i: number) => <IconButton label={tr('Delete answer', 'Удалить вариант')} icon={Xmark} size={18} onClick={() => set({answers: q.answers.toSpliced(i, 1)})} />;
-  const kinds: [boolean, string][] = [[false, tr('Text', 'Текст')], [true, tr('Photos', 'Фото')]];
+  const drop = (i: number) => <IconButton label={tr('Delete answer', 'Удалить вариант')} icon={Xmark} size={18} onClick={() => { if (busy !== 'answers') set({answers: q.answers.toSpliced(i, 1)}); }} />;
+  const kinds: [boolean, string][] = [[false, tr('Text', 'Текст')], [true, tr('Images', 'Изображения')]];
   return <div className="test-form">
+    {target !== undefined && <ImageSource image={target === 'question' ? q.image : target === 'add' ? undefined : q.answers[target]?.image}
+      onClose={() => setTarget(undefined)}
+      onUpload={() => {
+        if (target === 'question') return file.current?.click();
+        selected.current = typeof target === 'number' ? target : undefined;
+        several.current!.multiple = target === 'add' || !q.answers[target]?.image;
+        several.current!.click();
+      }}
+      onDraw={image => {
+        setError(''); setFailed([]);
+        if (target === 'question') set({image, missing: ''}, q.id);
+        else putAnswer(image, target === 'add' ? undefined : target);
+      }} />}
     {problem && <p className="error">{problemText(problem, q)}{problem === 'missing' && <button type="button" className="link" onClick={() => set({missing: ''})}>{tr('Leave without a photo', 'Оставить без фото')}</button>}</p>}
     <div className="asked-edit"><textarea className="field" aria-label={tr('Question text', 'Текст вопроса')} placeholder={tr('Question', 'Вопрос')} aria-invalid={problem === 'long'} maxLength={Math.max(TEXT.question, q.text.length)} value={q.text} onChange={(e) => set({text: e.target.value})} />
-      {q.image ? <div className="test-photo"><Pic src={q.image} alt={tr('Photo', 'Фото')} /><IconButton label={tr('Remove photo', 'Убрать фото')} icon={Xmark} onClick={() => set({image: ''})} /></div>
-        : <button type="button" className="test-photo none" disabled={!!busy} onClick={() => file.current?.click()}><Icon data={PicturePlus} size={26} />{busy === 'question' ? tr('Uploading…', 'Загрузка…') : tr('Photo', 'Фото')}</button>}</div>
+      {q.image ? <div className="test-photo"><Pic src={q.image} alt={tr('Image', 'Изображение')} /><button className="change-image" type="button" disabled={!!busy} aria-label={tr('Change image', 'Заменить изображение')} onClick={() => setTarget('question')} /><IconButton label={tr('Remove image', 'Убрать изображение')} icon={Xmark} onClick={() => set({image: ''})} /></div>
+        : <button type="button" className="test-photo none" disabled={!!busy} onClick={() => setTarget('question')}><Icon data={PicturePlus} size={26} />{busy === 'question' ? tr('Uploading…', 'Загрузка…') : tr('Add image', 'Добавить изображение')}</button>}</div>
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
     <input ref={several} type="file" accept="image/*" multiple hidden onChange={(e) => { void loadAnswers([...e.target.files ?? []]); e.target.value = ''; }} />
     {error && <p className="error" role="alert">{error}</p>}
     <div className="answers-head"><h2>{tr('Answers', 'Варианты')}</h2><div className="seg" role="radiogroup" aria-label={tr('Answers', 'Варианты')}>{kinds.map(([v, name]) => <button type="button" key={name} role="radio" aria-checked={q.photos === v} onClick={() => set({photos: v})}>{name}</button>)}</div></div>
     {failed.length > 0 && <p className="error" role="alert">{failed.map((t) => <span key={t}>{t}</span>)}</p>}
     {q.photos ? <div className="answer-photos">{q.answers.map((a, i) => <div key={i}>
-      <div className={`photo-answer ${a.image ? '' : 'none'}`}>{a.image ? <Pic src={a.image} alt={a.description || `${tr('Photo', 'Фото')} ${i + 1}`} /> : <button type="button" className="fill" disabled={!!busy} aria-label={tr('Add photos', 'Добавить фото')} onClick={() => several.current?.click()}><Icon data={PicturePlus} size={26} /></button>}{tick(a, i)}{drop(i)}</div>{about(a, i)}</div>)}
-      {q.answers.length < MAX_ANSWERS && <button type="button" className="photo-answer none add-photos" disabled={!!busy} onClick={() => several.current?.click()}><Icon data={PicturePlus} size={26} />{busy === 'answers' ? tr('Uploading…', 'Загрузка…') : tr('Add photos', 'Добавить фото')}</button>}</div>
+      <div className={`photo-answer ${a.image ? '' : 'none'}`}>{a.image ? <><Pic src={a.image} alt={a.description || `${tr('Image', 'Изображение')} ${i + 1}`} /><button className="change-image" type="button" disabled={!!busy} aria-label={tr('Change image', 'Заменить изображение')} onClick={() => setTarget(i)} /></> : <button type="button" className="fill" disabled={!!busy} aria-label={tr('Add image', 'Добавить изображение')} onClick={() => setTarget(i)}><Icon data={PicturePlus} size={26} /></button>}{tick(a, i)}{drop(i)}</div>{about(a, i)}</div>)}
+      {q.answers.length < MAX_ANSWERS && <button type="button" className="photo-answer none add-photos" disabled={!!busy} onClick={() => setTarget('add')}><Icon data={PicturePlus} size={26} />{busy === 'answers' ? tr('Uploading…', 'Загрузка…') : tr('Add image', 'Добавить изображение')}</button>}</div>
     : <>{q.answers.map((a, i) => <div className="answer-edit" key={i}>{tick(a, i)}
       <div className="grow"><input className="field" aria-label={tr('Answer', 'Вариант')} aria-invalid={doubled(i) || a.text.trim().length > TEXT.answer} maxLength={Math.max(TEXT.answer, a.text.length)} value={a.text} onChange={(e) => edit(i, {text: e.target.value})} />{about(a, i)}</div>
       {drop(i)}</div>)}

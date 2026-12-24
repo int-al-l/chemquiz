@@ -334,3 +334,7 @@ div.test-opt > .pic ~ i:not(:empty) { width: 30px; height: 30px; border-radius: 
 .play-note.none { background: var(--red-bg); }
 .setup .host-check { gap: 8px; }
 .host-check small { font-size: 17px; line-height: 24px; }
+.test-form .change-image { position: absolute; inset: 0; width: 100%; background: transparent; border: 0; border-radius: inherit; }
+.test-form .change-image:hover { background: rgba(0,0,0,.03); }
+.answers-head { flex-wrap: wrap; }
+.answers-head .seg > :last-child { flex: 1.8; }
