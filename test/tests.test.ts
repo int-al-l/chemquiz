@@ -301,7 +301,7 @@ describe('built-in safety quizzes', () => {
         const items = (await app.inject({url: '/api/tests', headers})).json().explore.filter((x: {folder?: string}) => x.folder);
         expect(items.map((t: {id: string}) => t.id)).toEqual(books.map(b => b.id));
         expect(items.map((t: {total: number}) => t.total)).toEqual([14,15,16,15,20,13,14,15,16,15,16,15,14,15,17,14,69]);
-        expect(items[16]).toMatchObject({id: 'tb-17', name: lang === 'ru' ? 'Квиз по Титце и Айхеру' : 'Tietze and Eicher Quiz'});
+        expect(items[16]).toMatchObject({id: 'tb-17', name: lang === 'ru' ? 'Квиз по органической химии' : 'Organic Chemistry Quiz'});
         expect(items[4]).toMatchObject({name: lang === 'ru' ? 'ТБ 5 Первая помощь' : 'Lab safety 5 First aid'});
       }
       if (!run) {
@@ -332,7 +332,7 @@ describe('built-in safety quizzes', () => {
           expect(item.options).toHaveLength(book.id === 'tb-17' ? fields.length : 4);
           expect(item.options.map((o: {text: string}) => o.text).sort()).toEqual([...fields].sort());
           expect(source[lang].join('')).not.toContain('*');
-          if (book.id === 'tb-17') expect(explanation).toContain(lang === 'ru' ? '(Титце, Айхер, с.' : '(Tietze, Eicher, p');
+          if (book.id === 'tb-17') expect(explanation?.trim()).toBeTruthy();
           else expect(explanation).toContain(lang === 'ru' ? 'Источник:' : 'Source:');
           const choice = item.options.flatMap((o: {text: string}, j: number) => source.correct.includes(fields.indexOf(o.text)) ? [j] : []);
           expect(choice.length).toBe(source.correct.length);
