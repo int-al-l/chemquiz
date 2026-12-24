@@ -208,6 +208,7 @@ describe('multiplayer', () => {
     await board.until((m) => m.count === 2); board.say({t: 'start'});
     const x = await anna.until((m) => m.phase === 'question');
     expect(x).toMatchObject({i: 0, n: 2, q: {kind: 'test', multi: true, prompt: {text: 'Question 1'}}});
+    expect(x.q.options).toEqual(q(1, 2).answers.map(({text}) => ({text})));
     const right = rightOf(x.q), wrong = [0, 1, 2, 3].filter((i) => !right.includes(i));
     for (const bad of [right[0], [], [7], [right[0], right[0]]]) anna.say({t: 'answer', i: 0, choice: bad});
     anna.say({t: 'answer', i: 0, choice: right});

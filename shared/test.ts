@@ -20,7 +20,7 @@ export const testQuestion = (o: Partial<TestQuestion> & {id: string}): TestQuest
 export interface TestAsked {kind: 'test'; prompt: {text?: string; image?: string}; options: {text?: string; image?: string}[]; multi: boolean}
 /** What opens after it. */
 export interface TestKey {correct: number[]; explanation: string}
-/** One question of a game that has started: answers are shuffled, later changes of the quiz do not reach it. */
+/** One question of a game that has started: later changes of the quiz do not reach it. */
 export type TestDealt = TestAsked & TestKey & {descriptions: string[]};
 
 export type Problem = 'empty' | 'missing' | 'long' | 'few' | 'blank' | 'noPhoto' | 'same' | 'none' | 'all' | 'longAnswer' | 'longMore';
@@ -42,7 +42,11 @@ export function problemOf(q: TestQuestion): Problem | null {
 export const isReady = (name: string, questions: TestQuestion[]) => !!name.trim() && questions.length > 0 && questions.every((q) => !problemOf(q));
 
 export function deal(q: TestQuestion): TestDealt {
-  const list = shuffle(q.answers);
+  return dealInOrder({...q, answers: shuffle(q.answers)});
+}
+
+export function dealInOrder(q: TestQuestion): TestDealt {
+  const list = q.answers;
   const correct = list.flatMap((a, i) => (a.ok ? [i] : []));
   return {
     kind: 'test', prompt: {...(q.text && {text: q.text}), ...(q.image && {image: q.image})},

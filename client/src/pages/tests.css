@@ -344,3 +344,20 @@ div.test-opt > .pic ~ i:not(:empty) { width: 30px; height: 30px; border-radius: 
   .quiz-tile { min-height: 174px; }
   .quiz-tile > small:last-child { margin-top: auto; padding-top: 10px; overflow-wrap: anywhere; }
 }
+
+/* Live quizzes share the deck symbols, with two more for five and six options. */
+.live-answer.blue { background: #e8f2fd; border-color: #8fc5f7; }
+.live-answer.amber { background: #fff0da; border-color: #ffbe5c; }
+.live-answer.orange { background: #ffece0; border-color: #ffb06e; }
+.live-answer.green { background: #e2f5eb; border-color: #84d6ac; }
+.live-answer.red { background: var(--red-bg); border-color: var(--red-line); }
+.live-answer.violet { background: #f1ebff; border-color: #bca3f7; }
+.live-answer { color: var(--ink); }
+.answer-symbol { flex: none; display: flex; }
+.test-opt.live-answer.on { border-color: var(--ink); }
+.board-test.pics .live-answer .answer-symbol, .photos .live-answer .answer-symbol {
+  position: absolute; inset: 0 0 auto; height: 36px; align-items: center; justify-content: center;
+}
+.photos .live-answer > .pic { inset: 36px 5px 5px; width: calc(100% - 10px); height: calc(100% - 41px); background: white; border-radius: 8px; }
+.board-test.pics .res-opt.live-answer .answer-symbol { height: 56px; }
+.board-test.pics .res-opt.live-answer .pic { inset: 56px 8px 8px; width: calc(100% - 16px); height: calc(100% - 64px); background: white; border-radius: 10px; }

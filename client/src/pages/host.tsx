@@ -11,7 +11,7 @@ import {api, beep, prepareSound, store} from '../api.ts';
 import {WARNING_SECONDS} from '../playTimer.ts';
 import {useLeft, useLive} from '../live.ts';
 import type {Live, Row} from '../live.ts';
-import {Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, KindTabs, Main, OPTION, Page, Points, QuestionTimer, Second, Segments, Stage, Steps, Tile, Waiting, useDecks, useHush, useSession} from '../ui.tsx';
+import {AnswerSymbol, Ask, Avatar, Countdown, DeckTiles, Failed, groupsOf, IconButton, KindTabs, Main, OPTION, Page, Points, QuestionTimer, Second, Segments, Stage, Steps, Tile, Waiting, useDecks, useHush, useSession} from '../ui.tsx';
 import {BoardResult, optionsClass} from './board-result.tsx';
 import {TestChoice, TestSeconds, TestSetup, usePlayable} from './test-play.tsx';
 import type {LibraryKind} from '../ui.tsx';
@@ -115,7 +115,7 @@ export function Board() {
   if (q.kind === 'test') return <><Stage>{head()}<main className={`board-test ${q.options.some((o) => o.image) ? 'pics' : ''}`}>
     {q.prompt.text && <h1 className={q.prompt.text.length > 70 ? 'long' : ''}>{q.prompt.text}</h1>}
     <div className="res-main">{q.prompt.image && <div className="res-pic"><ZoomPic src={q.prompt.image} /></div>}
-      <div className={optionsClass(q.options)}>{q.options.map((o, i) => <div key={i} className="res-opt">{o.image ? <ZoomPic src={o.image} alt={`${tr('Photo', 'Фото')} ${i + 1}`} /> : o.text}</div>)}</div></div>
+      <div className={optionsClass(q.options)}>{q.options.map((o, i) => <div key={i} className={`res-opt live-answer ${OPTION[i][1]}`}><AnswerSymbol index={i} size={44} />{o.image ? <ZoomPic src={o.image} alt={`${tr('Photo', 'Фото')} ${i + 1}`} /> : o.text}</div>)}</div></div>
     <footer><span>{q.multi && tr('Select all that apply', 'Выберите все верные варианты')}</span>{answered}</footer></main></Stage>{dialog}</>;
   return <><Stage>{head()}
     <NameInstruction q={q} />

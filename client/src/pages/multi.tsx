@@ -136,7 +136,7 @@ function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object)
   let body: React.ReactNode, foot: React.ReactNode = null;
   if (lost || s.paused) body = <div className="center"><span className="round amber spin"><Icon data={AntennaSignal} size={34} /></span><h2 role="status">{tr("Reconnecting…", "Восстанавливаем связь…")}</h2>{POINTS_BETWEEN && <Points n={me.score} />}</div>;
   else if (s.phase === 'countdown') body = <div className="center"><Countdown left={left} total={s.totalMs} run={!s.paused} i={s.i + 1} /></div>;
-  else if (test && (playing || s.phase === 'result')) body = <TestQuestionView key={s.i} q={test} picks={picks} onPicks={(list) => setPicked({i: s.i, list})} send={(choice) => { if (!ask) send({t: 'answer', i: s.i, choice}); }}
+  else if (test && (playing || s.phase === 'result')) body = <TestQuestionView live key={s.i} q={test} picks={picks} onPicks={(list) => setPicked({i: s.i, list})} send={(choice) => { if (!ask) send({t: 'answer', i: s.i, choice}); }}
     result={s.phase === 'result' ? {correct: s.correct as number[], explanation: s.explanation ?? '', choice: me.choice as number[] | null} : undefined}>{s.phase === 'result' ? <p className="wait-host">{POINTS_BETWEEN && <><Points plus n={me.gained} size={20} /> · {place(me.place)} {tr("place", "место")} · </>}{tr("Waiting for host…", "Ждём ведущего…")}</p> : undefined}</TestQuestionView>;
   else if (playing) body = <><Asked q={s.q!} /><div className="answers">
     <div className={s.q!.options.some(o => o.image) ? 'opts pics live' : 'opts live'}>{s.q!.options.map((o, i) => {

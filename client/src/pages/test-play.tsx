@@ -9,15 +9,15 @@ import {Check, ChevronLeft, Xmark} from '../icons.ts';
 import {api, beep, guestAvatar} from '../api.ts';
 import type {AllTests, TestBrief} from '../api.ts';
 import {tr, useI18n} from '../i18n.tsx';
-import {Ask, Avatar, DeckIcon, Failed, IconButton, Main, Page, Pic, Segments, Steps, TopBar, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {AnswerSymbol, OPTION, Ask, Avatar, DeckIcon, Failed, IconButton, Main, Page, Pic, Segments, Steps, TopBar, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {PlayTimer} from './play.tsx';
 import {questionsN, testName, useTests} from './tests.tsx';
 import './tests.css';
 
 type Shown = Pick<TestAsked, 'prompt' | 'options'> & {multi?: boolean};
 /** A question on the screen of the person who answers: in Play, in Preview and on the phone in Multiplayer. */
-export function TestQuestionView({q, picks, onPicks, send, busy, result, children}: {
-  q: Shown; picks: number[]; onPicks: (v: number[]) => void; send: (choice: number[]) => void; busy?: boolean;
+export function TestQuestionView({live, q, picks, onPicks, send, busy, result, children}: {
+  live?: boolean; q: Shown; picks: number[]; onPicks: (v: number[]) => void; send: (choice: number[]) => void; busy?: boolean;
   result?: TestKey & {choice: number[] | null}; children?: ReactNode;
 }) {
   const toggle = (n: number) => {
@@ -37,7 +37,8 @@ export function TestQuestionView({q, picks, onPicks, send, busy, result, childre
   const photos = q.options.some((o) => o.image);
   const option = ({text, image}: Shown['options'][number], i: number) => {
     const name = `${tr('Photo', 'Фото')} ${i + 1}`;
-    if (!result) return <button type="button" key={i} className={`test-opt ${picks.includes(i) ? 'on' : ''}`} aria-pressed={q.multi || busy ? picks.includes(i) : undefined} disabled={busy} aria-label={image && name} onClick={() => toggle(i)}>
+    if (!result) return <button type="button" key={i} className={`test-opt ${live ? `live-answer ${OPTION[i][1]}` : ''} ${picks.includes(i) ? 'on' : ''}`} aria-pressed={q.multi || busy ? picks.includes(i) : undefined} disabled={busy} aria-label={image && name} onClick={() => toggle(i)}>
+      {live && <AnswerSymbol index={i} size={28} />}
       {q.multi && <i>{picks.includes(i) && <Icon data={Check} size={15} />}</i>}{image ? <Pic src={image} /> : <span className="grow">{text}</span>}</button>;
     const ok = includes(result.correct, i), chosen = includes(result.choice, i);
     // With one right answer there is nothing to miss: it is simply shown.

@@ -8,7 +8,7 @@ import {clampInt, makeQuiz, playable} from '../shared/quiz.ts';
 import type {Card, Mode, Question} from '../shared/quiz.ts';
 import {RESULT_SECONDS} from '../shared/proposals.ts';
 import type {SavedQuestion} from '../shared/history.ts';
-import {TEST_ICON, asked, choiceOf, deal, includes, isRight} from '../shared/test.ts';
+import {TEST_ICON, asked, choiceOf, dealInOrder, includes, isRight} from '../shared/test.ts';
 import type {Choice, TestDealt, TestQuestion} from '../shared/test.ts';
 import {makeWagerBoard} from '../shared/wagerBoard.ts';
 import {PICKS, WagerGame, type Action} from '../shared/wagerGame.ts';
@@ -218,7 +218,7 @@ export class Room {
       this.push();
       return;
     }
-    this.questions = this.settings.test?.questions.map(deal) ?? makeQuiz(this.decks.map((d) => d.cards), this.settings.mode, this.settings.count);
+    this.questions = this.settings.test?.questions.map(dealInOrder) ?? makeQuiz(this.decks.map((d) => d.cards), this.settings.mode, this.settings.count);
     this.i = -1; this.revealed = false;
     this.next();
   }

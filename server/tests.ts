@@ -17,8 +17,12 @@ const newId = () => randomBytes(8).toString('base64url');
 function elementQuiz(lang: 'ru' | 'en'): Row {
   const questions = elements.map(item => {
     const q = item[lang];
+    // The source stores the correct answer separately. Keep its slot stable across languages and replays.
+    const answers = q.wrong.map(text => testAnswer({text}));
+    const slot = [...item.id].reduce((n, c) => (31 * n + c.charCodeAt(0)) >>> 0, 0) % (answers.length + 1);
+    answers.splice(slot, 0, testAnswer({text: q.description, ok: true}));
     return testQuestion({id: item.id, text: q.name, explanation: [q.note, item.ref, item.url].join('\n'),
-      answers: [testAnswer({text: q.description, ok: true}), ...q.wrong.map(text => testAnswer({text}))]});
+      answers});
   });
   return {id: 'element-names', owner_id: null, author: 'OdanQuiz', source_id: null,
     name: lang === 'ru' ? 'Происхождение названий элементов' : 'How the elements got their names',

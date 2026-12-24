@@ -64,7 +64,10 @@ export function Avatar({n, size = 44, mood, avatarNumber}: {n: number; size?: nu
   </span>;
 }
 export const Pic = ({src, alt = ''}: {src: string; alt?: string}) => <img className="pic" src={src} alt={alt} draggable={false} />;
-export const OPTION: [IconData, string][] = [[Droplet, 'blue'], [Thunderbolt, 'amber'], [Star, 'orange'], [Bulb, 'green']];
+export const OPTION: [IconData, string][] = [[Droplet, 'blue'], [Thunderbolt, 'amber'], [Star, 'orange'], [Bulb, 'green'], [Heart, 'red'], [Planet, 'violet']];
+export function AnswerSymbol({index, size}: {index: number; size: number}) {
+  return <span aria-hidden="true" className="answer-symbol"><Icon data={OPTION[index][0]} size={size} /></span>;
+}
 
 // ---- page frame
 /** True inside the list of decks on a computer: a page there is only its right part. */
