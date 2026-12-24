@@ -1,10 +1,9 @@
 // Refresh built-in decks on startup, preserving progress for retained cards.
 import {readFileSync} from 'node:fs';
-import {elementNames} from './elementNames.ts';
 import {safetyDecks} from './safety.ts';
 import type {DB} from './db.ts';
 
-const lessonDecks = [...safetyDecks, elementNames];
+const lessonDecks = safetyDecks.filter(d => d.id === 'ghs');
 
 interface SeedFile {folders: {id: string; name: string}[]; decks: Seed[]}
 interface Seed {id: string; name: string; icon: number; /** The deck it was cut from. */ was?: string; folder?: string; cards: {id: string; name: string; description: string; images?: string[]; topic?: string}[]}
@@ -23,6 +22,7 @@ export function seed(db: DB, file?: URL) {
     }
     // Retired questions have no translation and would appear in English in every locale.
     if (!file) {
+      db.prepare("DELETE FROM decks WHERE owner_id IS NULL AND id IN ('safety-ru', 'element-names')").run();
       const prune = db.prepare('DELETE FROM cards WHERE deck_id = ? AND id NOT IN (SELECT value FROM json_each(?))');
       for (const d of lessonDecks) prune.run(d.id, JSON.stringify(d.cards.map(c => c.id)));
     }

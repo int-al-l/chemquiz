@@ -33,8 +33,6 @@ export function ModePicker({chosen, mode, onChange}: {chosen: DeckBrief[]; mode:
     name: t('See the answer, choose the name', 'Выберите название по фото или описанию'),
     find: t('See the name, choose the answer', 'Выберите фото или описание по названию'),
   };
-  if (chosen.length && chosen.every(d => d.id === 'safety-ru' || d.id === 'element-names'))
-    return <section><h2>{chosen.length === 1 && chosen[0].id === 'safety-ru' ? t('Lab scenarios', 'Ситуации в лаборатории') : t('Multiple choice', 'Выбор ответа')}</h2><p>{t('Choose one answer, then read the explanation.', 'Выберите один ответ. Затем можно прочитать пояснение.')}</p></section>;
   return <section><h2>{t('Mode', 'Режим')}</h2><Segments label={t('Mode', 'Режим')} value={mode} options={modes} onChange={onChange} note={modeNote[mode]} /></section>;
 }
 /** How many cards the game can ask in this mode, and why not all of them. */

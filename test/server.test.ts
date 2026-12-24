@@ -1,3 +1,4 @@
+import elements from '../data/element-names.json';
 import {createServer} from 'node:http';
 import type {Server} from 'node:http';
 import {mkdtempSync} from 'node:fs';
@@ -9,7 +10,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {openDb} from '../server/db.ts';
 import {FREE_AVATARS} from '../shared/level.ts';
 import avatars from '../shared/avatars.json' with {type: 'json'};
-import {makeQuestion, makeQuiz} from '../shared/quiz.ts';
+import {makeQuestion} from '../shared/quiz.ts';
 import type {Card} from '../shared/quiz.ts';
 import {seed} from '../server/seed.ts';
 import {buildApp} from '../server/app.ts';
@@ -238,104 +239,21 @@ describe('localized responses', () => {
     }
   });
 
-  it('removes retired scenarios from both languages on restart', async () => {
-    db.prepare("INSERT INTO cards (id, deck_id, position, name) VALUES ('tb-aid', 'safety-ru', 30, 'First aid')").run();
-    seed(db);
-    const url = '/api/decks/safety-ru';
-    for (const {cards} of [await russian(url), await call('', 'GET', url)]) {
-      expect(cards).toHaveLength(20);
-      expect(cards).not.toContainEqual(expect.objectContaining({id: 'tb-aid'}));
+  it('retires both decks and offers the localized elements quiz', async () => {
+    for (const id of ['safety-ru', 'element-names']) {
+      db.prepare("INSERT INTO decks (id,name,created_at,updated_at) VALUES (?, ?,0,0)").run(id,id);
+      seed(db);
+      expect((await call('', 'GET', '/api/decks/' + id)).code).toBe(404);
+    }
+    for (const lang of ['ru', 'en'] as const) {
+      const headers = {'x-lang': lang};
+      const quiz = (await app.inject({url: '/api/tests/element-names', headers})).json();
+      expect(quiz.questions.map((q: {text:string}) => q.text)).toEqual(elements.map(e => e[lang].name));
+      expect(quiz.questions[0]).not.toHaveProperty('answers');
+      const play = await app.inject({method: 'POST', url: '/api/tests/element-names/play', headers, payload: {}});
+      expect(play.json().questions).toHaveLength(74);
     }
   });
-
-  it('keeps the scenarios and their hand-written choices together across modes and languages', async () => {
-    const cookie = await signIn('Алексей');
-    const url = '/api/decks/safety-ru';
-    const ru: Card[] = (await russian(url, cookie)).cards;
-    const en: Card[] = (await call(cookie, 'GET', url)).cards;
-    expect(ru).toHaveLength(20);
-    expect(new Set(ru.map((c) => c.topic)).size).toBe(5);
-    expect(en.map((c) => c.id)).toEqual(ru.map((c) => c.id));
-    for (const deck of [ru, en]) {
-      for (const c of deck) {
-        expect(c.lesson?.url).toBeUndefined();
-        expect(c.lesson?.ref).toBeUndefined();
-        const alternatives = [c.description, ...c.lesson!.wrong!];
-        for (const s of [c.name, c.topic, c.lesson?.note, ...alternatives]) {
-          expect(s).toMatch(deck === ru ? /[а-яё]/i : /[a-z]/i);
-        }
-        expect(new Set(alternatives).size).toBe(4);
-        for (const mode of ['mix', 'find', 'name'] as const) {
-          const q = makeQuestion(c, deck, mode);
-          expect(q.prompt).toEqual({text: c.name});
-          expect(q.options.map((o) => o.text).sort()).toEqual([...alternatives].sort());
-          expect(q.options[q.correct]).toEqual({cardId: c.id, text: c.description});
-        }
-      }
-    }
-    await call(cookie, 'PUT', url + '/saved');
-    expect((await call(cookie, 'PUT', url + '/pace', {n: 10})).code).toBe(200);
-    seed(db);
-    const group = (await russian('/api/study', cookie)).groups[0];
-    expect(group.cards[0]).toMatchObject(ru[0]);
-    expect(group.cards[0].intervals).toHaveLength(4);
-  });
-
-  it('keeps element-name questions, sources and choices together in both languages', async () => {
-    const url = '/api/decks/element-names';
-    const ru = await russian(url), en = await call('', 'GET', url);
-    expect(ru.name).toBe('Происхождение названий элементов');
-    expect(en.name).toBe('How the elements got their names');
-    expect(ru.cards[0]).toMatchObject({name: 'В честь чего назвали московий?', description: 'Московской области'});
-    expect(ru.cards).toContainEqual(expect.objectContaining({id: 'ename-comet', description: 'Кометы'}));
-    expect(en.cards.map((c: Card) => c.id)).toEqual(ru.cards.map((c: Card) => c.id));
-    for (const deck of [ru.cards, en.cards] as Card[][]) {
-      expect(deck).toHaveLength(74);
-      expect(new Set(deck.map(c => c.topic)).size).toBe(6);
-      for (const c of deck) {
-        expect(c.lesson?.url).toMatch(/^https:\/\//);
-        expect(c.lesson?.ref).toBeTruthy();
-        const answers = [c.description, ...c.lesson!.wrong!];
-        expect(new Set(answers).size).toBe(4);
-        for (const text of [c.topic, c.name, c.lesson?.note, ...answers])
-          expect(text).toMatch(deck === ru.cards ? /[а-яё]/i : /[a-z]/i);
-        for (const mode of ['mix', 'find', 'name'] as const) {
-          const q = makeQuestion(c, deck, mode);
-          expect(q.prompt).toEqual({text: c.name});
-          expect(q.options.map(o => o.text).sort()).toEqual([...answers].sort());
-          expect(q.options[q.correct].text).toBe(c.description);
-        }
-      }
-    }
-  });
-
-  it('alternates difficulty in element-name rounds and keeps uneven review sets intact', async () => {
-    const cards: Card[] = (await russian('/api/decks/element-names')).cards;
-    const easy = new Set(cards.filter(c => c.lesson?.easy).map(c => c.id));
-    expect(easy.size).toBe(37);
-    for (const n of [10, 20, cards.length]) {
-      const ids = makeQuiz([cards], 'mix', n).map(q => q.cardId);
-      expect(new Set(ids).size).toBe(n);
-      expect(ids.map(id => easy.has(id))).toEqual(Array.from({length: n}, (_, i) => i % 2 === 0));
-    }
-    const only = [...easy].slice(0, 3).concat('ename-moscovium');
-    expect(makeQuiz([cards], 'find', 10, only).map(q => q.cardId).sort()).toEqual(only.sort());
-  });
-
-  it('includes the 13 credited adaptations in the regular element-name topics and quiz', async () => {
-    const url = '/api/decks/element-names';
-    for (const data of [await russian(url), await call('', 'GET', url)]) {
-      const cards = data.cards as Card[];
-      const adapted = cards.filter(c => c.lesson?.ref?.includes('ЧГК · '));
-      expect(adapted).toHaveLength(13);
-      expect(new Set(adapted.map(c => c.lesson?.url)).size).toBe(13);
-      const topics = new Set(cards.filter(c => !adapted.includes(c)).map(c => c.topic));
-      expect(new Set(adapted.map(c => c.topic))).toEqual(topics);
-      const quiz = makeQuiz([cards], 'mix', cards.length);
-      expect(quiz.map(q => q.cardId)).toEqual(expect.arrayContaining(adapted.map(c => c.id)));
-    }
-  });
-
   it('asks about the hazard in both directions and serves all nine local pictograms', async () => {
     const url = '/api/decks/ghs';
     const ru: Card[] = (await russian(url)).cards;
@@ -681,7 +599,7 @@ describe('multiplayer', () => {
     expect((await thief.until((m) => m.t === 'error')).error).toBe('Game not found');
   });
   it('shows the same explanation after answers and waits for the host, including on reconnect', async () => {
-    const {pin, key} = await game('', {decks: ['element-names'], seconds: 5});
+    const {pin, key} = await game('', {test: 'element-names', decks: undefined, seconds: 5});
     const board = await line({t: 'host', pin, key}), a = await line({t: 'join', pin, name: 'Anna'});
     await board.until((m) => m.count === 1); board.say({t: 'start'}); await a.until((m) => m.phase === 'countdown');
     board.ws.terminate(); const p = await a.until((m) => m.paused); expect(p.phase).toBe('countdown');
@@ -690,16 +608,15 @@ describe('multiplayer', () => {
     expect(question).not.toHaveProperty('review');
     expect(question).not.toHaveProperty('alternatives');
     expect(again.got.at(-1)).not.toHaveProperty('review');
-    a.say({t: 'answer', i: 0, choice: 0});
+    a.say({t: 'answer', i: 0, choice: [0]});
     const result = await a.until((m) => m.phase === 'result');
-    const cards: Card[] = (await call('', 'GET', '/api/decks/element-names')).cards;
-    const card = cards.find(c => c.name === question.q.prompt.text)!;
-    const {note, ref, url} = card.lesson!;
-    expect(result.review).toEqual({name: card.name, description: card.description, lesson: {note, ref, url}});
-    expect((await again.until((m) => m.phase === 'result')).review).toEqual(result.review);
+    const card = elements.find(e => e.en.name === question.q.prompt.text)!;
+    expect(result.explanation).toContain(card.en.note);
+    expect(result.explanation).toContain(card.url);
+    expect((await again.until((m) => m.phase === 'result')).explanation).toEqual(result.explanation);
     again.ws.terminate();
     const back = await line({t: 'host', pin, key});
-    expect((await back.until((m) => m.phase === 'result')).review).toEqual(result.review);
+    expect((await back.until((m) => m.phase === 'result')).explanation).toEqual(result.explanation);
     a.say({t: 'next', i: 0});
     back.say({t: 'next', i: 1});
     // Outlast both the question clock and the former automatic result transition.

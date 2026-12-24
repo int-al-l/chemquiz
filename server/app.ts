@@ -1,3 +1,5 @@
+import {elementNames} from './elementNames.ts';
+import {safetyDecks} from './safety.ts';
 import {keep} from './images.ts';
 import {randomBytes, randomUUID} from 'node:crypto';
 import {existsSync, mkdirSync} from 'node:fs';
@@ -326,6 +328,10 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   // The practice board stays in the browser. Shared rooms deal their own
   // questions on the server and never send the whole board to a player.
   const wagerSources = (ru: boolean): Source[] => WAGER_DECKS.map(id => {
+    // These categories live only on the wager board now.
+    const source = [elementNames, ...safetyDecks].find(d => d.id === id && id !== 'ghs');
+    if (source) return {id, name: deckName(source, ru), icon: source.icon,
+      cards: source.cards.map(c => localCard({...c, images: []}, ru))};
     const d = deckRow(id)!;
     return {id, name: deckName(d, ru), icon: d.icon, cards: cardsOf(id, ru)};
   });
@@ -347,7 +353,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const b = req.body as {decks?: string[]; test?: string; mode?: string; count?: number; seconds?: number};
     // A game has either one quiz or decks, never both.
     if (b.test !== undefined) {
-      const t = tests.visible(b.test, u);
+      const t = tests.visible(b.test, u, inRussian(req));
       if (!t) return reply.code(404).send({error: 'Quiz not found'});
       if (!t.ready) return reply.code(400).send({error: 'Fix the questions first'});
       const r = rooms.create(u?.id ?? null, [], b, {test: {name: t.name, questions: tests.questions(t)}});

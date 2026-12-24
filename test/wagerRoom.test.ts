@@ -1,3 +1,4 @@
+import elements from '../data/element-names.json';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import WebSocket from 'ws';
@@ -189,8 +190,7 @@ it('reassigns first place and the next pick if the fastest correct player leaves
   b.say({t: 'bet', i: 0, amount: 400});
   c.say({t: 'bet', i: 0, amount: 200});
   const q = (await host.view('question')).q!;
-  const deck = await app.inject({url: '/api/decks/element-names', headers: {'x-lang': 'ru'}});
-  const right = deck.json().cards.find((x: {name: string}) => x.name === q.prompt.text).description;
+  const right = elements.find(x => x.ru.name === q.prompt.text)!.ru.description;
   const choice = q.options.findIndex(x => x.text === right);
   a.say({t: 'answer', i: 0, choice});
   await host.until(m => m.wager?.ready === 1);

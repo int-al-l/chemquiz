@@ -95,13 +95,13 @@ describe('library', () => {
     expect((await call(b, 'PUT', `/api/tests/${id}/public`, {public: true})).code).toBe(404);
     expect((await publish(a, id)).code).toBe(200);
     for (const who of [b, '']) {
-      expect((await call(who, 'GET', '/api/tests')).explore).toMatchObject([{id, total: 2, author: 'Anna', own: false}]);
+      expect((await call(who, 'GET', '/api/tests')).explore).toMatchObject([{id, total: 2, author: 'Anna', own: false}, {id: 'element-names'}]);
       const page = await call(who, 'GET', `/api/tests/${id}`);
       expect(page.questions).toEqual([{id: 'q1', text: 'Question 1', image: ''}, {id: 'q2', text: 'Question 2', image: ''}]);
       expect(page.body).not.toMatch(/SECRET|yes|correct|multi/);
     }
     expect((await call(a, 'GET', `/api/tests/${id}`)).questions).toEqual([q(1), q(2, 2)]);
-    expect((await call(a, 'GET', '/api/tests')).explore).toEqual([]);
+    expect((await call(a, 'GET', '/api/tests')).explore).toMatchObject([{id: 'element-names'}]);
     expect((await call(b, 'PUT', `/api/tests/${id}`, {name: 'Mine', questions: []})).code).toBe(403);
     expect((await call(b, 'DELETE', `/api/tests/${id}`)).code).toBe(403);
     expect((await call('', 'POST', '/api/tests', {name: 'x', questions: []})).code).toBe(401);
@@ -119,9 +119,9 @@ describe('library', () => {
     await publish(a, id);
     // A mistake takes the quiz out of Explore, the correction brings it back.
     await call(a, 'PUT', `/api/tests/${id}`, {name: 'T', questions: [bad]});
-    expect((await call('', 'GET', '/api/tests')).explore).toEqual([]); expect((await call('', 'GET', `/api/tests/${id}`)).code).toBe(404);
+    expect((await call('', 'GET', '/api/tests')).explore).toMatchObject([{id: 'element-names'}]); expect((await call('', 'GET', `/api/tests/${id}`)).code).toBe(404);
     await call(a, 'PUT', `/api/tests/${id}`, {name: 'T', questions: [q(1)]});
-    expect((await call('', 'GET', '/api/tests')).explore).toHaveLength(1);
+    expect((await call('', 'GET', '/api/tests')).explore).toHaveLength(2);
   });
   it('a saved copy never changes: not with the author’s edits, not when the quiz is deleted', async () => {
     const a = await signIn('Anna'), b = await signIn('Boris');
@@ -131,7 +131,7 @@ describe('library', () => {
     expect((await call(b, 'PUT', `/api/tests/${id}/saved`, {})).id).toBe(copy);
     expect((await call(b, 'GET', `/api/tests/${id}`)).saved).toBe(copy);
     const list = await call(b, 'GET', '/api/tests');
-    expect(list.explore).toEqual([]); expect(list.mine).toMatchObject([{id: copy, own: false, author: 'Anna', name: 'Titration'}]);
+    expect(list.explore).toMatchObject([{id: 'element-names'}]); expect(list.mine).toMatchObject([{id: copy, own: false, author: 'Anna', name: 'Titration'}]);
     await call(a, 'PUT', `/api/tests/${id}`, {name: 'Changed', questions: [q(8), q(9)]});
     const same = async () => { const c = await call(b, 'GET', `/api/tests/${copy}`); expect(c).toMatchObject({name: 'Titration', total: 1, saved: copy, own: false, questions: [{id: 'q1', text: 'Question 1', image: ''}]}); expect(c.body).not.toContain('SECRET'); };
     await same();

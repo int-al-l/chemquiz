@@ -1,3 +1,4 @@
+import elements from '../data/element-names.json' with {type: 'json'};
 // Quizzes with the author's own questions. They live in their own tables: decks, Study and experience do not know about them.
 import {randomBytes} from 'node:crypto';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
@@ -7,11 +8,24 @@ import type {DB} from './db.ts';
 import type {User} from './study.ts';
 
 /** `source_id` is set in a saved copy: it belongs to the person who saved it and never changes. */
-interface Row {id: string; owner_id: number; author: string; name: string; source_id: string | null; public: number; ready: number; total: number; questions: string; updated_at: number}
+interface Row {id: string; owner_id: number | null; author: string; name: string; source_id: string | null; public: number; ready: number; total: number; questions: string; updated_at: number}
 const DAY = 86_400_000;
 /** Drafts may hold longer texts than a finished quiz: nothing is cut, the editor shows what to shorten. */
 const DRAFT_TEXT = 2000;
 const newId = () => randomBytes(8).toString('base64url');
+
+function elementQuiz(lang: 'ru' | 'en'): Row {
+  const questions = elements.map(item => {
+    const q = item[lang];
+    return testQuestion({id: item.id, text: q.name, explanation: [q.note, item.ref, item.url].join('\n'),
+      answers: [testAnswer({text: q.description, ok: true}), ...q.wrong.map(text => testAnswer({text}))]});
+  });
+  return {id: 'element-names', owner_id: null, author: 'OdanQuiz', source_id: null,
+    name: lang === 'ru' ? 'Происхождение названий элементов' : 'How the elements got their names',
+    public: 1, ready: 1, total: questions.length, questions: JSON.stringify(questions), updated_at: 0};
+}
+const builtIn = {ru: elementQuiz('ru'), en: elementQuiz('en')};
+const localized = (req: FastifyRequest) => builtIn[req.headers['x-lang'] === 'ru' ? 'ru' : 'en'];
 
 export function testStore(db: DB) {
   const row = (id: string) => db.prepare('SELECT * FROM tests WHERE id = ?').get(id) as Row | undefined;
@@ -19,7 +33,9 @@ export function testStore(db: DB) {
   return {
     row, mine,
     /** The author's own quiz, a saved copy, or a quiz in Explore. A quiz with mistakes is not in Explore. */
-    visible: (id: string, u: User | null) => { const t = row(id); return t && (mine(t, u) || (t.public && t.ready)) ? t : undefined; },
+    visible: (id: string, u: User | null, ru = false) => {
+      if (id === builtIn.en.id) return builtIn[ru ? 'ru' : 'en'];
+      const t = row(id); return t && (mine(t, u) || (t.public && t.ready)) ? t : undefined; },
     copyOf: (id: string, u: User | null) => (u ? (db.prepare('SELECT id FROM tests WHERE owner_id = ? AND source_id = ?').get(u.id, id) as {id: string} | undefined)?.id ?? null : null),
     questions: (t: Row) => (JSON.parse(t.questions) as TestQuestion[]).map((q) => testQuestion({...q, answers: q.answers.map(testAnswer)})),
   };
@@ -41,11 +57,13 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
     const saved = new Set(mine.map((t) => t.source_id));
     const explore = (db.prepare(`SELECT ${COLUMNS} FROM tests WHERE public = 1 AND ready = 1 ORDER BY created_at DESC, rowid DESC`).all() as Row[])
       .filter((t) => t.owner_id !== u?.id && !saved.has(t.id));
+    const quiz = localized(req);
+    if (!saved.has(quiz.id)) explore.push(quiz);
     reply.send({mine: mine.map(brief), explore: explore.map((t) => ({...brief(t), own: false}))});
   });
   app.get('/api/tests/:id', (req: Req, reply) => {
     const u = who(req, reply);
-    const t = tests.visible(req.params.id, u);
+    const t = tests.visible(req.params.id, u, req.headers['x-lang'] === 'ru');
     if (!t) return missing(reply);
     const own = tests.mine(t, u) && !t.source_id;
     const questions = tests.questions(t);
@@ -107,7 +125,7 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
   });
   app.put('/api/tests/:id/saved', (req: Req, reply) => {
     const u = need(req, reply); if (!u) return;
-    const t = tests.visible(req.params.id, u);
+    const t = tests.visible(req.params.id, u, req.headers['x-lang'] === 'ru');
     if (!t) return missing(reply);
     if (tests.mine(t, u)) return reply.send({id: t.id});
     let id = tests.copyOf(t.id, u);
@@ -121,7 +139,7 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
   // ---- Play. The questions are dealt here and the answers are checked here.
   app.post('/api/tests/:id/play', {schema: {body: {type: 'object', properties: {preview: {type: 'boolean', default: false}}}}}, (req: Req, reply) => {
     const u = who(req, reply);
-    const t = tests.visible(req.params.id, u);
+    const t = tests.visible(req.params.id, u, req.headers['x-lang'] === 'ru');
     if (!t) return missing(reply);
     const preview = (req.body as {preview: boolean}).preview;
     if (preview && (!tests.mine(t, u) || t.source_id)) return reply.code(403).send({error: 'Not your quiz'});

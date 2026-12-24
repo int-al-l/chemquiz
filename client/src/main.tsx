@@ -64,7 +64,8 @@ function App() {
       <Route path="/quizzes/new" element={<NewTest />} /><Route path="/q/:id/edit" element={<TestEditor />} />
       <Route path="/f/:id/new-cards" element={<EachDeck />} /><Route path="/d/lab-glassware" element={<Navigate to="/f/lab-glassware" replace />} /><Route path="/d/:id/edit" element={editor} /><Route path="/new" element={editor} />
       <Route path="/study" element={<Study />} /><Route path="/play" element={<Play />} />
-      <Route path="/d/element-names/play/chgk" element={<Navigate to="/d/element-names" replace />} />
+      <Route path="/d/element-names" element={<Navigate to="/q/element-names" replace />} />
+      <Route path="/d/element-names/play/chgk" element={<Navigate to="/q/element-names" replace />} />
       <Route path="/multiplayer" element={<Home multiplayer />} /><Route path="/join" element={<Home multiplayer />} /><Route path="/join/:pin" element={<Join />} />
       <Route path="/host" element={<Host />} /><Route path="/host/:pin" element={<Board />} /><Route path="*" element={<NotFound />} />
     </Routes></GuideProvider>
