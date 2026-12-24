@@ -1,4 +1,5 @@
 // New cards per day. Every deck has its own number; a folder can have one number for all its decks together.
+import {OPEN_FOLDER} from './access.ts';
 import type {DB} from './db.ts';
 import type {User} from './study.ts';
 
@@ -16,11 +17,13 @@ export interface Plan {
 
 export function makePlan(db: DB, u: User, day: number, mine: string[]): Plan {
   const ruler = new Map<string, Ruler>();
-  // An own folder comes before a saved one, if the deck is in both.
+  // An own folder comes first, then one of a group, then a saved one, if the deck is in several.
   for (const r of db.prepare(`SELECT x.deck_id deck, f.id, f.name, p.n, 0 k FROM folder_pace p JOIN folders f ON f.id = p.folder_id JOIN folder_decks x ON x.folder_id = f.id
       WHERE p.user_id = @u AND f.owner_id = @u AND f.deleted = 0
-    UNION ALL SELECT x.deck_id, f.id, f.name, p.n, 1 FROM folder_pace p JOIN folders f ON f.id = p.folder_id JOIN saved_folder_decks x ON x.folder_id = f.id AND x.user_id = @u
-      WHERE p.user_id = @u ORDER BY 5, 2`).all({u: u.id}) as (Ruler & {deck: string})[]) if (!ruler.has(r.deck)) ruler.set(r.deck, {id: r.id, name: r.name, n: r.n});
+    UNION ALL SELECT x.deck_id, f.id, f.name, p.n, 1 FROM folder_pace p JOIN folders f ON f.id = p.folder_id JOIN folder_decks x ON x.folder_id = f.id
+      JOIN group_members m ON m.group_id = f.group_id AND m.user_id = @u WHERE p.user_id = @u AND f.deleted = 0
+    UNION ALL SELECT x.deck_id, f.id, f.name, p.n, 2 FROM folder_pace p JOIN folders f ON f.id = p.folder_id JOIN saved_folder_decks x ON x.folder_id = f.id AND x.user_id = @u
+      WHERE p.user_id = @u AND ${OPEN_FOLDER} ORDER BY 5, 2`).all({u: u.id}) as (Ruler & {deck: string})[]) if (!ruler.has(r.deck)) ruler.set(r.deck, {id: r.id, name: r.name, n: r.n});
   const own = new Map((db.prepare('SELECT deck_id, n FROM deck_pace WHERE user_id = ?').all(u.id) as {deck_id: string; n: number}[]).map((r) => [r.deck_id, r.n]));
   const key = (deck: string) => (ruler.has(deck) ? `f:${ruler.get(deck)!.id}` : `d:${deck}`);
   const active = new Set(mine.filter((d) => ruler.has(d) || own.has(d)));

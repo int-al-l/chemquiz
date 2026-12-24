@@ -667,7 +667,7 @@ button.guide-dim { width: 100%; height: 100%; border: 0; padding: 0; background:
 .guide-go { height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #ffbe5c; color: #1f1f1f; font-size: 16px; font-weight: 600; } .guide-go:hover { background: #f5ad44; } .guide-go.wide { width: 100%; height: 52px; }
 .guide-tip ol { margin: 0; padding-left: 22px; list-style: decimal; font-size: 15px; line-height: 21px; color: #3d3d3d; }
 .guide-copy { min-height: 44px; padding: 0 16px; border: 1px solid rgba(0, 0, 0, .3); border-radius: 10px; background: #fff; color: #1f1f1f; font-size: 16px; font-weight: 600; } .guide-copy:hover { background: #f5f5f5; }
-.guide-count { font-size: 15px; color: #5c5c5c; }
+.guide-count { white-space: nowrap; font-size: 15px; color: #5c5c5c; }
 .guide-modal { position: fixed; left: 0; right: 0; bottom: 0; pointer-events: auto; padding: 16px 16px 24px; border-radius: 16px 16px 0 0; background: #fff; display: flex; flex-direction: column; gap: 14px; }
 .guide-modal h2 { margin: 0; min-height: 44px; display: flex; align-items: center; font-size: 20px; font-weight: 600; } .guide-modal p { margin: 0; font-size: 16px; line-height: 23px; }
 @media (min-width: 640px) { .guide-modal { left: 50%; right: auto; bottom: auto; top: 50%; width: 440px; transform: translate(-50%, -50%); border-radius: 16px; padding: 16px 24px 24px; } }
@@ -719,9 +719,8 @@ button.guide-dim { width: 100%; height: 100%; border: 0; padding: 0; background:
   .guide-tip.inline { white-space: normal; gap: 8px; }
   .guide-tip { max-height: calc(100dvh - 16px); overflow: auto; }
 }
-.import-files { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.import-files { display: grid; }
 .import-files .add { min-width: 0; min-height: 48px; }
-.import-files .zip-btn span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .import .part .error { overflow-wrap: anywhere; max-height: 5em; overflow: auto; }
 
 /* Hide the previous frame immediately when a modal mounts. */
@@ -815,3 +814,5 @@ body:has(.g-modal) .guide-layer[data-page-guide] { display: none; }
   .off-study {margin-top:auto;padding-top:14px}
   .deck-catalog { grid-template-columns: repeat(auto-fill, minmax(min(100%, 252px), 1fr)); gap: 16px; }
 }
+.table-example .mini { display: block; width: 36px; height: 36px; margin: 0; }
+.table-example .mini .pic { object-fit: contain; }

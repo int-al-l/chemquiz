@@ -15,7 +15,7 @@ const days = (n: number) => `${n} ${tr(n === 1 ? 'day' : 'days', ruPlural(n, 'д
 const aDay = (n: number) => tr(`${n} new ${n === 1 ? 'card' : 'cards'} a day`, `Новых карточек в день · ${n}`);
 
 // ---- How Study works, with the buttons to try
-const keys = () => [[tr('Again', 'Снова'), 'r1', tr('Forgot it. The card comes back today', 'Не вспомнили. Повторите сегодня')], [tr('Hard', 'Трудно'), 'r2', tr('Remembered with effort. A short break', 'Вспомнили с трудом. Короткий перерыв')], [tr('Good', 'Хорошо'), 'r3', tr('Remembered. A normal break', 'Вспомнили. Обычный перерыв')], [tr('Easy', 'Легко'), 'r4', tr('Remembered at once. A long break', 'Вспомнили сразу. Долгий перерыв')]] as const;
+const keys = () => [[tr('Again', 'Снова'), 'r1', tr('Forgot it. The card comes back today', 'Не вспомнили. Карточка вернётся сегодня')], [tr('Hard', 'Трудно'), 'r2', tr('Remembered with effort. A short break', 'Вспомнили с трудом. Короткий перерыв')], [tr('Good', 'Хорошо'), 'r3', tr('Remembered. A normal break', 'Вспомнили. Обычный перерыв')], [tr('Easy', 'Легко'), 'r4', tr('Remembered at once. A long break', 'Вспомнили сразу. Долгий перерыв')]] as const;
 const TOP = 180, at = (d: number) => (Math.log(1 + d) / Math.log(1 + TOP)) * 100;
 const ticks = (): [number, string][] => [[0, tr('Today', 'Сегодня')], [7, tr('1 week', '1 нед.')], [30, tr('1 month', '1 мес.')], [TOP, tr('6 months', '6 мес.')]];
 const many = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -29,7 +29,7 @@ export function How({sample}: {sample: Card | null}) {
   const [v, setV] = useState<number | null>(null);
   const n = v ?? 0;
   const press = (k: number) => setV(k === 0 ? 0 : Math.min(TOP, k === 1 ? (n ? Math.ceil(n * 1.2) : 2) : k === 2 ? (n ? Math.round(n * 2.5) : 3) : n ? Math.round(n * 3.5) : 8));
-  return <><p>{tr('Study is a special deck. It is made every day from all the decks you are learning: new cards and cards you are about to forget.', 'Каждый день мы собираем из выбранных колод новые карточки и те, которые пора повторить.')}</p>
+  return <><p>{tr('Study is a special deck. It is made every day from all the decks you are learning: new cards and cards you are about to forget.', 'Каждый день из ваших колод собирается подборка: новые карточки и те, которые пора повторить.')}</p>
     <div className="how"><div><p>{tr('After each card, choose how well you remembered it:', 'После каждой карточки оцените, насколько легко было вспомнить ответ.')}</p>
       <div className="keys">{keys().map(([t, c, note], k) => <div key={t}><button type="button" className={c} onClick={() => press(k)}>{t}</button><span>{note}</span></div>)}</div></div>
       <div><div className="demo">{sample?.images[0] ? <ZoomPic src={sample.images[0]} /> : sample && <b className="demo-word">{sample.name}</b>}<strong aria-live="polite">{v === null ? tr('Try the buttons', 'Попробуйте нажать на кнопки') : back(v)}</strong></div>
@@ -43,8 +43,8 @@ const NEXT_TIME: [number, string][] = [[0, 'today'], [2, 'in 2 days'], [7, 'in 1
 export function HowPages({page}: {page: 1 | 2}) {
   const [k, setK] = useState(2);
   if (page === 1) return <><div className="how-scheme" aria-hidden="true"><DeckIcon icon={0} size={56} /><span>+</span><DeckIcon icon={1} size={56} /><span>→</span><b>{tr("Study", "Обучение")}</b></div>
-    <p>{tr("Study is a special deck. It is made every day from all the decks you are learning: new cards and cards you are about to forget.", "Каждый день мы собираем из ваших колод новые карточки и те, которые пора повторить.")}</p>
-    <p>{tr("Each card comes back right before you'd forget it.", "Карточка возвращается, когда вы уже готовы её забыть.")}</p></>;
+    <p>{tr("Study is a special deck. It is made every day from all the decks you are learning: new cards and cards you are about to forget.", "Каждый день из ваших колод собирается подборка: новые карточки и те, которые пора повторить.")}</p>
+    <p>{tr("Each card comes back right before you'd forget it.", "Карточка возвращается незадолго до того, как вы её забудете.")}</p></>;
   return <><p>{tr("After each card, choose how well you remembered it:", "После каждой карточки оцените, насколько хорошо вы помнили ответ.")}</p>
     <div className="keys">{keys().map(([t, c, note], i) => <div key={t}><button type="button" className={`${c} ${k === i ? 'on' : ''}`} aria-pressed={k === i} onClick={() => setK(i)}>{t}</button><span>{note}</span></div>)}</div>
     <div className="track" aria-hidden="true"><i />{ticks().map(([d, t]) => <span key={t} style={{left: `${at(d)}%`}}>{t}</span>)}<b style={{left: `${at(NEXT_TIME[k][0])}%`}} /></div>
@@ -72,7 +72,7 @@ export function Options({value, total, first, last, onChange}: {value: number; t
   return <div className="pace-opts" role="radiogroup" aria-label={tr('New cards per day', 'Новых карточек в день')}>{first && zero(first)}
     {offered(total).map((n) => <button type="button" role="radio" key={n} data-tour={n === 5 ? "opt5" : undefined} aria-checked={!custom && value === n} onClick={() => { setCustom(false); onChange(n); }}><b>{n}</b><span>{seen(n)}</span></button>)}
     {custom ? <div className="own-n"><input autoFocus inputMode="numeric" maxLength={3} aria-label={tr('Custom number', 'Своё количество')} value={value || ''} onFocus={(e) => e.target.select()} onChange={(e) => { const x = Number(e.target.value.replace(/\D/g, '')); onChange(x, !x); }} />{value > 0 && <span>{seen(value)}</span>}</div>
-      : <button type="button" role="radio" aria-checked={false} onClick={() => { setCustom(true); onChange(15); }}><b>{tr('Custom', 'Свой вариант')}</b></button>}
+      : <button type="button" role="radio" aria-checked={false} onClick={() => { setCustom(true); onChange(15); }}><b>{tr('Custom', 'Другое')}</b></button>}
     {last && zero(last)}</div>;
 }
 const Sum = ({n, where}: {n: number; where: string}) => <><div className="pace-sum"><span>{tr('In total from all your decks', 'Всего по всем колодам')}</span><b>{aDay(n)}</b></div><p className="note">{tr(`You can always change this on the ${where} page.`, `Это можно изменить на странице ${where === 'deck' ? 'колоды' : 'папки'}.`)}</p></>;

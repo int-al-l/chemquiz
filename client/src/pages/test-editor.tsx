@@ -13,6 +13,9 @@ import {tr, useI18n} from '../i18n.tsx';
 import {Ask, Failed, IconButton, Main, Page, Pic, Second, Toggle, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {QuizImport} from './quiz-import.tsx';
 import {TestGame} from './test-play.tsx';
+import {ConflictWindow, EditingNow, useBase} from './group-parts.tsx';
+import {useSync} from '../sync.ts';
+import type {Mark} from '../sync.ts';
 import {problemText} from './test-problems.ts';
 import './tests.css';
 
@@ -37,10 +40,11 @@ export function TestEditor() {
   const {id} = useParams();
   const {user} = useSession();
   useHush(true);
+  const base = useBase();
   const l = useLoad(() => api<TestFull>(`/api/tests/${id}`), id!);
   if (!user) return <Navigate to={`/q/${id}`} replace />;
   if (!l.data) return <Page back="/quizzes" title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
-  if (!l.data.own) return <Navigate to={`/q/${id}`} replace />;
+  if (!l.data.edit) return <Navigate to={`${base}/q/${id}`} replace />;
   return <Editor key={id} test={l.data} />;
 }
 
@@ -48,10 +52,12 @@ type Change = Partial<TestQuestion> | ((q: TestQuestion) => Partial<TestQuestion
 type Content = Pick<TestFull, 'name'> & {questions: TestQuestion[]};
 type Status = 'saved' | 'wait' | 'failed';
 /** Sends the latest state after a short pause, one request at a time. */
-function useAutosave(id: string, data: Content) {
+function useAutosave(id: string, data: Content, on: boolean) {
   const [status, setStatus] = useState<Status>('saved');
   const now = useRef(data), sent = useRef(data);
   now.current = data;
+  // A quiz of a group is saved question by question, see useSync.
+  if (!on) sent.current = data;
   const running = useRef<Promise<boolean> | null>(null);
   const flush = useCallback((): Promise<boolean> => running.current ??= (async () => {
     while (sent.current !== now.current) {
@@ -82,13 +88,21 @@ function Editor({test}: {test: TestFull}) {
   const go = useNavigate();
   const loc = useLocation();
   const [params, setParams] = useSearchParams();
-  const [data, setData] = useState<Content>(() => ({name: test.name, questions: test.questions as TestQuestion[]}));
+  const [data, setData] = useState<Content>(() => ({name: test.name, questions: test.questions.length || !test.owned ? test.questions as TestQuestion[] : [question()]}));
   const [shown, setShown] = useState(test.public);
   const [gone, setGone] = useState<{q: TestQuestion; at: number} | null>(null);
   const [preview, setPreview] = useState(false);
   const [ask, setAsk] = useState(false);
   const [importing, setImporting] = useState(false);
-  const {status, flush} = useAutosave(test.id, data);
+  const base = useBase(), page = `${base}/q/${test.id}`;
+  const own = useAutosave(test.id, data, !test.owned);
+  const text = (q: TestQuestion) => ({id: q.id, text: q.text, image: q.image, photos: q.photos, missing: q.missing, explanation: q.explanation, answers: q.answers.map(({text, image, ok, description}) => ({text, image, ok, description}))});
+  const trimmed = (q: TestQuestion) => JSON.stringify({...text(q), text: q.text.trim(), explanation: q.explanation.trim(), answers: q.answers.map((a) => [a.text.trim(), a.image, a.ok, a.description.trim()])});
+  const shared = useSync<TestQuestion, {name: string}>({kind: 'quiz', id: test.id, on: test.owned, at: test.at, items: data.questions, extra: {name: data.name}, ordered: true,
+    setItems: (f) => setData((d) => ({...d, questions: f(d.questions)})), setExtra: (e) => setData((d) => ({...d, ...e})),
+    load: async () => { const t = await api<TestFull>(`/api/tests/${test.id}`); return {items: t.questions as TestQuestion[], extra: {name: t.name}, at: t.at}; },
+    version: (q) => q.v, key: trimmed, ready: (q, known) => known || !untouched(q), wire: (q, v) => ({q: text(q), v}), take: (_, theirs) => testQuestion(theirs as TestQuestion)});
+  const {status, flush} = test.owned ? shared : own;
   const {name, questions} = data;
   const ready = isReady(name, questions);
   const asked = Number(params.get('n'));
@@ -122,8 +136,8 @@ function Editor({test}: {test: TestFull}) {
   };
   const leave = async () => {
     // A quiz nobody has started to fill in is not kept.
-    if (!name.trim() && questions.every(untouched)) { await flush(); await api(`/api/tests/${test.id}`, 'DELETE', {}).catch(() => {}); return go('/quizzes', {replace: true}); }
-    if (await flush()) go(`/q/${test.id}`, {replace: true}); else setAsk(true);
+    if (!test.owned && !name.trim() && questions.every(untouched)) { await flush(); await api(`/api/tests/${test.id}`, 'DELETE', {}).catch(() => {}); return go('/quizzes', {replace: true}); }
+    if (await flush()) go(page, {replace: true}); else setAsk(true);
   };
   const show = async (on: boolean) => {
     setShown(on);
@@ -134,18 +148,19 @@ function Editor({test}: {test: TestFull}) {
   const noName = !name.trim() && questions.some((q) => !untouched(q));
   const title = <input className={wide ? 'test-name' : 'field strong'} aria-label={tr('Quiz name', 'Название квиза')} placeholder={tr('Quiz name', 'Название квиза')} aria-invalid={noName} autoFocus={!test.name && wide}
     maxLength={TEST_NAME} value={name} onChange={(e) => setData({...data, name: e.target.value})} />;
-  const toggle = <label className="show-in">{tr('Show in Explore', 'Показать в каталоге')}<Toggle label={tr('Show in Explore', 'Показать в каталоге')} checked={shown && ready} disabled={!ready} onChange={(v) => void show(v)} /></label>;
+  const toggle = (!test.owned || test.groups[0]?.role === 'owner') && <label className="show-in">{tr('Show in Explore', 'Показать в каталоге')}<Toggle label={tr('Show in Explore', 'Показать в каталоге')} checked={shown && ready} disabled={!ready} onChange={(v) => void show(v)} /></label>;
   const playable = questions.some((q) => !problemOf(q));
   const previewBtn = <Button className="preview-btn" view="outlined" size="xl" disabled={!playable} onClick={async () => { if (await flush()) setPreview(true); }}>{tr('Preview', 'Просмотр')}</Button>;
   const back = (f: () => void) => <IconButton className="back-button" label={tr('Back', 'Назад')} icon={ChevronLeft} onClick={f} />;
-  const list = <Questions list={questions} at={wide ? at : -1} open={open} move={move} />;
+  const list = <Questions list={questions} at={wide ? at : -1} open={open} move={move} skipped={test.owned} editing={shared.editing} />;
   const tools = <span className="acts"><IconButton label={tr('Copy question', 'Копировать вопрос')} icon={Copy} size={20} onClick={() => { if (!full) copy(); }} /><IconButton label={tr('Delete question', 'Удалить вопрос')} icon={Bin} size={20} onClick={drop} /></span>;
-  const form = at >= 0 && questions[at] && <Form key={questions[at].id} q={questions[at]} set={set} />;
+  const form = at >= 0 && questions[at] && <><EditingNow marks={shared.editing} item={questions[at].id} /><Form key={questions[at].id} q={questions[at]} set={set} /></>;
   const numbered = tr(`Question ${at + 1}`, `Вопрос ${at + 1}`);
   const extra = <>
     {gone && <div className="undo" role="status">{tr('Question deleted', 'Вопрос удалён')}<button type="button" onClick={undo}>{tr('Undo', 'Вернуть')}</button></div>}
     {importing && <QuizImport room={MAX_TEST_QUESTIONS - kept.length} onClose={() => setImporting(false)} onAdd={addAll} />}
-    <Ask open={ask} title={tr('Leave without saving?', 'Выйти без сохранения?')} note={tr('The last changes are not saved', 'Последние изменения не сохранены')} yes={tr('Leave', 'Выйти')} no={tr('Stay', 'Остаться')} onNo={() => setAsk(false)} onYes={() => go(`/q/${test.id}`, {replace: true})} />
+    <Ask open={ask} title={tr('Leave without saving?', 'Выйти без сохранения?')} note={tr('The last changes are not saved', 'Последние изменения не сохранены')} yes={tr('Leave', 'Выйти')} no={tr('Stay', 'Остаться')} onNo={() => setAsk(false)} onYes={() => go(page, {replace: true})} />
+    {shared.conflicts[0] && <ConflictWindow key={shared.conflicts[0].id} question c={shared.conflicts[0]} show={showQuestion} onChoose={(mine) => shared.resolve(shared.conflicts[0], mine)} />}
   </>;
   if (wide) return <div className="page test-editor">
     <header>{back(() => void leave())}{title}{saved}{toggle}{previewBtn}</header>
@@ -162,7 +177,8 @@ function Editor({test}: {test: TestFull}) {
 }
 
 /** The order is changed by dragging the handle, or with the arrow keys on it. */
-function Questions({list, at, open, move}: {list: TestQuestion[]; at: number; open: (i: number) => void; move: (from: number, to: number) => void}) {
+const showQuestion = (q: TestQuestion) => <>{q.image && <span className="mini"><Pic src={q.image} /></span>}<span className="grow"><b>{q.text || tr('New question', 'Новый вопрос')}</b>{q.answers.map((a, i) => <small key={i} className={a.ok ? 'ok' : ''}>{a.ok && <Icon data={Check} size={14} />}{q.photos ? a.image ? <img src={a.image} alt={a.description} /> : '—' : a.text || '—'}</small>)}{q.explanation && <small>{q.explanation}</small>}</span></>;
+function Questions({list, at, open, move, skipped, editing}: {skipped: boolean; editing: Mark[]; list: TestQuestion[]; at: number; open: (i: number) => void; move: (from: number, to: number) => void}) {
   const box = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{from: number; to: number; dy: number; h: number} | null>(null);
   const last = useRef(drag);
@@ -208,7 +224,7 @@ function Questions({list, at, open, move}: {list: TestQuestion[]; at: number; op
     return <div key={q.id} className={`test-row ${i === at ? 'on' : ''} ${drag?.from === i ? 'held' : ''}`} style={y === undefined ? undefined : {transform: `translateY(${y}px)`}}>
       <button type="button" className="grip" aria-label={tr(`Move question ${i + 1}`, `Переместить вопрос ${i + 1}`)} onPointerDown={(e) => grab(e, i)} onKeyDown={(e) => key(e, i)}><Icon data={Grip} size={16} /></button>
       <button type="button" className="to-question" aria-current={i === at ? 'true' : undefined} onClick={() => open(i)}><span className="n">{i + 1}</span>
-        <span className="grow"><b>{q.text.trim() || (q.image || q.missing ? tr('Image question', 'Вопрос с изображением') : tr('New question', 'Новый вопрос'))}</b>{problem && <small className="error">{problemText(problem, q)}</small>}</span><Icon className="phone-only" data={ChevronRight} size={18} /></button>
+        <span className="grow"><b>{q.text.trim() || (q.image || q.missing ? tr('Image question', 'Вопрос с изображением') : tr('New question', 'Новый вопрос'))}</b>{problem && <small className="error">{problemText(problem, q)}{skipped && `. ${tr('Skipped in games', 'В играх пропускается')}`}</small>}<EditingNow marks={editing} item={q.id} /></span><Icon className="phone-only" data={ChevronRight} size={18} /></button>
     </div>;
   })}</div>;
 }
@@ -256,7 +272,7 @@ function Form({q, set}: {q: TestQuestion; set: (o: Change, id?: string) => void}
   const about = (a: TestAnswer, i: number) => ANSWER_DESCRIPTIONS && <input className="field about" aria-label={tr('Description', 'Описание')} placeholder={tr('Description', 'Описание')} maxLength={Math.max(TEXT.description, a.description.length)} value={a.description} onChange={(e) => edit(i, {description: e.target.value})} />;
   const drop = (i: number) => <IconButton label={tr('Delete answer', 'Удалить вариант')} icon={Xmark} size={18} onClick={() => { if (busy !== 'answers') set({answers: q.answers.toSpliced(i, 1)}); }} />;
   const kinds: [boolean, string][] = [[false, tr('Text', 'Текст')], [true, tr('Images', 'Изображения')]];
-  return <div className="test-form">
+  return <div className="test-form" data-item={q.id}>
     {target !== undefined && <ImageSource image={target === 'question' ? q.image : target === 'add' ? undefined : q.answers[target]?.image}
       onClose={() => setTarget(undefined)}
       onUpload={() => {

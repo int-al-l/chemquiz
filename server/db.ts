@@ -120,5 +120,62 @@ export function openDb(file: string): DB {
   // Cards studied before there was experience count too.
   db.prepare(`INSERT INTO xp SELECT user_id, card_id, interval >= ? FROM progress WHERE true
     ON CONFLICT (user_id, card_id) DO UPDATE SET learned = MAX(learned, excluded.learned)`).run(LEARNED_DAYS);
+  // ---- groups and classes: one thing with a kind. A deck, a folder or a quiz belongs to a person or to a group.
+  db.exec(`
+  CREATE TABLE IF NOT EXISTS groups (
+    id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('group', 'class')),
+    join_role TEXT NOT NULL CHECK (join_role IN ('editor', 'member')), created_at INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS group_members (
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK (role IN ('owner', 'editor', 'member')), at INTEGER NOT NULL, PRIMARY KEY (group_id, user_id));
+  CREATE INDEX IF NOT EXISTS group_members_user ON group_members(user_id);
+  CREATE UNIQUE INDEX IF NOT EXISTS group_owner ON group_members(group_id) WHERE role = 'owner';
+  -- Decks and quizzes that stay with their author, and the group sees them as they are now.
+  CREATE TABLE IF NOT EXISTS group_shares (
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK (kind IN ('deck', 'quiz')), item_id TEXT NOT NULL,
+    at INTEGER NOT NULL, removed_at INTEGER, folder_id TEXT, PRIMARY KEY (group_id, kind, item_id));
+  CREATE INDEX IF NOT EXISTS group_shares_item ON group_shares(kind, item_id);
+  -- What a card was. version is empty for a text that lost to another one in a conflict.
+  CREATE TABLE IF NOT EXISTS card_history (
+    id INTEGER PRIMARY KEY, card_id TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    who TEXT NOT NULL, at INTEGER NOT NULL, version INTEGER, name TEXT NOT NULL, description TEXT NOT NULL, images TEXT NOT NULL);
+  CREATE INDEX IF NOT EXISTS card_history_card ON card_history(card_id, id);
+  -- The best result of a quiz played alone to the end, only for quizzes of classes.
+  CREATE TABLE IF NOT EXISTS quiz_results (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, test_id TEXT NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
+    correct INTEGER NOT NULL, total INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (user_id, test_id));
+  `);
+  const columns = (table: string) => db.pragma(`table_info(${table})`) as {name: string; notnull: number}[];
+  const add = (table: string, column: string, type: string) => { if (!columns(table).some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`); };
+  // A quiz had to have a person as its owner. The table is made anew with the same rows; ids stay.
+  if (columns('tests').find((c) => c.name === 'owner_id')!.notnull) {
+    db.pragma('foreign_keys = OFF');
+    db.transaction(() => {
+      db.exec(`CREATE TABLE tests_new (
+        id TEXT PRIMARY KEY, owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE, author TEXT NOT NULL, name TEXT NOT NULL,
+        source_id TEXT, public INTEGER NOT NULL DEFAULT 0, ready INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0,
+        questions TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE (owner_id, source_id));
+      INSERT INTO tests_new (rowid, id, owner_id, author, name, source_id, public, ready, total, questions, created_at, updated_at)
+        SELECT rowid, id, owner_id, author, name, source_id, public, ready, total, questions, created_at, updated_at FROM tests;
+      DROP TABLE tests;
+      ALTER TABLE tests_new RENAME TO tests;
+      CREATE INDEX tests_public ON tests(public, ready);`);
+      if ((db.pragma('foreign_key_check') as unknown[]).length) throw new Error('Quizzes could not be moved to the new table');
+    })();
+    db.pragma('foreign_keys = ON');
+  }
+  for (const table of ['decks', 'folders', 'tests']) {
+    add(table, 'group_id', 'TEXT REFERENCES groups(id)');
+    add(table, 'trashed_at', 'INTEGER');
+    db.exec(`CREATE INDEX IF NOT EXISTS ${table}_group ON ${table}(group_id) WHERE group_id IS NOT NULL`);
+  }
+  for (const table of ['decks', 'tests']) add(table, 'edited_by', 'INTEGER REFERENCES users(id) ON DELETE SET NULL');
+  add('tests', 'deleted', 'INTEGER NOT NULL DEFAULT 0');
+  // Questions without mistakes: a quiz of a group can be played as soon as there is one.
+  add('tests', 'good', 'INTEGER NOT NULL DEFAULT 0');
+  add('test_plays', 'test_id', 'TEXT');
+  add('cards', 'version', 'INTEGER NOT NULL DEFAULT 1');
+  add('cards', 'deleted_at', 'INTEGER');
+  add('cards', 'deleted_by', 'INTEGER REFERENCES users(id) ON DELETE SET NULL');
   return db;
 }

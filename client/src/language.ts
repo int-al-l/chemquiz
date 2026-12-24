@@ -17,13 +17,26 @@ export function labels(lang: Language) {
   const cards = (n: number, acc = false) => `${fmt(n)} ${t(n === 1 ? 'card' : 'cards', ruPlural(n, acc ? 'карточку' : 'карточка', 'карточки', 'карточек'))}`;
   const decks = (n: number, acc = false) => `${fmt(n)} ${t(n === 1 ? 'deck' : 'decks', ruPlural(n, acc ? 'колоду' : 'колода', 'колоды', 'колод'))}`;
   const questions = (n: number) => `${fmt(n)} ${t(n === 1 ? 'question' : 'questions', ruPlural(n, 'вопрос', 'вопроса', 'вопросов'))}`;
+  const people = (n: number) => `${fmt(n)} ${t(n === 1 ? 'member' : 'members', ruPlural(n, 'участник', 'участника', 'участников'))}`;
+  const students = (n: number) => `${fmt(n)} ${t(n === 1 ? 'student' : 'students', ruPlural(n, 'ученик', 'ученика', 'учеников'))}`;
+  /** Now, 5 minutes ago, yesterday, 20 Dec. */
+  const ago = (at: number, now = Date.now()) => {
+    const min = Math.floor((now - at) / 60_000), rel = new Intl.RelativeTimeFormat(lang, {numeric: 'auto'});
+    if (min < 1) return t('just now', 'только что');
+    if (min < 60) return rel.format(-min, 'minute');
+    const day = (x: number) => { const d = new Date(x); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000); }, days = day(now) - day(at);
+    if (!days) return rel.format(-Math.floor(min / 60), 'hour');
+    if (days === 1) return rel.format(-1, 'day');
+    const d = new Date(at);
+    return d.toLocaleDateString(t('en-GB', 'ru-RU'), {day: 'numeric', month: 'short', ...(d.getFullYear() === new Date(now).getFullYear() ? {} : {year: 'numeric'})});
+  };
   const errorText = (error: {message: string; status?: number}) => {
     const {message, status} = error;
     if (lang === 'en') return message;
     if (status === 413) return 'Слишком большой объём данных';
     return errors.get(message) ?? (status === 400 ? 'Проверьте введённые данные' : 'Что-то пошло не так');
   };
-  return {lang, t, cards, decks, questions, fmt, errorText};
+  return {lang, t, cards, decks, questions, people, students, ago, fmt, errorText};
 }
 
 const errors = new Map([
@@ -50,4 +63,13 @@ const errors = new Map([
   ['Already playing on another device', 'Вы уже играете на другом устройстве'],
   ['Name is taken', 'Это имя уже занято'],
   ['Choose another name', 'Выберите другое имя'],
+  ['Group not found', 'Группа не найдена'],
+  ['No group with this code', 'Группы с таким кодом нет'],
+  ['Too many tries. Wait a minute', 'Слишком много попыток. Подождите минуту'],
+  ['Only the owner can do this', 'Это может сделать только владелец'],
+  ['Only editors can do this', 'Это могут сделать только редакторы'],
+  ['Choose a new owner first', 'Сначала передайте группу другому владельцу'],
+  ['Person not found', 'Участник не найден'],
+  ['Card not found', 'Карточка не найдена'],
+  ['Enter a name', 'Введите название'],
 ]);

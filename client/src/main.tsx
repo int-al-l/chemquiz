@@ -1,7 +1,7 @@
 import {GuideProvider} from './guide.tsx';
 import {lazy, Suspense, useCallback, useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {BrowserRouter, Navigate, Route, Routes} from 'react-router-dom';
+import {BrowserRouter, Navigate, Outlet, Route, Routes} from 'react-router-dom';
 import {ThemeProvider} from '@gravity-ui/uikit';
 import '@fontsource-variable/inter/index.css'; // served by the site itself, no requests to Google
 import '@gravity-ui/uikit/styles/styles.css';
@@ -18,6 +18,9 @@ import {Browse, Deck, Decks, DecksFrame} from './pages/decks.tsx';
 import {Test, Tests, TestsFrame} from './pages/tests.tsx';
 import {NewTest, TestEditor} from './pages/test-editor.tsx';
 import {Changes, Folder} from './pages/folders.tsx';
+import {Group, Groups, GroupsFrame, JoinPage} from './pages/groups.tsx';
+import {Toast} from './toast.tsx';
+import {BackInFrame} from './ui.tsx';
 import {NewAvatar, NewLevel} from './pages/avatars.tsx';
 import {Study} from './pages/study.tsx';
 import {Play} from './pages/play.tsx';
@@ -61,6 +64,9 @@ function App() {
       <Route element={<DecksFrame />}><Route path="/decks" element={<Decks />} /><Route path="/decks/mine" element={<Decks only="mine" />} /><Route path="/decks/explore" element={<Decks only="explore" />} />
       <Route path="/d/:id" element={<Deck />} /><Route path="/d/:id/cards/:n" element={<Browse />} /><Route path="/f/:id" element={<Folder />} /><Route path="/f/:id/changes" element={<Changes />} /></Route>
       <Route element={<TestsFrame />}><Route path="/quizzes" element={<Tests />} /><Route path="/q/:id" element={<Test />} /></Route>
+      <Route element={<GroupsFrame />}><Route path="/groups" element={<Groups />} /><Route path="/groups/:g" element={<Group />} />
+        <Route element={<BackInFrame.Provider value><Outlet /></BackInFrame.Provider>}><Route path="/groups/:g/d/:id" element={<Deck />} /><Route path="/groups/:g/d/:id/cards/:n" element={<Browse />} /><Route path="/groups/:g/f/:id" element={<Folder />} /><Route path="/groups/:g/q/:id" element={<Test />} /></Route></Route>
+      <Route path="/groups/:g/d/:id/edit" element={editor} /><Route path="/groups/:g/q/:id/edit" element={<TestEditor />} /><Route path="/g/:code" element={<JoinPage />} />
       <Route path="/quizzes/new" element={<NewTest />} /><Route path="/q/:id/edit" element={<TestEditor />} />
       <Route path="/f/:id/new-cards" element={<EachDeck />} /><Route path="/d/lab-glassware" element={<Navigate to="/f/lab-glassware" replace />} /><Route path="/d/:id/edit" element={editor} /><Route path="/new" element={editor} />
       <Route path="/study" element={<Study />} /><Route path="/play" element={<Play />} />
@@ -68,7 +74,7 @@ function App() {
       <Route path="/d/element-names/play/chgk" element={<Navigate to="/q/element-names" replace />} />
       <Route path="/multiplayer" element={<Home multiplayer />} /><Route path="/join" element={<Home multiplayer />} /><Route path="/join/:pin" element={<Join />} />
       <Route path="/host" element={<Host />} /><Route path="/host/:pin" element={<Board />} /><Route path="*" element={<NotFound />} />
-    </Routes></GuideProvider>
+    </Routes></GuideProvider><Toast />
     {s.user && s.fresh.length > 0 && <NewAvatar keys={s.fresh} wait={quiet > 0 || !!s.newLevel} onClose={() => setS((x) => ({...x!, fresh: []}))} />}
     {s.user && !!s.newLevel && <NewLevel {...s.newLevel} wait={quiet > 0} onClose={() => setS((x) => ({...x!, newLevel: null}))} />}</SessionCtx.Provider>;
 }

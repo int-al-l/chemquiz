@@ -1,4 +1,5 @@
 import type {DB} from './db.ts';
+import {GROUP_DECKS, OPEN_DECK} from './access.ts';
 import {makePlan} from './pace.ts';
 import type {Plan} from './pace.ts';
 import {XP_FIRST, XP_LEARNED} from '../shared/level.ts';
@@ -19,9 +20,10 @@ export type Kind = 'forgot' | 'learn' | 'review' | 'new';
 const kindOf = (r: Row, day: number): Kind => (!r.state ? 'new' : r.again_day !== day ? 'review' : r.intro_day === day ? 'learn' : 'forgot');
 
 export const myDeckIds = (db: DB, userId: number) =>
-  (db.prepare(`SELECT id FROM decks WHERE owner_id = ? AND deleted = 0
-    UNION SELECT deck_id FROM saved WHERE user_id = ?
-    UNION SELECT deck_id FROM saved_folder_decks WHERE user_id = ?`).all(userId, userId, userId) as {id: string}[]).map((r) => r.id);
+  (db.prepare(`SELECT id FROM decks WHERE owner_id = @u AND deleted = 0
+    UNION SELECT d.id FROM saved s JOIN decks d ON d.id = s.deck_id WHERE s.user_id = @u AND ${OPEN_DECK}
+    UNION SELECT d.id FROM saved_folder_decks s JOIN decks d ON d.id = s.deck_id WHERE s.user_id = @u AND ${OPEN_DECK}
+    UNION ${GROUP_DECKS}`).all({u: userId}) as {id: string}[]).map((r) => r.id);
 
 export const planOf = (db: DB, u: User, day = dayOf(Date.now(), u.tz)) => makePlan(db, u, day, myDeckIds(db, u.id));
 /** Exactly n more new cards today, however many of the daily numbers have been used. */
@@ -31,7 +33,7 @@ export function addNew(db: DB, u: User, n: number) {
 }
 
 const rowsOf = (db: DB, userId: number, deckId: string) => db.prepare(`SELECT c.*, p.state, p.due_day, p.interval, p.again_day, p.intro_day
-  FROM cards c LEFT JOIN progress p ON p.card_id = c.id AND p.user_id = ? WHERE c.deck_id = ? ORDER BY c.position`).all(userId, deckId) as Row[];
+  FROM cards c LEFT JOIN progress p ON p.card_id = c.id AND p.user_id = ? WHERE c.deck_id = ? AND c.deleted_at IS NULL ORDER BY c.position, c.rowid`).all(userId, deckId) as Row[];
 
 /** Cards of one deck for today: the most urgent reviews, then new cards spread evenly between them. */
 function pick(rows: Row[], day: number, left: number) {
@@ -87,10 +89,10 @@ function nextDay(db: DB, u: User, day: number) {
   const plan = planOf(db, u, day + 1), ids = [...plan.active];
   if (!ids.length) return null;
   let fresh = 0;
-  const unseen = db.prepare('SELECT COUNT(*) c FROM cards c LEFT JOIN progress p ON p.card_id = c.id AND p.user_id = ? WHERE c.deck_id = ? AND p.card_id IS NULL');
+  const unseen = db.prepare('SELECT COUNT(*) c FROM cards c LEFT JOIN progress p ON p.card_id = c.id AND p.user_id = ? WHERE c.deck_id = ? AND c.deleted_at IS NULL AND p.card_id IS NULL');
   for (const id of ids) { const n = Math.min(plan.room(id), (unseen.get(u.id, id) as {c: number}).c); plan.take(id, n); fresh += n; }
   const due = db.prepare(`SELECT MAX(p.due_day, ?) d, COUNT(*) c FROM progress p JOIN cards c ON c.id = p.card_id
-    WHERE p.user_id = ? AND c.deck_id IN (${ids.map(() => '?').join(',')}) GROUP BY d ORDER BY d LIMIT 1`).get(day + 1, u.id, ...ids) as {d: number; c: number} | undefined;
+    WHERE p.user_id = ? AND c.deleted_at IS NULL AND c.deck_id IN (${ids.map(() => '?').join(',')}) GROUP BY d ORDER BY d LIMIT 1`).get(day + 1, u.id, ...ids) as {d: number; c: number} | undefined;
   if (fresh) return {inDays: 1, cards: fresh + (due?.d === day + 1 ? due.c : 0)};
   return due ? {inDays: due.d - day, cards: due.c} : null;
 }

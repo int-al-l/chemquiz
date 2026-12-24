@@ -12,6 +12,7 @@ export interface TestAnswer {text: string; image: string; ok: boolean; descripti
 export interface TestQuestion {
   id: string; text: string; image: string; photos: boolean; answers: TestAnswer[]; explanation: string;
   /** The name of a photo that was in a table but could not be found or loaded. */ missing: string;
+  /** The version of a question in a quiz of a group; personal quizzes do without it. */ v?: number;
 }
 export const testAnswer = (o: Partial<TestAnswer> = {}): TestAnswer => ({text: '', image: '', ok: false, description: '', ...o});
 export const testQuestion = (o: Partial<TestQuestion> & {id: string}): TestQuestion => ({text: '', image: '', photos: false, answers: [], explanation: '', missing: '', ...o});

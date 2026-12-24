@@ -84,7 +84,7 @@ function PlayCards({tabs}: {tabs: ReactNode}) {
   const asked = p.get('decks'), askedFolder = p.get('folder');
   // A deck or a folder opened by link is in neither list, so it is loaded on its own.
   const extra = useLoad(async (): Promise<{decks: DeckBrief[]; folder?: FolderBrief}> => {
-    if (askedFolder) { const f = await api<FolderFull>(`/api/folders/${askedFolder}`).catch(() => null); return f ? {decks: f.decks, folder: {...f, update: false, decks: f.decks.map((d) => d.id)}} : {decks: []}; }
+    if (askedFolder) { const f = await api<FolderFull>(`/api/folders/${askedFolder}`).catch(() => null); return f ? {decks: f.decks, folder: {...f, group: f.group?.name, update: false, decks: f.decks.map((d) => d.id)}} : {decks: []}; }
     const d = asked ? await api<DeckFull>(`/api/decks/${asked.split(',')[0]}`).catch(() => null) : null;
     return {decks: d ? [d] : []};
   }, `${asked}/${askedFolder}/${currentLabels().lang}`);

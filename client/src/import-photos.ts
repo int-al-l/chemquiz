@@ -1,43 +1,32 @@
 import {unzipSync, strFromU8} from 'fflate';
 
 const image = /\.(png|jpe?g|webp|gif|avif|bmp)$/i;
-const key = (name: string) => name.trim().replaceAll('\\', '/').normalize('NFC').toLowerCase();
-export type Photos = Map<string, File | null>;
+export const photoKey = (name: string) => name.trim().replaceAll('\\', '/').normalize('NFC').toLowerCase();
+export type Photos = Map<string, File>;
 
-function unpack(bytes: ArrayBuffer, workbook: boolean) {
+/** Only what a table needs: its markup and its pictures. */
+function unpack(bytes: ArrayBuffer) {
   let total = 0, count = 0;
   if (bytes.byteLength > 100 * 1024 ** 2) throw Error('Archive too large');
   return unzipSync(new Uint8Array(bytes), {filter: ({name, originalSize}) => {
-    if (/(^|[\\/])(__MACOSX|\.)/.test(name)) return false;
-    if (workbook ? !/^xl\//i.test(name) || !(/\.(xml|rels)$/i.test(name) || image.test(name)) : !image.test(name)) return false;
+    if (!/^xl\//i.test(name) || !(/\.(xml|rels)$/i.test(name) || image.test(name))) return false;
     total += originalSize;
     if (++count > 3000 || total > 150 * 1024 ** 2) throw Error('Archive too large');
     return true;
   }});
 }
-function photo(bytes: Uint8Array, name: string) {
+export function photo(bytes: Uint8Array, name: string) {
   const ext = name.split('.').pop()!.toLowerCase();
   return new File([new Uint8Array(bytes)], name, {type: 'image/' + (ext === 'jpg' ? 'jpeg' : ext)});
 }
 
-export async function zipPhotos(file: File): Promise<Photos> {
-  const photos: Photos = new Map();
-  for (const [path, data] of Object.entries(unpack(await file.arrayBuffer(), false))) {
-    const name = key(path), base = name.split('/').pop()!;
-    const f = photo(data, base);
-    for (const id of new Set([name, base])) photos.set(id, photos.has(id) ? null : f);
-  }
-  if (!photos.size) throw Error('No pictures');
-  return photos;
-}
-
 export function matchPhoto(photos: Photos, name: string) {
-  return photos.get(key(name));
+  return photos.get(photoKey(name));
 }
 
 // Excel stores floating pictures in drawing anchors and in-cell pictures in rich values.
 export function workbookPhotos(bytes: ArrayBuffer, rows: unknown[][], column = 2): Photos {
-  const files = unpack(bytes, true);
+  const files = unpack(bytes);
   const photos: Photos = new Map();
   const xml = (path: string) => files[path] ? new DOMParser().parseFromString(strFromU8(files[path]), 'application/xml') : undefined;
   const nodes = (root: Document | Element | undefined, tag: string) => Array.from(root?.getElementsByTagNameNS('*', tag) ?? []);
@@ -57,7 +46,7 @@ export function workbookPhotos(bytes: ArrayBuffer, rows: unknown[][], column = 2
     const name = 'Excel-' + (row + 1) + '-' + path.split('/').pop();
     while (rows[row].length < column) rows[row].push('');
     rows[row][column] = name;
-    photos.set(key(name), photo(files[path], name));
+    photos.set(photoKey(name), photo(files[path], name));
   }
   const book = 'xl/workbook.xml';
   const sheet = relations(book).get(ref(nodes(xml(book), 'sheet')[0])) ?? 'xl/worksheets/sheet1.xml';

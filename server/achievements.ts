@@ -22,7 +22,7 @@ export function achievements(db: DB) {
   const games = count('SELECT COUNT(*) n FROM games WHERE user_id = ? AND hosted = 0');
   const hosted = count('SELECT COUNT(*) n FROM games WHERE user_id = ? AND hosted = 1 AND players >= ?');
   const wins = count('SELECT COUNT(*) n FROM games WHERE user_id = ? AND hosted = 0 AND place = 1 AND score > 0 AND players >= ?');
-  const biggest = count('SELECT MAX(c) n FROM (SELECT COUNT(*) c FROM cards c JOIN decks d ON d.id = c.deck_id WHERE d.owner_id = ? AND d.deleted = 0 GROUP BY d.id)');
+  const biggest = count('SELECT MAX(c) n FROM (SELECT COUNT(*) c FROM cards c JOIN decks d ON d.id = c.deck_id WHERE d.owner_id = ? AND d.deleted = 0 AND c.deleted_at IS NULL GROUP BY d.id)');
   const learned = count('SELECT COUNT(*) n FROM progress WHERE user_id = ? AND interval >= ?');
   /** Days of Study in a row: the longest run ever and the one that still goes on. */
   const runs = (u: User) => {

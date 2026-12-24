@@ -1,0 +1,107 @@
+// What decks, folders and quizzes of groups have on their own pages: who edits now, the history of a card, deleted cards, moving, giving.
+import {Fragment, createContext, useEffect, useState} from 'react';
+import type {ReactNode} from 'react';
+import {useLocation} from 'react-router-dom';
+import {Icon} from '@gravity-ui/uikit';
+import {api} from '../api.ts';
+import type {Card, GroupFull, Place} from '../api.ts';
+import {currentLabels, tr} from '../i18n.tsx';
+import {Lock} from '../icons.ts';
+import type {Conflict, Mark} from '../sync.ts';
+import {say} from '../toast.tsx';
+import {Avatar, Failed, FolderIcon, Main, Panel, Pic, Toggle, Waiting, useLoad} from '../ui.tsx';
+
+/** Inside Groups the links of decks, folders and quizzes stay there: /groups/x/d/y. Elsewhere it is an empty string. */
+export const baseOf = (path: string) => /^\/groups\/[^/]+(?=\/)/.exec(path)?.[0] ?? '';
+export const useBase = () => baseOf(useLocation().pathname);
+/** On a computer the list of groups is on the left. It is asked again when something in it changes. */
+export const GroupList = createContext<{again: () => void} | null>(null);
+
+export const isClass = (p: {kind: string}) => p.kind === 'class';
+export const roleName = (kind: string, role: string) => (role === 'owner' ? tr('Owner', 'Владелец') : role === 'editor' ? tr('Editor', 'Редактор') : kind === 'class' ? tr('Student', 'Ученик') : tr('Member', 'Участник'));
+export const editedBy = (d: {editedBy?: {name: string; you: boolean}; at: number}) => d.editedBy && tr(`edited by ${d.editedBy.you ? 'you' : d.editedBy.name}, ${currentLabels().ago(d.at)}`, `${d.editedBy.you ? 'ваша правка' : `правка: ${d.editedBy.name}`}, ${currentLabels().ago(d.at)}`);
+
+export function EditingNow({marks, item}: {marks: Mark[]; item: string}) {
+  const list = marks.filter((m) => m.item === item);
+  if (!list.length) return null;
+  const names = [...new Set(list.map((m) => m.name))].join(', ');
+  return <span className="editing-now"><Avatar n={list[0].avatar} size={22} /><span>{list.length > 1 ? tr(`${names} are editing`, `Правят: ${names}`) : tr(`${names} is editing`, `Правит ${names}`)}</span></span>;
+}
+export const OnlyAuthor = ({name}: {name: string}) => <span className="only-author"><Icon data={Lock} size={16} />{tr(`Only ${name} can edit`, `Править может только ${name}`)}</span>;
+
+const failed = (e: unknown) => say(currentLabels().errorText(e as Error));
+/** Runs something that can fail and says so at the bottom. */
+export const run = async (f: () => Promise<unknown>) => { try { await f(); return true; } catch (e) { failed(e); return false; } };
+
+const CardText = ({c}: {c: Pick<Card, 'name' | 'description' | 'images'>}) => <>{c.images[0] && <span className="mini"><Pic src={c.images[0]} /></span>}<span className="grow"><b>{c.name || tr('No name', 'Без названия')}</b>{c.description && <small>{c.description}</small>}</span></>;
+
+interface Entry {id: number; who: string; you: boolean; avatar: number; at: number; now: boolean; name: string; description: string; images: string[]}
+export function History({card, onClose, onDone}: {card: string; onClose: () => void; onDone: () => void}) {
+  const l = useLoad(() => api<{list: Entry[]}>(`/api/cards/${card}/history`), card);
+  const [busy, setBusy] = useState(false);
+  const restore = async (id: number) => { setBusy(true); if (await run(() => api(`/api/cards/${card}/history/${id}`, 'POST', {}))) { say(tr('Restored', 'Восстановлено')); onDone(); } setBusy(false); };
+  return <Panel open tall kind="group-window" title={tr('History', 'История')} onClose={onClose}>{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} />
+    : <div className="group-rows">{l.data.list.map((h) => <div className="group-row" key={h.id}><Avatar n={h.avatar} size={40} /><span className="grow"><b>{h.you ? tr('You', 'Вы') : h.who}, {currentLabels().ago(h.at)}</b>
+      <span className="was">{h.images[0] && <span className="mini"><Pic src={h.images[0]} /></span>}<small>{[h.name, h.description].filter(Boolean).join('. ')}</small></span></span>
+      {h.now ? <span className="draft">{tr('Current', 'Сейчас')}</span> : <button type="button" className="link" disabled={busy} onClick={() => void restore(h.id)}>{tr('Restore', 'Вернуть')}</button>}</div>)}</div>}</Panel>;
+}
+
+interface Gone extends Card {at: number; by: string | null; you: boolean}
+export function DeletedCards({deck, onClose, onDone}: {deck: string; onClose: () => void; onDone: () => void}) {
+  const l = useLoad(() => api<{cards: Gone[]}>(`/api/decks/${deck}/deleted`), deck);
+  const restore = async (id: string) => { if (await run(() => api(`/api/cards/${id}/restore`, 'POST', {}))) { l.again(); onDone(); } };
+  return <Panel open tall kind="group-window" title={tr('Deleted cards', 'Удалённые карточки')} onClose={onClose}>{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} />
+    : !l.data.cards.length ? <div className="center"><h2>{tr('No deleted cards', 'Удалённых карточек нет')}</h2></div>
+      : <><div className="group-rows">{l.data.cards.map((c) => <div className="group-row" key={c.id}>{c.images[0] && <span className="mini"><Pic src={c.images[0]} /></span>}<span className="grow"><b>{c.name || c.description || tr('No name', 'Без названия')}</b>
+        <small>{c.you ? tr(`Deleted by you, ${currentLabels().ago(c.at)}`, `Вы удалили ${currentLabels().ago(c.at)}`) : tr(`Deleted by ${c.by ?? '—'}, ${currentLabels().ago(c.at)}`, `Удаление: ${c.by ?? '—'}, ${currentLabels().ago(c.at)}`)}</small></span>
+        <button type="button" className="link" onClick={() => void restore(c.id)}>{tr('Restore', 'Вернуть')}</button></div>)}</div><p className="note">{tr('Kept for 30 days', 'Хранятся 30 дней')}</p></>}</Panel>;
+}
+
+/** Two versions of the same card or question. */
+export function ConflictWindow<T>({c, show, question, onChoose}: {c: Conflict<T>; show: (t: T) => ReactNode; question?: boolean; onChoose: (mine: boolean) => void}) {
+  const [mine, setMine] = useState(true);
+  const who = c.by ?? tr('Somebody', 'Кто-то');
+  const title = c.theirs ? (question ? tr(`${who} changed this question too`, `${who}: этот вопрос тоже изменён`) : tr(`${who} changed this card too`, `${who}: эта карточка тоже изменена`))
+    : question ? tr('This question was deleted', 'Этот вопрос удалён') : c.by ? tr(`${who} deleted this card`, `${who}: карточка удалена`) : tr('This card was deleted', 'Эта карточка удалена');
+  const option = (v: boolean, name: string, body: ReactNode) => <button type="button" className="version" role="radio" aria-checked={mine === v} onClick={() => setMine(v)}><b>{name}</b><span>{body}</span></button>;
+  return <Panel open kind="group-window conflict" title={title} onClose={() => {}} foot={<Main onClick={() => onChoose(mine)}>{c.theirs || mine ? tr('Keep this version', 'Оставить эту версию') : tr('Delete', 'Удалить')}</Main>}>
+    <div className="versions" role="radiogroup" aria-label={title}>{option(true, tr('Your version', 'Ваша версия'), show(c.mine))}
+      {c.theirs ? option(false, tr(`${who}’s version`, `Версия: ${who}`), show(c.theirs)) : option(false, tr('Leave it deleted', 'Оставить удалённым'), null)}</div></Panel>;
+}
+export const showCard = (c: Pick<Card, 'name' | 'description' | 'images'>) => <CardText c={c} />;
+
+export function MoveInGroup({group, deck, onClose, onDone}: {group: string; deck: string; onClose: () => void; onDone: () => void}) {
+  const l = useLoad(() => api<GroupFull>(`/api/groups/${group}`), group);
+  const now = l.data?.folders.find((f) => f.decks.includes(deck))?.id ?? null;
+  const [v, setV] = useState<string | null>(null);
+  useEffect(() => { if (l.data) setV(now); }, [l.data]);
+  const row = (id: string | null, name: string, icon?: number | string) => <label className="pick-row" key={id ?? ''}>{id && <FolderIcon icon={icon} />}<span className="grow"><b>{name}</b></span><input type="radio" name="folder" checked={v === id} onChange={() => setV(id)} /></label>;
+  const save = async () => { if (v === now || await run(() => api(`/api/groups/${group}/decks/${deck}/folder`, 'PUT', {folder: v}))) onDone(); };
+  return <Panel open title={tr('Move to folder', 'Переместить в папку')} onClose={onClose} foot={<Main disabled={!l.data} onClick={() => void save()}>{tr('Done', 'Готово')}</Main>}>
+    {l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <div className="rows" role="radiogroup" aria-label={tr('Folder', 'Папка')}>{row(null, tr('No folder', 'Без папки'))}{l.data.folders.map((f) => row(f.id, f.name, f.icon))}</div>}</Panel>;
+}
+
+const named = (p: Place, many: boolean, group: string, cls: string) => (many ? `${isClass(p) ? cls : group} «${p.name}»` : isClass(p) ? cls : group);
+/** Lines of the menu "⋯" for something shown to groups by this person. */
+export function OwnerLines({kind, id, places, onClose, onDone}: {kind: 'deck' | 'quiz'; id: string; places: Place[]; onClose: () => void; onDone: () => void}) {
+  const many = places.length > 1;
+  return <>{places.map((p) => <Fragment key={p.id}>
+    {p.role !== 'member' && <button type="button" onClick={async () => { onClose(); if (await run(() => api(`/api/groups/${p.id}/add`, 'POST', {kind, item: id, give: true}))) { say(tr('All editors can edit now', 'Теперь править могут все редакторы')); onDone(); } }}>{tr(`Give to the ${named(p, many, 'group', 'class')}`, `Передать ${named(p, many, 'группе', 'классу')}`)}</button>}
+    <button type="button" className="danger" onClick={() => { onClose(); void takeOut(p, kind, id, onDone); }}>{tr(`Remove from the ${named(p, many, 'group', 'class')}`, `Убрать из ${named(p, many, 'группы', 'класса')}`)}</button></Fragment>)}</>;
+}
+/** Takes something out of the group, or deletes what belongs to it, and lets it be brought back. */
+export async function takeOut(p: {id: string}, kind: 'deck' | 'quiz' | 'folder', id: string, then: () => void, text = tr('Removed', 'Убрано')) {
+  const url = `/api/groups/${p.id}/items/${kind}/${id}`;
+  if (!await run(() => api(url, 'DELETE', {}))) return;
+  then();
+  say(text, () => run(() => api(`${url}/restore`, 'POST', {})).then((ok) => { if (ok) dispatchEvent(new Event('groups-changed')); }));
+}
+/** Pages that show materials ask for them again after Undo. */
+export function useGroupsChanged(f: () => void) {
+  useEffect(() => { addEventListener('groups-changed', f); return () => removeEventListener('groups-changed', f); });
+}
+/** A line with a switch inside the menu: only for the owner of the group. */
+export function ExploreLine({url, on, disabled, onChange, again}: {url: string; on: boolean; disabled?: boolean; onChange: (v: boolean) => void; again: () => void}) {
+  const label = tr('Show in Explore', 'Показывать в каталоге');
+  return <label className="explore-line"><span>{label}</span><Toggle label={label} checked={on} disabled={disabled} onChange={async (v) => { onChange(v); if (!await run(() => api(`${url}/public`, 'PUT', {public: v}))) again(); }} /></label>;
+}

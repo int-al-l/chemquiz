@@ -4,12 +4,14 @@ import {localFolder} from './catalog.ts';
 import {randomBytes} from 'node:crypto';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
 import type {DB} from './db.ts';
+import {FOR_ALL, IN_FOLDER, OPEN_DECK, OPEN_FOLDER} from './access.ts';
+import type {Access, Place} from './access.ts';
 import {dropFolderDecks, setDeckPace, setFolderPace} from './pace.ts';
 import {deckStats, planOf} from './study.ts';
 import type {User} from './study.ts';
 
 import {iconSchema} from './icon.ts';
-export interface Folder {icon: string | number; id: string; owner_id: number | null; author: string; name: string; public: number; deleted: number}
+export interface Folder {icon: string | number; id: string; owner_id: number | null; author: string; name: string; public: number; deleted: number; group_id: string | null}
 export interface Brief {id: string; name: string; icon: number | string; total: number}
 interface Tools {
   need: (req: FastifyRequest, reply: FastifyReply) => User | null;
@@ -19,36 +21,41 @@ interface Tools {
 }
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
-export function folderStore(db: DB) {
+export function folderStore(db: DB, groups: Access) {
   const ids = (sql: string) => { const q = db.prepare(sql); return (...p: unknown[]) => (q.all(...p) as {id: string}[]).map((r) => r.id); };
   const row = (id: string) => db.prepare('SELECT * FROM folders WHERE id = ?').get(id) as Folder | undefined;
   const saved = (u: User | null, id: string) => !!u && !!db.prepare('SELECT 1 FROM saved_folders WHERE user_id = ? AND folder_id = ?').get(u.id, id);
   /** Decks in the folder now. A deleted deck is there only for those who have it. */
-  const now = ids(`SELECT f.deck_id id FROM folder_decks f JOIN decks d ON d.id = f.deck_id WHERE f.folder_id = @folder AND (d.deleted = 0
-    OR EXISTS (SELECT 1 FROM saved s WHERE s.user_id = @user AND s.deck_id = d.id) OR EXISTS (SELECT 1 FROM saved_folder_decks s WHERE s.user_id = @user AND s.deck_id = d.id)) ORDER BY f.position, f.rowid`);
-  const current = (id: string, u: User | null) => now({folder: id, user: u?.id ?? 0});
-  const accepted = ids('SELECT deck_id id FROM saved_folder_decks WHERE user_id = ? AND folder_id = ? ORDER BY position, rowid');
+  const now = ids(`SELECT x.deck_id id FROM folder_decks x JOIN decks d ON d.id = x.deck_id JOIN folders f ON f.id = x.folder_id WHERE x.folder_id = @folder AND (d.deleted = 0
+    OR EXISTS (SELECT 1 FROM saved s WHERE s.user_id = @u AND s.deck_id = d.id) OR EXISTS (SELECT 1 FROM saved_folder_decks s WHERE s.user_id = @u AND s.deck_id = d.id))
+    AND ${OPEN_DECK} AND ${IN_FOLDER} ORDER BY x.position, x.rowid`);
+  const current = (id: string, u: User | null) => now({folder: id, u: u?.id ?? 0});
+  const kept = ids(`SELECT d.id FROM saved_folder_decks x JOIN decks d ON d.id = x.deck_id WHERE x.user_id = @u AND x.folder_id = @folder AND ${OPEN_DECK} ORDER BY x.position, x.rowid`);
+  const accepted = (userId: number, folder: string) => kept({u: userId, folder});
+  /** The folder belongs to a group of this person. They see it as it is now and do not save it. */
+  const member = (f: Folder, u: User | null) => !!groups.role(f.group_id, u?.id);
   /** What this person has in the folder. */
-  const decks = (f: Folder, u: User | null) => (u && saved(u, f.id) ? accepted(u.id, f.id) : current(f.id, u));
+  const decks = (f: Folder, u: User | null) => (u && !member(f, u) && saved(u, f.id) ? accepted(u.id, f.id) : current(f.id, u));
   const update = (f: Folder, u: User) => !f.deleted && !same(accepted(u.id, f.id), current(f.id, u));
   const accept = (userId: number, id: string, list: string[]) => {
     db.prepare('DELETE FROM saved_folder_decks WHERE user_id = ? AND folder_id = ?').run(userId, id);
     const ins = db.prepare('INSERT INTO saved_folder_decks (user_id, folder_id, deck_id, position) VALUES (?,?,?,?)');
     list.forEach((d, i) => ins.run(userId, id, d, i));
   };
-  const mine = (u: User) => (db.prepare(`SELECT * FROM folders WHERE (owner_id = @u AND deleted = 0) OR id IN (SELECT folder_id FROM saved_folders WHERE user_id = @u)
-    ORDER BY name COLLATE NOCASE, id`).all({u: u.id}) as Folder[]).map((f) => {
+  const mine = (u: User) => (db.prepare(`SELECT * FROM folders f WHERE ((owner_id = @u AND deleted = 0) OR id IN (SELECT folder_id FROM saved_folders WHERE user_id = @u)
+    OR (deleted = 0 AND group_id IN (SELECT group_id FROM group_members WHERE user_id = @u)))
+    AND ${OPEN_FOLDER} ORDER BY name COLLATE NOCASE, id`).all({u: u.id}) as Folder[]).map((f) => {
     const own = f.owner_id === u.id;
-    return {id: f.id, icon: f.icon, name: f.name, author: f.author, own, update: !own && update(f, u), decks: decks(f, u)};
+    return {id: f.id, icon: f.icon, name: f.name, author: f.author, own, group: groups.places('folder', f, u.id)[0]?.name, update: !own && !member(f, u) && update(f, u), decks: decks(f, u)};
   });
   /** Folders of Explore, the most saved first; empty ones are not shown. */
   const explore = (u: User | null) => (db.prepare(`SELECT f.*, (SELECT COUNT(*) FROM saved_folders s WHERE s.folder_id = f.id) n FROM folders f
-    WHERE f.public = 1 AND f.deleted = 0 ORDER BY n DESC, f.created_at`).all() as Folder[]).filter((f) => !u || (f.owner_id !== u.id && !saved(u, f.id)))
+    WHERE f.public = 1 AND f.deleted = 0 ORDER BY n DESC, f.created_at`).all() as Folder[]).filter((f) => !u || (f.owner_id !== u.id && !member(f, u) && !saved(u, f.id)))
     .map((f) => ({id: f.id, icon: f.icon, name: f.name, author: f.author, own: false, update: false, decks: current(f.id, u)})).filter((f) => f.decks.length);
   /** Is the deck shown to everybody inside a folder of Explore? */
-  const inPublic = (deck: string) => !!db.prepare('SELECT 1 FROM folder_decks x JOIN folders f ON f.id = x.folder_id WHERE x.deck_id = ? AND f.public = 1 AND f.deleted = 0').get(deck);
+  const inPublic = (deck: string) => !!db.prepare('SELECT 1 FROM folder_decks x JOIN folders f ON f.id = x.folder_id JOIN decks d ON d.id = x.deck_id WHERE x.deck_id = ? AND f.public = 1 AND f.deleted = 0 AND ' + FOR_ALL).get(deck);
   /** Only own decks and decks saved one by one can be put into own folders. */
-  const movable = (u: User, deck: string) => !!db.prepare('SELECT 1 FROM decks WHERE id = @d AND owner_id = @u AND deleted = 0 UNION SELECT 1 FROM saved WHERE user_id = @u AND deck_id = @d').get({d: deck, u: u.id});
+  const movable = (u: User, deck: string) => !!db.prepare('SELECT 1 FROM decks WHERE id = @d AND owner_id = @u AND deleted = 0 UNION SELECT 1 FROM saved s JOIN decks d ON d.id = s.deck_id WHERE s.user_id = @u AND s.deck_id = @d AND (d.group_id IS NULL OR (d.public = 1 AND d.group_id NOT IN (SELECT group_id FROM group_members WHERE user_id = @u)))').get({d: deck, u: u.id});
   const takeOut = (userId: number, deck: string) => db.prepare('DELETE FROM folder_decks WHERE deck_id = ? AND folder_id IN (SELECT id FROM folders WHERE owner_id = ?)').run(deck, userId);
   const put = (u: User, folder: string, deck: string) => {
     if (db.prepare('SELECT 1 FROM folder_decks WHERE folder_id = ? AND deck_id = ?').get(folder, deck)) return;
@@ -58,15 +65,16 @@ export function folderStore(db: DB) {
   /** The folder to go back to from a deck: an own one, a saved one or one of Explore. */
   const holding = (deck: string, u: User | null) => {
     const r = db.prepare(`SELECT f.id, 0 k FROM folder_decks x JOIN folders f ON f.id = x.folder_id WHERE x.deck_id = @d AND f.owner_id = @u AND f.deleted = 0
-      UNION SELECT folder_id, 1 FROM saved_folder_decks WHERE deck_id = @d AND user_id = @u
-      UNION SELECT f.id, 2 FROM folder_decks x JOIN folders f ON f.id = x.folder_id WHERE x.deck_id = @d AND f.public = 1 AND f.deleted = 0 ORDER BY k LIMIT 1`).get({d: deck, u: u?.id ?? 0}) as {id: string; k: number} | undefined;
-    return r ? {id: r.id, own: r.k === 0} : null;
+      UNION SELECT f.id, 1 FROM folder_decks x JOIN folders f ON f.id = x.folder_id JOIN group_members m ON m.group_id = f.group_id AND m.user_id = @u WHERE x.deck_id = @d AND f.deleted = 0
+      UNION SELECT f.id, 2 FROM saved_folder_decks x JOIN folders f ON f.id = x.folder_id WHERE x.deck_id = @d AND x.user_id = @u AND ${OPEN_FOLDER}
+      UNION SELECT f.id, 3 FROM folder_decks x JOIN folders f ON f.id = x.folder_id JOIN decks d ON d.id = x.deck_id WHERE x.deck_id = @d AND f.public = 1 AND f.deleted = 0 AND ${FOR_ALL} ORDER BY k LIMIT 1`).get({d: deck, u: u?.id ?? 0}) as {id: string; k: number} | undefined;
+    return r ? {id: r.id, own: r.k === 0, group: r.k === 1} : null;
   };
-  const visible = (id: string, u: User | null) => { const f = row(id); return f && (!f.deleted || saved(u, id)) ? f : undefined; };
-  return {row, saved, current, accepted, decks, accept, mine, explore, inPublic, movable, takeOut, put, visible, holding};
+  const visible = (id: string, u: User | null) => { const f = row(id); return f && (f.group_id ? !f.deleted && (!!f.public || member(f, u)) : !f.deleted || saved(u, id)) ? f : undefined; };
+  return {row, member, saved, current, accepted, decks, accept, mine, explore, inPublic, movable, takeOut, put, visible, holding};
 }
 
-export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof folderStore>, {need, who, brief}: Tools) {
+export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof folderStore>, {need, who, brief, groups}: Tools & {groups: Access}) {
   const idOf = (req: FastifyRequest) => (req.params as {id: string}).id;
   const body = (properties: Record<string, object>, required = Object.keys(properties)) => ({schema: {body: {type: 'object', required, properties}}});
   const name = {type: 'string', minLength: 1, maxLength: 80}, list = {type: 'array', maxItems: 500, items: {type: 'string'}};
@@ -74,16 +82,17 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     const u = need(req, reply); if (!u) return null;
     const x = f.row(idOf(req));
     if (!x || x.deleted) { reply.code(404).send({error: 'Folder not found'}); return null; }
-    if (x.owner_id !== u.id) { reply.code(403).send({error: 'Not your folder'}); return null; }
+    if (x.group_id ? !groups.canEdit(x.group_id, u.id) : x.owner_id !== u.id) { reply.code(f.visible(x.id, u) ? 403 : 404).send({error: f.visible(x.id, u) ? 'Not your folder' : 'Folder not found'}); return null; }
     return {u, x};
   };
   app.get('/api/folders/:id', (req, reply) => {
     const u = who(req, reply);
     const x = f.visible(idOf(req), u);
     if (!x) return reply.code(404).send({error: 'Folder not found'});
-    const isOwn = !!u && x.owner_id === u.id, saved = f.saved(u, x.id);
+    const isOwn = !!u && x.owner_id === u.id, member = f.member(x, u), saved = !member && f.saved(u, x.id);
+    const group: Place | null = groups.places('folder', x, u?.id)[0] ?? null;
     const ru = req.headers['x-lang'] === 'ru';
-    const mine = u && (isOwn || saved), plan = mine ? planOf(db, u) : null;
+    const mine = u && (isOwn || member || saved), plan = mine ? planOf(db, u) : null;
     const full = (id: string) => ({...brief(id, ru)!, stats: mine ? deckStats(db, u, id, undefined, plan!) : null});
     const has = f.decks(x, u), cur = f.current(x.id, u);
     const changes = saved && !x.deleted && !same(has, cur) ? {added: cur.filter((d) => !has.includes(d)).map((d) => brief(d, ru)), removed: has.filter((d) => !cur.includes(d)), decks: cur} : null;
@@ -91,7 +100,7 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     const sum = () => has.reduce((n, d) => n + ((plan!.ruler.get(d)?.id ?? x.id) === x.id ? plan!.own.get(d) ?? 0 : 0), 0);
     const pace = mine ? {n: [...plan!.ruler.values()].find((r) => r.id === x.id)?.n ?? 0, sum: sum(), perDay: plan!.perDay} : null;
     const first = has.length ? db.prepare('SELECT id, name, description, images FROM cards WHERE deck_id = ? ORDER BY position LIMIT 1').get(has[0]) as {images: string} | undefined : undefined;
-    reply.send({...localFolder({id: x.id, icon: x.icon, name: x.name}, ru), author: x.author, own: isOwn, saved, public: !!x.public, decks: has.map(full), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
+    reply.send({...localFolder({id: x.id, icon: x.icon, name: x.name}, ru), author: x.author, own: isOwn, group, saved, public: !!x.public, decks: has.map(full), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
   });
   app.post('/api/folders', body({name, icon: iconSchema, deck: {type: 'string'}}, ['name']), (req, reply) => {
     const u = need(req, reply); if (!u) return;
@@ -115,6 +124,8 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
   /** The whole list at once: the window shows all decks with ticks. */
   app.put('/api/folders/:id/decks', body({decks: list}), (req, reply) => {
     const o = own(req, reply); if (!o) return;
+    // In a group two people may do this at once, so there decks are put and taken one by one.
+    if (o.x.group_id) return reply.code(400).send({error: 'Something went wrong'});
     const want = [...new Set((req.body as {decks: string[]}).decks)].filter((d) => f.movable(o.u, d));
     db.transaction(() => {
       for (const d of f.current(o.x.id, o.u)) if (!want.includes(d)) f.takeOut(o.u.id, d);
@@ -124,6 +135,8 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
   });
   app.delete('/api/folders/:id', (req, reply) => {
     const o = own(req, reply); if (!o) return;
+    // The list of decks waits with the folder in case the person takes it back; the decks stay in the group.
+    if (o.x.group_id) { db.prepare('UPDATE folders SET deleted = 1, trashed_at = ? WHERE id = ?').run(Date.now(), o.x.id); return reply.send({ok: true}); }
     const kept = db.prepare('SELECT 1 FROM saved_folders WHERE folder_id = ?').get(o.x.id);
     if (kept) db.transaction(() => { db.prepare('UPDATE folders SET deleted = 1, public = 0 WHERE id = ?').run(o.x.id); db.prepare('DELETE FROM folder_decks WHERE folder_id = ?').run(o.x.id); setFolderPace(db, o.u.id, o.x.id, 0); })();
     else db.prepare('DELETE FROM folders WHERE id = ?').run(o.x.id);
@@ -131,6 +144,7 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
   });
   app.put('/api/folders/:id/public', body({public: {type: 'boolean'}}), (req, reply) => {
     const o = own(req, reply); if (!o) return;
+    if (o.x.group_id && groups.role(o.x.group_id, o.u.id) !== 'owner') return reply.code(403).send({error: 'Only the owner can do this'});
     db.prepare('UPDATE folders SET public = ? WHERE id = ?').run((req.body as {public: boolean}).public ? 1 : 0, o.x.id);
     reply.send({ok: true});
   });
@@ -138,7 +152,7 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     const u = need(req, reply); if (!u) return;
     const x = f.visible(idOf(req), u);
     if (!x) return reply.code(404).send({error: 'Folder not found'});
-    if (x.owner_id !== u.id && !f.saved(u, x.id)) db.transaction(() => {
+    if (x.owner_id !== u.id && !f.member(x, u) && !f.saved(u, x.id)) db.transaction(() => {
       const cur = f.current(x.id, u);
       db.prepare('INSERT INTO saved_folders VALUES (?,?,?)').run(u.id, x.id, Date.now());
       f.accept(u.id, x.id, cur);
@@ -149,7 +163,7 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
   app.put('/api/folders/:id/pace', {schema: {body: {type: 'object', properties: {n: {type: 'integer', minimum: 0, maximum: 999},
     decks: {type: 'array', maxItems: 500, items: {type: 'object', required: ['id', 'n'], properties: {id: {type: 'string'}, n: {type: 'integer', minimum: 0, maximum: 999}}}}}}}}, (req, reply) => {
     const u = need(req, reply); if (!u) return;
-    const x = f.visible(idOf(req), u), own = x?.owner_id === u.id;
+    const x = f.visible(idOf(req), u), own = !!x && (x.owner_id === u.id || f.member(x, u));
     if (!x || (!own && !f.saved(u, x.id))) return reply.code(404).send({error: 'Folder not found'});
     const b = req.body as {n?: number; decks?: {id: string; n: number}[]}, has = f.decks(x, u);
     db.transaction(() => {

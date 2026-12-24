@@ -9,10 +9,10 @@ import type {Step} from '../guide.tsx';
 import {currentLabels, tr, useI18n} from '../i18n.tsx';
 import {parseQuiz, photoColumn} from '../import-quiz.ts';
 import {IconButton, Main, Panel, useSession} from '../ui.tsx';
-import {ImportInput, LocalPic, TableExample, isLink, photoError, photoNames, takeFiles, takeLinks, useImportFiles} from './import-files.tsx';
+import {CellPic, ImportInput, LocalPic, TableExample, isLink, photoError, photoNames, takeFiles, takeLinks, useImportFiles} from './import-files.tsx';
 import {problemText} from './test-problems.ts';
 
-const tips: Step[] = ['quiz-1', 'quiz-2', 'quiz-3', 'quiz-4'];
+const tips: Step[] = ['quiz-1', 'quiz-files', 'quiz-2', 'quiz-3', 'quiz-4'];
 /** `room`: how many questions the quiz can still take. */
 export function QuizImport({room, onClose, onAdd}: {room: number; onClose: () => void; onAdd: (q: TestQuestion[]) => void}) {
   const {errorText} = useI18n();
@@ -23,7 +23,7 @@ export function QuizImport({room, onClose, onAdd}: {room: number; onClose: () =>
   const rows = useMemo(() => parseQuiz(text).map((r) => ({...r, q: testQuestion({id: newId(), text: r.text, explanation: r.explanation, answers: r.answers})})), [text]);
   const errorOf = (r: typeof rows[number]) => {
     if (r.tooMany) return tr(`More than ${MAX_ANSWERS} answers, not added`, `Больше ${MAX_ANSWERS} вариантов, вопрос не добавится`);
-    if (r.photo && !isLink(r.photo) && !local(r.photo)) return photoError(r.photo, local);
+    if (r.photo && !isLink(r.photo) && !local(r.photo)) return photoError(r.photo);
     const p = problemOf({...r.q, image: r.photo});
     return p && problemText(p, r.q);
   };
@@ -67,6 +67,6 @@ export function QuizImport({room, onClose, onAdd}: {room: number; onClose: () =>
 function QuizExample() {
   return <TableExample file="quiz" head={[tr('Question', 'Вопрос'), tr('Photo', 'Фото'), tr('Explanation', 'Пояснение'), tr('Answer 1', 'Вариант 1'), tr('Answer 2', 'Вариант 2')]}
     rows={[[tr('What is the formula of water?', 'Какая формула у воды?'), '', tr('Two hydrogen atoms and one oxygen atom.', 'Два атома водорода и один атом кислорода.'), '*H₂O', 'CO₂'],
-      [tr('What is in the photo?', 'Что на фото?'), 'flask.jpg', '', tr('*Flask', '*Колба'), tr('Test tube', 'Пробирка')]]}
+      [tr('What is in the photo?', 'Что на фото?'), <CellPic name="round-bottom-flask-1" />, '', tr('*Flask', '*Колба'), tr('Test tube', 'Пробирка')]]}
     note={tr(`Put * before every correct answer. From ${MIN_ANSWERS} to ${MAX_ANSWERS} answers. The row with column names is optional: without it, keep the columns in this order.`, `Поставьте * перед каждым верным вариантом. Вариантов от ${MIN_ANSWERS} до ${MAX_ANSWERS}. Строка с названиями столбцов необязательна: без неё оставьте столбцы в этом порядке.`)} />;
 }

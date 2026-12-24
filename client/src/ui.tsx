@@ -48,7 +48,7 @@ export function DeckIcon({icon, size = 52}: {icon: number | string; size?: numbe
 }
 export const FolderIcon = ({icon = 29, size = 52}: {icon?: number | string; size?: number}) => icon !== 29 ? <DeckIcon icon={icon} size={size} /> : <span className="deck-icon folder" style={{width: size, height: size}}><Icon data={FolderPic} size={Math.round(size * 0.54)} /></span>;
 export const TILES: Record<string, [IconData, string, string]> = {
-  users: [Persons, ...GREEN], play: [Play, ...ORANGE], book: [Book, ...AMBER], decks: [Layers, ...BLUE], host: [Display, ...BLUE],
+  users: [Persons, ...GREEN], groups: [Persons, ...BLUE], play: [Play, ...ORANGE], book: [Book, ...AMBER], decks: [Layers, ...BLUE], host: [Display, ...BLUE],
 };
 export function Tile({kind, size = 64}: {kind: string; size?: number}) {
   const [d, bg, color] = TILES[kind];
@@ -72,13 +72,16 @@ export function AnswerSymbol({index, size}: {index: number; size: number}) {
 // ---- page frame
 /** True inside the list of decks on a computer: a page there is only its right part. */
 export const InFrame = createContext(false);
+/** The list on the left does not lead to this page, so it has its own way back. */
+export const BackInFrame = createContext(false);
 export function Page({title, back, right, wide, children, className = '', foot, bare}: {
   title?: ReactNode; back?: string | (() => void); right?: ReactNode; wide?: boolean; children: ReactNode; className?: string; foot?: ReactNode; bare?: boolean;
 }) {
   const {t} = useI18n();
   const go = useNavigate();
   useEffect(() => { if (typeof title === 'string' && title) document.title = `${title} · OdanQuiz`; else document.title = 'OdanQuiz'; }, [title]);
-  if (useContext(InFrame)) return <section className={`pane ${className}`}>{(title || right) && <header className="head"><h1>{title}</h1>{right}</header>}<main>{children}</main></section>;
+  const inside = useContext(BackInFrame);
+  if (useContext(InFrame)) return <section className={`pane ${className}`}>{(title || right) && <header className="head">{inside && back && <IconButton className="frame-back" label={t('Back', 'Назад')} icon={ChevronLeft} onClick={() => (typeof back === 'string' ? go(back) : back())} />}<h1>{title}</h1>{right}</header>}<main>{children}</main></section>;
   return (
     <div className={`page ${wide ? 'wide' : ''} ${bare ? 'bare' : ''} ${className}`}>
       <TopBar />
@@ -229,7 +232,7 @@ export function Segments<T extends string | number>({label, value, options, onCh
     {options.map(([v, t]) => <button type="button" key={v} role="radio" aria-checked={!open && v === value} onClick={() => { setOpen(false); onChange(v); }}>{t}</button>)}
     {custom && (open ? <input id={id} autoFocus={known} inputMode="numeric" maxLength={4} aria-label={t(`${label}, custom`, `${label}, своё значение`)} value={text} onChange={(e) => setText(e.target.value.replace(/\D/g, ''))}
       onBlur={fix} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
-      : <button type="button" role="radio" aria-checked={false} onClick={() => { setText(String(value)); setOpen(true); }}>{t('Custom', 'Своё')}</button>)}
+      : <button type="button" role="radio" aria-checked={false} onClick={() => { setText(String(value)); setOpen(true); }}>{t('Custom', 'Другое')}</button>)}
   </div>{note && <p className="note">{note}</p>}</div>;
 }
 /** Decks | Quizzes: in Library, Play and Host a game. */
@@ -337,7 +340,9 @@ export function useWide() {
 }
 /** Decks to choose from: folders first, then the decks outside them. A search looks through all decks. */
 export interface Group {title?: string; folders: FolderBrief[]; decks: DeckBrief[]}
-export const groupsOf = (d: AllDecks): Group[] => [{title: tr('My decks', 'Мои колоды'), folders: d.folders, decks: d.mine}, {title: tr('Explore', 'Каталог'), folders: d.exploreFolders, decks: d.explore}];
+/** Own and saved decks, and those of groups; an own deck shown to a group stays with the own ones. */
+export const splitMine = (d: AllDecks) => ({own: {folders: d.folders.filter((f) => !f.group), decks: d.mine.filter((x) => x.own || !x.group)}, groups: {folders: d.folders.filter((f) => f.group), decks: d.mine.filter((x) => !x.own && x.group)}});
+export const groupsOf = (d: AllDecks): Group[] => [{title: tr('My decks', 'Мои колоды'), ...splitMine(d).own}, {title: tr('Groups', 'Группы'), ...splitMine(d).groups}, {title: tr('Explore', 'Каталог'), folders: d.exploreFolders, decks: d.explore}];
 export const loose = <T extends DeckBrief>(g: {folders: FolderBrief[]; decks: T[]}) => { const inside = new Set(g.folders.flatMap((f) => f.decks)); return g.decks.filter((d) => !inside.has(d.id)); };
 const part = (f: FolderBrief, value: string[]) => f.decks.filter((id) => value.includes(id)).length;
 /** The folder whose decks are exactly the chosen ones. */

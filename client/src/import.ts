@@ -14,7 +14,7 @@ export const headName = (c: unknown) => String(c ?? '').replace(/^\s*[A-Za-z]\s*
 interface DeckColumns {name: number; description: number; image: number}
 const USUAL: DeckColumns = {name: 0, description: 1, image: 2};
 /** With names the columns may stand in any order. A column without a name keeps its usual place, if that is free. */
-function deckHead(cells: unknown[]): DeckColumns | null {
+export function deckHead(cells: unknown[]): DeckColumns | null {
   const names = cells.map(headName), at = (r: RegExp) => names.findIndex((n) => r.test(n));
   const name = at(NAMES), about = at(ABOUT), picture = at(PICTURE);
   if (name < 0 || (about < 0 && picture < 0 && !/^(термин|название|term|name)$/.test(names[name])) || (about < 0 && picture < 0 && names.some((n, i) => n && i !== name))) return null;

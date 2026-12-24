@@ -38,7 +38,7 @@ export function Host() {
   const all = [...(l.data?.mine ?? []), ...(l.data?.explore ?? [])];
   const chosen = all.filter((d) => s.decks.includes(d.id));
   const check = playCheck(chosen, s.mode), total = check.can;
-  const quizzes = tests.lists ? [...tests.lists.mine, ...tests.lists.explore] : [];
+  const quizzes = tests.lists ? [...tests.lists.mine, ...tests.lists.groups, ...tests.lists.explore] : [];
   const test = s.kind === 'tests' ? quizzes.find((x) => x.id === s.test) ?? quizzes[0] : undefined;
   const create = async () => {
     try {

@@ -10,6 +10,8 @@ import {api} from '../api.ts';
 import type {ApiError, DeckBrief, FolderFull, Stats} from '../api.ts';
 import {Ask, Failed, FolderIcon, IconButton, InFrame, Main, Page, Panel, Pick, Second, StatsLine, Toggle, Waiting, decksN, signIn, useDecks, useLoad, useSession} from '../ui.tsx';
 import {DeckActions, List, Mine, Other} from './decks.tsx';
+import {ExploreLine, takeOut, useBase, useGroupsChanged} from './group-parts.tsx';
+import {AddWindow} from './groups.tsx';
 
 const useFolder = () => { const {id} = useParams(); const {lang} = useI18n(); return useLoad(() => api<FolderFull>(`/api/folders/${id}`), lang + id); };
 const Row = ({d, mark}: {d: DeckBrief & {stats?: Stats | null}; mark?: 'new' | 'gone'}) => (d.stats ? <Mine d={{...d, ...d.stats}} mark={mark} /> : <Other d={d} mark={mark} />);
@@ -21,32 +23,43 @@ export function Folder() {
   const f = l.data;
   const {user, online} = useSession();
   const go = useNavigate();
-  const [panel, setPanel] = useState<'' | 'share' | 'menu' | 'decks' | 'name' | 'delete' | 'signin'>('');
+  const [panel, setPanel] = useState<'' | 'share' | 'menu' | 'decks' | 'name' | 'delete' | 'signin' | 'add'>('');
+  const base = useBase();
   const [p, setP] = useSearchParams();
   const again = () => { setPanel(''); l.again(); list?.again(); };
+  useGroupsChanged(again);
+  const place = f?.group, here = !!place && place.role !== 'member';
+  useEffect(() => { if (!place) return; const t = setInterval(() => { if (!document.hidden) l.again(); }, 10_000); return () => clearInterval(t); }, [place?.id]);
   const [ask, setAsk] = useState<Asking | null>(null);
   const loc = useLocation();
   useEffect(() => { const a = (loc.state as {ask?: Asking} | null)?.ask; if (a) { setAsk(a); go(loc.pathname + loc.search, {replace: true, state: null}); } }, [loc.state]);
   const save = async (on: boolean, then = false) => { l.setData({...f!, saved: on}); try { await api(`/api/folders/${f!.id}/saved`, on ? 'PUT' : 'DELETE', {}); if (on) setAsk(askNow(user, then)); } finally { l.again(); list?.again(); } };
   // Back from the sign-in: the folder is saved by itself.
-  useEffect(() => { if (user && f && p.get('save')) { setP({}, {replace: true}); if (!f.own && !f.saved) void save(true); } }, [user, f?.id]);
-  if (!f) return <Page wide back="/decks" title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
+  useEffect(() => { if (user && f && p.get('save')) { setP({}, {replace: true}); if (!f.own && !f.saved && !f.group) void save(true); } }, [user, f?.id]);
+  if (!f || l.error?.status === 404) return <Page wide back={base || '/decks'} title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
+  // A folder of a group works for its people as an own one: its number can stand over the numbers of decks.
+  const mine = f.own || !!place;
   const total = f.decks.reduce((n, d) => n + d.total, 0);
   const sum = (k: 'learned' | 'learning' | 'due') => f.decks.reduce((n, d) => n + (d.stats?.[k] ?? 0), 0);
   const to = `/study?folder=${f.id}`, each = `/f/${f.id}/new-cards`, p0 = f.pace;
   // Numbers of single decks of a saved folder are changed one by one again.
-  const change = (then: boolean) => (!f.own && !p0!.n && p0!.sum ? go(each, {state: {then}}) : setAsk(then && !f.own ? askNow(user, true) : {how: false, then}));
+  const change = (then: boolean) => (!mine && !p0!.n && p0!.sum ? go(each, {state: {then}}) : setAsk(then && !mine ? askNow(user, true) : {how: false, then}));
   const study = () => (!user ? setPanel('signin') : !p0 ? void save(true, true) : p0.n || p0.sum ? go(to) : change(true));
-  const pace = async (n: number) => { await api(`/api/folders/${f.id}/pace`, 'PUT', {n}); if (ask?.then && (n || (f.own && p0!.sum))) return void go(to); setAsk(null); l.again(); list?.again(); };
-  return <Page wide className="deck-page folder-page" back="/decks" title={<Title icon={f.icon} name={f.name}>{f.own && total > 0 ? <StatsLine s={{total, learned: sum('learned'), learning: sum('learning'), due: sum('due')}} /> : <small>{decksN(f.decks.length)}{!f.own && ` · ${tr('by', 'автор')} ${f.author}`}</small>}</Title>}
-    right={f.own && <span className="acts"><button className="link" onClick={() => setPanel('share')}><Icon data={Share} size={18} />{tr("Share", "Поделиться")}</button><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
+  const pace = async (n: number) => { await api(`/api/folders/${f.id}/pace`, 'PUT', {n}); if (ask?.then && (n || (mine && p0!.sum))) return void go(to); setAsk(null); l.again(); list?.again(); };
+  return <Page wide className="deck-page folder-page" back={base || '/decks'} title={<Title icon={f.icon} name={f.name}>{mine && total > 0 ? <StatsLine s={{total, learned: sum('learned'), learning: sum('learning'), due: sum('due')}} /> : <small>{decksN(f.decks.length)}{!mine && ` · ${tr('by', 'автор')} ${f.author}`}</small>}</Title>}
+    right={here ? <span className="acts"><button className="link" onClick={() => setPanel('add')}><Icon data={Plus} size={18} />{tr('Add deck', 'Добавить колоду')}</button><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
+      {panel === 'menu' && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setPanel('')} /><nav className="menu wide-menu" aria-label={tr("Folder menu", "Меню папки")}><button type="button" onClick={() => setPanel('name')}>{tr("Edit", "Изменить")}</button>
+        {place.role === 'owner' && <ExploreLine url={`/api/folders/${f.id}`} on={f.public} onChange={(v) => l.setData({...f, public: v})} again={l.again} />}
+        <button type="button" className="danger" onClick={() => { setPanel(''); void takeOut(place, 'folder', f.id, () => { list?.again(); go(base || '/decks', {replace: true}); }, tr('Folder deleted', 'Папка удалена')); }}>{tr("Delete", "Удалить")}</button></nav></>}</span></span>
+      : f.own && <span className="acts"><button className="link" onClick={() => setPanel('share')}><Icon data={Share} size={18} />{tr("Share", "Поделиться")}</button><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
       {panel === 'menu' && <><button type="button" className="veil" aria-label={tr("Close menu", "Закрыть меню")} onClick={() => setPanel('')} /><nav className="menu" aria-label={tr("Folder menu", "Меню папки")}><button type="button" onClick={() => setPanel('decks')}>{tr("Choose decks", "Выбрать колоды")}</button><button type="button" onClick={() => setPanel('name')}>{tr("Edit", "Изменить")}</button><button type="button" className="danger" onClick={() => setPanel('delete')}>{tr("Delete", "Удалить")}</button></nav></>}</span></span>}>
     {f.changes && <div className="update-bar"><span>{tr("Update available", "Доступно обновление")}</span><button type="button" onClick={() => go(`/f/${f.id}/changes`)}>{tr("View changes", "Посмотреть изменения")}</button></div>}
-    {(!f.own || f.decks.length > 0) && <DeckActions key={f.id} item={f} total={total} onInfo={() => setAsk({how: true, only: true})} onPace={() => change(false)} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')} />}
+    {(!mine || f.decks.length > 0) && <DeckActions key={f.id} item={f} total={total} onInfo={() => setAsk({how: true, only: true})} onPace={() => change(false)} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')} />}
     {f.decks.length ? <div className="grid3">{f.decks.map((d) => <Row key={d.id} d={d} />)}</div>
-      : <div className="center"><FolderIcon icon={f.icon} size={112} /><h2>{tr("No decks yet", "Пока нет колод")}</h2>{f.own && <Main onClick={() => setPanel('decks')}>{tr("Choose decks", "Выбрать колоды")}</Main>}</div>}
+      : <div className="center"><FolderIcon icon={f.icon} size={112} /><h2>{tr("No decks yet", "Пока нет колод")}</h2>{here && <Main onClick={() => setPanel('add')}>{tr('Add deck', 'Добавить колоду')}</Main>}{f.own && <Main onClick={() => setPanel('decks')}>{tr("Choose decks", "Выбрать колоды")}</Main>}</div>}
     <ShareWindow open={panel === 'share'} path={`/f/${f.id}`} api={`/api/folders/${f.id}`} isPublic={f.public} onClose={() => setPanel('')} onChange={(v) => l.setData({...f, public: v})} again={l.again} />
-    {ask && p0 && f.decks.length > 0 && <PaceWindow key={String(ask.only)} ask={ask} what={{kind: f.own ? 'own' : 'folder', n: p0.n, brings: p0.n || p0.sum, perDay: p0.perDay, total, sum: p0.sum, sample: f.sample}} onClose={() => setAsk(null)} onSave={pace} onEach={f.own ? undefined : () => go(each, {state: {then: ask.then}})} />}
+    {ask && p0 && f.decks.length > 0 && <PaceWindow key={String(ask.only)} ask={ask} what={{kind: mine ? 'own' : 'folder', n: p0.n, brings: p0.n || p0.sum, perDay: p0.perDay, total, sum: p0.sum, sample: f.sample}} onClose={() => setAsk(null)} onSave={pace} onEach={mine ? undefined : () => go(each, {state: {then: ask.then}})} />}
+    {panel === 'add' && place && <AddWindow g={place} folder={f.id} onClose={() => setPanel('')} again={again} />}
     {panel === 'decks' && <ChooseDecks folder={f} onClose={() => setPanel('')} onDone={again} />}
     {panel === 'name' && <NameWindow title={tr("Edit folder", "Изменить папку")} button={tr("Save", "Сохранить")} initial={f.icon} name={f.name} onClose={() => setPanel('')} onSave={async (name, icon) => { await api(`/api/folders/${f.id}`, 'PUT', {name, icon}); again(); }} />}
     <Panel open={panel === 'signin'} title={tr("Sign in to save decks", "Войдите, чтобы сохранять колоды")} onClose={() => setPanel('')}><Main disabled={!online} onClick={() => signIn(`/f/${f.id}?save=1`)}>{tr("Continue with Odan", "Войти через Odan")}</Main></Panel>

@@ -121,17 +121,18 @@ export function usePlayable(extra: string | null) {
   const l = useTests();
   const more = useLoad(() => (extra ? api<TestBrief>(`/api/tests/${extra}`).catch(() => null) : Promise.resolve(null)), String(extra));
   const loaded = l.data && more.data !== undefined;
-  const mine = (l.data?.mine ?? []).filter((x) => x.ready), explore = l.data?.explore ?? [];
+  const mine = (l.data?.mine ?? []).filter((x) => x.ready), groups = (l.data?.groups ?? []).filter((x) => x.ready), explore = l.data?.explore ?? [];
   const x = more.data;
-  if (x && x.ready && ![...mine, ...explore].some((y) => y.id === x.id)) explore.unshift(x);
-  const lists: AllTests | undefined = loaded ? {mine, explore} : undefined;
+  if (x && x.ready && ![...mine, ...groups, ...explore].some((y) => y.id === x.id)) explore.unshift(x);
+  const lists: AllTests | undefined = loaded ? {mine, groups, explore} : undefined;
   return {...l, lists};
 }
 export function TestChoice({lists, value, onChange}: {lists: AllTests; value?: TestBrief; onChange: (id: string) => void}) {
   const row = (x: TestBrief) => <button type="button" role="radio" aria-checked={x.id === value?.id} key={x.id} onClick={() => onChange(x.id)}>
-    <DeckIcon icon={TEST_ICON} size={48} /><span className="grow"><b>{testName(x.name)}</b><small>{questionsN(x.total)}{!x.own && ` · ${tr('by', 'автор')} ${x.author}`}</small></span><i /></button>;
-  if (!lists.mine.length && !lists.explore.length) return <p className="nothing">{tr('No quizzes yet', 'Пока нет квизов')}</p>;
+    <DeckIcon icon={TEST_ICON} size={48} /><span className="grow"><b>{testName(x.name)}</b><small>{questionsN(x.total)}{!x.own && (x.group ? ` · ${x.group}` : ` · ${tr('by', 'автор')} ${x.author}`)}</small></span><i /></button>;
+  if (!lists.mine.length && !lists.groups.length && !lists.explore.length) return <p className="nothing">{tr('No quizzes yet', 'Пока нет квизов')}</p>;
   return <div className="test-choice" role="radiogroup" aria-label={tr('Quizzes', 'Квизы')}>{lists.mine.map(row)}
+    {lists.groups.length > 0 && <h2>{tr('Groups', 'Группы')}</h2>}{lists.groups.map(row)}
     {lists.explore.length > 0 && <h2>{tr('Explore', 'Каталог')}</h2>}{lists.explore.map(row)}</div>;
 }
 export function TestSeconds({value, onChange, off}: {value: number; onChange: (n: number) => void; off?: boolean}) {
@@ -148,7 +149,7 @@ export function TestPlaySetup({tabs, asked, back, seconds, onSeconds, chosen, on
   const l = usePlayable(asked);
   const {online} = useSession();
   const wide = useWide();
-  const all = l.lists ? [...l.lists.mine, ...l.lists.explore] : [];
+  const all = l.lists ? [...l.lists.mine, ...l.lists.groups, ...l.lists.explore] : [];
   const test = all.find((x) => x.id === chosen) ?? all[0];
   const title = tr('Play', 'Играть');
   useEffect(() => { document.title = `${title} · OdanQuiz`; }, [title]);

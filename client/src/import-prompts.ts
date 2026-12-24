@@ -5,8 +5,8 @@ import {MAX_ANSWERS, MAX_TEST_QUESTIONS, MIN_ANSWERS} from '../../shared/test.ts
 type Tr = (en: string, ru: string) => string;
 const start = (tr: Tr, what: string) => tr(`You need the topic, the number of ${what} and the level. If anything is missing, ask me first. If I attach material, use only what it says. Write in the language of the topic or the material.`,
   `Тебе нужны тема, количество ${what} и уровень. Если чего-то не хватает, сначала спроси меня. Если я приложил материал, бери сведения только из него. Пиши на языке темы или материала.`);
-const photo = (tr: Tr) => tr('Photo: leave it empty. Fill it in only if I give you file names or direct links to images. Never make them up.',
-  'Фото: оставь пустым. Заполняй, только если я дам имена файлов или прямые ссылки на изображения. Не придумывай их.');
+const photo = (tr: Tr) => tr('Photo: if I attach images, insert each one into the cell of this column in the matching row. If I give you direct links, write them there. Otherwise leave it empty. Do not search for, create or make up photos. If you cannot insert images into the file, tell me.',
+  'Фото: если я приложил изображения, вставь каждое в ячейку этого столбца в подходящей строке. Если я дал прямые ссылки, впиши их. Иначе оставь пустым. Не ищи, не создавай и не придумывай фото. Если не можешь вставить изображения в файл, скажи мне об этом.');
 const end = (tr: Tr) => tr(`- Write chemical formulas with Unicode characters: H₂O, SO₄²⁻.
 - Check the facts. If you are not sure about a row, leave it out and tell me.
 

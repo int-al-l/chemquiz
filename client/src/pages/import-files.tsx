@@ -1,51 +1,48 @@
-// The left side of both import windows: a field for rows, a button for a table and one for a ZIP with photos.
+// The left side of both import windows: a field for rows, and a button for a file.
 import {useEffect, useMemo, useRef, useState} from 'react';
-import type {DragEvent} from 'react';
+import type {DragEvent, ReactNode} from 'react';
 import {Icon} from '@gravity-ui/uikit';
-import {FileArrowDown, Picture} from '../icons.ts';
+import {FileArrowDown} from '../icons.ts';
 import {api, uploadPhoto} from '../api.ts';
 import type {ApiError} from '../api.ts';
 import {tr, useI18n} from '../i18n.tsx';
 import {isLink, sheetRows} from '../import.ts';
-import {matchPhoto, zipPhotos, type Photos} from '../import-photos.ts';
+import {matchPhoto, type Photos} from '../import-photos.ts';
+import {Pic} from '../ui.tsx';
 
 const NO_PHOTOS: Photos = new Map();
-/** `column` says where the photos stand in a table, from 0. */
-export function useImportFiles(column: (rows: unknown[][]) => number, first?: File) {
+/** `column` says where the photos stand in a table, from 0; `anki` is how many cards of an Anki deck the window takes. */
+export function useImportFiles(column: (rows: unknown[][]) => number, anki = 0) {
   const [text, setText] = useState('');
   const [bad, setBad] = useState('');
   const [reading, setReading] = useState(false);
-  const [zip, setZip] = useState<{name: string; photos: Photos}>();
   const [embedded, setEmbedded] = useState(NO_PHOTOS);
-  /** undefined: there is no such photo; null: several photos have this name. */
-  const local = (name: string) => matchPhoto(embedded, name) ?? (zip && matchPhoto(zip.photos, name));
+  /** A photo that came inside the file. */
+  const local = (name: string) => matchPhoto(embedded, name);
   const load = async (f?: File) => {
     if (!f || reading) return;
-    if (!/\.(xlsx|csv|tsv|txt|zip)$/i.test(f.name)) return setBad(tr('Choose a table or ZIP.', 'Выберите таблицу или ZIP.'));
-    const isZip = /\.zip$/i.test(f.name);
+    const isAnki = /\.(apkg|colpkg)$/i.test(f.name);
+    if (isAnki && !anki) return setBad(tr('Import an Anki file into a deck, then make a quiz from that deck.', 'Импортируйте файл Anki в колоду, а затем создайте квиз из неё.'));
+    if (!isAnki && !/\.(xlsx|csv|tsv|txt)$/i.test(f.name)) return setBad(anki ? tr('Choose .xlsx, .csv, .tsv, .txt, .apkg or .colpkg.', 'Выберите .xlsx, .csv, .tsv, .txt, .apkg или .colpkg.') : tr('Choose .xlsx, .csv, .tsv or .txt.', 'Выберите .xlsx, .csv, .tsv или .txt.'));
     setReading(true); setBad('');
     try {
-      if (isZip) setZip({name: f.name, photos: await zipPhotos(f)});
-      else {
-        const photos: Photos = new Map();
-        setText(await sheetRows(f, photos, column));
-        setEmbedded(photos);
-      }
-    } catch {
-      setBad(isZip ? tr('Cannot read ZIP. Check that it contains photos and is under 100 MB.', 'Проверьте, что ZIP содержит фото и весит до 100 МБ.') : tr('Cannot read the table.', 'Не удалось прочитать таблицу.'));
+      const photos: Photos = new Map();
+      setText(isAnki ? await (await import('../import-anki.ts')).ankiDeck(f, photos, [tr('Name', 'Название'), tr('Description', 'Описание'), tr('Photo', 'Фото')], anki) : await sheetRows(f, photos, column));
+      setEmbedded(photos);
+    } catch (e) {
+      const why = (e as Error).message;
+      setBad(isAnki ? why === 'too big' ? tr('The Anki file is too big. Export one deck, or export it without media.', 'Файл Anki слишком большой. Экспортируйте одну колоду или уберите медиафайлы.') : why === 'empty' ? tr('There are no cards in this Anki file.', 'В этом файле Anki нет карточек.') : tr('Cannot read the Anki file. Try to export the deck again.', 'Не удалось прочитать файл Anki. Экспортируйте колоду ещё раз.') : tr('Cannot read the table.', 'Не удалось прочитать таблицу.'));
     } finally { setReading(false); }
   };
-  useEffect(() => { if (first) void load(first); }, []);
-  return {text, setText, bad, setBad, reading, zip, local, load};
+  return {text, setText, bad, setBad, reading, embedded, local, load};
 }
 export type ImportFiles = ReturnType<typeof useImportFiles>;
 
-export const photoError = (name: string, local: ImportFiles['local']) => (local(name) === null
-  ? tr(`Several photos are named ${name}, add the folder`, `Несколько фото с именем ${name}, укажите папку`) : tr(`Photo not found: ${name}`, `Фото не найдено: ${name}`));
+export const photoError = (name: string) => tr(`Photo not found: ${name}`, `Фото не найдено: ${name}`);
 
-export function ImportInput({files, label, locked, wrong}: {files: ImportFiles; label: string; locked: boolean; wrong?: string}) {
-  const table = useRef<HTMLInputElement>(null), archive = useRef<HTMLInputElement>(null);
-  const {text, setText, bad, setBad, zip} = files;
+export function ImportInput({files, label, locked, wrong, anki}: {files: ImportFiles; label: string; locked: boolean; wrong?: string; /** Files of Anki are welcome. */ anki?: boolean}) {
+  const table = useRef<HTMLInputElement>(null);
+  const {text, setText, bad, setBad} = files;
   const error = bad || wrong;
   const drop = (e: DragEvent) => {
     e.preventDefault();
@@ -56,10 +53,8 @@ export function ImportInput({files, label, locked, wrong}: {files: ImportFiles; 
   return <div className="part" onDragOver={(e) => e.preventDefault()} onDrop={drop}>
     <textarea className={`field paste ${error ? 'bad' : ''}`} aria-label={label} aria-invalid={!!error} placeholder={tr('Paste from a spreadsheet', 'Вставьте строки из таблицы')} value={text} disabled={locked} onChange={(e) => { setText(e.target.value); setBad(''); }} />
     {error && <p className="error" role="alert">{error}</p>}
-    <div className="import-files"><button type="button" className="add line-btn" disabled={locked} onClick={() => table.current?.click()}><Icon data={FileArrowDown} size={20} />{tr('Choose table', 'Таблица')}</button>
-      <button type="button" className="add line-btn zip-btn" disabled={locked} onClick={() => archive.current?.click()}><Icon data={Picture} size={20} /><span>{zip?.name ?? tr('Photos (ZIP)', 'Фото (ZIP)')}</span></button></div>
-    <input ref={archive} type="file" accept=".zip" hidden onChange={(e) => { void files.load(e.target.files?.[0]); e.target.value = ''; }} />
-    <input ref={table} type="file" accept=".csv,.txt,.tsv,.xlsx,.zip" hidden onChange={(e) => { void files.load(e.target.files?.[0]); e.target.value = ''; }} />
+    <div className="import-files"><button type="button" className="add line-btn" disabled={locked} onClick={() => table.current?.click()}><Icon data={FileArrowDown} size={20} />{anki ? tr('Choose file', 'Файл') : tr('Choose table', 'Таблица')}</button></div>
+    <input ref={table} type="file" accept={`.csv,.txt,.tsv,.xlsx${anki ? ',.apkg,.colpkg,application/octet-stream' : ''}`} hidden onChange={(e) => { void files.load(e.target.files?.[0]); e.target.value = ''; }} />
   </div>;
 }
 
@@ -94,11 +89,13 @@ export function LocalPic({file}: {file: File}) {
   return <img className="pic" src={url} alt="" />;
 }
 
+/** A photo inside a cell of an example. */
+export const CellPic = ({name}: {name: string}) => <span className="mini"><Pic src={`/img/${name}.webp`} alt={tr('Photo', 'Фото')} /></span>;
 /** Shown until there are rows: what the table looks like, and the same table as a file. */
-export function TableExample({file, head, rows, note}: {file: 'quiz' | 'deck'; head: string[]; rows: string[][]; note: string}) {
+export function TableExample({file, head, rows, note}: {file: 'quiz' | 'deck'; head: string[]; rows: ReactNode[][]; note: string}) {
   const {lang} = useI18n();
   return <div className="table-example"><h3>{tr('Example', 'Пример')}</h3>
-    <div className="scroll"><table><thead><tr>{head.map((t) => <th key={t}>{t}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r[0]}>{r.map((t, i) => <td key={i}>{t}</td>)}</tr>)}</tbody></table></div>
+    <div className="scroll"><table><thead><tr>{head.map((t) => <th key={t}>{t}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={String(r[0])}>{r.map((t, i) => <td key={i}>{t}</td>)}</tr>)}</tbody></table></div>
     <p>{note}</p>
     <a className="link" href={`/templates/${file}-${lang === 'ru' ? 'ru' : 'en'}.xlsx`} download><Icon data={FileArrowDown} size={18} />{tr('Download example', 'Скачать пример')}</a></div>;
 }

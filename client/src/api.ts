@@ -1,5 +1,7 @@
 import type {Card, Playable} from '../../shared/quiz.ts';
 import type {TestQuestion} from '../../shared/test.ts';
+import type {Kind as GroupKind, Place, Role} from '../../server/access.ts';
+export type {GroupKind, Place, Role};
 import {FREE_AVATARS, starterAvatar} from '../../shared/level.ts';
 
 export interface Me {studyGuideDone: boolean; importGuideDone: boolean; id: number; name: string; email: string; avatar: number; sound: boolean; avatarAnimations: boolean; xp: number}
@@ -10,11 +12,13 @@ export interface Pace {n: number; folder: {id: string; name: string; n: number} 
 /** sum: what the decks of the folder bring by themselves. */
 export interface FolderPace {n: number; sum: number; perDay: number}
 /** movable: own or saved on its own, so it can be put into own folders. */
-export type MyDeck = DeckBrief & Stats & {own: boolean; movable: boolean};
-export interface FolderBrief {icon: number | string; id: string; name: string; otherName?: string; author: string; own: boolean; update: boolean; decks: string[]}
+export type MyDeck = DeckBrief & Stats & {own: boolean; movable: boolean; /** The name of the group it is in. */ group?: string};
+export interface FolderBrief {icon: number | string; id: string; name: string; otherName?: string; author: string; own: boolean; group?: string; update: boolean; decks: string[]}
 export interface AllDecks {mine: MyDeck[]; explore: DeckBrief[]; folders: FolderBrief[]; exploreFolders: FolderBrief[]; perDay: number}
-export interface FolderFull {icon: number | string; id: string; name: string; author: string; own: boolean; saved: boolean; public: boolean; decks: (DeckBrief & {stats: Stats | null})[]; changes: {added: DeckBrief[]; removed: string[]; decks: string[]} | null; pace: FolderPace | null; sample: Card | null}
-export interface DeckFull extends DeckBrief {author: string; own: boolean; saved: boolean; inFolder: boolean; folder: {id: string; own: boolean} | null; public: boolean; cards: Card[]; stats: Stats | null; pace: Pace | null}
+export interface FolderFull {icon: number | string; id: string; name: string; author: string; own: boolean; group: Place | null; saved: boolean; public: boolean; decks: (DeckBrief & {stats: Stats | null})[]; changes: {added: DeckBrief[]; removed: string[]; decks: string[]} | null; pace: FolderPace | null; sample: Card | null}
+/** groups: those in which this person sees it. owned: it belongs to a group and not to a person. v: the version of a card, only for editors of a group. */
+interface InGroups {edit: boolean; groups: Place[]; owned: boolean; at: number; editedBy?: {name: string; you: boolean}}
+export interface DeckFull extends DeckBrief, InGroups {author: string; own: boolean; saved: boolean; inFolder: boolean; folder: {id: string; own: boolean; group: boolean} | null; public: boolean; cards: (Card & {v?: number})[]; stats: Stats | null; pace: Pace | null}
 /** Where a card stands today; the order is that of the buttons Again, Hard, Good, Easy. */
 export const KINDS = ['forgot', 'learn', 'review', 'new'] as const;
 export type Kind = (typeof KINDS)[number];
@@ -23,10 +27,20 @@ export interface StudyGroup {deckId: string; name: string; icon: number | string
 export interface Study {folder?: string; decks?: string[] | null; groups: StudyGroup[]; /** New cards not started yet in the chosen decks. */ fresh: number; /** Cards left for today in all decks. */ left: number; hasDecks: boolean; inStudy: boolean; next: {inDays: number; cards: number} | null}
 export type {Card};
 /** A quiz with the author's own questions. own: false in Explore and in saved copies. */
-export interface TestBrief {id: string; name: string; total: number; author: string; own: boolean; ready: boolean}
-export interface AllTests {mine: TestBrief[]; explore: TestBrief[]}
+export interface TestBrief {id: string; name: string; total: number; author: string; own: boolean; ready: boolean; group?: string}
+export interface AllTests {mine: TestBrief[]; groups: TestBrief[]; explore: TestBrief[]}
 /** Others get questions without answers. saved: the id of the person's copy. */
-export type TestFull = TestBrief & {public: boolean; saved: string | null; questions: (Pick<TestQuestion, 'id' | 'text' | 'image'> & Partial<TestQuestion>)[]};
+export type TestFull = TestBrief & InGroups & {public: boolean; saved: string | null; questions: (Pick<TestQuestion, 'id' | 'text' | 'image'> & Partial<TestQuestion>)[]};
+
+// ---- groups and classes
+export interface GroupBrief {id: string; name: string; kind: GroupKind; role: Role; people: number}
+export interface Person {id: number; name: string; avatar: number; role: Role; you: boolean}
+/** by: the author of something that is only shown to the group. */
+export interface GroupFull extends GroupBrief {invite?: string; joinRole?: 'editor' | 'member'; folders: {id: string; name: string; icon: number | string; decks: string[]}[];
+  decks: (DeckBrief & {by?: string})[]; quizzes: {id: string; name: string; total: number; ready: boolean; by?: string}[]; members: Person[]}
+export interface Invite {id: string; name: string; kind: GroupKind; owner: string; people: number; joined: boolean}
+export interface Progress {cards: number; students: {id: number; name: string; avatar: number; learned: number; last: number | null}[]}
+export interface StudentProgress {id: number; name: string; decks: {id: string; name: string; icon: number | string; total: number; learned: number}[]; quizzes: {id: string; name: string; best: {right: number; total: number} | null}[]}
 
 export class ApiError extends Error {
   status: number;
