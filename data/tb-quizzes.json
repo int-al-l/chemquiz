@@ -5481,5 +5481,1545 @@
       }
     ],
     "en": "Lab safety 16 Cleaning glassware and waste"
+  },
+  {
+    "id": "tb-17",
+    "ru": "Квиз по Титце и Айхеру",
+    "questions": [
+      {
+        "id": "tb-17-q01",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "Бутылка диэтилового эфира простояла в шкафу несколько лет. Чего в ней надо бояться?",
+          "Свободного хлора",
+          "Синильной кислоты",
+          "Взрывчатых пероксидов",
+          "Ядовитого фосгена",
+          "Эфиры на воздухе медленно образуют пероксиды, а те взрываются при нагревании и ударе. Поэтому старый эфир проверяют до работы. (Титце, Айхер, с. 16, 18)"
+        ],
+        "en": [
+          "A bottle of diethyl ether has stood in a cabinet for several years. What hazard should you be concerned about?",
+          "Free chlorine",
+          "Hydrocyanic acid",
+          "Explosive peroxides",
+          "Toxic phosgene",
+          "Ethers slowly form peroxides in air. These can explode when heated or struck. Old ether is therefore checked before use. (Tietze, Eicher, pp. 16, 18)"
+        ]
+      },
+      {
+        "id": "tb-17-q02",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Чем быстро проверить эфир на пероксиды?",
+          "Лакмусовой бумагой",
+          "Горящей лучиной",
+          "Раствором соды",
+          "Иодкрахмальной бумагой",
+          "Пероксиды окисляют иодид до иода, а иод с крахмалом даёт синий цвет. (Титце, Айхер, с. 18)"
+        ],
+        "en": [
+          "What can quickly detect peroxides in ether?",
+          "Litmus paper",
+          "A burning splint",
+          "Baking soda solution",
+          "Starch–iodide paper",
+          "Peroxides oxidise iodide to iodine, which turns starch blue. (Tietze, Eicher, p. 18)"
+        ]
+      },
+      {
+        "id": "tb-17-q03",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Студент хочет высушить хлороформ металлическим натрием. Чем это может кончиться?",
+          "Замерзанием хлороформа",
+          "Взрывом",
+          "Образованием эфира",
+          "Ничем, так его и сушат",
+          "Щелочные металлы бурно реагируют с галогенсодержащими растворителями. Хлороформ и тетрахлорметан натрием не сушат. (Титце, Айхер, с. 18)"
+        ],
+        "en": [
+          "A student wants to dry chloroform with sodium metal. What could happen?",
+          "The chloroform freezes",
+          "An explosion",
+          "Ether forms",
+          "Nothing, that is how it is dried",
+          "Alkali metals react violently with halogenated solvents. Sodium is not used to dry chloroform or carbon tetrachloride. (Tietze, Eicher, p. 18)"
+        ]
+      },
+      {
+        "id": "tb-17-q04",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "Как набрать жидкий реактив в пипетку?",
+          "Ртом, если реактив разбавлен",
+          "Ртом через кусочек ваты",
+          "Резиновой грушей",
+          "Ртом, но медленно",
+          "Засасывать реактивы ртом нельзя, даже безобидные на вид: жидкость и пары легко попадают в организм. (Титце, Айхер, с. 18)"
+        ],
+        "en": [
+          "How should you draw a liquid reagent into a pipette?",
+          "By mouth if the reagent is dilute",
+          "By mouth through cotton wool",
+          "With a rubber bulb",
+          "By mouth, but slowly",
+          "Never pipette reagents by mouth, even if they look harmless. Liquid and vapour can easily enter the body. (Tietze, Eicher, p. 18)"
+        ]
+      },
+      {
+        "id": "tb-17-q05",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Каким растворителем книга советует по возможности заменять бензол?",
+          "1,4-Диоксаном",
+          "Толуолом",
+          "Хлороформом",
+          "1,2-Дихлорэтаном",
+          "Бензол вызывает рак у человека. Толуол похож на него по свойствам, но менее опасен. Хлороформ и диоксан сами стоят в списке подозреваемых канцерогенов. (Титце, Айхер, с. 17–18)"
+        ],
+        "en": [
+          "Which solvent does the book recommend using instead of benzene whenever possible?",
+          "1,4-Dioxane",
+          "Toluene",
+          "Chloroform",
+          "1,2-Dichloroethane",
+          "Benzene causes cancer in humans. Toluene has similar properties but is less hazardous. Chloroform and dioxane are themselves listed as suspected carcinogens. (Tietze, Eicher, pp. 17–18)"
+        ]
+      },
+      {
+        "id": "tb-17-q06",
+        "correct": [
+          2,
+          3,
+          4
+        ],
+        "ru": [
+          "Какие вещества вызывают рак у человека?",
+          "Ацетон",
+          "Этилацетат",
+          "Асбест",
+          "Бензол",
+          "Винилхлорид",
+          "Все три стоят в книге в группе 1: их действие на человека доказано. Асбест опасен в виде пыли, которую вдыхают. (Титце, Айхер, с. 17)"
+        ],
+        "en": [
+          "Which substances cause cancer in humans?",
+          "Acetone",
+          "Ethyl acetate",
+          "Asbestos",
+          "Benzene",
+          "Vinyl chloride",
+          "The book lists all three in Group 1 because their effects in humans are proven. Asbestos is hazardous as inhaled dust. (Tietze, Eicher, p. 17)"
+        ]
+      },
+      {
+        "id": "tb-17-q07",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Почему дихлорметан не стоит отгонять с водоструйным насосом?",
+          "Он взорвётся от контакта с водой",
+          "Он растворит стекло колбы",
+          "Он превратится в хлороформ",
+          "Он попадёт в сточные воды",
+          "Пары растворителя уносит вода, и они уходят в канализацию. Берут мембранный насос с конденсатором. (Титце, Айхер, с. 18)"
+        ],
+        "en": [
+          "Why avoid distilling off dichloromethane with a water aspirator?",
+          "It explodes on contact with water",
+          "It dissolves the flask glass",
+          "It turns into chloroform",
+          "It enters the wastewater",
+          "Water carries solvent vapours into the drain. A diaphragm pump with a condenser is used instead. (Tietze, Eicher, p. 18)"
+        ]
+      },
+      {
+        "id": "tb-17-q08",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Почему в лаборатории нельзя работать одному?",
+          "Некому вести журнал",
+          "При аварии некому помочь",
+          "Реакции идут медленнее",
+          "Одному не выдают реактивы",
+          "От несчастного случая никто не застрахован. Коллега рядом успеет помочь или вызвать помощь. (Титце, Айхер, с. 18–19)"
+        ],
+        "en": [
+          "Why must you never work alone in the lab?",
+          "Nobody can keep the notebook",
+          "Nobody can help in an emergency",
+          "Reactions proceed more slowly",
+          "Individuals cannot collect reagents alone",
+          "Accidents can happen to anyone. A nearby colleague can help or call for assistance in time. (Tietze, Eicher, pp. 18–19)"
+        ]
+      },
+      {
+        "id": "tb-17-q09",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "В колбе выделяется газ, а установка закрыта наглухо. Что будет?",
+          "Газ растворится без следа",
+          "Реакция пойдёт обратно",
+          "Давление разорвёт установку",
+          "Колба быстро остынет",
+          "Многие несчастные случаи происходят именно в замкнутой системе. Даже осушительную трубку проверяют: проходит ли через неё воздух. (Титце, Айхер, с. 26)"
+        ],
+        "en": [
+          "Gas is evolving in a flask and the apparatus is completely sealed. What will happen?",
+          "The gas dissolves without a trace",
+          "The reaction reverses",
+          "Pressure ruptures the apparatus",
+          "The flask cools quickly",
+          "Many accidents occur in closed systems. Even a drying tube is checked to ensure that air passes through. (Tietze, Eicher, p. 26)"
+        ]
+      },
+      {
+        "id": "tb-17-q10",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Куда вылить остатки хлороформа?",
+          "В раковину с большим количеством воды",
+          "В открытый стакан под тягой, пусть испарится",
+          "В банку для отработанных кислот",
+          "В банку для галогенсодержащих отходов",
+          "Отходы сортируют. Галогенсодержащие растворители собирают отдельно и сдают на уничтожение. (Титце, Айхер, с. 19)"
+        ],
+        "en": [
+          "Where should leftover chloroform go?",
+          "Down the sink with plenty of water",
+          "Into an open beaker in the hood to evaporate",
+          "Into a container for waste acids",
+          "Into a container for halogenated waste",
+          "Waste is sorted. Halogenated solvents are collected separately and sent for disposal. (Tietze, Eicher, p. 19)"
+        ]
+      },
+      {
+        "id": "tb-17-q11",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Реактив попал в глаз. Чем промывать?",
+          "Слабым уксусом",
+          "Чистой водой",
+          "Раствором борной кислоты",
+          "Раствором соды",
+          "Только водой, сразу и под слабой струёй, приподняв веко, затем к врачу. В книге названы 5 минут, современные правила требуют не меньше 15. (Титце, Айхер, с. 23)"
+        ],
+        "en": [
+          "A reagent gets in your eye. What should you rinse it with?",
+          "Dilute vinegar",
+          "Clean water",
+          "Boric acid solution",
+          "Baking soda solution",
+          "Use only water. Immediately lift the eyelid and rinse under a gentle stream, then see a doctor. The book says 5 minutes, but current rules require at least 15. (Tietze, Eicher, p. 23)"
+        ]
+      },
+      {
+        "id": "tb-17-q12",
+        "correct": [
+          1,
+          2,
+          3
+        ],
+        "ru": [
+          "Чем нельзя мазать или посыпать свежий термический ожог?",
+          "Охлаждать проточной водой",
+          "Мазью",
+          "Мукой",
+          "Маслом",
+          "Ожог охлаждают проточной водой, на большой участок кладут влажную салфетку. Масло, мазь, пудра и мука только вредят. (Титце, Айхер, с. 23)"
+        ],
+        "en": [
+          "What should you avoid applying to a fresh thermal burn?",
+          "Cooling with running water",
+          "Ointment",
+          "Flour",
+          "Oil",
+          "Cool the burn with running water. Cover a large area with a damp dressing. Oil, ointment, powder and flour only cause harm. (Tietze, Eicher, p. 23)"
+        ]
+      },
+      {
+        "id": "tb-17-q13",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "Коллега слегка поранился и готов сам дойти до врача. Почему его нельзя отпускать одного?",
+          "Он может испачкать халат",
+          "Без свидетеля его не примут",
+          "У него может начаться шок",
+          "Он может забыть пропуск",
+          "Даже после безобидного на вид случая человек может внезапно потерять сознание. (Титце, Айхер, с. 24)"
+        ],
+        "en": [
+          "A slightly injured colleague feels able to walk to the doctor. Why should they not go alone?",
+          "They might stain their lab coat",
+          "They will not be seen without a witness",
+          "They may go into shock",
+          "They might forget their pass",
+          "Even after an apparently minor incident, someone can suddenly lose consciousness. (Tietze, Eicher, p. 24)"
+        ]
+      },
+      {
+        "id": "tb-17-q14",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "В методике написано: «Осторожно, лакриматор!» Что делает это вещество?",
+          "Красит кожу",
+          "Разъедает стекло",
+          "Вызывает слёзы",
+          "Усыпляет",
+          "От латинского lacrima, «слеза». С такими веществами работают в вытяжном шкафу. (Титце, Айхер, с. 70, 576)"
+        ],
+        "en": [
+          "A procedure warns “Caution, lachrymator!” What does this substance do?",
+          "Stains skin",
+          "Corrodes glass",
+          "Makes eyes water",
+          "Induces sleep",
+          "From the Latin lacrima, meaning “tear”. These substances are handled in a fume hood. (Tietze, Eicher, pp. 70, 576)"
+        ]
+      },
+      {
+        "id": "tb-17-q15",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Что значит слово «пирофорный» на банке с реактивом?",
+          "Светится в темноте",
+          "Горит только в кислороде",
+          "Взрывается от звука",
+          "Сам загорается на воздухе",
+          "Такие вещества держат под азотом или аргоном. Пример из книги: диизобутилалюмогидрид. (Титце, Айхер, с. 126)"
+        ],
+        "en": [
+          "What does “pyrophoric” mean on a reagent container?",
+          "Glows in the dark",
+          "Burns only in oxygen",
+          "Explodes in response to sound",
+          "Ignites spontaneously in air",
+          "Such substances are kept under nitrogen or argon. The book gives diisobutylaluminium hydride as an example. (Tietze, Eicher, p. 126)"
+        ]
+      },
+      {
+        "id": "tb-17-q16",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "К избытку LiAlH₄ очень осторожно, по каплям, добавляют воду. Какой газ выделяется?",
+          "Водород",
+          "Кислород",
+          "Хлороводород",
+          "Аммиак",
+          "Гидрид отдаёт водород бурно и с нагревом, а рядом обычно кипит эфир. Поэтому воду капают медленно и на льду. (Титце, Айхер, с. 78)"
+        ],
+        "en": [
+          "Water is added very carefully, drop by drop, to excess LiAlH₄. Which gas is released?",
+          "Hydrogen",
+          "Oxygen",
+          "Hydrogen chloride",
+          "Ammonia",
+          "The hydride releases hydrogen vigorously and generates heat, usually with ether boiling nearby. Water is therefore added slowly, dropwise, with ice cooling. (Tietze, Eicher, p. 78)"
+        ]
+      },
+      {
+        "id": "tb-17-q17",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "Где можно зажечь горелку Бунзена в органической лаборатории?",
+          "Только в вытяжном шкафу",
+          "На подоконнике у окна",
+          "На любом свободном столе",
+          "Рядом с раковиной",
+          "Открытый огонь в лаборатории запрещён, исключение: горелка в вытяжном шкафу. Легковоспламеняющихся веществ рядом быть не должно. (Титце, Айхер, с. 18)"
+        ],
+        "en": [
+          "Where may a Bunsen burner be lit in an organic chemistry lab?",
+          "Only in a fume hood",
+          "On a windowsill",
+          "On any free bench",
+          "Beside the sink",
+          "Open flames are prohibited in the lab except for a burner in a fume hood. No highly flammable substances may be nearby. (Tietze, Eicher, p. 18)"
+        ]
+      },
+      {
+        "id": "tb-17-q18",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Колбу готовят к перегонке в вакууме. До какого уровня её можно заполнить самое большее?",
+          "Почти доверху",
+          "До половины",
+          "До трёх четвертей",
+          "До горла",
+          "В вакууме жидкость пенится и толкается, поэтому колбу заполняют на 1/3–1/2. Без вакуума можно до 3/4. (Титце, Айхер, с. 25)"
+        ],
+        "en": [
+          "How full may a flask be for vacuum distillation?",
+          "Almost to the top",
+          "Half full",
+          "Three quarters full",
+          "Up to the neck",
+          "Under vacuum the liquid foams and bumps, so the flask is filled to 1/3–1/2 of its capacity. Without vacuum, up to 3/4 is possible. (Tietze, Eicher, p. 25)"
+        ]
+      },
+      {
+        "id": "tb-17-q19",
+        "correct": [
+          0,
+          2,
+          4
+        ],
+        "ru": [
+          "На банке есть этикетка. Как проверить, что внутри именно это вещество?",
+          "Сделать ТСХ",
+          "Понюхать содержимое",
+          "Измерить температуру плавления",
+          "Сверить почерк на этикетке",
+          "Измерить показатель преломления",
+          "Ошибки в этикетках встречаются удивительно часто. Проверяют физические константы и хроматограмму. Нюхать реактивы опасно. (Титце, Айхер, с. 25)"
+        ],
+        "en": [
+          "How can you verify that a container holds the substance on its label?",
+          "Perform TLC",
+          "Smell the contents",
+          "Measure the melting point",
+          "Compare the handwriting on the label",
+          "Measure the refractive index",
+          "Labelling mistakes are surprisingly common. Check physical constants and the chromatogram. Smelling reagents is dangerous. (Tietze, Eicher, p. 25)"
+        ]
+      },
+      {
+        "id": "tb-17-q20",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "В методике сказано «перемешивать 3 часа». Когда реакцию можно останавливать?",
+          "Когда ТСХ покажет, что исходного нет",
+          "Когда раствор остынет",
+          "Ровно через 3 часа",
+          "Когда мешалка начнёт шуметь",
+          "Время в методике только ориентир. Конец реакции проверяют надёжным методом, чаще всего ТСХ. (Титце, Айхер, с. 26)"
+        ],
+        "en": [
+          "The procedure says “stir for 3 hours”. When can you stop the reaction?",
+          "When TLC shows no starting material remains",
+          "When the solution cools",
+          "After exactly 3 hours",
+          "When the stirrer gets noisy",
+          "The stated time is only a guide. Check completion by a reliable method, usually TLC. (Tietze, Eicher, p. 26)"
+        ]
+      },
+      {
+        "id": "tb-17-q21",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Когда заполнять лабораторный журнал?",
+          "Вечером по памяти",
+          "Прямо во время опыта",
+          "Перед сдачей отчёта",
+          "После удачного опыта",
+          "Запись должна быть точной и воспроизводимой, поэтому её делают параллельно с опытом. Неудачи тоже записывают. (Титце, Айхер, с. 27)"
+        ],
+        "en": [
+          "When should you write in your lab notebook?",
+          "In the evening from memory",
+          "During the experiment",
+          "Before submitting the report",
+          "After a successful experiment",
+          "Records must be accurate and reproducible, so write them as you work. Record failures too. (Tietze, Eicher, p. 27)"
+        ]
+      },
+      {
+        "id": "tb-17-q22",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Когда можно вылить «ненужный» слой после экстракции?",
+          "Когда закончилась посуда",
+          "Сразу после разделения",
+          "Когда слой стал прозрачным",
+          "Когда продукт уже выделен",
+          "Легко перепутать слои или недооценить растворимость продукта. Пока его нет в руках, хранят всё. (Титце, Айхер, с. 44)"
+        ],
+        "en": [
+          "When can you discard the “unwanted” layer after extraction?",
+          "When you run out of glassware",
+          "Immediately after separation",
+          "When the layer becomes clear",
+          "Once the product has been isolated",
+          "It is easy to mix up layers or underestimate product solubility. Keep everything until you have the product in hand. (Tietze, Eicher, p. 44)"
+        ]
+      },
+      {
+        "id": "tb-17-q23",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Какая причина плохого выхода встречается чаще всего?",
+          "Слишком чистые реагенты",
+          "Ошибки при разделении смеси",
+          "Слишком большая колба",
+          "Плохая погода",
+          "Опыт показывает: чаще всего продукт теряют уже после реакции, при выделении. (Титце, Айхер, с. 43)"
+        ],
+        "en": [
+          "What is the most common reason for a poor yield?",
+          "Reagents that are too pure",
+          "Mistakes when separating the mixture",
+          "An oversized flask",
+          "Bad weather",
+          "Experience shows that most product losses occur after the reaction, during isolation. (Tietze, Eicher, p. 43)"
+        ]
+      },
+      {
+        "id": "tb-17-q24",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Зачем перед экстракцией спирта в водный слой добавляют поваренную соль?",
+          "Чтобы нейтрализовать кислоту",
+          "Чтобы продукт легче ушёл из воды",
+          "Чтобы вода быстрее закипела",
+          "Чтобы окрасить водный слой",
+          "Это высаливание: в насыщенном растворе соли полярным веществам хуже растворяться, и они уходят в органический слой. (Титце, Айхер, с. 44)"
+        ],
+        "en": [
+          "Why add table salt to the aqueous layer before extracting an alcohol?",
+          "To neutralise acid",
+          "To help the product leave the water",
+          "To make the water boil faster",
+          "To colour the aqueous layer",
+          "This is salting out. Polar substances are less soluble in saturated salt solution and move into the organic layer. (Tietze, Eicher, p. 44)"
+        ]
+      },
+      {
+        "id": "tb-17-q25",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Эфирный раствор бензойной кислоты промыли раствором NaHCO₃. Где теперь продукт?",
+          "Прилип к стеклу",
+          "В эфирном слое",
+          "Улетел с CO₂",
+          "В водном слое",
+          "Кислота превратилась в соль, а соль растворима в воде. Поэтому кислые продукты содой не промывают, если не хотят перевести их в воду. (Титце, Айхер, с. 44)"
+        ],
+        "en": [
+          "A solution of benzoic acid in ether was washed with NaHCO₃ solution. Where is the product now?",
+          "Stuck to the glass",
+          "In the ether layer",
+          "Lost with CO₂",
+          "In the aqueous layer",
+          "The acid became a water-soluble salt. This is why acidic products are not washed with bicarbonate unless transfer to water is intended. (Tietze, Eicher, p. 44)"
+        ]
+      },
+      {
+        "id": "tb-17-q26",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "Нужно высушить раствор спирта. Какой осушитель не подойдёт?",
+          "Хлорид кальция",
+          "Сульфат магния",
+          "Сульфат натрия",
+          "Хлорид кальция связывает спирты и амины, и часть продукта останется в осадке. (Титце, Айхер, с. 44)"
+        ],
+        "en": [
+          "Which drying agent is unsuitable for drying a solution of an alcohol?",
+          "Calcium chloride",
+          "Magnesium sulphate",
+          "Sodium sulphate",
+          "Calcium chloride binds alcohols and amines, leaving some product in the precipitate. (Tietze, Eicher, p. 44)"
+        ]
+      },
+      {
+        "id": "tb-17-q27",
+        "correct": [
+          0,
+          1,
+          2
+        ],
+        "ru": [
+          "Раствор охладили, а кристаллы не выпадают. Что поможет?",
+          "Внести затравочный кристалл",
+          "Потереть палочкой о стенку",
+          "Сильно охладить и медленно согреть",
+          "Долить горячего растворителя",
+          "Поставить колбу под яркую лампу",
+          "Кристаллам нужны центры роста. Их дают затравка, царапины на стекле или сильное охлаждение с последующим медленным нагреванием. (Титце, Айхер, с. 45)"
+        ],
+        "en": [
+          "The solution has cooled but no crystals form. What could help?",
+          "Add a seed crystal",
+          "Scratch the wall with a glass rod",
+          "Cool deeply and warm slowly",
+          "Add hot solvent",
+          "Place the flask under a bright lamp",
+          "Crystals need nucleation sites. These can come from seeding, scratches on the glass or deep cooling followed by slow warming. (Tietze, Eicher, p. 45)"
+        ]
+      },
+      {
+        "id": "tb-17-q28",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "При охлаждении вместо кристаллов выпало масло. В чём вероятная ошибка?",
+          "Раствор охлаждали слишком медленно",
+          "Взяли слишком чистое вещество",
+          "Раствор отфильтровали перед охлаждением",
+          "Раствор готовили при слишком высокой температуре",
+          "Насыщенный раствор готовят примерно на 30 °C ниже температуры плавления вещества, иначе оно выделяется жидким. (Титце, Айхер, с. 45–46)"
+        ],
+        "en": [
+          "Oil separated instead of crystals on cooling. What was the likely mistake?",
+          "The solution cooled too slowly",
+          "The substance was too pure",
+          "The solution was filtered before cooling",
+          "The solution was prepared at too high a temperature",
+          "Prepare the saturated solution about 30 °C below the melting point of the substance, or it may separate as a liquid. (Tietze, Eicher, pp. 45–46)"
+        ]
+      },
+      {
+        "id": "tb-17-q29",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "При какой разнице температур кипения хватит простой перегонки, без колонки?",
+          "Около 20 °C",
+          "Около 60 °C",
+          "Около 10 °C",
+          "Около 2 °C",
+          "Если разница меньше, пары содержат оба вещества и нужна колонка. (Титце, Айхер, с. 44)"
+        ],
+        "en": [
+          "What boiling point difference allows simple distillation without a column?",
+          "About 20 °C",
+          "About 60 °C",
+          "About 10 °C",
+          "About 2 °C",
+          "With a smaller difference, the vapour contains both substances and a column is needed. (Tietze, Eicher, p. 44)"
+        ]
+      },
+      {
+        "id": "tb-17-q30",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Зачем высококипящее вещество перегоняют в вакууме?",
+          "Чтобы удалить из него воду",
+          "Чтобы оно не испарилось",
+          "Чтобы оно загустело",
+          "Чтобы оно закипело при меньшей температуре",
+          "Чем ниже давление, тем ниже температура кипения. Вещество не успевает разложиться от нагрева. (Титце, Айхер, с. 45)"
+        ],
+        "en": [
+          "Why distil a high-boiling substance under vacuum?",
+          "To remove water from it",
+          "To prevent evaporation",
+          "To thicken it",
+          "To make it boil at a lower temperature",
+          "Lower pressure lowers the boiling point. The substance has less time to decompose under heat. (Tietze, Eicher, p. 45)"
+        ]
+      },
+      {
+        "id": "tb-17-q31",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "Лимонен кипит при 178 °C, вода при 100 °C. При какой температуре они перегоняются вместе?",
+          "98 °C",
+          "139 °C",
+          "100 °C",
+          "178 °C",
+          "Лимонен и вода не смешиваются, давления их паров складываются, и смесь кипит ниже, чем каждое вещество отдельно. Так получают эфирные масла. (Титце, Айхер, с. 46)"
+        ],
+        "en": [
+          "Limonene boils at 178 °C and water at 100 °C. At what temperature do they distil together?",
+          "98 °C",
+          "139 °C",
+          "100 °C",
+          "178 °C",
+          "Limonene and water are immiscible. Their vapour pressures add up and the mixture boils below either individual boiling point. This is how essential oils are obtained. (Tietze, Eicher, p. 46)"
+        ]
+      },
+      {
+        "id": "tb-17-q32",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "Что делает насадка Дина – Старка?",
+          "Подаёт в колбу инертный газ",
+          "Измеряет давление в колбе",
+          "Собирает воду, которая выделяется в реакции",
+          "Охлаждает колбу до 0 °C",
+          "Вода отгоняется вместе с растворителем и собирается в градуированной трубке. Равновесие сдвигается к продукту, а по объёму воды видно, как идёт реакция. (Титце, Айхер, с. 33)"
+        ],
+        "en": [
+          "What does a Dean–Stark trap do?",
+          "Feeds inert gas into the flask",
+          "Measures flask pressure",
+          "Collects water produced by the reaction",
+          "Cools the flask to 0 °C",
+          "Water distils with the solvent and collects in a graduated tube. Equilibrium shifts towards the product and the water volume indicates reaction progress. (Tietze, Eicher, p. 33)"
+        ]
+      },
+      {
+        "id": "tb-17-q33",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "Для чего при перегонке нужен «паук»?",
+          "Перемешивать жидкость",
+          "Держать нагревательную баню",
+          "Менять приёмники, не останавливая перегонку",
+          "Ловить капли на термометре",
+          "У «паука» несколько приёмников. Его поворачивают, и следующая фракция течёт в новую колбу, а вакуум сохраняется. (Титце, Айхер, с. 38)"
+        ],
+        "en": [
+          "What is a “spider” receiver adapter used for during distillation?",
+          "Stirring the liquid",
+          "Supporting the heating bath",
+          "Changing receivers without interrupting distillation",
+          "Catching drops on the thermometer",
+          "The adapter holds several receivers. Rotating it directs the next fraction into another flask while maintaining vacuum. (Tietze, Eicher, p. 38)"
+        ]
+      },
+      {
+        "id": "tb-17-q34",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "Куда в экстракторе Сокслета кладут образец?",
+          "В круглодонную колбу",
+          "В обратный холодильник",
+          "В бумажный патрон",
+          "В термометр",
+          "Растворитель испаряется, стекает с холодильника на образец и уносит вещество в колбу. Чистый растворитель работает снова и снова. (Титце, Айхер, с. 36)"
+        ],
+        "en": [
+          "Where does the sample go in a Soxhlet extractor?",
+          "In the round-bottom flask",
+          "In the reflux condenser",
+          "In a paper thimble",
+          "In the thermometer",
+          "Solvent evaporates, drips from the condenser onto the sample and carries the substance into the flask. Clean solvent is used repeatedly. (Tietze, Eicher, p. 36)"
+        ]
+      },
+      {
+        "id": "tb-17-q35",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "Какую температуру даёт баня из сухого льда и ацетона?",
+          "0 °C",
+          "−196 °C",
+          "−78 °C",
+          "−18 °C",
+          "При −78 °C работают, например, с бутиллитием. (Титце, Айхер, с. 43)"
+        ],
+        "en": [
+          "What temperature does a dry ice and acetone bath provide?",
+          "0 °C",
+          "−196 °C",
+          "−78 °C",
+          "−18 °C",
+          "Butyllithium, for example, is handled at −78 °C. (Tietze, Eicher, p. 43)"
+        ]
+      },
+      {
+        "id": "tb-17-q36",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "Почему бутиллитий лучше набирать пластиковым шприцем, а не стеклянным?",
+          "Стеклянный шприц заедает",
+          "В стекле он теряет цвет",
+          "Стекло сразу плавится",
+          "Стекло пропускает свет",
+          "Притёртый стеклянный поршень с бутиллитием застревает. (Титце, Айхер, с. 43)"
+        ],
+        "en": [
+          "Why is a plastic syringe preferable to a glass one for drawing up butyllithium?",
+          "A glass syringe sticks",
+          "It loses colour in glass",
+          "Glass melts immediately",
+          "Glass lets light through",
+          "The ground-glass plunger sticks when used with butyllithium. (Tietze, Eicher, p. 43)"
+        ]
+      },
+      {
+        "id": "tb-17-q37",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "На ТСХ пятно прошло 3 см, а растворитель 10 см. Чему равен Rf?",
+          "0,7",
+          "3,3",
+          "30",
+          "0,3",
+          "Rf это путь вещества, делённый на путь растворителя: 3 / 10. Для колонки подбирают растворитель, где Rf примерно 0,2–0,3. (Титце, Айхер, с. 47–48)"
+        ],
+        "en": [
+          "A TLC spot travels 3 cm and the solvent front 10 cm. What is Rf?",
+          "0.7",
+          "3.3",
+          "30",
+          "0.3",
+          "Rf is the distance travelled by the substance divided by that travelled by the solvent, here 3 / 10. For column chromatography, a solvent giving an Rf of about 0.2–0.3 is chosen. (Tietze, Eicher, pp. 47–48)"
+        ]
+      },
+      {
+        "id": "tb-17-q38",
+        "correct": [
+          0,
+          1,
+          2
+        ],
+        "ru": [
+          "Пластинку ТСХ опрыскали раствором KMnO₄. Какие вещества проявятся?",
+          "Алкены",
+          "Спирты",
+          "Альдегиды",
+          "Алканы",
+          "Перманганат окисляет двойные связи, спирты и альдегиды. Насыщенные углеводороды с ним не реагируют. (Титце, Айхер, с. 47)"
+        ],
+        "en": [
+          "A TLC plate is sprayed with KMnO₄ solution. Which substances become visible?",
+          "Alkenes",
+          "Alcohols",
+          "Aldehydes",
+          "Alkanes",
+          "Permanganate oxidises double bonds, alcohols and aldehydes. Saturated hydrocarbons do not react with it. (Tietze, Eicher, p. 47)"
+        ]
+      },
+      {
+        "id": "tb-17-q39",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "Почему под УФ-лампой вещество видно как тёмное пятно на светящейся пластинке ТСХ?",
+          "Вещество гасит свечение пластинки",
+          "Вещество чёрного цвета",
+          "Вещество испаряется и оставляет дыру",
+          "Вещество сгорает под лампой",
+          "В силикагель добавлен светящийся индикатор. Вещество поглощает УФ 254 нм, и в этом месте свечения нет. (Титце, Айхер, с. 47)"
+        ],
+        "en": [
+          "Why does a substance appear as a dark spot on a fluorescent TLC plate under a UV lamp?",
+          "It quenches the plate’s fluorescence",
+          "The substance is black",
+          "It evaporates and leaves a hole",
+          "It burns under the lamp",
+          "The silica gel contains a fluorescent indicator. The substance absorbs UV light at 254 nm, preventing fluorescence at that spot. (Tietze, Eicher, p. 47)"
+        ]
+      },
+      {
+        "id": "tb-17-q40",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "Какой растворитель сильнее всего поднимет пятна на силикагеле?",
+          "Метанол",
+          "Толуол",
+          "Пентан",
+          "Дихлорметан",
+          "Чем полярнее растворитель, тем дальше он уносит вещества. Метанол стоит почти в конце элюотропного ряда. (Титце, Айхер, с. 47)"
+        ],
+        "en": [
+          "Which solvent will carry spots furthest up a silica gel plate?",
+          "Methanol",
+          "Toluene",
+          "Pentane",
+          "Dichloromethane",
+          "The more polar the solvent, the further it carries substances. Methanol is near the end of the eluotropic series. (Tietze, Eicher, p. 47)"
+        ]
+      },
+      {
+        "id": "tb-17-q41",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "Нужно разделить 1 г смеси на обычной колонке. Сколько взять силикагеля?",
+          "Около 5 кг",
+          "Около 5 г",
+          "Около 100 г",
+          "Около 1 г",
+          "Правило книги: сорбента примерно в 100 раз больше по массе, чем смеси. (Титце, Айхер, с. 48)"
+        ],
+        "en": [
+          "How much silica gel is needed to separate 1 g of mixture on a conventional column?",
+          "About 5 kg",
+          "About 5 g",
+          "About 100 g",
+          "About 1 g",
+          "The book recommends about 100 times the mass of the mixture in sorbent. (Tietze, Eicher, p. 48)"
+        ]
+      },
+      {
+        "id": "tb-17-q42",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "Чего нельзя допускать во время колоночной хроматографии?",
+          "Чтобы растворитель капал ровно",
+          "Чтобы пробирок было больше десяти",
+          "Чтобы колонка высохла",
+          "Чтобы фракции были бесцветными",
+          "Если растворитель уйдёт ниже сорбента, в колонку попадёт воздух, появятся трещины и вещества смешаются. (Титце, Айхер, с. 48)"
+        ],
+        "en": [
+          "What must you prevent during column chromatography?",
+          "Solvent dripping evenly",
+          "Using more than ten test tubes",
+          "The column drying out",
+          "Colourless fractions",
+          "If the solvent level drops below the sorbent surface, air enters the column, cracks form and the substances mix. (Tietze, Eicher, p. 48)"
+        ]
+      },
+      {
+        "id": "tb-17-q43",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "Что в названии «земляничный альдегид» правда?",
+          "Только то, что его берут из земляники",
+          "Всё название верно",
+          "Только запах",
+          "Только то, что это альдегид",
+          "Вещество пахнет земляникой, но альдегидной группы в нём нет, и в землянике его тоже нет. По строению это эпоксид и сложный эфир. (Титце, Айхер, с. 576)"
+        ],
+        "en": [
+          "What is true about the name “strawberry aldehyde”?",
+          "Only that it comes from strawberries",
+          "The entire name is accurate",
+          "Only the smell",
+          "Only that it is an aldehyde",
+          "It smells of strawberries but has no aldehyde group and is not found in strawberries. Structurally it is both an epoxide and an ester. (Tietze, Eicher, p. 576)"
+        ]
+      },
+      {
+        "id": "tb-17-q44",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "Почему розовый оксид так называется?",
+          "Он есть в розовом масле",
+          "Он красит ткани в розовый",
+          "Его открыл химик Розов",
+          "Он розового цвета",
+          "Он входит в состав болгарского розового масла и сильно пахнет геранью. Сама жидкость бесцветная. (Титце, Айхер, с. 517)"
+        ],
+        "en": [
+          "Why is rose oxide called that?",
+          "It occurs in rose oil",
+          "It dyes fabrics pink",
+          "It was discovered by a chemist named Rozov",
+          "It is pink",
+          "It is a component of Bulgarian rose oil and smells strongly of geraniums. The liquid itself is colourless. (Tietze, Eicher, p. 517)"
+        ]
+      },
+      {
+        "id": "tb-17-q45",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Запах каких цветов напоминает α-терпинеол?",
+          "Ромашки",
+          "Ландыша",
+          "Лаванды",
+          "Сирени",
+          "Это природное душистое вещество из группы монотерпенов, важное для парфюмерии. (Титце, Айхер, с. 524)"
+        ],
+        "en": [
+          "Which flowers does α-terpineol smell like?",
+          "Camomile",
+          "Lily of the valley",
+          "Lavender",
+          "Lilac",
+          "This natural fragrance belongs to the monoterpene family and is important in perfumery. (Tietze, Eicher, p. 524)"
+        ]
+      },
+      {
+        "id": "tb-17-q46",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "Иононы пахнут фиалкой. А какой витамин получают из β-ионона?",
+          "Витамин A",
+          "Витамин C",
+          "Витамин K",
+          "Витамин B₁₂",
+          "У β-ионона 13 атомов углерода, у витамина A 20. Недостающую часть цепи достраивают, в том числе реакцией Виттига. (Титце, Айхер, с. 527, 533)"
+        ],
+        "en": [
+          "Ionones smell of violets. Which vitamin is made from β-ionone?",
+          "Vitamin A",
+          "Vitamin C",
+          "Vitamin K",
+          "Vitamin B₁₂",
+          "β-Ionone has 13 carbon atoms and vitamin A has 20. The missing chain segment is built up using methods including the Wittig reaction. (Tietze, Eicher, pp. 527, 533)"
+        ]
+      },
+      {
+        "id": "tb-17-q47",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Что сообщают друг другу муравьи с помощью 4-метилгептанона-3?",
+          "«Пора спать»",
+          "«Тревога!»",
+          "«Я царица»",
+          "«Здесь еда»",
+          "Это феромон тревоги: муравей выделяет его, и соседи готовятся к опасности. (Титце, Айхер, с. 480, 500)"
+        ],
+        "en": [
+          "What message do ants convey with 4-methylheptan-3-one?",
+          "“Time to sleep”",
+          "“Alarm!”",
+          "“I am the queen”",
+          "“Food here”",
+          "This is an alarm pheromone. An ant releases it and nearby ants prepare for danger. (Tietze, Eicher, pp. 480, 500)"
+        ]
+      },
+      {
+        "id": "tb-17-q48",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "Во сколько раз один энантиомер муравьиного феромона активнее другого?",
+          "В 400 раз",
+          "В 2 раза",
+          "В 10 раз",
+          "Активность одинакова",
+          "Молекулы отличаются как правая и левая рука, но муравей чувствует почти только одну: (S)-форма активнее в 400 раз. (Титце, Айхер, с. 480)"
+        ],
+        "en": [
+          "How much more active is one enantiomer of the ant pheromone than the other?",
+          "400 times",
+          "2 times",
+          "10 times",
+          "Both are equally active",
+          "The molecules differ like right and left hands, but the ant detects almost exclusively one of them. The (S) form is 400 times more active. (Tietze, Eicher, p. 480)"
+        ]
+      },
+      {
+        "id": "tb-17-q49",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "Зачем лесоводам синтетический феромон короеда?",
+          "Заманивать жуков в ловушки",
+          "Отпугивать птиц",
+          "Лечить кору вязов",
+          "Удобрять почву",
+          "4-Метилгептанол-3 входит в феромон сбора вязового короеда. На него жуков можно приманить, не тронув полезных насекомых. (Титце, Айхер, с. 499)"
+        ],
+        "en": [
+          "Why do foresters use synthetic bark beetle pheromone?",
+          "To lure beetles into traps",
+          "To repel birds",
+          "To treat elm bark",
+          "To fertilise soil",
+          "4-Methylheptan-3-ol is part of the elm bark beetle aggregation pheromone. It can attract beetles without affecting beneficial insects. (Tietze, Eicher, p. 499)"
+        ]
+      },
+      {
+        "id": "tb-17-q50",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "На природное вещество какого цветка похож инсектицид перметрин?",
+          "Фиалки",
+          "Тюльпана",
+          "Розы",
+          "Ромашки",
+          "Природный образец: хризантемовая кислота, она входит в инсектициды некоторых видов ромашки. (Титце, Айхер, с. 577)"
+        ],
+        "en": [
+          "Permethrin resembles a natural substance found in which flower?",
+          "Violet",
+          "Tulip",
+          "Rose",
+          "Camomile",
+          "The natural model is chrysanthemic acid, a component of insecticides found in certain kinds of camomile. (Tietze, Eicher, p. 577)"
+        ]
+      },
+      {
+        "id": "tb-17-q51",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "В каком растении есть атропин?",
+          "В ромашке",
+          "В шиповнике",
+          "В мяте",
+          "В красавке",
+          "Красавка, Atropa belladonna, из семейства паслёновых. Атропин сильный яд, но в малых дозах служит лекарством, например в глазных каплях. (Титце, Айхер, с. 546)"
+        ],
+        "en": [
+          "Which plant contains atropine?",
+          "Camomile",
+          "Rosehip",
+          "Mint",
+          "Deadly nightshade",
+          "Deadly nightshade, Atropa belladonna, belongs to the nightshade family. Atropine is a potent poison but is used medicinally in small doses, for example in eye drops. (Tietze, Eicher, p. 546)"
+        ]
+      },
+      {
+        "id": "tb-17-q52",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Где в море особенно много простагландинов?",
+          "В жемчуге",
+          "В некоторых кораллах",
+          "В акульих зубах",
+          "В морской соли",
+          "Простагландины есть почти во всех тканях млекопитающих, но в некоторых кораллах их намного больше. (Титце, Айхер, с. 509)"
+        ],
+        "en": [
+          "Where in the sea are prostaglandins particularly abundant?",
+          "In pearls",
+          "In certain corals",
+          "In shark teeth",
+          "In sea salt",
+          "Prostaglandins occur in almost all mammalian tissues, but some corals contain much larger amounts. (Tietze, Eicher, p. 509)"
+        ]
+      },
+      {
+        "id": "tb-17-q53",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Азулен и нафталин имеют одну формулу C₁₀H₈. Нафталин белый. А какого цвета азулен?",
+          "Ярко-жёлтый",
+          "Красный",
+          "Белый",
+          "Тёмно-синий",
+          "В азулене соединены кольца из 5 и 7 атомов. Название идёт от испанского azul, «синий». (Титце, Айхер, с. 328–329)"
+        ],
+        "en": [
+          "Azulene and naphthalene share the formula C₁₀H₈. Naphthalene is white. What colour is azulene?",
+          "Bright yellow",
+          "Red",
+          "White",
+          "Dark blue",
+          "Azulene has fused rings of 5 and 7 atoms. Its name comes from the Spanish azul, meaning “blue”. (Tietze, Eicher, pp. 328–329)"
+        ]
+      },
+      {
+        "id": "tb-17-q54",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Что произойдёт с фталоцианином меди при 500 °C?",
+          "Сгорит до оксида меди",
+          "Расплавится в чистую медь",
+          "Взорвётся",
+          "Перейдёт в пар и не разложится",
+          "Он возгоняется без разложения. Поэтому его ценят как стойкий пигмент для красок, лаков и пластмасс. (Титце, Айхер, с. 431)"
+        ],
+        "en": [
+          "What happens to copper phthalocyanine at 500 °C?",
+          "It burns to copper oxide",
+          "It melts into pure copper",
+          "It explodes",
+          "It turns to vapour without decomposing",
+          "It sublimes without decomposing. This makes it valuable as a durable pigment in paints, varnishes and plastics. (Tietze, Eicher, p. 431)"
+        ]
+      },
+      {
+        "id": "tb-17-q55",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Как называют красители вроде индиго?",
+          "Дисперсные",
+          "Кислотные",
+          "Активные",
+          "Кубовые",
+          "Кубовый краситель восстанавливают в растворимую форму, пропитывают ткань, а на воздухе он снова становится нерастворимым. (Титце, Айхер, с. 424)"
+        ],
+        "en": [
+          "What are dyes such as indigo called?",
+          "Disperse dyes",
+          "Acid dyes",
+          "Reactive dyes",
+          "Vat dyes",
+          "A vat dye is reduced to a soluble form and used to impregnate the fabric. Exposure to air makes it insoluble again. (Tietze, Eicher, p. 424)"
+        ]
+      },
+      {
+        "id": "tb-17-q56",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Зачем химик кладёт в колбу пекарские дрожжи и сахар?",
+          "Чтобы получить кислород",
+          "Чтобы раствор стал гуще",
+          "Чтобы поглотить лишнюю воду",
+          "Чтобы ферменты восстановили кетон",
+          "Ферменты дрожжей восстанавливают кетон в основном в один энантиомер. В опыте из книги получилось 95% одного и 5% другого. (Титце, Айхер, с. 485)"
+        ],
+        "en": [
+          "Why would a chemist put baker’s yeast and sugar in a flask?",
+          "To produce oxygen",
+          "To thicken the solution",
+          "To absorb excess water",
+          "To let enzymes reduce a ketone",
+          "Yeast enzymes reduce a ketone predominantly to one enantiomer. The experiment in the book gave 95% of one and 5% of the other. (Tietze, Eicher, p. 485)"
+        ]
+      },
+      {
+        "id": "tb-17-q57",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "Зачем к магнию для реактива Гриньяра бросают кристаллик иода?",
+          "Чтобы запустить реакцию",
+          "Чтобы связать воду",
+          "Чтобы охладить смесь",
+          "Чтобы окрасить продукт",
+          "Иод очищает поверхность магния от оксида. Когда окраска иода исчезла, реакция пошла. (Титце, Айхер, с. 239, 500)"
+        ],
+        "en": [
+          "Why add a small iodine crystal to magnesium when preparing a Grignard reagent?",
+          "To initiate the reaction",
+          "To bind water",
+          "To cool the mixture",
+          "To colour the product",
+          "Iodine removes oxide from the magnesium surface. Disappearance of the iodine colour indicates that the reaction has started. (Tietze, Eicher, pp. 239, 500)"
+        ]
+      },
+      {
+        "id": "tb-17-q58",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "Реактив Гриньяра вылили на сухой лёд, затем добавили кислоту. Что получится?",
+          "Карбоновая кислота",
+          "Альдегид",
+          "Алкен",
+          "Простой эфир",
+          "CO₂ встраивается в молекулу, и цепь становится длиннее на один атом углерода. С ¹³CO₂ так вводят изотопную метку. (Титце, Айхер, с. 502)"
+        ],
+        "en": [
+          "A Grignard reagent was poured onto dry ice, then acid was added. What forms?",
+          "A carboxylic acid",
+          "An aldehyde",
+          "An alkene",
+          "An ether",
+          "CO₂ becomes part of the molecule, extending the chain by one carbon atom. Using ¹³CO₂ introduces an isotopic label. (Tietze, Eicher, p. 502)"
+        ]
+      },
+      {
+        "id": "tb-17-q59",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "Сложный эфир обработали избытком CH₃MgI. Что получится после гидролиза?",
+          "Карбоновая кислота",
+          "Первичный спирт",
+          "Третичный спирт",
+          "Алкан",
+          "Присоединяются две молекулы реактива. Так из сложного эфира получают α-терпинеол. Исключение: из эфиров муравьиной кислоты выходят вторичные спирты. (Титце, Айхер, с. 527)"
+        ],
+        "en": [
+          "An ester was treated with excess CH₃MgI. What forms after hydrolysis?",
+          "A carboxylic acid",
+          "A primary alcohol",
+          "A tertiary alcohol",
+          "An alkane",
+          "Two molecules of reagent add to the ester. This is how α-terpineol is made from an ester. Formate esters are an exception and give secondary alcohols. (Tietze, Eicher, p. 527)"
+        ]
+      },
+      {
+        "id": "tb-17-q60",
+        "correct": [
+          0
+        ],
+        "ru": [
+          "В каком растворителе можно работать с LiAlH₄?",
+          "В сухом диэтиловом эфире",
+          "В метаноле",
+          "В воде",
+          "В этаноле",
+          "С водой и спиртами он бурно реагирует. Для спиртовых растворов берут более мягкий NaBH₄. (Титце, Айхер, с. 517)"
+        ],
+        "en": [
+          "Which solvent can be used with LiAlH₄?",
+          "Dry diethyl ether",
+          "Methanol",
+          "Water",
+          "Ethanol",
+          "It reacts violently with water and alcohols. The milder NaBH₄ is used for alcoholic solutions. (Tietze, Eicher, p. 517)"
+        ]
+      },
+      {
+        "id": "tb-17-q61",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Пропен + HBr в присутствии пероксидов. Какой продукт главный?",
+          "1,2-Дибромпропан",
+          "1-Бромпропан",
+          "2-Бромпропан",
+          "2-Пропанол",
+          "С пероксидами реакция идёт через радикалы и против правила Марковникова. Без них главный продукт 2-бромпропан. (Титце, Айхер, с. 64)"
+        ],
+        "en": [
+          "Propene reacts with HBr in the presence of peroxides. What is the major product?",
+          "1,2-Dibromopropane",
+          "1-Bromopropane",
+          "2-Bromopropane",
+          "2-Propanol",
+          "With peroxides the reaction proceeds via radicals and follows anti-Markovnikov addition. Without them the major product is 2-bromopropane. (Tietze, Eicher, p. 64)"
+        ]
+      },
+      {
+        "id": "tb-17-q62",
+        "correct": [
+          2
+        ],
+        "ru": [
+          "Что получится при окислении октанола-1 по Сверну?",
+          "Октан",
+          "Октен-1",
+          "Октаналь",
+          "Октановая кислота",
+          "Метод мягкий и останавливается на альдегиде. Октаналь пахнет фруктами. (Титце, Айхер, с. 116, 118)"
+        ],
+        "en": [
+          "What does Swern oxidation of octan-1-ol produce?",
+          "Octane",
+          "Oct-1-ene",
+          "Octanal",
+          "Octanoic acid",
+          "The method is mild and stops at the aldehyde. Octanal has a fruity smell. (Tietze, Eicher, pp. 116, 118)"
+        ]
+      },
+      {
+        "id": "tb-17-q63",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Какую связь создаёт реакция Виттига?",
+          "C–Cl",
+          "C=C",
+          "C–N",
+          "C≡N",
+          "Альдегид или кетон реагирует с илидом фосфора: вместо C=O появляется C=C. (Титце, Айхер, с. 52, 213)"
+        ],
+        "en": [
+          "Which bond does the Wittig reaction form?",
+          "C–Cl",
+          "C=C",
+          "C–N",
+          "C≡N",
+          "An aldehyde or ketone reacts with a phosphorus ylide, replacing C=O with C=C. (Tietze, Eicher, pp. 52, 213)"
+        ]
+      },
+      {
+        "id": "tb-17-q64",
+        "correct": [
+          3
+        ],
+        "ru": [
+          "Какие два партнёра нужны для реакции Дильса – Альдера?",
+          "Кетон и гидразин",
+          "Кислота и спирт",
+          "Амин и альдегид",
+          "Диен и диенофил",
+          "Диен даёт 4 π-электрона, диенофил 2. За один шаг получается шестичленное кольцо. (Титце, Айхер, с. 284)"
+        ],
+        "en": [
+          "Which two partners are needed for a Diels–Alder reaction?",
+          "A ketone and hydrazine",
+          "An acid and an alcohol",
+          "An amine and an aldehyde",
+          "A diene and a dienophile",
+          "The diene contributes 4 π electrons and the dienophile 2. A six-membered ring forms in one step. (Tietze, Eicher, p. 284)"
+        ]
+      },
+      {
+        "id": "tb-17-q65",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Чем обычно снимают силильную защиту со спирта?",
+          "Сухим льдом",
+          "Фторид-ионами",
+          "Поваренной солью",
+          "Активированным углём",
+          "Кремний очень прочно связывается с фтором, поэтому фторид отрывает защиту в мягких условиях. (Титце, Айхер, с. 434)"
+        ],
+        "en": [
+          "What is commonly used to remove a silyl protecting group from an alcohol?",
+          "Dry ice",
+          "Fluoride ions",
+          "Table salt",
+          "Activated carbon",
+          "Silicon binds fluorine very strongly, allowing fluoride to remove the protecting group under mild conditions. (Tietze, Eicher, p. 434)"
+        ]
+      },
+      {
+        "id": "tb-17-q66",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "Какую группу чаще всего защищает Boc в синтезе пептидов?",
+          "Карбонильную группу",
+          "Аминогруппу",
+          "Нитрогруппу",
+          "Двойную связь",
+          "Boc закрывает аминогруппу, чтобы аминокислоты соединялись в нужном порядке. (Титце, Айхер, с. 434)"
+        ],
+        "en": [
+          "Which group does Boc most commonly protect in peptide synthesis?",
+          "Carbonyl group",
+          "Amino group",
+          "Nitro group",
+          "Double bond",
+          "Boc masks the amino group so that amino acids join in the intended order. (Tietze, Eicher, p. 434)"
+        ]
+      },
+      {
+        "id": "tb-17-q67",
+        "correct": [
+          0,
+          1
+        ],
+        "ru": [
+          "Какие изотопные метки радиоактивны?",
+          "³H (тритий)",
+          "¹⁴C",
+          "¹³C",
+          "²H (дейтерий)",
+          "Их находят сцинтилляционным счётчиком. Дейтерий и ¹³C стабильны, их видят масс-спектрометрия и ЯМР. (Титце, Айхер, с. 444)"
+        ],
+        "en": [
+          "Which isotopic labels are radioactive?",
+          "³H (tritium)",
+          "¹⁴C",
+          "¹³C",
+          "²H (deuterium)",
+          "They are detected with a scintillation counter. Deuterium and ¹³C are stable and detectable by mass spectrometry and NMR. (Tietze, Eicher, p. 444)"
+        ]
+      },
+      {
+        "id": "tb-17-q68",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "В смеси 95% (S)-изомера и 5% (R)-изомера. Чему равен энантиомерный избыток?",
+          "100%",
+          "90%",
+          "19%",
+          "95%",
+          "Из доли главного изомера вычитают долю второго: 95 − 5 = 90. (Титце, Айхер, с. 459, 485)"
+        ],
+        "en": [
+          "A mixture contains 95% (S)-isomer and 5% (R)-isomer. What is the enantiomeric excess?",
+          "100%",
+          "90%",
+          "19%",
+          "95%",
+          "Subtract the proportion of the minor isomer from that of the major one. 95 − 5 = 90. (Tietze, Eicher, pp. 459, 485)"
+        ]
+      },
+      {
+        "id": "tb-17-q69",
+        "correct": [
+          1
+        ],
+        "ru": [
+          "В молекуле 4-метилгептанола-3 два хиральных центра. Сколько стереоизомеров возможно?",
+          "2",
+          "4",
+          "8",
+          "3",
+          "2² = 4: две пары энантиомеров. Диастереомеры при этом отличаются температурой кипения. (Титце, Айхер, с. 500)"
+        ],
+        "en": [
+          "4-Methylheptan-3-ol has two chiral centres. How many stereoisomers are possible?",
+          "2",
+          "4",
+          "8",
+          "3",
+          "2² = 4, giving two pairs of enantiomers. The diastereomers differ in boiling point. (Tietze, Eicher, p. 500)"
+        ]
+      }
+    ],
+    "en": "Tietze and Eicher Quiz"
   }
 ]
