@@ -1,12 +1,72 @@
+import {readSheet} from 'read-excel-file/universal';
 import {describe, expect, it} from 'vitest';
-import {parseRows, sheetText} from '../client/src/import.ts';
+import {parseRows, sheetRows, sheetText} from '../client/src/import.ts';
+import {deckRows, gameRows, quizRows, workbook} from '../client/src/export.ts';
 import {diffImport} from '../client/src/import-diff.ts';
 import type {Known} from '../client/src/import-diff.ts';
-import {looksLikeQuiz, parseQuiz, photoColumn} from '../client/src/import-quiz.ts';
+import {looksLikeQuiz, parseList, parseQuiz, photoColumn} from '../client/src/import-quiz.ts';
 import {fromDecks, sample} from '../shared/fromDecks.ts';
 import type {AskWith} from '../shared/fromDecks.ts';
 import type {Card} from '../shared/quiz.ts';
-import {deal, problemOf, testQuestion} from '../shared/test.ts';
+import {deal, problemOf, testAnswer, testQuestion} from '../shared/test.ts';
+
+describe('a test written as text', () => {
+  const show = (t: string) => parseQuiz(t).map((r) => [r.text, r.explanation, ...r.answers.map((a) => (a.ok ? '*' : '') + a.text)]);
+  it('reads numbered questions with lettered answers, as Word gives them', () => {
+    expect(show('1.\tФормула воды?\nа)\tH₂O\nб)\tCO₂;\nв)\tO₂.\n\n2.\tЧем\nфильтруют?\nа)\tКолба\nб)\t*Воронка')).toEqual([['Формула воды?', '', 'H₂O', 'CO₂', 'O₂'], ['Чем фильтруют?', '', 'Колба', '*Воронка']]);
+    expect(show('1) Кто открыл закон?\nА. Менделеев\nБ. Бутлеров, который\nжил в Казани\n2) Газ? а) азот\nа) медь\nб) азот').map((q) => q.length)).toEqual([4, 4]);
+  });
+  it('takes the right answers from the marks or from the line after', () => {
+    expect(show('Формула воды?\n+ H₂O\n- CO₂\n- O₂')).toEqual([['Формула воды?', '', '*H₂O', 'CO₂', 'O₂']]);
+    expect(show('1. Соли?\nа) KBr\nб) O₂\nв) NaCl\nОтвет: а, в\nПояснение: это соли\n2. Газ?\nа) азот б) медь в) железо\nПравильный ответ: азот')).toEqual([['Соли?', 'это соли', '*KBr', 'O₂', '*NaCl'], ['Газ?', '', '*азот', 'медь', 'железо']]);
+    expect(show('Which gas?\na) N₂\nb) Cu\nCorrect answer: a')).toEqual([['Which gas?', '', '*N₂', 'Cu']]);
+  });
+  it('reads what an AI chat writes, and a key at the end', () => {
+    expect(show('Вот тест:\n\n**1. Вода?**\nA) H₂O ✅\nB) CO₂\n\n**2. Газ?**\nA) медь\nB) азот\n**Ответ: B**\n\n---\nХотите ещё?')).toEqual([['Вода?', '', '*H₂O', 'CO₂'], ['Газ?', '', 'медь', '*азот']]);
+    expect(show('### Вопрос 1\nВода?\n- A) H₂O\n- B) CO₂\n\nОтвет: A\n\n### Вопрос 2\nГаз?\n- A) медь\n- B) азот\n\nОтвет: B')).toEqual([['Вода?', '', '*H₂O', 'CO₂'], ['Газ?', '', 'медь', '*азот']]);
+    expect(show('1. Соли?\nа) KBr\nб) O₂\nв) NaCl\n2. Газ?\nа) медь\nб) азот\n\nОтветы: 1-а,в; 2-б')).toEqual([['Соли?', '', '*KBr', 'O₂', '*NaCl'], ['Газ?', '', 'медь', '*азот']]);
+    expect(show('| № | Вопрос | Вариант 1 | Вариант 2 |\n|---|:--|---|---|\n| 1 | **Вода?** | *H₂O | CO₂ |')).toEqual([['Вода?', '', '*H₂O', 'CO₂']]);
+    // The star may stand after the answer. In a formula it belongs to the text, and next to other marks too.
+    const after = [['Чем титруют?', '', '*бюретка', 'стакан'], ['Соли?', '', '*KBr', 'O₂', '*NaCl']];
+    expect(show('1. Чем титруют?\nа) бюретка*\nб) стакан\n\n2. Соли?\nа) KBr *;\nб) O₂;\nв) NaCl*.')).toEqual(after);
+    expect(show('Вопрос\tВариант 1\tВариант 2\tВариант 3\nЧем титруют?\tбюретка*\tстакан\t\nСоли?\tKBr *\tO₂\tNaCl*')).toEqual(after);
+    expect(show('Чем титруют?\tбюретка*\tстакан')).toEqual([after[0]]);
+    expect(show('1. Переход?\nа) n → π*\nб) π → π*\nв) n → π\n2. Газ?\nа) азот\nб) медь')).toEqual([['Переход?', '', 'n → π*', 'π → π*', 'n → π'], ['Газ?', '', 'азот', 'медь']]);
+    expect(show('1. Ион?\nа) *Na\nб) Mg*\n2. Газ?\nа) азот*\nб) медь')).toEqual([['Ион?', '', '*Na', 'Mg*'], ['Газ?', '', 'азот*', 'медь']]);
+    expect(show('1. Ион?\nа) Na*\nб) Mg*\n2. Газ?\nа) азот*\nб) медь')).toEqual([['Ион?', '', 'Na*', 'Mg*'], ['Газ?', '', '*азот', 'медь']]);
+    expect(show('Вода?\n* H₂O\n* CO₂')).toEqual([['Вода?', '', 'H₂O', 'CO₂']]);
+    const cards = (t: string) => parseRows(t).map((r) => [r.name, r.description]);
+    for (const t of ['| Термин | Определение |\n|---|---|\n| Соль | NaCl, KBr |\n| Газ | азот |', '- **Соль**: NaCl, KBr\n- **Газ**: азот', '1. **Соль** — NaCl, KBr\n2. **Газ** — азот']) expect(cards(t)).toEqual([['Соль', 'NaCl, KBr'], ['Газ', 'азот']]);
+  });
+  it('reads answers under numbers, squares and dots, and marks after the text', () => {
+    const want = [['Вода?', '', '*H₂O', 'CO₂'], ['Газ?', '', 'медь', '*азот']];
+    for (const t of ['1. Вода?\n1) H₂O\n2) CO₂\n2. Газ?\n1) медь\n2) азот\nКлюч: 1-1, 2-2', '1. Вода?\n1) H₂O 2) CO₂\n2. Газ?\n1) медь 2) азот\nКлюч: 1-1, 2-2', 'Вода?\n1) H₂O\n2) CO₂\nОтвет: 1\n\nГаз?\n1) медь\n2) азот\nОтвет: 2',
+      '1. Вода?\n[x] H₂O\n[ ] CO₂\n2. Газ?\n[ ] медь\n[x] азот', '1. Вода?\n● H₂O\n○ CO₂\n2. Газ?\n○ медь\n● азот', '1. Вода?\nВарианты ответа:\nа) H₂O (верно)\nб) CO₂\n2. Газ?\nа) медь\nб) азот +']) expect(show(t)).toEqual(want);
+    expect(show('1) Вода?\nа) H₂O\nб) CO₂\n2) Ион?\nа) Na+\nб) K+\nОтветы: 1-а, 2-б')).toEqual([['Вода?', '', '*H₂O', 'CO₂'], ['Ион?', '', 'Na+', '*K+']]);
+    for (const t of ['1) Вода\n2) Газ\n3) Соль', '[1] Вода\n[2] Газ']) expect(parseList(t)).toBeNull();
+  });
+  it('reads tables made for Kahoot and Quizizz: the right answers have a column with their numbers', () => {
+    const want = [['Water?', '', '*H₂O', 'CO₂', 'O₂'], ['Noble gases?', '', '*He', '*Ne', 'N₂']];
+    expect(show('Quiz template\t\t\n\tAdd questions, at least two answer alternatives\n\tQuestion - max 120 characters\tAnswer 1 - max 75 characters\tAnswer 2 - max 75 characters\tAnswer 3 - max 75 characters\tAnswer 4 - max 75 characters\tTime limit (sec) – 5, 10, 20 secs\tCorrect answer(s) - choose at least one\n1\tWater?\tH₂O\tCO₂\tO₂\t\t20\t1\n2\tNoble gases?\tHe\tNe\tN₂\t\t20\t1,2\n3\n4')).toEqual(want);
+    expect(show('Question Text\tQuestion Type\tOption 1\tOption 2\tOption 3\tCorrect Answer\tTime in seconds\tImage Link\tAnswer explanation\nWater?\tMultiple Choice\tH₂O\tCO₂\tO₂\t1\t30\thttps://a.b/c.png\tTwo atoms')).toEqual([['Water?', 'Two atoms', '*H₂O', 'CO₂', 'O₂']]);
+    expect(show('Вопрос;А;Б;В;Верный ответ\nВода?;CO₂;H₂O;O₂;Б')).toEqual([['Вода?', '', 'CO₂', '*H₂O', 'O₂']]);
+    // The answer itself may stand there, a number too.
+    expect(show('Вопрос\tВариант 1\tВариант 2\tВариант 3\tВерный ответ\n2 + 2?\t3\t4\t5\t4\n1 + 1?\t2\t3\t4\t2')).toEqual([['2 + 2?', '', '3', '*4', '5'], ['1 + 1?', '', '*2', '3', '4']]);
+    expect(show('Вопрос\tВариант 1\tВариант 2\tВариант 3\tВерный ответ\nСоли?\tKBr\tO₂\tNaCl\tKBr; NaCl')).toEqual([['Соли?', '', '*KBr', 'O₂', '*NaCl']]);
+  });
+  it('reads lists of words that people have', () => {
+    const cards = (t: string) => parseRows(t).map((r) => [r.name, r.description]), want = [['Колба', 'сосуд'], ['Тигель', 'чаша, стойкая к жару']];
+    for (const t of ['1\tКолба\tсосуд\n2\tТигель\tчаша, стойкая к жару', 'Глоссарий\t\n\t\nТермин\tОпределение\nКолба\tсосуд\nТигель\tчаша, стойкая к жару', 'Колба: сосуд\nТигель: чаша, стойкая к жару', 'Колба = сосуд\nТигель = чаша, стойкая к жару', 'Колба\nсосуд\n\nТигель\nчаша, стойкая к жару']) expect(cards(t)).toEqual(want);
+    // Numbers of the elements are not numbers of the rows.
+    expect(cards('1\tВодород\n2\tГелий')).toEqual([['1', 'Водород'], ['2', 'Гелий']]);
+    expect(cards('Закон: Ома, U = IR\nЗакон: Гука, F = kx')).toEqual([['Закон: Ома', 'U = IR'], ['Закон: Гука', 'F = kx']]);
+    expect(cards('question\tвопрос\nanswer\tответ')).toHaveLength(2);
+  });
+  it('leaves tables and lists of words alone', () => {
+    for (const t of ['Формула воды?;*H₂O;CO₂', 'Экстракция — извлечение\nВозгонка — переход', 'Что это?\tКолба\tСтакан', 'Вопрос\nСтрока', '- раз\n- два']) expect(parseList(t)).toBeNull();
+    expect(looksLikeQuiz('1. Соли?\nа) KBr\nб) O₂')).toBe(true);
+  });
+});
 
 describe('a quiz from a table', () => {
   const show = (t: string) => parseQuiz(t).map((r) => [r.text, r.photo, r.explanation, ...r.answers.map((a) => (a.ok ? '*' : '') + a.text)]);
@@ -20,6 +80,18 @@ describe('a quiz from a table', () => {
     expect(show('Ответ 1\tОтвет 2\tВопрос\tФото\n*да\tнет\tВерно?\ta.png')).toEqual([['Верно?', 'a.png', '', '*да', 'нет']]);
     expect(photoColumn([['Answer 1', 'Question', 'Explanation', 'Photo']])).toBe(3);
     expect(photoColumn([['MgO is', 'x.png', '', 'a', 'b']])).toBe(1);
+  });
+  it('knows columns of right answers, and answers right after the question', () => {
+    expect(show('Вопрос\tВерный ответ\tНеверный 1\tНеверный 2\nЧто это?\tКолба\tСтакан\tВоронка')).toEqual([['Что это?', '', '', '*Колба', 'Стакан', 'Воронка']]);
+    expect(show('Question\tCorrect\tWrong\nN is?\tNitrogen\tNeon')).toEqual([['N is?', '', '', '*Nitrogen', 'Neon']]);
+    expect(show('Что это?\tКолба\tСтакан')).toEqual([['Что это?', '', '', 'Колба', 'Стакан']]);
+    expect(show('Что это?\tx.png\t\tКолба\tСтакан')).toEqual([['Что это?', 'x.png', '', 'Колба', 'Стакан']]);
+    expect(show('Что это?\tколба\t\t*Колба\tСтакан')).toEqual([['Что это?', 'колба', '', '*Колба', 'Стакан']]);
+  });
+  it('keeps the author’s line breaks and says when a long text lost its end', () => {
+    expect(parseRows('Список\t"1. Очки\n2. Тяга"')[0].description).toBe('1. Очки\n2. Тяга');
+    expect(parseRows(`${'а'.repeat(201)}\tб`)[0]).toMatchObject({name: 'а'.repeat(200), cut: true});
+    expect(parseRows('а\tб')[0].cut).toBeUndefined();
   });
   it('keeps the case of formulas, line numbers and rows with mistakes', () => {
     const rows = parseQuiz('\nMetal?\t\t\t*Co\tCO\n\nNone\t\t\ta\tb\nMany\t\t\t*1\t2\t3\t4\t5\t6\t7');
@@ -99,5 +171,39 @@ describe('a quiz from decks', () => {
   it('photo answers reach players without their names', () => {
     const d = deal(make([deck], 'name')[0]);
     expect(d.options.every((o) => o.image && !('text' in o))).toBe(true); expect(JSON.stringify(d.options)).not.toContain('Name'); expect(d.descriptions[d.correct[0]]).toBe('Name 1');
+  });
+});
+
+describe('text files', () => {
+  const table = 'Название\tОписание\nВоронка\tДля переливания\n';
+  const read = (bytes: Uint8Array<ArrayBuffer>) => sheetRows(new File([bytes], 'table.txt'), new Map(), () => -1);
+  const utf16 = (little: boolean) => { const v = new DataView(new ArrayBuffer(2 + table.length * 2)); ['\ufeff', ...table].forEach((c, i) => v.setUint16(i * 2, c.charCodeAt(0), little)); return new Uint8Array(v.buffer); };
+  it('Unicode text of Excel, UTF-8 and windows-1251 are read alike', async () => {
+    expect(await read(utf16(true))).toBe(table);
+    expect(await read(utf16(false))).toBe(table);
+    expect(await read(new TextEncoder().encode(table))).toBe(table);
+    const old = (c: string) => { const n = c.charCodeAt(0); return n >= 0x410 && n <= 0x44f ? n - 0x350 : n; };
+    expect(await read(Uint8Array.from(table, old))).toBe(table);
+  });
+});
+
+describe('a table that the site has made', () => {
+  const back = async (rows: (string | number)[][]) => sheetText(await readSheet(workbook(rows).buffer));
+  it('brings the same cards back', async () => {
+    const cards = [{name: 'Вода', description: 'H₂O: «жидкость», 18 < 20 & 1 > 0\nвторая строка', images: []}, {name: '=1+1', description: '007', images: []}, {name: 'Tab\tin', description: '  "quotes"  ', images: []}];
+    expect(parseRows(await back(deckRows(cards, true))).map((r) => [r.name, r.description])).toEqual([['Вода', cards[0].description], ['=1+1', '007'], ['Tab in', '"quotes"']]);
+  });
+  it('keeps who has answered what in a game, with more questions than there are letters', async () => {
+    const questions = Array.from({length: 30}, (_, i) => ({kind: 'test' as const, prompt: {text: `Вопрос ${i}?`}, correct: [1], options: [{text: 'медь'}, {text: 'азот'}, {image: '/img/a.webp'}]}));
+    const rows = gameRows({questions, roster: [{name: 'Аня', avatar: 1, choices: questions.map(() => [1])}, {name: 'Во', avatar: 2, choices: questions.map((_, i) => (i ? [0, 2] : null))}]}, true);
+    expect(rows.map((r) => r.slice(0, 4))).toEqual([['Игрок', 'Верно', '1. Вопрос 0?', '2. Вопрос 1?'], ['Аня', 30, '✓ азот', '✓ азот'], ['Во', 0, '', '✗ медь, Фото 3'], ['Ответили верно', '', 1, 1]]);
+    const last = (await back(rows)).split('\n').map((l) => l.split('\t').at(-1)?.trim());
+    expect(last).toEqual(['30. Вопрос 29?', '✓ азот', '✗ медь, Фото 3', '1']);
+  });
+  it('brings the same questions back', async () => {
+    const q = testQuestion({id: 'a', text: 'Что тяжелее?', explanation: 'Плотность 13,6', answers: [testAnswer({text: 'Ртуть', ok: true, description: 'Hg'}), testAnswer({text: 'Вода'}), testAnswer({text: '1/2'})]});
+    const [r, ...more] = parseQuiz(await back(quizRows([q], false)));
+    expect(more).toEqual([]); expect(r).toMatchObject({text: q.text, explanation: q.explanation});
+    expect(r.answers.map((a) => [a.text, a.ok])).toEqual([['Ртуть', true], ['Вода', false], ['1/2', false]]);
   });
 });

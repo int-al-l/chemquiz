@@ -3,6 +3,10 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {api, newId} from './api.ts';
 import type {ApiError} from './api.ts';
+import {tr} from './i18n.tsx';
+
+/** A deck or a quiz of one person has been open in two places, see shared/merge.ts. */
+export const mergedText = () => tr('Changes from another device have been added', 'Добавлены изменения с другого устройства');
 
 const TYPING = 2500, SOON = 500, POLL = 4000;
 export interface Mark {item: string; name: string; avatar: number}
@@ -65,6 +69,8 @@ export interface SyncOf<T, E extends object> {
 }
 export function useSync<T extends {id: string}, E extends object>(o: SyncOf<T, E>) {
   const [status, setStatus] = useState<SyncStatus>('saved');
+  // 403 or 404: the server will not take anything from this person any more.
+  const [shut, setShut] = useState(0), closed = useRef(false);
   const [conflicts, setConflicts] = useState<Conflict<T>[]>([]);
   const opt = useRef(o), now = useRef(o.items), extra = useRef(o.extra);
   opt.current = o; now.current = o.items; extra.current = o.extra;
@@ -108,6 +114,7 @@ export function useSync<T extends {id: string}, E extends object>(o: SyncOf<T, E
   }, []);
   const flush = useCallback((): Promise<boolean> => running.current ??= (async () => {
     for (;;) {
+      if (closed.current) return false;
       const p = opt.current, out = pending();
       if (!out) { setStatus('saved'); return true; }
       const keys = new Map(out.set.map((t) => [t.id, p.key(t)]));
@@ -115,7 +122,7 @@ export function useSync<T extends {id: string}, E extends object>(o: SyncOf<T, E
       try {
         r = await api<Answer>(`/api/${p.kind === 'deck' ? 'decks' : 'tests'}/${p.id}/sync`, 'POST', {...out.more, ...(out.set.length && {set: out.set.map((t) => p.wire(t, base.current.get(t.id)?.v ?? 0))}),
           ...(out.drop.length && {drop: out.drop}), ...(out.moved && {order: out.moved}), ...(out.lost.length && {lost: out.lost})});
-      } catch { setStatus('failed'); return false; }
+      } catch (e) { const s = (e as ApiError).status; if (s === 403 || s === 404) { closed.current = true; setShut(s); } setStatus('failed'); return false; }
       lost.current = lost.current.filter((x) => !out.lost.includes(x));
       for (const id of out.drop) base.current.delete(id);
       const more: Conflict<T>[] = [];
@@ -149,7 +156,7 @@ export function useSync<T extends {id: string}, E extends object>(o: SyncOf<T, E
   }, [state, item, o.on, conflicts]);
   useEffect(() => {
     if (!o.on) return;
-    const leave = (e: BeforeUnloadEvent) => { if (pending()) { void flush(); e.preventDefault(); } };
+    const leave = (e: BeforeUnloadEvent) => { if (pending() && !closed.current) { void flush(); e.preventDefault(); } };
     const hide = () => { if (document.hidden && pending()) void flush(); };
     const again = setInterval(() => { if (status === 'failed' && pending()) void flush(); }, 5000);
     addEventListener('beforeunload', leave); document.addEventListener('visibilitychange', hide);
@@ -177,5 +184,5 @@ export function useSync<T extends {id: string}, E extends object>(o: SyncOf<T, E
   };
   /** Items that cannot be saved yet because something is missing in them. */
   const unfinished = o.on ? o.items.filter((t) => dirty(t) && !o.ready(t, base.current.has(t.id))).length : 0;
-  return {/** It is on the server already. */ known: (id: string) => base.current.has(id), status, flush, pull, conflicts, resolve, editing, unfinished};
+  return {/** It is on the server already. */ known: (id: string) => base.current.has(id), status, shut, flush, pull, conflicts, resolve, editing, unfinished};
 }

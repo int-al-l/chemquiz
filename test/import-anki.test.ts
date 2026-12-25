@@ -12,7 +12,7 @@ it.each(['anki-new', 'anki-old'])('reads a deck of Anki with its photos: %s', as
   const {rows, photos} = await read(bytes(name));
   expect(rows).toHaveLength(66);
   expect(rows.slice(0, 5).map((r) => [r.name, r.description, r.image])).toEqual([
-    ['Вода & лёд', 'H₂O жидкость', ''], ['Колба', '', 'flask one.png'], ['Стакан', 'Для жидкостей', 'колба.png'], ['воды', 'Формула […] — H₂O', ''], ['H₂O', 'Формула воды — […]', '']]);
+    ['Вода & лёд', 'H₂O\nжидкость', ''], ['Колба', '', 'flask one.png'], ['Стакан', 'Для жидкостей', 'колба.png'], ['воды', 'Формула […] — H₂O', ''], ['H₂O', 'Формула воды — […]', '']]);
   // A long note lies on several pages of the database.
   expect(rows[5].name).toBe('#hash'); expect(rows[5].description).toHaveLength(2000);
   expect(rows.at(-1)).toMatchObject({name: 'Term 59', description: 'About 59'});

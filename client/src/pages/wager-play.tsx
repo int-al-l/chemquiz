@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useState, type CSSProperties} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import qrcode from 'qrcode-generator';
@@ -8,10 +8,11 @@ import type {Action, WagerView} from '../../../shared/wagerGame.ts';
 import {api, beep, prepareSound, store} from '../api.ts';
 import {currentLabels, tr} from '../i18n.tsx';
 import {Check, ChevronLeft, CircleQuestion, DiamondExclamation, Flag, Molecule, Persons, RoundFlask, ShieldCheck, Xmark} from '../icons.ts';
-import {Ask, Avatar, Failed, IconButton, Main, OPTION, Page, Panel, Points, Second, Waiting, fmt, useHush, useLoad, useSession} from '../ui.tsx';
+import {Ask, Avatar, Failed, IconButton, Main, OPTION, Page, Panel, Points, Second, Waiting, fmt, setTitle, useHush, useLoad, useSession, soft} from '../ui.tsx';
 import {Asked} from './play.tsx';
 import {QuestionReview} from './question-review.tsx';
 import type {WagerRoom} from './wager.tsx';
+import {useBackStep} from '../trail.ts';
 import './wager.css';
 
 const title = () => tr('All in', 'Ва-банк');
@@ -59,6 +60,14 @@ function Rules() {
   </div>;
 }
 
+/** The host's screen is read from the back rows: on a big window everything grows, as in the other games. */
+function useScale(on: boolean) {
+  const at = () => (on ? Math.min(3, Math.max(1, Math.min(innerWidth / 1280, innerHeight / 720))) : 1);
+  const [z, setZ] = useState(at);
+  useEffect(() => { const f = () => setZ(at()); f(); addEventListener('resize', f); return () => removeEventListener('resize', f); }, [on]);
+  return z;
+}
+
 function Match({room, view: v, send, leave}: {room?: WagerRoom; view?: WagerView | null; send: Send; leave: () => void}) {
   const {user} = useSession();
   const [ask, setAsk] = useState(false);
@@ -72,7 +81,7 @@ function Match({room, view: v, send, leave}: {room?: WagerRoom; view?: WagerView
     if (sound && (m.t === 'pick' || m.t === 'bet')) prepareSound();
     send({...m, i: v?.i});
   };
-  useEffect(() => { document.title = title() + ' · OdanQuiz'; }, []);
+  useEffect(() => { setTitle(title()); }, []);
   useEffect(() => {
     window.scrollTo(0, 0);
     if (phase === 'result' && me?.gained) beep(me.gained > 0 ? 'ok' : 'no', sound);
@@ -81,7 +90,9 @@ function Match({room, view: v, send, leave}: {room?: WagerRoom; view?: WagerView
 
   const rules = tr('How to play', 'Как играть');
   const exit = start || phase === 'final' || (host && !v && room.s.count === 0);
-  return <div className="stakes">
+  useBackStep(!exit, () => setAsk(true));
+  const z = useScale(host);
+  return <div className="stakes" style={{'--z': z} as CSSProperties}>
     <header className="stake-bar">
       <IconButton icon={start ? ChevronLeft : Xmark} label={start ? tr('Back', 'Назад') : tr('Leave game', 'Выйти из игры')} onClick={() => exit ? leave() : setAsk(true)} />
       <h1>{title()}</h1>
@@ -170,7 +181,7 @@ function Board({v, act, solo}: TurnProps) {
         const cells = v.board.slice(row * 5, row * 5 + 5);
         const topic = cells[0].topic;
         return <section key={topic} aria-label={topic}>
-          <h3><Icon data={icon} size={32} />{topic}</h3>
+          <h3><Icon data={icon} size={32} /><span>{soft(topic)}</span></h3>
           {cells.map(({price, used}, col) => <button key={price} type="button" disabled={used || (!!v.me && !mine)}
             data-used={used} aria-label={topic + ', ' + price + (used ? tr(', played', ', сыграно') : '')}
             onClick={() => act({t: 'pick', cell: row * 5 + col})}>{used ? <Icon data={Check} size={24} /> : price}</button>)}
@@ -200,7 +211,7 @@ function Bet({v, act, solo}: TurnProps) {
     <h2>{topic}{!final && ' · ' + price}</h2>
     {!me || me.bet !== null ? <>
       {me && <p>{tr('Wager accepted', 'Ставка принята')} · <b>{fmt(me.bet!)}</b></p>}
-      <p role="status">{tr('Bets placed', 'Сделали ставку')} · {v.ready} / {v.total}</p>
+      <p role="status">{`${tr('Bets placed', 'Сделали ставку')} · ${v.ready} / ${v.total}`}</p>
       {!me ? <>
         <p className="note">{tr('The question opens automatically when everyone has wagered.', 'Вопрос откроется, когда все сделают ставки.')}</p>
         <Second disabled={!v.ready} onClick={() => setConfirm(true)}>{tr('Open question now', 'Открыть вопрос сейчас')}</Second>
@@ -246,7 +257,7 @@ function Question({v, act, solo}: TurnProps) {
     <div className="stake-split">
       <Asked q={q} />
       <div className="opts live">{q.options.map(({text}, choice) =>
-        <button key={choice} type="button" className={`opt ${OPTION[choice][1]}`} disabled={!playing}
+        <button key={choice} type="button" className={`opt ${OPTION[choice][1]}`} disabled={!playing} data-mine={choice === me?.choice || undefined}
           onClick={() => act({t: 'answer', choice})}>
           <i><Icon data={OPTION[choice][0]} size={24} /></i>
           <span className="grow">{text}</span>
@@ -304,8 +315,8 @@ function Final({v, act, solo, leave}: TurnProps & {leave: () => void}) {
     {!tie && <Avatar n={best.avatar} avatarNumber={best.avatarNumber} mood={solo && best.score < OPENING_SCORE ? 'sad' : 'victory'} size={120} />}
     {!solo && <h2>{tie ? tr('First place is shared', 'Ничья за первое место') : tr(`${best.name} wins!`, `Победитель — ${best.name}`)}</h2>}
     <strong className="stake-amount"><Points n={best.score} size={40} /></strong>
-    {solo ? <p>{tr(`${best.right} of ${PICKS + 1} correct`, `Верных ответов — ${best.right} из ${PICKS + 1}`)}</p> : <Scores v={v} />}
+    {solo ? <p>{tr(`${best.right} of ${PICKS + 1} correct`, `Верных ответов: ${best.right} из ${PICKS + 1}`)}</p> : <Scores v={v} />}
     {(solo || !v.me) && <Main onClick={() => act({t: 'again'})}>{tr('Play again', 'Сыграть ещё раз')}</Main>}
-    <Second onClick={leave}>{solo ? tr('Back to settings', 'В настройки') : tr('Leave room', 'Выйти из комнаты')}</Second>
+    <Second onClick={leave}>{solo ? tr('Close', 'Закрыть') : tr('Leave room', 'Выйти из комнаты')}</Second>
   </section>;
 }

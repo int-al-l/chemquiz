@@ -20,8 +20,13 @@
   .quiz .name-instruction { font-size: 18px; line-height: 22px; padding-bottom: 2px; }
 }
 
+@media (max-width: 639px) { .quiz .opt.ok { scroll-margin: 12px 0 8px; } }
+/* On a small phone the place of the button belongs to the answers until there is a button. */
+@media (max-width: 639px) and (max-height: 700px) {
+  .quiz.side .foot.keep:empty { display: none; }
+}
+
 /* Text prompts need room to wrap before the answer controls are laid out. */
-.asked h1, .board .opt > span, .flash.text { hyphens: auto; }
 .quiz.side .asked:has(h1) { overflow-y: auto; }
 .quiz.side .asked h1 { font-size: clamp(18px, min(5vw, 5dvh), 26px); line-height: 1.24; }
 .flash.text h1 { font-size: clamp(19px, min(5.5vw, 5.5dvh), 32px); line-height: 1.25; }
@@ -84,7 +89,7 @@
 .lib button:not(:has(img)) {
   grid-column: 1 / -1; position: relative; flex-direction: column-reverse;
   border: 1px solid var(--line); border-radius: 12px; padding: 10px 40px 10px 12px;
-  overflow-wrap: anywhere; hyphens: auto;
+  overflow-wrap: anywhere;
 }
 .lib button[aria-pressed=true]:not(:has(img)) { border-color: var(--sel); box-shadow: inset 0 0 0 1px var(--sel); }
 .lib button[aria-pressed]:not(:has(img)) > span { position: static; aspect-ratio: auto; border: 0; padding: 0; color: var(--soft); }
@@ -95,21 +100,20 @@
 .question-topics li + li { border-top: 1px solid var(--line); }
 .question-topics a {
   display: grid; grid-template-columns: 2ch 1fr auto; align-items: center; gap: 12px;
-  min-height: 52px; padding: 12px 0; font-size: 16px; line-height: 22px; hyphens: auto; overflow-wrap: anywhere;
+  min-height: 52px; padding: 12px 0; font-size: 16px; line-height: 22px; overflow-wrap: anywhere;
 }
 .question-topics small { text-align: right; font-variant-numeric: tabular-nums; }
 .question-topics svg { color: var(--soft); }
 .question-topics a:is(:hover, :focus-visible) { color: var(--link); }
 
 .focus .col:has(.lesson-card) { flex: none; }
-.lesson-card { padding: clamp(14px, 3vw, 28px); hyphens: auto; }
+.lesson-card { padding: clamp(14px, 3vw, 28px); }
 .lesson-body { display: flex; flex-direction: column; flex: none; gap: 12px; margin-block: auto; }
 .lesson-body small { color: var(--soft); font-weight: 500; }
 .lesson-body h1 { font-size: clamp(19px, min(5.3vw, 4dvh), 26px); line-height: 1.24; }
 .lesson-body .pic { height: min(32dvh, 240px); }
 .lesson-body .pic:not(:only-child) { height: clamp(80px, 17dvh, 180px); }
 .lesson-body .lesson-answer, .panel-body:has(.lesson-note) .info-text { color: var(--green); font-size: 17px; line-height: 1.35; font-weight: 600; }
-.panel:has(.lesson-note) { hyphens: auto; }
 .lesson-note { border-top: 1px solid var(--line); padding-top: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 .lesson-note p { color: var(--ink); font-size: 15px; line-height: 1.4; }
 .lesson-note a { display: inline-block; padding-block: 10px 4px; color: var(--link); }
@@ -134,3 +138,4 @@
 .lesson-card { border: 1px solid var(--line); border-radius: 16px; overflow-y: auto; min-height: 0; }
 .study .lesson-card, .one-card .lesson-card { flex: 1; }
 .study .lesson-body .pic { flex: none; height: clamp(100px, 24dvh, 230px); }
+.name-instruction.good { color: var(--green); } .name-instruction.bad { color: var(--red); }

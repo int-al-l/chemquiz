@@ -3,17 +3,19 @@ import {ZoomChoice, ZoomPic} from '../zoom.tsx';
 import {tr, ruPlural, useI18n, currentLabels} from '../i18n.tsx';
 import {useEffect, useEffectEvent, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
-import {useNavigate, useSearchParams} from 'react-router-dom';
+import {useLocation, useNavigate, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
-import {ChevronRight, Xmark} from '../icons.ts';
+import {ChevronRight, Display, Xmark} from '../icons.ts';
 import {startCountdown} from '../playTimer.ts';
+import {lastPlace, retreat, useBackStep} from '../trail.ts';
 import {clampInt, makeQuiz} from '../../../shared/quiz.ts';
 import type {Mode, Question} from '../../../shared/quiz.ts';
-import {api, beep, guestAvatar, later, store} from '../api.ts';
+import {api, beep, fetchPhotos, guestAvatar, later, store} from '../api.ts';
 import type {DeckChoice, Card, DeckBrief, DeckFull, FolderBrief, FolderFull} from '../api.ts';
-import {TestGame, TestPlaySetup} from './test-play.tsx';
+import {TestGame, TestPlaySetup, type HeldTest} from './test-play.tsx';
+import {held, hold, letGo} from '../resume.ts';
 import type {LibraryKind} from '../ui.tsx';
-import {Ask, Avatar, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, KindTabs, Main, Mark, Page, Panel, Pic, Pick, QuestionTimer, Second, Segments, Steps, Toggle, Waiting, cards, useDecks, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {Ask, Avatar, langOf, soft, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, KindTabs, Main, Mark, Page, Panel, Pic, Pick, QuestionTimer, Second, Segments, Steps, TimeUp, Waiting, cards, useDecks, useHush, useLoad, useSession, useWide, fmt} from '../ui.tsx';
 
 interface Setup {decks: string[]; mode: Mode; count: number; timer: boolean; seconds: number}
 export function useModes(signs: boolean): [Mode, string][] {
@@ -44,7 +46,7 @@ export function playCheck(chosen: DeckBrief[], mode: Mode) {
 }
 type Check = ReturnType<typeof playCheck>;
 export const PlayCount = ({c}: {c: Check}) => <small className={c.total && !c.can ? 'error' : ''}>{c.can === c.total ? cards(c.total)
-  : c.can ? tr(`${c.can} of ${cards(c.total)} can be played`, `В игре ${c.can} из ${c.total} ${ruPlural(c.total, 'карточки', 'карточек', 'карточек')}`) : tr(`None of ${cards(c.total)} can be played`, `Для игры не подходит ни одна карточка из ${c.total}`)}</small>;
+  : c.can ? tr(`${fmt(c.can)} of ${cards(c.total)} can be played`, `В игре ${fmt(c.can)} из ${fmt(c.total)} ${ruPlural(c.total, 'карточки', 'карточек', 'карточек')}`) : tr(`None of ${cards(c.total)} can be played`, `Для игры не подходит ни одна карточка из ${c.total}`)}</small>;
 export function PlayNote({c}: {c: Check}) {
   if (c.can === c.total) return null;
   return <p className={`play-note ${c.can ? '' : 'none'}`} role="status">{[c.noName && tr(`${cards(c.noName)} ${c.noName === 1 ? 'has' : 'have'} no name.`, `Без названия: ${cards(c.noName)}.`),
@@ -56,16 +58,20 @@ const ALL = 9999;
 export function Play() {
   const [p] = useSearchParams();
   const quiz = p.get('quiz'), cards = p.get('decks') ?? p.get('folder');
-  const [kind, setKind] = useState<LibraryKind>(() => (quiz ? 'tests' : cards ? 'decks' : store.get<LibraryKind>('play-kind', 'decks')));
+  const place = useLocation().key, {user} = useSession();
+  const [kind, setKind] = useState<LibraryKind>(() => (held('test', place, user?.id) ? 'tests' : held('cards', place, user?.id) ? 'decks' : quiz ? 'tests' : cards ? 'decks' : store.get<LibraryKind>('play-kind', 'decks')));
   const tabs = <KindTabs value={kind} onChange={(k) => { setKind(k); store.set('play-kind', k); }} />;
   return kind === 'tests' ? <PlayTest tabs={tabs} asked={quiz} /> : <PlayCards tabs={tabs} />;
 }
 function PlayTest({tabs, asked}: {tabs: ReactNode; asked: string | null}) {
   const [s, setS] = useState(() => ({id: '', seconds: 0, ...store.get<{id?: string; seconds?: number}>('play-test', {}), ...(asked && {id: asked})}));
-  const [on, setOn] = useState(false);
+  const place = useLocation().key, {user} = useSession();
+  const [back] = useState(() => held<HeldTest>('test', place, user?.id));
+  const [on, setOn] = useState(!!back);
   const [quizCount, setQuizCount] = useState(0);
-  if (on) return <TestGame count={quizCount} id={s.id} seconds={s.seconds} exit={() => setOn(false)} />;
-  return <TestPlaySetup tabs={tabs} asked={asked} back={() => (history.length > 1 && asked ? history.back() : (location.href = '/'))} seconds={s.seconds} onSeconds={(seconds) => setS({...s, seconds})}
+  const go = useNavigate();
+  if (on) return <TestGame count={quizCount} id={s.id} seconds={back?.seconds ?? s.seconds} back={back ?? undefined} exit={() => { letGo(); setOn(false); }} />;
+  return <TestPlaySetup tabs={tabs} asked={asked} back={() => retreat(go, lastPlace())} seconds={s.seconds} onSeconds={(seconds) => setS({...s, seconds})}
     chosen={s.id} onChoose={(id) => setS({...s, id})} start={(id, n) => { setQuizCount(n); store.set('play-test', {...s, id}); setS({...s, id}); setOn(true); }} />;
 }
 
@@ -76,13 +82,15 @@ function PlayCards({tabs}: {tabs: ReactNode}) {
     return {decks: p.get('decks')?.split(',') ?? old.decks ?? [], mode: old.mode ?? 'mix', count: old.count ?? 10, timer: old.timer ?? false, seconds: old.seconds ?? 20};
   });
   const [selection, setSelection] = useState<Selection>();
-  const [game, setGame] = useState<{round: number; q: Question[]; decks: DeckFull[]} | null>(null);
+  const place = useLocation().key, {user} = useSession();
+  const [game, setGame] = useState<{round: number; q: Question[]; decks: DeckFull[]; /** From before a reload. */ back?: HeldCards} | null>(() => { const back = held<HeldCards>('cards', place, user?.id); return back && {round: 1, q: back.q, decks: back.decks, back}; });
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const l = useDecks();
   const {online} = useSession();
+  const go = useNavigate();
   const wide = useWide();
   const asked = p.get('decks'), askedFolder = p.get('folder');
   // A deck or a folder opened by link is in neither list, so it is loaded on its own.
@@ -96,7 +104,7 @@ function PlayCards({tabs}: {tabs: ReactNode}) {
     return {...base, explore: [...decks.filter((d) => !known.some((k) => k.id === d.id)), ...base.explore], exploreFolders: folder && !has.some((f) => f.id === folder.id) ? [folder, ...base.exploreFolders] : base.exploreFolders};
   })();
   const all = data ? [...data.mine, ...data.explore] : [], folders = data ? [...data.folders, ...data.exploreFolders] : [];
-  useEffect(() => { if (data) setS((x) => { const ok = (extra.data!.folder?.decks ?? x.decks).filter((id) => all.some((d) => d.id === id)); return {...x, decks: ok.length ? ok : all.slice(0, 1).map((d) => d.id)}; }); }, [l.data, extra.data]);
+  useEffect(() => { if (data) setS((x) => { const ok = (extra.data!.folder?.decks ?? x.decks).filter((id) => all.some((d) => d.id === id)); return {...x, decks: ok.length ? ok : all.filter((d) => d.total > 0).slice(0, 1).map((d) => d.id)}; }); }, [l.data, extra.data]);
   const chosen = all.filter((d) => s.decks.includes(d.id));
   const whole = wholeFolder(folders, chosen.map((d) => d.id));
   const title = chosen.length === 1 ? chosen[0].name : whole?.name ?? (chosen.length ? currentLabels().decks(chosen.length) : tr('No decks', 'Нет колод'));
@@ -116,24 +124,36 @@ function PlayCards({tabs}: {tabs: ReactNode}) {
     } catch (e) { setError(currentLabels().errorText(e as Error)); }
     setBusy(false);
   };
-  if (game) return <Quiz key={game.round} q={game.q} title={title} decks={game.decks} seconds={s.timer ? s.seconds : 0} again={() => void start()} exit={() => setGame(null)} />;
-  const back = () => (history.length > 1 && (asked || askedFolder) ? history.back() : (location.href = '/'));
+  if (game) return <Quiz key={game.round} q={game.q} title={game.back?.title ?? title} decks={game.decks} seconds={game.back?.seconds ?? (s.timer ? s.seconds : 0)} back={game.back} again={() => void start()} exit={() => { letGo(); setGame(null); }} />;
+  const back = () => retreat(go, lastPlace());
   const counts = <Segments key={total} label={tr("Questions", "Вопросы")} value={total && s.count >= total ? ALL : s.count} options={[...[10, 20].filter((n) => !total || n < total).map((n): [number, string] => [n, String(n)]), [ALL, tr("All", "Все")] as [number, string]]} custom={{min: 1, max: Math.max(total, 1)}} onChange={(count) => setS({...s, count})} />;
+  const timer = <Segments label={tr("Seconds per question", "Секунд на вопрос")} value={s.timer ? s.seconds : 0} options={[[0, tr("Off", "Выкл.")], [10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(n) => setS({...s, timer: n > 0, seconds: n || s.seconds})} />;
   if (wide) return <Page wide title={tr("Play", "Играть")} back={back} className="setup">{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !data ? <Waiting slow={l.slow} /> : <>
     <DeckTiles groups={groupsOf(data)} value={s.decks} onChange={(decks) => setS({...s, decks})} size={56} top={tabs} />
-    <div className="opts-side"><div className="chosen-top">{icons(56)}<span><b>{title}</b><PlayCount c={check} /></span></div><PlayNote c={check} />{picker}<ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} /><section><h2>{tr("Questions", "Вопросы")}</h2>{counts}</section>
-      <section><h2>{tr("Seconds per question", "Секунд на вопрос")}</h2><Segments label={tr("Seconds per question", "Секунд на вопрос")} value={s.timer ? s.seconds : 0} options={[[0, tr("Off", "Выкл.")], [10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(n) => setS({...s, timer: n > 0, seconds: n || s.seconds})} /></section>
-      <div className="create">{error && <p className="error" role="alert">{error}</p>}<Main disabled={!total || busy || !online} onClick={() => void start()}>{tr("Start", "Начать")}</Main></div></div></>}</Page>;
+    <div className="opts-side"><div className="chosen-top">{icons(56)}<span><b>{soft(title)}</b><PlayCount c={check} /></span></div><PlayNote c={check} />{picker}<ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} /><section><h2>{tr("Questions", "Вопросы")}</h2>{counts}</section>
+      <section><h2>{tr("Seconds per question", "Секунд на вопрос")}</h2>{timer}</section>
+      <div className="create">{error && <p className="error" role="alert">{error}</p>}<Main disabled={!total || busy || !online} onClick={() => void start()}>{tr("Start", "Начать")}</Main>{/* A game for a class takes decks of the Library, not any deck with a link. */}{chosen.length > 0 && chosen.every((d) => [...l.data!.mine, ...l.data!.explore].some((x) => x.id === d.id)) && <HostThis query={total ? `decks=${s.decks.join(',')}` : ''} />}</div></div></>}</Page>;
   return <Page title={tr("Play", "Играть")} back={back} className="setup" foot={<>{error && <p className="error" role="alert">{error}</p>}<Main disabled={!total || busy || !online} onClick={() => void start()}>{tr("Start", "Начать")}</Main></>}>
     {l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !data ? <Waiting slow={l.slow} /> : <>
-      {tabs}<button type="button" className="chosen" onClick={() => { setDraft(s.decks); setOpen(true); }}>{icons(52)}<span className="grow"><b>{title}</b><PlayCount c={check} /></span><Icon data={ChevronRight} size={18} /></button><PlayNote c={check} />
+      {tabs}<button type="button" className="chosen" onClick={() => { setDraft(s.decks); setOpen(true); }}>{icons(52)}<span className="grow"><b>{soft(title)}</b><PlayCount c={check} /></span><Icon data={ChevronRight} size={18} /></button><PlayNote c={check} />
       {picker}<ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} />
       <section><h2>{tr("Questions", "Вопросы")}</h2>{counts}</section>
-      <section><h2 className="row"><span>{tr("Timer", "Таймер")}</span><Toggle label={tr("Timer", "Таймер")} checked={s.timer} onChange={(timer) => setS({...s, timer})} /></h2>{s.timer && <Segments label={tr("Timer", "Таймер")} value={s.seconds} options={[[10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={(seconds) => setS({...s, seconds})} note={tr("Seconds per question", "Секунд на вопрос")} />}</section></>}
+      <section><h2>{tr("Seconds per question", "Секунд на вопрос")}</h2>{timer}</section></>}
     <Panel tall open={open} title={tr("Decks", "Колоды")} onClose={() => setOpen(false)} foot={<Main disabled={!draft.length} onClick={() => { setS({...s, decks: draft}); setOpen(false); }}>{tr("Done", "Готово")}</Main>}><Pick label={tr("Search decks", "Поиск колод")} groups={data ? groupsOf(data) : []} value={draft} onChange={setDraft} note={(d) => cards(d.total)} /></Panel>
   </Page>;
 }
 
+/** What has been chosen: one deck, a whole folder or several decks. */
+export function ChosenDecks({chosen, folders, children}: {chosen: DeckBrief[]; folders: Parameters<typeof wholeFolder>[0]; children: ReactNode}) {
+  const whole = wholeFolder(folders, chosen.map((d) => d.id));
+  return <div className="chosen-top"><span className="icons">{whole && chosen.length > 1 ? <FolderIcon icon={whole.icon} size={56} /> : chosen.slice(0, 3).map((d) => <DeckIcon key={d.id} icon={d.icon} size={56} />)}</span>
+    <span><b>{soft(chosen.length === 1 ? chosen[0].name : whole?.name ?? currentLabels().decks(chosen.length))}</b>{children}</span></div>;
+}
+/** The same deck or quiz for a class: the settings of the game are on the next page. */
+export function HostThis({query}: {query: string}) {
+  const go = useNavigate(), {online} = useSession();
+  return <Second disabled={!query || !online} onClick={() => go(`/host?${query}`)}><Icon data={Display} size={20} />{tr('Host a game', 'Провести игру')}</Second>;
+}
 export function PlayTimer({seconds, paused, onExpire}: {seconds: number; paused: boolean; onExpire: () => void}) {
   const [left, setLeft] = useState(seconds);
   const remaining = useRef(seconds * 1000);
@@ -149,19 +169,24 @@ export function PlayTimer({seconds, paused, onExpire}: {seconds: number; paused:
   return <QuestionTimer left={left} seconds={seconds} />;
 }
 
-function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: string; decks: DeckFull[]; seconds: number; again: () => void; exit: () => void}) {
+interface HeldCards {q: Question[]; decks: DeckFull[]; title: string; seconds: number; i: number; choice: number | null; wrong: string[]}
+function Quiz({q, title, decks, seconds, back, again, exit}: {q: Question[]; title: string; decks: DeckFull[]; seconds: number; back?: HeldCards; again: () => void; exit: () => void}) {
   const {user, refresh} = useSession();
   const [avatar] = useState(() => user?.avatar ?? guestAvatar());
   const go = useNavigate();
-  const [i, setI] = useState(0);
-  const [choice, setChoice] = useState<number | null>(null); // -1: the time is up
-  const [wrong, setWrong] = useState<string[]>([]);
+  const [i, setI] = useState(back?.i ?? 0);
+  const [choice, setChoice] = useState<number | null>(back?.choice ?? null); // -1: the time is up
+  const [wrong, setWrong] = useState<string[]>(back?.wrong ?? []);
+  const place = useLocation().key;
   const [info, setInfo] = useState<Card | null>(null);
   const [quit, setQuit] = useState(false);
   const find = (id: string) => decks.flatMap((d) => d.cards).find((c) => c.id === id)!;
   const x = q[i];
   const done = choice !== null;
-  useHush(!!x);
+  useBackStep(!!x, () => setQuit(true));
+  useHush(true);
+  useEffect(() => { if (x) hold('cards', place, user?.id, q, {q, decks: decks.map((d) => ({id: d.id, name: d.name, cards: d.cards})), title, seconds}, {i, choice, wrong} satisfies Partial<HeldCards>); else letGo(); }, [i, choice]);
+  useEffect(() => { const n = q[i + 1]; if (n) fetchPhotos([n.prompt.image, ...n.options.map((o) => o.image)]); }, [i]);
   useEffect(() => { if (!x && user) void later(user.id, '/api/play/done', {total: q.length, right: q.length - wrong.length}).then(refresh); }, [!x]);
   const answer = (n: number) => {
     if (done) return;
@@ -171,6 +196,8 @@ function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: st
     if (!ok) { setWrong((w) => [...w, x.cardId]); if (user) void later(user.id, '/api/play/mistakes', {cards: [x.cardId]}); }
   };
   const next = () => { setChoice(null); setInfo(null); setI(i + 1); };
+  // The right answer may stand below the edge of a small phone, under the button that has just appeared.
+  useEffect(() => { if (done) requestAnimationFrame(() => document.querySelector('.opt.ok')?.scrollIntoView({block: 'nearest', behavior: 'smooth'})); }, [done]);
   useEffect(() => { for (const n of [q[i + 1]]) for (const s of [n?.prompt.image, ...(n?.options.map((o) => o.image) ?? [])]) if (s) new Image().src = s; }, [i]);
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if (quit || info || !x) return; const n = Number(e.key) - 1; if (!done && n >= 0 && n < x.options.length) answer(n); if (done && (e.key === 'Enter' || e.key === ' ') && !(e.target as HTMLElement).closest('button:not(.opt)')) { e.preventDefault(); next(); } };
@@ -178,8 +205,8 @@ function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: st
   });
   if (!x) {
     const list = wrong.map(find);
-    return <div className={`page focus big res play-res ${list.length ? '' : 'alone'}`}><div className="col"><header className="head"><IconButton label={tr("Close", "Закрыть")} icon={Xmark} onClick={() => go('/')} /></header><main><div className="result"><Avatar n={avatar} size={84} mood={wrong.length * 2 <= q.length ? 'victory' : 'sad'} /><span>{title}</span><strong className="score">{q.length - wrong.length} / {q.length}</strong></div>
-      {list.length > 0 && <div className="miss"><h2 className="sub">{tr("Mistakes", "Ошибки")}</h2><div className="box mistakes">{list.map((c) => <div className="line" key={c.id}>{c.images[0] && <span className="mini"><ZoomPic src={c.images[0]} alt={c.name} /></span>}<b className="grow">{c.name}</b>{c.description && <InfoButton onClick={() => setInfo(c)} />}</div>)}</div></div>}</main>
+    return <div className={`page focus big res play-res ${list.length ? '' : 'alone'}`}><div className="col"><header className="head"><IconButton label={tr("Close", "Закрыть")} icon={Xmark} onClick={() => retreat(go, lastPlace())} /></header><main><div className="result"><Avatar n={avatar} size={84} mood={wrong.length * 2 <= q.length ? 'victory' : 'sad'} /><span>{title}</span><strong className="score">{`${q.length - wrong.length} / ${q.length}`}</strong></div>
+      {list.length > 0 && <div className="miss"><h2 className="sub">{tr("Mistakes", "Ошибки")}</h2><div className="box mistakes">{list.map((c) => <div className="line" key={c.id}>{c.images[0] && <span className="mini"><ZoomPic src={c.images[0]} alt={c.name} /></span>}<b className="grow">{soft(c.name)}</b>{c.description && <InfoButton onClick={() => setInfo(c)} />}</div>)}</div></div>}</main>
       <div className="foot stack">{list.length > 0 ? <><Main onClick={() => go('/study', {state: {local: {cards: list}}})}>{tr("Study mistakes", "Разобрать ошибки")}</Main><Second onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Second></> : <Main onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Main>}</div><CardInfo card={info} onClose={() => setInfo(null)} /></div></div>;
   }
   const {t} = currentLabels();
@@ -189,25 +216,28 @@ function Quiz({q, title, decks, seconds, again, exit}: {q: Question[]; title: st
     <header className="head">
       <IconButton label={t('Quit quiz', 'Выйти из игры')} icon={Xmark} onClick={() => setQuit(true)} />
       {seconds > 0 && !done && <PlayTimer key={i} seconds={seconds} paused={quit} onExpire={() => answer(-1)} />}
-      <Steps i={i + 1} n={q.length} /><span className="count">{i + 1}/{q.length}</span>
+      {choice === -1 && <TimeUp />}
+      <Steps i={i + 1} n={q.length} /><span className="count">{`${i + 1}/${q.length}`}</span>
     </header>
-    <NameInstruction q={x} answered={done} />
+    <NameInstruction q={x} answered={!done ? '' : choice === -1 ? 'late' : choice === x.correct ? 'good' : 'bad'} />
     <main><Asked key={i + "-" + done} q={x} /><div className="answers"><Options q={x} choice={choice} onPick={answer} onInfo={current.lesson?.wrong ? undefined : (id) => setInfo(find(id))} />
       <div className="foot keep">{done && (current.lesson
         ? <div className="two"><Second onClick={() => setInfo(current)}>{t('Explanation', 'Разбор')}</Second>{nextButton}</div>
         : nextButton)}</div></div></main>
     <Ask open={quit} title={t('Quit quiz?', 'Выйти из игры?')} yes={t('Quit', 'Выйти')} no={t('Stay', 'Остаться')} onYes={exit} onNo={() => setQuit(false)} /><CardInfo card={info} onClose={() => setInfo(null)} /></div></div>;
 }
-export function NameInstruction({q, answered = false}: {q: Pick2; answered?: boolean}) {
-  if (q.kind !== 'name') return null;
-  return <p className="name-instruction" aria-hidden={answered}>
-    {tr('Choose the correct answer', 'Выберите правильный ответ')}
+/** After an answer its place is taken by the verdict; when the time is up, the timer above says so. */
+export function NameInstruction({q, answered = ''}: {q: Pick2; answered?: '' | 'late' | 'good' | 'bad'}) {
+  // With photos to choose from, the name itself is the heading.
+  if (q.kind !== 'name' && q.options.some((o) => o.image)) return null;
+  return <p className={`name-instruction ${answered}`} aria-hidden={answered === 'late'} role={answered ? 'status' : undefined}>
+    {answered === 'good' ? tr('Correct', 'Верно') : answered === 'bad' ? tr('Incorrect', 'Неверно') : tr('Choose the correct answer', 'Выберите верный ответ')}
   </p>;
 }
 
 export function Asked({q}: {q: Pick2}) {
   const {t} = useI18n();
-  return q.prompt.image ? <div className="asked"><ZoomPic src={q.prompt.image} alt={t('What is it?', 'Что это?')} /></div> : q.kind === 'find' && q.options.some((o) => o.image) ? <h1 className="asked-name">{q.prompt.text}</h1> : <div className="asked"><h1>{q.prompt.text}</h1></div>;
+  return q.prompt.image ? <div className="asked"><ZoomPic src={q.prompt.image} alt={t('What is it?', 'Что это?')} /></div> : q.kind === 'find' && q.options.some((o) => o.image) ? <h1 className="asked-name">{soft(q.prompt.text)}</h1> : <div className="asked"><h1>{soft(q.prompt.text)}</h1></div>;
 }
 export type Pick2 = {kind: string; prompt: Question['prompt']; options: {text?: string; image?: string}[]};
 
@@ -217,10 +247,10 @@ function Options({q, choice, onPick, onInfo}: {q: Question; choice: number | nul
   const pics = q.options.some((o) => o.image);
   return <div className={pics ? 'opts pics' : 'opts'}>{q.options.map((o, n) => {
     const st = !done ? '' : n === q.correct ? 'ok' : n === choice ? 'no' : 'rest';
-    const alt = t('Picture', 'Изображение') + ' ' + (n + 1);
+    const alt = t('Picture', 'Фото') + ' ' + (n + 1);
     const Image = done ? ZoomPic : Pic;
-    const body = o.image ? <Image src={o.image} alt={alt} /> : <span className="grow">{o.text}</span>;
-    return done ? <div key={o.cardId} className={`opt ${st}`}>{body}{(st === 'ok' || st === 'no') && <span className="mark" role="img" aria-label={st === 'ok' ? t('Right answer', 'Правильный ответ') : t('Your answer, wrong', 'Ваш ответ неверен')}><Mark ok={st === 'ok'} /></span>}{onInfo && <InfoButton onClick={() => onInfo(o.cardId)} />}</div>
+    const body = o.image ? <Image src={o.image} alt={alt} /> : <span className="grow" lang={langOf(o.text ?? '')}>{soft(o.text)}</span>;
+    return done ? <div key={o.cardId} className={`opt ${st}`}>{body}{(st === 'ok' || st === 'no') && <span className="mark" role="img" aria-label={st === 'ok' ? t('Right answer', 'Верный ответ') : t('Your answer, wrong', 'Ваш ответ неверен')}><Mark ok={st === 'ok'} /></span>}{onInfo && <InfoButton onClick={() => onInfo(o.cardId)} />}</div>
       : <ZoomChoice key={o.cardId} src={o.image} alt={alt}>
         <button type="button" className="opt" onClick={() => onPick(n)}>{body}</button>
       </ZoomChoice>;

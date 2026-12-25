@@ -8,6 +8,7 @@ import {LEVEL_AVATARS, levelOf} from '../../../shared/level.ts';
 import {api} from '../api.ts';
 import type {Me} from '../api.ts';
 import {AVATARS, Avatar, Failed, Main, Panel, Second, Waiting, useLoad, useSession} from '../ui.tsx';
+import {useBackStep} from '../trail.ts';
 
 const achievementsRu: Record<AchievementKey, [string, string]> = {
   welcome: ['Добро пожаловать', 'Войдите в аккаунт'],
@@ -45,7 +46,12 @@ export function AvatarPanel({open, onClose}: {open: boolean; onClose: () => void
 /** The window waits while something is played or studied; the result is seen first. */
 function useTurn(wait: boolean) {
   const [open, setOpen] = useState(false);
-  useEffect(() => { if (wait) { setOpen(false); return; } const t = setTimeout(() => setOpen(true), 1200); return () => clearTimeout(t); }, [wait]);
+  useEffect(() => {
+    if (wait) { setOpen(false); return; }
+    // Not over a field that is being filled in and not over another window: the prize can wait.
+    const t = setInterval(() => { if (document.activeElement?.matches('input, textarea') || document.querySelector('[role="dialog"]')) return; clearInterval(t); setOpen(true); }, 1200);
+    return () => clearInterval(t);
+  }, [wait]);
   return open;
 }
 /** A picture or a choice of several, what they are for, and Use avatar. */
@@ -54,6 +60,7 @@ function Prize({list, open, onClose}: {list: {avatar: number; name: string}[]; o
   const [i, setI] = useState(0);
   const a = list[i] ?? list[0], title = list.length > 1 ? tr("New avatars", "Новые аватары") : tr("New avatar", "Новый аватар");
   const use = async () => { try { setUser((await api<{user: Me}>('/api/me', 'PATCH', {avatar: a.avatar})).user); } catch { /* it can be chosen later in Profile */ } onClose(); };
+  useBackStep(open, onClose);
   return <Modal open={open} onOpenChange={(o) => { if (!o) onClose(); }} className="panel-modal" contentClassName="new-avatar" aria-label={title}>
     {list.length > 1 ? <div className="avatars-row" role="radiogroup" aria-label={tr("New avatars", "Новые аватары")}>{list.map((x, n) => <button type="button" role="radio" key={x.avatar} aria-label={x.name} aria-checked={x === a} onClick={() => setI(n)}><Avatar n={x.avatar} size={80} /></button>)}</div> : <Avatar n={a.avatar} mood="victory" size={144} />}
     <div><h2>{a.name}</h2><p>{title}</p></div>
@@ -65,6 +72,7 @@ export function NewLevel({level, from, wait, onClose}: {level: number; from: num
   const open = useTurn(wait);
   const close = () => { void api('/api/level/seen', 'POST', {}).catch(() => {}); onClose(); };
   const list = LEVEL_AVATARS.filter((x) => x.level > from && x.level <= level);
+  useBackStep(open && !list.length, close);
   if (list.length) return <Prize list={list.map((x) => ({avatar: x.avatar, name: `${tr('Level', 'Уровень')} ${list.length > 1 ? x.level : level}`}))} open={open} onClose={close} />;
   return <Modal open={open} onOpenChange={(o) => { if (!o) close(); }} className="panel-modal" contentClassName="new-avatar" aria-label={tr("New level", "Новый уровень")}>
     <span className="level-round">{level}</span><h2>{tr("Level", "Уровень")} {level}</h2><div className="stack"><Main onClick={close}>{tr("Continue", "Продолжить")}</Main></div></Modal>;

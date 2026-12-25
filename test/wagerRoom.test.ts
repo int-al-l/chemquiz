@@ -157,6 +157,9 @@ it('removes explicit leavers from the standings, rejects stale tokens and reopen
   expect(active.picker).toBe(active.me!.id);
   expect(active.standings).toMatchObject([{name: 'Boris', place: 1}]);
   expect((await app.inject(`/api/live/${pin}?token=${token}`)).statusCode).toBe(409);
+  // The host comes back to the running game with the key, others do not.
+  expect((await app.inject(`/api/live/${pin}?key=${key}`)).statusCode).toBe(200);
+  expect((await app.inject(`/api/live/${pin}?key=x`)).statusCode).toBe(409);
   const stale = await line({t: 'join', pin, token});
   expect(await stale.until(m => m.t === 'error')).toMatchObject({error: 'Game has started'});
   stale.close();

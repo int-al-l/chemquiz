@@ -33,6 +33,10 @@ describe('the end of a multiplayer game', () => {
       }
       const size = pageSizes(n)[0], r = rows(w, h, n, size, 45_000);
       expect(r.length).toBeGreaterThan(90);
+      // Short names leave more room for the tubes, and one very long name takes no more than its share.
+      const short = rows(w, h, n, size, 45_000, 3);
+      expect(short.length).toBeGreaterThan(r.length); expect(short.length + short.long).toBeCloseTo(r.length + r.long);
+      expect(rows(w, h, n, size, 45_000, 40).long).toBeCloseTo(r.long);
       for (let k = 0; k < size; k++) { const p = r.place(k); expect(p.y - r.h / 2).toBeGreaterThan(60); expect(p.y + r.h / 2).toBeLessThan(h - 80); expect(p.x).toBeGreaterThan(40); }
     }
   });

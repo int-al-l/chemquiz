@@ -8,11 +8,12 @@ import {diffImport} from '../import-diff.ts';
 import {looksLikeQuiz} from '../import-quiz.ts';
 import {deckPhotoColumn, parseRows, usable as ready} from '../import.ts';
 import {samePicture} from '../photo-print.ts';
-import {IconButton, Main, Panel, Pic, fmt, useSession} from '../ui.tsx';
+import {IconButton, Main, Panel, Pic, fmt, useSession, soft} from '../ui.tsx';
 import type {Draft} from './editor.tsx';
-import {CellPic, ImportInput, LocalPic, TableExample, isLink, photoError, photoNames, takeFiles, takeLinks, useImportFiles} from './import-files.tsx';
+import {CellPic, ImportInput, LatexHint, LocalPic, TableExample, isLink, photoError, photoNames, takeFiles, takeLinks, useImportFiles} from './import-files.tsx';
+import {hasLatex} from '../latex.ts';
 
-export const importTips: Step[] = ['imp-1', 'imp-files', 'imp-2', 'imp-3', 'imp-4'];
+export const importTips: Step[] = ['imp-1', 'imp-list', 'imp-table', 'imp-files', 'imp-ai'];
 const LIMIT = 1000;
 const isPhotoName = (s: string) => /\.(jpe?g|png|webp|gif|bmp|svg|avif|heic|tiff?)$/i.test(s);
 type Row = ReturnType<typeof parseRows>[number];
@@ -32,7 +33,12 @@ export function DeckImport({deck, onClose, onDone}: {deck: Draft[]; onClose: () 
   const locked = files.reading || !!busy;
   const quiz = useMemo(() => looksLikeQuiz(text), [text]);
   // In a table with more columns the third one is a photo only when it looks like one.
-  const rows = useMemo(() => parseRows(text).map((r) => (quiz && r.image && !isLink(r.image) && !isPhotoName(r.image) && !local(r.image) ? {...r, image: ''} : r)), [text, quiz, files.embedded]);
+  const rows = useMemo(() => {
+    const all = parseRows(text), words = (r: Row) => !!r.image && !isLink(r.image) && !isPhotoName(r.image) && !local(r.image);
+    // Word, transcription, translation: a third column of words goes on with the description.
+    if (!quiz && all.every((r) => !r.image || (r.loose && words(r)))) return all.map((r) => (r.image ? {...r, description: `${r.description}\n${r.image}`.trim().slice(0, 2000), image: ''} : r));
+    return all.map((r) => (quiz && words(r) ? {...r, image: ''} : r));
+  }, [text, quiz, files.embedded]);
   const missing = (r: Row) => !!r.image && !isLink(r.image) && !local(r.image);
   const good = rows.filter(ready), wrong = rows.length - good.length, lost = good.filter(missing).length;
   const many = rows.length > LIMIT;
@@ -70,7 +76,7 @@ export function DeckImport({deck, onClose, onDone}: {deck: Draft[]; onClose: () 
     try {
       const got = await takeLinks(links, (n) => setBusy({done: n, of: links.length}));
       const photos = good.map((r): Photo => (isLink(r.image) ? got.get(r.image) : r.image && local(r.image)) || undefined);
-      const issues = rows.filter((r) => !ready(r)).map((r) => tr(`Row ${r.line}: no term and no picture, not added`, `Строка ${r.line} пропущена, нет термина и картинки`));
+      const issues = rows.filter((r) => !ready(r) || r.cut).map((r) => (r.cut ? tr(`Row ${r.line}: a long text is cut, a name holds 200 characters and a description 2,000`, `Строка ${r.line}: длинный текст обрезан, в названии помещается 200 знаков, в описании 2000`) : tr(`Row ${r.line}: no name and no photo, not added`, `Строка ${r.line} пропущена, нет названия и фото`)));
       const verdicts = await diffImport(deck, good, (i) => !!photos[i], async (i, o) => {
         if ('row' in o) return samePicture(photos[i]!, photos[o.row]!);
         for (const x of deck[o.card].images) if (await samePicture(photos[i]!, x)) return true;
@@ -81,23 +87,24 @@ export function DeckImport({deck, onClose, onDone}: {deck: Draft[]; onClose: () 
       if (r.changed.length || !r.added.length) { setRepeats(r); setBusy(null); } else await finish(r, []);
     } catch (e) { setBad(errorText(e as Error)); setBusy(null); }
   };
-  const loading = busy && (busy.of ? tr(`Loading pictures ${busy.done} / ${busy.of}`, `Загружаем картинки ${busy.done} / ${busy.of}`) : tr('Adding…', 'Добавляем…'));
+  const loading = busy && (busy.of ? tr(`Loading pictures ${busy.done} / ${busy.of}`, `Загружаем фото ${busy.done} / ${busy.of}`) : tr('Adding…', 'Добавляем…'));
   if (repeats) return <RepeatsWindow r={repeats} loading={loading} onClose={() => { if (!busy) setRepeats(null); }} onDone={(c) => void finish(repeats, c)} />;
   const label = loading ?? (good.length && !many ? tr('Add', 'Добавить') + ' ' + cards(good.length, true) : tr('Add cards', 'Добавить карточки'));
   return <Panel tall kind="two-part import" open title={tr('Import', 'Импорт')} onClose={() => { if (!busy) onClose(); }} aside={<IconButton label={tr('How it works', 'Как это работает')} icon={CircleInfo} className="info" onClick={() => g.replayOf(importTips)} />}
     foot={<Main disabled={!good.length || many || locked || !online} onClick={() => void addAll()}>{label}</Main>}>
-    <ImportInput anki files={files} label={tr('List of cards', 'Список карточек')} locked={locked} wrong={many ? tr(`${fmt(rows.length)} rows, the limit is ${fmt(LIMIT)}`, `Строк в таблице ${fmt(rows.length)}, максимум ${fmt(LIMIT)}`) : ''} />
-    {rows.length > 0 && !many ? <div className="preview"><p className="preview-n">{rows.length === 1 ? tr('1 row', '1 строка') : tr(`${fmt(rows.length)} rows`, `Строк в таблице — ${fmt(rows.length)}`)}{wrong > 0 && <span className="error">, {tr(`${wrong} without a term or a picture`, `без термина и картинки — ${wrong}`)}</span>}{lost > 0 && <span className="error">, {tr(`${lost} without the photo`, `фото не найдено — ${lost}`)}</span>}</p>
-      {quiz && <p className="quiz-hint">{tr('Only the first three columns are used here. To import questions with answers, open Quizzes, New quiz, Import.', 'Здесь используются только первые три столбца. Вопросы с вариантами импортируйте в разделе «Квизы», «Новый квиз», «Импорт».')}</p>}
+    <ImportInput anki files={files} label={tr('List of cards', 'Список карточек')} hint={tr('Paste a table or a list: term — meaning', 'Вставьте таблицу или список «термин — описание»')} locked={locked} wrong={many ? tr(`${fmt(rows.length)} rows, the limit is ${fmt(LIMIT)}`, `Строк в таблице ${fmt(rows.length)}, максимум ${fmt(LIMIT)}`) : ''} />
+    {rows.length > 0 && !many ? <div className="preview"><p className="preview-n">{rows.length === 1 ? tr('1 row', '1 строка') : tr(`${fmt(rows.length)} rows`, `Строк в таблице: ${fmt(rows.length)}`)}{wrong > 0 && <span className="error">, {tr(`${wrong} without a name or a photo`, `без названия и фото: ${wrong}`)}</span>}{lost > 0 && <span className="error">, {tr(`${lost} without the photo`, `фото не найдено: ${lost}`)}</span>}</p>
+      {quiz && <p className="quiz-hint">{tr('Only the first three columns are used here. To import questions with answers, open Quizzes, Create quiz, Import.', 'Здесь используются только первые три столбца. Вопросы с вариантами импортируйте в разделе «Квизы», «Создать квиз», «Импорт».')}</p>}
+      {rows.some((r) => hasLatex(r.name + ' ' + r.description)) && <LatexHint />}
       {rows.slice(0, 200).map((r, i) => { const pic = isLink(r.image) || !!local(r.image);
-        return <div key={i} className={ready(r) ? '' : 'off'}><b>{r.name || (pic ? tr('Picture', 'Картинка') : '—')}</b><span>{r.description}{missing(r) && <small className="error">{photoError(r.image)}</small>}</span>{pic && <Icon data={Picture} size={16} />}</div>; })}{rows.length > 200 && <div><span>+{fmt(rows.length - 200)}</span></div>}</div>
+        return <div key={i} className={ready(r) ? '' : 'off'}><b>{soft(r.name || (pic ? tr('Picture', 'Фото') : '—'))}</b><span>{r.description}{missing(r) && <small className="error">{photoError(r.image)}</small>}</span>{pic && <Icon data={Picture} size={16} />}</div>; })}{rows.length > 200 && <div><span>+{fmt(rows.length - 200)}</span></div>}</div>
       : <TableExample file="deck" head={[tr('Name', 'Название'), tr('Description', 'Описание'), tr('Photo', 'Фото')]}
         rows={[[tr('Separatory funnel', 'Делительная воронка'), tr('Separates two liquids that do not mix.', 'Разделяет две несмешивающиеся жидкости.'), <CellPic name="separatory-funnel-1" />], [tr('Condenser', 'Холодильник'), tr('Cools vapor and turns it into a liquid.', 'Охлаждает пар и превращает его в жидкость.'), '']]}
         note={tr('One row is one card. Photos are optional. The row with column names is optional too: without it, keep the columns in this order.', 'Одна строка — одна карточка. Фото необязательны. Строка с названиями столбцов тоже: без неё оставьте столбцы в этом порядке.')} />}
   </Panel>;
 }
 
-export const twiceText = (n: number) => n > 0 && tr(`${n} repeated ${n === 1 ? 'row is' : 'rows are'} not added.`, `Повторы в таблице пропущены: ${n}.`);
+export const twiceText = (n: number) => n > 0 && tr(`${n} repeated ${n === 1 ? 'row is' : 'rows are'} not added.`, `Повторы в таблице пропущены: ${fmt(n)}.`);
 const CHOICES = (): [Choice, string][] => [['update', tr('Update', 'Обновить')], ['new', tr('Add as new', 'Как новую')], ['skip', tr('Skip', 'Пропустить')]];
 function Choose({label, value, onChange}: {label: string; value: Choice | null; onChange: (v: Choice) => void}) {
   return <div className="seg" role="radiogroup" aria-label={label}>{CHOICES().map(([v, t]) => <button type="button" key={v} role="radio" aria-checked={v === value} onClick={() => onChange(v)}>{t}</button>)}</div>;
@@ -113,11 +120,11 @@ function RepeatsWindow({r, loading, onClose, onDone}: {r: Repeats; loading: stri
   const all = list.every((x) => x === list[0]) ? list[0] : null;
   return <Panel tall kind="two-part import repeats" open title={tr('Import', 'Импорт')} onClose={onClose} foot={<Main disabled={!!loading || !online} onClick={() => onDone(list)}>{loading ?? label}</Main>}>
     <div className="repeats-list">
-      <p>{[r.added.length > 0 && tr(`${r.added.length} new ${r.added.length === 1 ? 'card' : 'cards'}.`, `Новых карточек: ${r.added.length}.`), r.same > 0 && tr(`${cards(r.same)} ${r.same === 1 ? 'is' : 'are'} already in the deck and ${r.same === 1 ? 'stays' : 'stay'} as ${r.same === 1 ? 'it is' : 'they are'}.`, `Уже есть в колоде и не изменится: ${cards(r.same)}.`), twiceText(r.twice)].filter(Boolean).join(' ')}</p>
+      <p>{[r.added.length > 0 && tr(`${fmt(r.added.length)} new ${r.added.length === 1 ? 'card' : 'cards'}.`, `Новых карточек: ${fmt(r.added.length)}.`), r.same > 0 && tr(`${cards(r.same)} ${r.same === 1 ? 'is' : 'are'} already in the deck and ${r.same === 1 ? 'stays' : 'stay'} as ${r.same === 1 ? 'it is' : 'they are'}.`, `Уже есть в колоде и не изменится: ${cards(r.same)}.`), twiceText(r.twice)].filter(Boolean).join(' ')}</p>
       {n > 0 && <div className="repeat"><b className="grow">{tr(`${cards(n)} ${n === 1 ? 'differs' : 'differ'}`, `Отличается: ${cards(n)}`)}</b>{n > 1 && <Choose label={tr('All cards', 'Все карточки')} value={all} onChange={(v) => setList(list.map(() => v))} />}</div>}
       {r.changed.map(({row, card}, i) => { const x = r.rows[row], p = r.photos[row], other = !!x.description && x.description !== card.description;
-        return <div className="repeat" key={row}><div className="grow"><b>{card.name}</b>{other && <>{card.description && <s>{card.description}</s>}<span>{x.description}</span></>}
-          {p && <PhotoChange card={card} photo={p} />}</div><Choose label={card.name} value={list[i]} onChange={(v) => setList(list.with(i, v))} /></div>; })}</div>
+        return <div className="repeat" key={row}><div className="grow"><b>{soft(card.name)}</b>{other && <>{card.description && <s>{card.description}</s>}<span>{x.description}</span></>}
+          {p && <PhotoChange card={card} photo={p} />}</div><Choose label={card.name} value={list[i]} onChange={(v) => setList(list.map((x, n) => (n === i ? v : x)))} /></div>; })}</div>
   </Panel>;
 }
 /** Shown only when the photo is another one. */

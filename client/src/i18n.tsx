@@ -36,3 +36,5 @@ export function LanguageSwitch({full = false}: {full?: boolean}) {
     })}
   </div>;
 }
+/** A name in Russian quotation marks. Those inside it become the other kind: 9 «Б» → «9 „Б“». */
+export const quoted = (name = '') => `«${name.replace(/«/g, '„').replace(/»/g, '“')}»`;

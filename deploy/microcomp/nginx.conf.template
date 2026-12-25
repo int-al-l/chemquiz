@@ -11,7 +11,8 @@ http {
   fastcgi_temp_path /tmp/fastcgi;
   uwsgi_temp_path /tmp/uwsgi;
   scgi_temp_path /tmp/scgi;
-  limit_req_zone $server_name zone=accounts:1m rate=5r/s;
+  # A whole class signs in at once, two requests each: those over the rate wait a few seconds and are not refused.
+  limit_req_zone $server_name zone=accounts:1m rate=10r/s;
   limit_req_zone $server_name zone=rooms:1m rate=2r/s;
   limit_req_status 429;
   map $http_upgrade $connection_upgrade { default upgrade; '' close; }
@@ -45,7 +46,7 @@ http {
       add_header X-Robots-Tag noindex always;
       proxy_hide_header Referrer-Policy;
       add_header Referrer-Policy "no-referrer" always;
-      limit_req zone=accounts burst=12 nodelay;
+      limit_req zone=accounts burst=120 delay=20;
       proxy_pass http://chemquiz;
     }
     location = /api/live {

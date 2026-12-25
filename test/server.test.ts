@@ -70,6 +70,14 @@ it('saves avatar animation per account, independently of sound', async () => {
   expect((await call(a, 'PATCH', '/api/me', {avatarAnimations: true})).user).toMatchObject({avatarAnimations: true, sound: false});
 });
 
+it('every answer says whose it is, so an open page learns that the sign-in is over', async () => {
+  const whose = async (cookie?: string, url = '/api/decks') => Number((await app.inject({method: 'GET', url, headers: cookie ? {cookie} : {}})).headers['x-user']);
+  const a = await signIn('Anna'), id = (await call(a, 'GET', '/api/me')).user.id;
+  expect([await whose(), await whose('sid=old'), await whose(a), await whose(a, '/api/none')]).toEqual([0, 0, id, id]);
+  await app.inject({method: 'POST', url: '/auth/logout', headers: {cookie: a}});
+  expect(await whose(a)).toBe(0);
+});
+
 describe('study', () => {
   let me: string, deck: string;
   beforeEach(async () => {
@@ -132,6 +140,15 @@ describe('study', () => {
     const state = (db.prepare('SELECT 1').get(), (await import('../server/srs.ts')).grade(null, 3, 20000).state);
     db.prepare('INSERT INTO progress SELECT ?, id, ?, 20003, 3, NULL, 20000, 20000 FROM cards WHERE deck_id = ?').run(u, state, big); await pace(big, 1);
     expect((await call(me, 'GET', `/api/study?decks=${big}`)).groups[0].cards).toHaveLength(80);
+  });
+  it('a phone with a wrong clock studies like any other', async () => {
+    const [id] = await today(), day = 86_400_000;
+    for (const wrong of [-400 * day, 3 * day]) {
+      const now = Date.now() + wrong;
+      await call(me, 'POST', '/api/study/answers', {now, answers: [{...answer(id, 3, `clock${wrong}`), at: now - 5000}]});
+      expect(await today()).not.toContain(id);
+      expect((db.prepare('SELECT MAX(at) at FROM reviews').get() as {at: number}).at).toBeGreaterThan(Date.now() - 60_000);
+    }
   });
   it('a repeated send changes nothing', async () => {
     const [id] = await today();
@@ -687,6 +704,14 @@ describe('multiplayer', () => {
     }
     expect(await board.until(m => m.phase === 'result')).not.toHaveProperty('alternatives');
   }, 10_000);
+  it('sends the photos of a question during the countdown and nothing that gives the answer away', async () => {
+    const {pin, key} = await game('', {decks: ['flasks'], mode: 'find', count: 1}), board = await line({t: 'host', pin, key}), a = await line({t: 'join', pin, name: 'Anna'});
+    await board.until((m) => m.count === 1); board.say({t: 'start'});
+    const c = await a.until((m) => m.phase === 'countdown'), q = await a.until((m) => m.phase === 'question');
+    expect(c.q).toBeNull(); expect(c).not.toHaveProperty('correct');
+    expect(c.early).toEqual(q.q.options.map((o: {image: string}) => o.image).sort());
+    expect(JSON.stringify(c)).not.toContain(q.q.prompt.text); expect(q).not.toHaveProperty('early');
+  }, 10_000);
   it('a whole game: answers, points, reconnection, the end', async () => {
     const {pin, key} = await game('', {count: 1});
     const board = await line({t: 'host', pin, key});
@@ -701,8 +726,6 @@ describe('multiplayer', () => {
     const q = await a.until((m) => m.phase === 'question');
     expect(q.me.choice).toBeNull();
     expect(JSON.stringify(q)).not.toContain('correct');
-    const late = await line({t: 'join', pin, name: 'Late'});
-    expect((await late.until((m) => m.t === 'error')).error).toBe('Game has started');
     b.ws.terminate(); await board.until((m) => m.count === 1 && m.phase === 'question');
     const b2 = await line({t: 'join', pin, token});
     expect((await b2.until((m) => m.t === 'state')).me.name).toBe('Boris');
@@ -713,7 +736,7 @@ describe('multiplayer', () => {
     const ra = await a.until((m) => m.phase === 'result'), rb = await b2.until((m) => m.phase === 'result');
     expect(ra.me).toMatchObject({ok: true, place: 1}); expect(ra.me.gained).toBeGreaterThan(900);
     expect(rb.me).toMatchObject({ok: false, gained: 0, place: 2}); expect(rb).toMatchObject({correct: right, totalMs: 0, leftMs: 0});
-    expect((await board.until((m) => m.phase === 'result'))).toMatchObject({counts: [0, 1, 2, 3].map((i) => Number(i === right || i === (right + 1) % 4)), correct: right, players: [],
+    expect((await board.until((m) => m.phase === 'result'))).toMatchObject({counts: [0, 1, 2, 3].map((i) => Number(i === right || i === (right + 1) % 4)), correct: right, players: [{name: 'Anna'}, {name: 'Boris'}],
       right: 1, standings: [{place: 1, score: ra.me.score, gained: ra.me.gained}, {place: 2, score: 0, gained: 0}]});
     expect(ra).not.toHaveProperty('standings');
     board.got.length = 0;
@@ -722,6 +745,88 @@ describe('multiplayer', () => {
     board.say({t: 'leave'});
     const end = await b2.until((m) => m.phase === 'final');
     expect(end.wrong).toHaveLength(1); expect(end.table.map((p: {name: string}) => p.name)).toEqual(['Anna', 'Boris']);
+  });
+  it('who comes late plays from the current question, but not after the end', async () => {
+    const {pin, key} = await game('', {count: 2});
+    const board = await line({t: 'host', pin, key}), a = await line({t: 'join', pin, name: 'Anna'});
+    await board.until((m) => m.count === 1); board.say({t: 'start'});
+    await a.until((m) => m.phase === 'question');
+    expect(await call('', 'GET', `/api/live/${pin}`)).toMatchObject({title: expect.any(String)});
+    a.say({t: 'answer', i: 0, choice: 0});
+    await board.until((m) => m.phase === 'result');
+    const taken = await line({t: 'join', pin, name: 'Anna'});
+    expect((await taken.until((m) => m.t === 'error')).error).toBe('Name is taken');
+    const late = await line({t: 'join', pin, name: 'Late'});
+    expect(await late.until((m) => m.phase === 'result')).toMatchObject({me: {score: 0, waits: true}});
+    // Somebody else came late with a name the host does not like.
+    const rude = await line({t: 'join', pin, name: 'Rude'});
+    const all = await board.until((m) => m.players?.length === 3);
+    board.say({t: 'kick', id: all.players.find((p: {name: string}) => p.name === 'Rude').id});
+    await rude.until((m) => m.t === 'kicked'); await board.until((m) => m.players?.length === 2);
+    board.say({t: 'next', i: 0});
+    const q = await late.until((m) => m.phase === 'question' && m.i === 1);
+    expect(q.me.waits).toBeUndefined();
+    // Leaves by mistake and comes back under the same name.
+    a.say({t: 'answer', i: 1, choice: 0}); late.say({t: 'leave'});
+    const again = await line({t: 'join', pin, name: ' late'});
+    expect((await again.until((m) => m.t === 'state')).me.name).toBe('Late');
+    again.say({t: 'answer', i: 1, choice: 0});
+    await board.until((m) => m.phase === 'result' && m.i === 1); board.say({t: 'next', i: 1});
+    const end = await board.until((m) => m.phase === 'final');
+    expect(end.players.map((p: {gains: number[]}) => p.gains.length)).toEqual([2, 2]);
+    expect(end.players.find((p: {name: string}) => p.name === 'Late').gains[0]).toBe(0);
+    const over = await line({t: 'join', pin, name: 'Nobody'});
+    expect((await over.until((m) => m.t === 'error')).error).toBe('Game is over');
+  }, 20_000);
+  it('the host may show the answer before everybody has answered, a player may not', async () => {
+    const {pin, key} = await game('', {count: 2});
+    const board = await line({t: 'host', pin, key}), a = await line({t: 'join', pin, name: 'Anna'}), b = await line({t: 'join', pin, name: 'Boris'});
+    await board.until((m) => m.count === 2); board.say({t: 'start'});
+    await a.until((m) => m.phase === 'question');
+    a.say({t: 'skip', i: 0}); a.say({t: 'answer', i: 0, choice: 0});
+    expect(await board.until((m) => m.answered === 1)).toMatchObject({phase: 'question'});
+    board.say({t: 'skip', i: 1}); // not this question
+    board.say({t: 'skip', i: 0});
+    expect(await b.until((m) => m.phase === 'result')).toMatchObject({i: 0, me: {choice: null, ok: false}});
+    expect((await a.until((m) => m.phase === 'result')).me.choice).toBe(0);
+  });
+  it('sends the others only two numbers when somebody answers', async () => {
+    const {pin, key} = await game('', {count: 1});
+    const board = await line({t: 'host', pin, key}), a = await line({t: 'join', pin, name: 'Anna'}), b = await line({t: 'join', pin, name: 'Boris'}), c = await line({t: 'join', pin, name: 'Clara'});
+    await board.until((m) => m.count === 3); board.say({t: 'start'});
+    for (const p of [a, b, c]) await p.until((m) => m.phase === 'question');
+    a.got.length = b.got.length = 0;
+    a.say({t: 'answer', i: 0, choice: 0});
+    expect(await b.until((m) => m.t === 'count')).toEqual({t: 'count', i: 0, answered: 1, count: 3});
+    expect((await a.until((m) => m.t === 'state')).me.choice).toBe(0);
+    b.say({t: 'answer', i: 0, choice: 0}); c.say({t: 'answer', i: 0, choice: 1});
+    // The end of the question is news for everybody.
+    for (const p of [a, b, c]) expect((await p.until((m) => m.phase === 'result')).table).toHaveLength(3);
+  });
+  it('answers a page that asks whether the line is alive', async () => {
+    const {pin} = await game('', {count: 1});
+    const a = await line({t: 'join', pin, name: 'Anna'});
+    await a.until((m) => m.t === 'joined'); a.say({t: 'ping'});
+    expect(await a.until((m) => m.t === 'pong')).toEqual({t: 'pong'});
+  });
+  it('the host may finish before the last question: the game is as long as what has been played, and it is kept', async () => {
+    const me = await signIn('Host'), {pin, key} = await game(me, {count: 6});
+    const board = await line({t: 'host', pin, key}, me), a = await line({t: 'join', pin, name: 'Anna'});
+    await board.until((m) => m.count === 1); board.say({t: 'start'});
+    await a.until((m) => m.phase === 'question' && m.i === 0); board.say({t: 'finish'}); // nothing to show yet
+    a.say({t: 'answer', i: 0, choice: 0}); await board.until((m) => m.phase === 'result' && m.i === 0);
+    board.say({t: 'next', i: 0}); await a.until((m) => m.phase === 'question' && m.i === 1); board.say({t: 'finish'});
+    expect(await board.until((m) => m.phase === 'final')).toMatchObject({n: 1, players: [{name: 'Anna'}]});
+    expect((await a.until((m) => m.phase === 'final')).n).toBe(1);
+    const [kept] = (await call(me, 'GET', '/api/profile/games?host=1')).items;
+    expect(kept).toMatchObject({total: 1, players: 1});
+    expect((await call(me, 'GET', `/api/profile/games/${kept.id}?host=1`)).roster[0].choices).toHaveLength(1);
+  }, 20000);
+  it('a player who opens the game in a second tab plays there, and the first one is told', async () => {
+    const {pin} = await game('', {count: 1});
+    const a = await line({t: 'join', pin, name: 'Anna'}), {token} = await a.until((m) => m.t === 'joined');
+    const again = await line({t: 'join', pin, token});
+    await a.until((m) => m.t === 'moved'); expect((await again.until((m) => m.phase === 'lobby')).me.name).toBe('Anna');
   });
   it('the game waits while the board is away, and another screen of the same account takes over', async () => {
     const me = await signIn('Host');
@@ -1148,7 +1253,7 @@ describe('achievements', () => {
     expect(items[0]).toMatchObject({total: null, right: null});
     expect((await call(a, 'GET', '/api/profile/games/' + items[0].id)).code).toBe(404);
     // A game that was only hosted is not in the list.
-    expect((await call(h, 'GET', '/api/profile')).multiplayer).toEqual({games: 0, wins: 0, last: []});
+    expect((await call(h, 'GET', '/api/profile')).multiplayer).toEqual({games: 0, wins: 0, hosted: 12, last: []});
   });
 });
 

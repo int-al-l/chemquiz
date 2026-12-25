@@ -1,4 +1,6 @@
 import Database from 'better-sqlite3';
+import {classRows} from '../client/src/export.ts';
+import type {StudentProgress} from '../client/src/api.ts';
 import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
@@ -35,6 +37,22 @@ const cid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0'
 const card = (n: number, v = 0, description = `d${n}`) => ({id: cid(n), v, name: `c${n}`, description});
 const sync = (who: string, deck: string, payload: object) => call(who, 'POST', `/api/decks/${deck}/sync`, payload);
 const q = (n: number, ok = true) => { const {v: _, ...x} = testQuestion({id: `q${n}`, text: `Question ${n}`, explanation: `SECRET-${n}`, answers: [testAnswer({text: `yes${n}`, ok}), testAnswer({text: `no${n}`})]}); return x; };
+
+describe('order of cards', () => {
+  it('is kept for everybody; cards the person has not seen stay after their neighbours', async () => {
+    const g = await team(), d = await make(g, 'deck'), names = async () => (await call(sam, 'GET', `/api/decks/${d}`)).cards.map((c: {name: string}) => c.name);
+    await sync(ann, d, {set: [card(1), card(2), card(3)]});
+    const first = await sync(max, d, {set: [card(4)]});
+    // Ann moves the third card to the top and does not know about the fourth yet.
+    const r = await sync(ann, d, {order: [cid(3), cid(1), cid(2)]});
+    expect(r.at).toBeGreaterThan(first.at);
+    expect(await names()).toEqual(['c3', 'c4', 'c1', 'c2']);
+    expect((await sync(ann, d, {order: [cid(3), cid(4), cid(1), cid(2), cid(99)]})).at).toBe(r.at);
+    await sync(max, d, {set: [card(5)], order: [cid(5), cid(3), cid(4), cid(1), cid(2)]});
+    expect(await names()).toEqual(['c5', 'c3', 'c4', 'c1', 'c2']);
+    expect((await sync(sam, d, {order: [cid(1)]})).code).toBe(403);
+  });
+});
 
 describe('people', () => {
   it('joins by a code; a class makes students, a group what the owner has chosen', async () => {
@@ -138,11 +156,19 @@ describe('access', () => {
     // An editor edits, but Explore is for the owner.
     expect((await call(max, 'PUT', `/api/decks/${d}/public`, {public: true})).code).toBe(403);
     expect((await call(max, 'PUT', `/api/tests/${t}/public`, {public: true})).code).toBe(403);
-    expect((await call(ann, 'PUT', `/api/tests/${t}/public`, {public: true})).code).toBe(400); // a question with a mistake
+    // A question with a mistake is not a hindrance: outside the group it is not seen either.
+    expect((await call(ann, 'PUT', `/api/tests/${t}/public`, {public: true})).code).toBe(200);
+    expect((await call('', 'GET', `/api/tests/${t}`))).toMatchObject({ready: true, total: 1});
   });
 });
 
 describe('materials', () => {
+  it('stand in the order of the alphabet, Russian too, and by numbers', async () => {
+    const g = await team();
+    for (const name of ['Тема 10', 'ягоды', 'Тема 2', 'Ёлка', 'Жук', 'апельсин']) { await make(g, 'deck', name); await make(g, 'quiz', name); await make(g, 'folder', name); }
+    const x = await call(sam, 'GET', `/api/groups/${g}`), names = (l: {name: string}[]) => l.map((d) => d.name);
+    for (const list of [x.decks, x.quizzes, x.folders]) expect(names(list)).toEqual(['апельсин', 'Ёлка', 'Жук', 'Тема 2', 'Тема 10', 'ягоды']);
+  });
   it('shows a deck without a copy: the author edits it, others see it at once, and it leaves with the author', async () => {
     const g = await team(), d = await own(max);
     await add(max, g, 'deck', d, false);
@@ -320,13 +346,24 @@ describe('a class', () => {
     };
     await play(1); await play(2); await play(0);
     const unfinished = await call(sam, 'POST', `/api/tests/${t}/play`, {}); expect(unfinished.code).toBe(201);
+    // The student sees the same about themselves, and nobody sees it about others.
+    expect(await call(sam, 'GET', `/api/tests/${t}`)).toMatchObject({best: {right: 2, total: 2}}); expect((await call(max, 'GET', `/api/tests/${t}`)).best).toBeUndefined();
+    const hers = await call(sam, 'GET', `/api/groups/${g}`);
+    expect(hers.decks).toMatchObject([{id: d, known: 1, working: 1}]); expect(hers.quizzes).toMatchObject([{id: t, best: {right: 2, total: 2}}]);
+    expect((await call(max, 'GET', `/api/groups/${g}`)).quizzes[0].best).toBeUndefined();
     for (const who of [ann, max]) {
       const r = await call(who, 'GET', `/api/groups/${g}/progress`);
-      expect(r).toMatchObject({cards: 2, students: [{name: 'Sam', learned: 1}]}); expect(r.students[0].last).toBeGreaterThan(0);
-      expect(await call(who, 'GET', `/api/groups/${g}/progress/${idOf('Sam')}`)).toMatchObject({decks: [{id: d, learned: 1, total: 2}], quizzes: [{id: t, best: {right: 2, total: 2}}]});
+      expect(r).toMatchObject({cards: 2, quizzes: 1, students: [{name: 'Sam', learned: 1, working: 1, passed: 1}]}); expect(r.students[0].last).toBeGreaterThan(0);
+      expect(await call(who, 'GET', `/api/groups/${g}/progress/${idOf('Sam')}`)).toMatchObject({decks: [{id: d, learned: 1, working: 1, total: 2}], quizzes: [{id: t, best: {right: 2, total: 2, tries: 3}}]});
     }
     expect((await call(ann, 'GET', `/api/groups/${g}/progress/${idOf('Max')}`)).code).toBe(404);
-    for (const url of [`/api/groups/${g}/progress`, `/api/groups/${g}/progress/${idOf('Sam')}`]) { expect((await call(sam, 'GET', url)).code).toBe(403); expect((await call(out, 'GET', url)).code).toBe(404); }
+    const all = Object.values(await call(ann, 'GET', `/api/groups/${g}/progress/all`)).filter((x): x is StudentProgress => !!(x as StudentProgress)?.decks);
+    expect(all.find((x) => x.name === 'Sam')).toMatchObject({decks: [{id: d, learned: 1}], quizzes: [{id: t, best: {right: 2, total: 2}}]});
+    expect(classRows(all, true)[0][0]).toBe('Ученик'); expect(classRows(all, true).find((r) => r[0] === 'Sam')).toEqual(['Sam', 1, 1, 100, 3]);
+    expect(classRows(all, true)[0].slice(-2)).toEqual(['Quiz: лучший результат, %', 'Quiz: попыток']);
+    // A result of the time when attempts were not counted was at least one.
+    db.prepare('DELETE FROM quiz_tries').run(); const tries = async () => (await call(ann, 'GET', `/api/groups/${g}/progress/${idOf('Sam')}`)).quizzes[0].best.tries; expect(await tries()).toBe(1); await play(1); expect(await tries()).toBe(2);
+    for (const url of [`/api/groups/${g}/progress`, `/api/groups/${g}/progress/all`, `/api/groups/${g}/progress/${idOf('Sam')}`]) { expect((await call(sam, 'GET', url)).code).toBe(403); expect((await call(out, 'GET', url)).code).toBe(404); }
     expect(JSON.stringify(await call(sam, 'GET', `/api/groups/${g}`))).not.toContain('learned');
   });
   it('a group has no progress for anybody', async () => {

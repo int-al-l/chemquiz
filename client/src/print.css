@@ -1,0 +1,11 @@
+/* On paper there is only the deck, the quiz or the class itself, from the first line to the last. */
+@media print {
+  @page { margin: 14mm; }
+  .top, .side-list, .deck-actions, .acts, .icon-btn, .seg, .search, .foot, .adds, .pace-line, .browse-row, .deck-title .due, .deck-title .bar, .deck-title .tally, .deck-title .stats, .deck-title .stat-words, .group-body > .g-button, .progress-sort, .toast, .undo, .guide-layer, .offline, .photo-info { display: none !important; }
+  html, body, #root, .page, .split, .pane, .pane > main, .col, .col > main, .group-body, .test-questions { display: block !important; height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; padding: 0 !important; margin: 0 !important; border: 0 !important; }
+  .pane .head, .deck-page .head { padding: 0 0 12px !important; position: static !important; }
+  .words, .cards, .group-grid { height: auto !important; max-height: none !important; overflow: visible !important; }
+  li, .words a, .cards > *, .picture-card, .group-grid > * { break-inside: avoid; }
+  .words span, .words .descr, .picture-card b { display: block !important; -webkit-line-clamp: none !important; max-height: none !important; overflow: visible !important; }
+  * { box-shadow: none !important; }
+}

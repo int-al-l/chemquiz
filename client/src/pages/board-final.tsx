@@ -31,6 +31,16 @@ function Face({p, size, x = 0}: {p: Player; size: number; x?: number}) {
   return <><image href={pictureOf(p)} x={x - size / 2} y={-size / 2} width={size} height={size} />
     {p.avatarNumber && <g className="fin-face-number"><circle cx={at} cy={up} r={r} fill="#262626" stroke="#fff" strokeWidth="1.5" /><text x={at} y={up + .5} fontSize={r * 1.29} fontWeight="700" fill="#fff" textAnchor="middle">{p.avatarNumber}</text></g>}</>;
 }
+/** The width of the longest name, in heights of its letters. */
+function widestOf(names: string[]) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:absolute;visibility:hidden;font-size:100px;font-weight:600;font-variant-numeric:tabular-nums;white-space:pre;line-height:1';
+  for (const name of names) { const line = document.createElement('span'); line.style.cssText = 'display:block;width:max-content'; line.textContent = name; box.append(line); }
+  document.body.append(box);
+  const wide = Math.max(0, ...[...box.children].map((x) => x.getBoundingClientRect().width)) / 100;
+  box.remove();
+  return wide;
+}
 /** Cuts a long name with an ellipsis. */
 function Name({text, max, ...rest}: {text: string; max: number; x: number; y: number; fontSize: number}) {
   const ref = useRef<SVGTextElement>(null);
@@ -94,7 +104,10 @@ function Scene({players, width, height, still, skip, onShown}: {players: Player[
   const t = useMemo(() => tubes(width, height, list.length, h.n), [width, height, list, h]);
   const sizes = useMemo(() => pageSizes(list.length), [list]);
   const starts = useMemo(() => sizes.map((_, k) => sizes.slice(0, k).reduce((a, b) => a + b, 0)), [sizes]);
-  const r = useMemo(() => rows(width, height, list.length, sizes[0], best), [width, height, list, sizes, best]);
+  // The letters may come a moment after the page.
+  const [widest, setWidest] = useState(() => widestOf(list.map((p) => p.name)));
+  useEffect(() => { void document.fonts.ready.then(() => setWidest(widestOf(list.map((p) => p.name)))); }, [list]);
+  const r = useMemo(() => rows(width, height, list.length, sizes[0], best, widest), [width, height, list, sizes, best, widest]);
   const order = useMemo(() => list.map((_, i) => i).reverse(), [list]);
   const ways = !still && !skip;
   const motes = sizes[0] > 24 || sizes.length > 1 ? 3 : 5;
@@ -278,7 +291,7 @@ export function BoardFinal({s, replay, onStart, shown, again, close}: {s: Live; 
   useEffect(() => { const m = matchMedia('(prefers-reduced-motion: reduce)'), f = () => setStill(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
   const scene = (width: number, height: number): ReactNode => <>
     {players.length > 0 && <Scene {...{players, width, height, still, skip}} onShown={shown} />}
-    <button type="button" className="cross plain" aria-label={tr('Leave game', 'Покинуть игру')} onClick={close}><Icon data={Xmark} size={28} /></button>
+    <button type="button" className="cross plain" aria-label={tr('Leave game', 'Выйти из игры')} onClick={close}><Icon data={Xmark} size={28} /></button>
     <div className="final-buttons">{FINAL.leaderboardButton && !skip && !still && <Second onClick={() => setSkip(true)}>{tr('Leaderboard', 'Рейтинг')}</Second>}<Main onClick={again}>{tr('Play again', 'Сыграть ещё раз')}</Main></div></>;
   return <Stage className="final">{scene}</Stage>;
 }

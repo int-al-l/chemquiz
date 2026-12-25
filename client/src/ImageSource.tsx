@@ -4,7 +4,8 @@ import type {Ketcher} from 'ketcher-core';
 import {api} from './api.ts';
 import {tr} from './i18n.tsx';
 import {PicturePlus} from './icons.ts';
-import {Main, Panel} from './ui.tsx';
+import {Ask, Main, Panel} from './ui.tsx';
+import {useBackStep} from './trail.ts';
 import './image-source.css';
 
 interface Props {
@@ -27,7 +28,7 @@ export function ImageSource({image, onClose, onUpload, onDraw}: Props) {
   }, [image, lookup]);
 
   if (drawing) return <Drawing ket={ket} onClose={onClose} onDraw={onDraw} />;
-  return <Panel open kind="image-source" title={image ? tr('Change image', 'Заменить изображение') : tr('Add image', 'Добавить изображение')} onClose={onClose}>
+  return <Panel open kind="image-source" title={image ? tr('Change image', 'Заменить фото') : tr('Add image', 'Добавить фото')} onClose={onClose}>
     <button type="button" className="line" onClick={() => { onUpload(); onClose(); }}>
       <Icon data={PicturePlus} size={22} />{tr('Upload from device', 'Загрузить с устройства')}
     </button>
@@ -44,13 +45,23 @@ function Drawing({ket, onClose, onDraw}: Pick<Props, 'onClose' | 'onDraw'> & {ke
   const [editor, setEditor] = useState<Ketcher>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [ask, setAsk] = useState(false);
+  const [turn, setTurn] = useState(0);
+  const start = useRef('');
   const init = async () => {
     try {
       const k = await frame.current?.contentWindow?.sketchReady;
       if (!k) throw new Error();
       if (ket) await k.setMolecule(ket);
+      start.current = await k.getKet();
       setEditor(k);
     } catch { setError(tr('Could not open the editor.', 'Не удалось открыть редактор.')); }
+  };
+  // What has been drawn is not lost by one tap or a step back.
+  const leave = async () => {
+    if (busy) return;
+    const now = editor && await editor.getKet().catch(() => '');
+    if (now && now !== start.current && JSON.parse(now).root.nodes.length) setAsk(true); else onClose();
   };
   const save = async () => {
     if (!editor || busy) return;
@@ -65,14 +76,16 @@ function Drawing({ket, onClose, onDraw}: Pick<Props, 'onClose' | 'onDraw'> & {ke
       const result = await api<{image: string}>('/api/drawings', 'POST', {ket: source, png});
       onDraw(result.image);
       onClose();
-    } catch { setError(tr('Could not save this image. Try again.', 'Не удалось сохранить изображение. Попробуйте ещё раз.')); }
+    } catch { setError(tr('Could not save this image. Try again.', 'Не удалось сохранить фото. Попробуйте ещё раз.')); }
     finally { setBusy(false); }
   };
-  return <Modal open disableOutsideClick className="sketch-modal" contentClassName="sketch" aria-label="Ketcher" onOpenChange={open => { if (!open && !busy) onClose(); }}>
-    <iframe title="Ketcher" src="/sketch.html" ref={frame} onLoad={() => void init()} />
+  useBackStep(true, () => void leave());
+  return <Modal open disableOutsideClick className="sketch-modal" contentClassName="sketch" aria-label="Ketcher" onOpenChange={open => { if (!open) void leave(); }}>
+    <iframe key={turn} title="Ketcher" src="/sketch.html" ref={frame} onLoad={() => void init()} />
     {!editor && !error && <div role="status">{tr('Loading Ketcher…', 'Загружаем Ketcher…')}</div>}
     {error && <p role="alert" className="error">{error}</p>}
-    <div className="row"><button type="button" className="link" disabled={busy} onClick={onClose}>{tr('Cancel', 'Отмена')}</button>
-      <Main disabled={!editor || busy} onClick={() => void save()}>{busy ? tr('Saving…', 'Сохранение…') : ket ? tr('Apply', 'Применить') : tr('Insert', 'Вставить')}</Main></div>
+    <div className="row"><button type="button" className="link" disabled={busy} onClick={() => void leave()}>{tr('Cancel', 'Отмена')}</button>
+      {error && !editor ? <Main onClick={() => { setError(''); setTurn(turn + 1); }}>{tr('Try again', 'Повторить')}</Main> : <Main disabled={!editor || busy} onClick={() => void save()}>{busy ? tr('Saving…', 'Сохранение…') : ket ? tr('Apply', 'Применить') : tr('Insert', 'Вставить')}</Main>}</div>
+    <Ask open={ask} title={tr('Close without saving?', 'Закрыть без сохранения?')} yes={tr('Close', 'Закрыть')} no={tr('Stay', 'Остаться')} onNo={() => setAsk(false)} onYes={onClose} />
   </Modal>;
 }

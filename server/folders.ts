@@ -84,7 +84,7 @@ export function folderStore(db: DB, groups: Access, saves: SaveStore) {
   };
   const mine = (u: User, ru: boolean) => (db.prepare(`SELECT * FROM folders f WHERE ((owner_id = @u AND deleted = 0) OR id IN (SELECT folder_id FROM saved_folders WHERE user_id = @u)
     OR (deleted = 0 AND group_id IN (SELECT group_id FROM group_members WHERE user_id = @u)))
-    AND ${OPEN_FOLDER} ORDER BY name COLLATE NOCASE, id`).all({u: u.id}) as Folder[]).map((f) => {
+    AND ${OPEN_FOLDER} ORDER BY by_name(name), id`).all({u: u.id}) as Folder[]).map((f) => {
     const own = f.owner_id === u.id;
     return {...details(f, member(f, u) ? null : u, ru), author: f.author, own, group: groups.places('folder', f, u.id)[0]?.name, update: !own && !member(f, u) && update(f, u), decks: decks(f, u)};
   });

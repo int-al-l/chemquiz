@@ -62,8 +62,9 @@ export function tubes(width: number, height: number, players: number, questions:
 }
 export type Tubes = ReturnType<typeof tubes>;
 
-/** The leaderboard: up to 48 rows in one, two or three columns. `players` decides the columns, so that every page looks the same. */
-export function rows(width: number, height: number, players: number, count: number, best: number) {
+/** The leaderboard: up to 48 rows in one, two or three columns. `players` decides the columns, so that every page looks the same.
+ * `widest` is the width of the longest name in heights of its letters: the names take no more than they need, the tubes get the rest. */
+export function rows(width: number, height: number, players: number, count: number, best: number, widest = Infinity) {
   const cols = columnsOf(players), lines = Math.max(1, Math.ceil(count / cols));
   const top = 62, bottom = 82, between = cols === 3 ? 18 : 40;
   const full = (width - 96 - between * (cols - 1)) / cols, col = cols === 1 ? Math.min(full, 860) : Math.min(full, 760);
@@ -73,7 +74,10 @@ export function rows(width: number, height: number, players: number, count: numb
   const avatar = Math.min(h * .88, cols === 3 ? Math.min(48, col * .1) : cols === 2 ? 54 : 64), font = 9.6 + avatar * .196;
   const medal = Math.max(avatar * .36, font * .86), tube = avatar * .63;
   const name = medal * 2 + 8 + avatar + 11, score = font * .62 * (String(Math.max(0, best)).length + .6);
-  const free = col - name - score - tube - font * 1.4, long = clamp(free * (cols === 1 ? .45 : .3), font * 5.2, font * (cols === 1 ? 12 : 9.4));
+  const free = col - name - score - tube - font * 1.4;
+  // A name longer than this is cut: one long name does not make all the tubes short.
+  const most = clamp(free * [0, .45, .38, .45][cols], font * 5.2, font * (cols === 1 ? 12 : 9.4));
+  const long = clamp((widest + .15) * font, Math.min(font * 4, most), most);
   const from = name + long + font * .7 + tube / 2;
   return {
     cols, lines, h, avatar, font, medal, tube, name, long, from,

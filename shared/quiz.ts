@@ -25,6 +25,8 @@ export function shuffle<T>(list: T[], rnd = Math.random): T[] {
 // Test the meaning of a pictogram, while keeping its standard name on the study card.
 export const quizName = (card: Card) => card.lesson?.hazard ?? card.name;
 export const norm = (s: string) => s.trim().toLowerCase();
+/** Names stand in the order of the alphabet, Russian too, and "Topic 2" before "Topic 10". SQLite knows only the case of a–z. */
+export const byName = (s: string) => norm(s).replaceAll('ё', 'е').replace(/\d+/g, (n) => n.padStart(9, '0'));
 const one = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
 /** Whether a card can be a wrong option in a question about another one. `find`: the options are pictures or descriptions. */

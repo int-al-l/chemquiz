@@ -4,7 +4,7 @@ import {Icon} from '@gravity-ui/uikit';
 import {Check, CircleInfo} from '../icons.ts';
 import {tr} from '../i18n.tsx';
 import type {Live} from '../live.ts';
-import {LessonNote, OPTION, Panel} from '../ui.tsx';
+import {LessonNote, OPTION, Panel, langOf, soft} from '../ui.tsx';
 import './question-review.css';
 
 /** Only mounted after the room has closed answers for this question. */
@@ -20,21 +20,21 @@ export function QuestionReview({s, children, compact = false}: {children?: React
   const showName = image && review && review.name !== text;
   const description = image && review?.description;
   const explanation = (showName || description || review?.lesson) ? <>
-    {showName && <b>{review.name}</b>}
+    {showName && <b>{soft(review.name)}</b>}
     {description && <p>{description}</p>}
     {review?.lesson && <LessonNote lesson={review.lesson} />}
   </> : null;
-  const explanationLabel = tr('Explanation', 'Объяснение');
-  const correctLabel = tr('Correct answer', 'Правильный ответ');
+  const explanationLabel = tr('Explanation', 'Пояснение');
+  const correctLabel = tr('Correct answer', 'Верный ответ');
   const answerContent = <>
     <i className={OPTION[correct][1]}><Icon data={OPTION[correct][0]} size={24} /></i>
-    <b className="grow">{text}</b><Icon className="tick" data={Check} size={24} />
+    <b className="grow" lang={langOf(text ?? '')}>{soft(text)}</b><Icon className="tick" data={Check} size={24} />
   </>;
   return <article className={`question-review${compact ? ' compact-review' : ''}`} aria-label={tr('Explanation', 'Разбор')}>
-    {image ? <ZoomPic src={image} alt={review?.name} /> : <h1>{prompt.text}</h1>}
+    {image ? <ZoomPic src={image} alt={review?.name} /> : <h1>{soft(prompt.text)}</h1>}
     {compact && explanation
       ? <button type="button" className="review-answer" aria-haspopup="dialog"
-          aria-label={tr(`Open explanation for the correct answer “${text}”`, `Открыть объяснение правильного ответа «${text}»`)}
+          aria-label={tr(`Open explanation for the correct answer “${text}”`, `Открыть пояснение верного ответа «${text}»`)}
           onClick={() => setShowExplanation(true)}>
         {answerContent}<Icon className="review-info" data={CircleInfo} size={22} />
       </button>

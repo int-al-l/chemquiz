@@ -3,6 +3,7 @@ import type {TestQuestion} from '../../shared/test.ts';
 import type {Kind as GroupKind, Place, Role} from '../../server/access.ts';
 export type {GroupKind, Place, Role};
 import {FREE_AVATARS, starterAvatar} from '../../shared/level.ts';
+import {isPale} from './pale.ts';
 
 export interface Me {studyGuideDone: boolean; importGuideDone: boolean; id: number; name: string; email: string; avatar: number; sound: boolean; avatarAnimations: boolean; xp: number}
 export interface DeckBrief {id: string; name: string; otherName?: string; icon: number | string; total: number; /** How many cards can be asked, by mode. */ play: Playable}
@@ -12,7 +13,7 @@ export interface Pace {n: number; folder: {id: string; name: string; n: number} 
 /** sum: what the decks of the folder bring by themselves. */
 export interface FolderPace {n: number; sum: number; perDay: number}
 /** movable: own or saved on its own, so it can be put into own folders. */
-export type MyDeck = DeckBrief & Stats & {own: boolean; movable: boolean; /** The name of the group it is in. */ group?: string};
+export type MyDeck = DeckBrief & Stats & {own: boolean; /** Saved from somebody and changed or kept as an own copy. */ copy: boolean; movable: boolean; /** The name of the group it is in. */ group?: string};
 export interface FolderBrief {icon: number | string; id: string; name: string; otherName?: string; author: string; own: boolean; group?: string; update: boolean; decks: string[]}
 /** saves: 0 is not shown. ours: made by the OdanQuiz team. shownAt: the first showing in Explore. saved: the person has it. */
 export interface Marks {saves: number; ours: boolean; shownAt: number; saved: boolean}
@@ -28,42 +29,51 @@ export interface DeckFull extends DeckBrief, InGroups {author: string; own: bool
 /** Where a card stands today; the order is that of the buttons Again, Hard, Good, Easy. */
 export const KINDS = ['forgot', 'learn', 'review', 'new'] as const;
 export type Kind = (typeof KINDS)[number];
-export interface StudyCard extends Card {intervals: number[]; kind: Kind; deck?: string}
-export interface StudyGroup {deckId: string; name: string; icon: number | string; cards: StudyCard[]}
-export interface Study {folder?: string; decks?: string[] | null; groups: StudyGroup[]; /** New cards not started yet in the chosen decks. */ fresh: number; /** Cards left for today in all decks. */ left: number; hasDecks: boolean; inStudy: boolean; next: {inDays: number; cards: number} | null}
+export interface StudyCard extends Card {intervals: number[]; kind: Kind; deck?: string; deckId?: string; edit?: boolean}
+export interface StudyGroup {deckId: string; /** The person may change its cards. */ edit?: boolean; name: string; icon: number | string; cards: StudyCard[]}
+export interface Study {folder?: string; /** The deck, when only one is chosen: it may have no cards for today. */ name?: string; decks?: string[] | null; groups: StudyGroup[]; /** New cards not started yet in the chosen decks. */ fresh: number; /** Cards left for today in all decks. */ left: number; hasDecks: boolean; inStudy: boolean; next: {inDays: number; cards: number} | null}
 export type {Card};
 /** A quiz with the author's own questions. own: false in Explore and in saved copies. */
-export interface TestBrief {folder?: string; available?: number; id: string; name: string; total: number; author: string; own: boolean; ready: boolean; group?: string}
+export interface TestBrief {folder?: string; available?: number; id: string; name: string; total: number; author: string; own: boolean; ready: boolean; group?: string; /** For a saved copy: the quiz it was made from. */ source?: string}
 export type ExploreTest = TestBrief & Marks;
 /** A ready folder of quizzes, saved as a whole. */
 export interface QuizFolder extends Marks {id: string; name: string; author: string; quizzes: string[]}
 export interface AllTests {mine: TestBrief[]; groups: TestBrief[]; explore: ExploreTest[]; folders: QuizFolder[]}
 /** Others get questions without answers. saved: the id of the person's copy. */
-export type TestFull = TestBrief & InGroups & {public: boolean; saved: string | null; saves: number; ours: boolean; source: string | null; questions: (Pick<TestQuestion, 'id' | 'text' | 'image'> & Partial<TestQuestion>)[]};
+export type TestFull = Omit<TestBrief, 'source'> & InGroups & {/** The best result of a student of a class. */ best?: {right: number; total: number}; public: boolean; saved: string | null; /** Saved with a ready folder. */ inFolder: boolean; saves: number; ours: boolean; source: string | null; questions: (Pick<TestQuestion, 'id' | 'text' | 'image'> & Partial<TestQuestion>)[]};
 
 // ---- groups and classes
 export interface GroupBrief {id: string; name: string; kind: GroupKind; role: Role; people: number}
 export interface Person {id: number; name: string; avatar: number; role: Role; you: boolean}
 /** by: the author of something that is only shown to the group. */
 export interface GroupFull extends GroupBrief {invite?: string; joinRole?: 'editor' | 'member'; folders: {id: string; name: string; icon: number | string; decks: string[]}[];
-  decks: (DeckBrief & {by?: string})[]; quizzes: {id: string; name: string; total: number; ready: boolean; by?: string}[]; members: Person[]}
+  decks: (DeckBrief & {by?: string; /** Cards this person has learned. */ known: number; /** Begun, not learned yet. */ working: number})[]; quizzes: {id: string; name: string; total: number; ready: boolean; by?: string; /** The best result of a student. */ best?: {right: number; total: number}}[]; members: Person[]}
 export interface Invite {id: string; name: string; kind: GroupKind; owner: string; people: number; joined: boolean}
-export interface Progress {cards: number; students: {id: number; name: string; avatar: number; learned: number; last: number | null}[]}
-export interface StudentProgress {id: number; name: string; decks: {id: string; name: string; icon: number | string; total: number; learned: number}[]; quizzes: {id: string; name: string; best: {right: number; total: number} | null}[]}
+export interface Progress {cards: number; quizzes: number; students: {id: number; name: string; avatar: number; learned: number; /** Begun, not learned yet. */ working: number; /** Quizzes played at least once. */ passed: number; last: number | null}[]}
+export interface StudentProgress {id: number; name: string; decks: {id: string; name: string; icon: number | string; total: number; learned: number; working: number}[]; quizzes: {id: string; name: string; best: {right: number; total: number; /** Played to the end. */ tries: number} | null}[]}
 
+/** No connection, or the site is being restarted: the page tries again by itself. */
+export const isDown = (e?: ApiError | null) => e?.status === 0 || e?.status === 503;
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) { super(message); this.status = status; }
 }
 
+/** A network may vanish without a word, and the browser would wait for minutes. What is safe to ask for twice is given up sooner. */
+const GIVE_UP_MS = 12_000, GIVE_UP_LATER_MS = 30_000, BYTES_PER_MS = 5;
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   let r: Response;
-  const raw = body instanceof Blob;
+  const raw = body instanceof Blob, text = body === undefined || raw ? undefined : JSON.stringify(body);
+  const twice = method === 'GET' || method === 'PUT' || /^\/api\/study\/answers$|\/sync$/.test(path), size = raw ? (body as Blob).size : text?.length ?? 0;
+  const stop = new AbortController(), late = setTimeout(() => stop.abort(), (twice ? GIVE_UP_MS : GIVE_UP_LATER_MS) + size / BYTES_PER_MS);
   try {
-    r = await fetch(path, {method, headers: {'x-lang': document.documentElement.lang, 'x-tz': Intl.DateTimeFormat().resolvedOptions().timeZone, ...(body === undefined ? {} : {'content-type': raw ? (body as Blob).type : 'application/json'})},
-      body: body === undefined ? undefined : raw ? (body as Blob) : JSON.stringify(body)});
-  } catch { throw new ApiError(0, 'No connection'); }
-  const data = await r.json().catch(() => ({}));
+    r = await fetch(path, {method, signal: stop.signal, headers: {'x-lang': document.documentElement.lang, 'x-tz': Intl.DateTimeFormat().resolvedOptions().timeZone, ...(body === undefined ? {} : {'content-type': raw ? (body as Blob).type : 'application/json'})},
+      body: raw ? (body as Blob) : text});
+  } catch { throw new ApiError(0, 'No connection'); } finally { clearTimeout(late); }
+  const data = await r.json().catch(() => ({})), user = r.headers.get('x-user');
+  if (user !== null) dispatchEvent(new CustomEvent('user', {detail: Number(user)}));
+  // An answer without `x-user` is not from the site: a server in front of it says that the site is busy or restarting, whatever its number is.
+  if (!r.ok && r.status !== 413 && (user === null || r.status > 501)) throw new ApiError(503, 'The site is not available right now');
   if (!r.ok) throw new ApiError(r.status, data.error ?? 'Something went wrong');
   return data as T;
 }
@@ -73,10 +83,13 @@ export const store = {
   get<T>(key: string, or: T): T { try { const v = localStorage.getItem(key); return v === null ? or : JSON.parse(v) as T; } catch { return or; } },
   set(key: string, v: unknown) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* full or blocked */ } },
   del(key: string) { try { localStorage.removeItem(key); } catch { /* blocked */ } },
+  keys(start: string): string[] { try { return Object.keys(localStorage).filter((k) => k.startsWith(start)); } catch { return []; } },
 };
 
 const guestAvatarKey = 'guest-avatar';
 
+/** Leaving for the page with the sign-in: what is not saved stays in the tab, so the browser does not ask. */
+export const away = {on: false};
 export function loginUrl(lang: string, to: string) {
   const query = new URLSearchParams({lang, to});
   const saved = store.get<unknown>(guestAvatarKey, null);
@@ -98,48 +111,111 @@ export function guestAvatar() {
 // ---- answers given without a connection wait on the device and go out later
 interface Job {id: string; user: number; path: string; body: unknown}
 let sending: Promise<void> | null = null;
-export function later(user: number, path: string, body: unknown) {
-  store.set('queue', [...store.get<Job[]>('queue', []), {id: crypto.randomUUID?.() ?? String(Math.random()), user, path, body}]);
+/** The last answer in Study waits here until the next one, so it can be taken back. After a reload it goes out as any other. */
+let held: string | null = null;
+export function later(user: number, path: string, body: unknown, hold = false) {
+  const id = newId();
+  held = hold ? id : null;
+  store.set('queue', [...store.get<Job[]>('queue', []), {id, user, path, body}]);
   return flush(user);
 }
+/** Takes the held answer back. False: it has already gone, for example from another tab. */
+export function takeBack() {
+  const queue = store.get<Job[]>('queue', []), id = held;
+  held = null;
+  if (!id || !queue.some((j) => j.id === id)) return false;
+  store.set('queue', queue.filter((j) => j.id !== id));
+  return true;
+}
+/** Sends everything, the held answer too. */
+export const release = (user: number) => { held = null; return flush(user); };
 /** Everybody who asks waits for the same sending, so after it the server knows all answers. */
 export const flush = (user: number) => (sending ??= sendAll(user).finally(() => { sending = null; }));
 async function sendAll(user: number) {
   for (;;) {
-    const job = store.get<Job[]>('queue', []).find((j) => j.user === user);
+    const job = store.get<Job[]>('queue', []).find((j) => j.user === user && j.id !== held);
     if (!job) break;
-    try { await api(job.path, 'POST', job.body); }
-    catch (e) { const s = (e as ApiError).status; if (s === 0 || s === 401 || s >= 500) break; }
+    // With the time of this device: when its clock is wrong, the server moves the times of the answers.
+    try { await api(job.path, 'POST', {...job.body as object, now: Date.now()}); }
+    catch (e) { const s = (e as ApiError).status; if (s === 0 || s === 401 || s === 429 || s >= 500) break; /* any other: the site will never take it */ }
     store.set('queue', store.get<Job[]>('queue', []).filter((j) => j.id !== job.id));
   }
 }
+/** toSpliced is not in the browsers of older phones. */
+export const spliced = <T>(list: T[], at: number, drop: number, ...add: T[]) => [...list.slice(0, at), ...add, ...list.slice(at + drop)];
 export const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 // Word starts in either language, including Бюхнер/Buchner and Дина — Старка/Дина-Старка.
+// H2O finds H₂O, «ежик» finds «Ёжик».
 const searchText = (s: string) => s.toLowerCase().replaceAll('ё', 'е')
-  .normalize('NFD').replace(/([a-z])\p{M}+/gu, '$1').normalize('NFC')
+  .normalize('NFKD').replace(/([a-z])\p{M}+/gu, '$1').normalize('NFKC')
   .replace(/[\s«»"()[\]‐‑–—-]+/g, ' ').trim();
+const LATIN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`", RUSSIAN = 'йцукенгшщзхъфывапролджэячсмитьбюё';
+/** The same keys in the other layout: «rjk,f» is «колба». */
+const retyped = (q: string) => [...q.toLowerCase()].map((c) => { const i = LATIN.indexOf(c), k = RUSSIAN.indexOf(c); return i >= 0 ? RUSSIAN[i] : k >= 0 ? LATIN[k] : c; }).join('');
 
-export function matches(name: string, q: string, otherName?: string) {
+/** A code of Latin letters typed on a Russian keyboard. On a phone people press the letters that look the same, on a computer the same keys. */
+export const latin = (code: string, touch = matchMedia('(pointer: coarse)').matches) => [...code].map((c) => {
+  const i = 'авекмнорстху'.indexOf(c.toLowerCase());
+  return touch ? (i < 0 ? c : 'abekmhopctxy'[i]) : /[а-яё]/i.test(c) ? retyped(c) : c;
+}).join('');
+
+/** From the start of a word, or from any place in it when there are enough letters: «метан» finds «дихлорметан». */
+export function matches(name: string, q: string, ...others: (string | undefined)[]) {
   const v = searchText(q);
-  const has = (text: string) => (' ' + searchText(text)).includes(' ' + v);
-  return !v || has(name) || (!!otherName && has(otherName));
+  if (!v) return true;
+  const texts = [name, ...others].map((x) => (x ? ' ' + searchText(x) : ''));
+  const has = (x: string) => !!x && texts.some((t) => t.includes(' ' + x) || (x.length > 4 && t.includes(x)));
+  return has(v) || (v.length > 2 && has(searchText(retyped(q))));
 }
 
+let coming: HTMLImageElement[] = [];
+/** Photos of the next question: they are ready when it opens. */
+export function fetchPhotos(list: (string | undefined)[]) {
+  const fresh = [...new Set(list)].filter((x): x is string => !!x);
+  if (fresh.join() !== coming.map((x) => x.dataset.of).join()) coming = fresh.map((src) => { const i = new Image(); i.dataset.of = src; i.src = src; return i; });
+}
+const SVG = 'image/svg+xml';
+/** A drawing of lines often has no width and height, and then a canvas shows nothing. It is made as large as a photo. */
+async function sized(file: Blob) {
+  const doc = new DOMParser().parseFromString(await file.text(), SVG), svg = doc.documentElement;
+  const px = (side: string) => { const v = svg.getAttribute(side) ?? ''; return parseFloat(v) * ({mm: 96 / 25.4, cm: 96 / 2.54, in: 96, pt: 4 / 3, pc: 16}[v.replace(/[^a-z]/g, '')] ?? 1); };
+  const box = svg.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number) ?? [0, 0, px('width'), px('height')];
+  if (!(box[2] > 0 && box[3] > 0)) return file;
+  if (!svg.hasAttribute('viewBox')) svg.setAttribute('viewBox', box.join(' '));
+  const k = 1200 / Math.max(box[2], box[3]);
+  svg.setAttribute('width', String(Math.round(box[2] * k))); svg.setAttribute('height', String(Math.round(box[3] * k)));
+  return new Blob([new XMLSerializer().serializeToString(doc)], {type: SVG});
+}
+/** A photo turned the right way up. iOS 15 and an old Android do not know this option, and an SVG opens only as a page opens it. */
+export async function openPhoto(file: Blob): Promise<{img: ImageBitmap | HTMLImageElement; width: number; height: number; close: () => void}> {
+  try {
+    const img = await createImageBitmap(file, {imageOrientation: 'from-image'});
+    return {img, width: img.width, height: img.height, close: () => img.close()};
+  } catch { /* the other way */ }
+  const url = URL.createObjectURL(file.type === SVG ? await sized(file) : file), img = new Image();
+  const close = () => URL.revokeObjectURL(url);
+  img.src = url;
+  try { await img.decode(); } catch { close(); throw new Error('This photo cannot be opened'); }
+  return {img, width: img.naturalWidth, height: img.naturalHeight, close};
+}
 /** Photos are made smaller before sending: phones take pictures of 5–10 MB. */
-export async function uploadPhoto(file: File, cover = false): Promise<string> {
-  const img = await createImageBitmap(file, {imageOrientation: 'from-image'}).catch(() => {
-    throw new Error('This photo cannot be opened');
-  });
-  const side = Math.min(img.width, img.height);
-  const w = cover ? side : img.width, h = cover ? side : img.height;
+export async function uploadPhoto(file: File, cover = false, small?: () => void): Promise<string> {
+  const {img, width, height, close} = await openPhoto(file);
+  if (!width || !height) { close(); throw new Error('This photo cannot be opened'); }
+  if (width < 200 && height < 200) small?.();
+  // A light drawing keeps its empty background: on white it would disappear.
+  const drawing = !cover && !/jpe?g$/i.test(file.type) && isPale(img, width, height);
+  const side = Math.min(width, height);
+  const w = cover ? side : width, h = cover ? side : height;
   const k = Math.min(1, (cover ? 384 : 1200) / Math.max(w, h));
   const c = document.createElement('canvas');
   c.width = Math.round(w * k); c.height = Math.round(h * k);
   const g = c.getContext('2d')!;
-  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, c.width, c.height);
-  img.close();
-  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.86));
+  if (!drawing) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+  g.drawImage(img, (width - w) / 2, (height - h) / 2, w, h, 0, 0, c.width, c.height);
+  close();
+  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, drawing ? 'image/png' : 'image/jpeg', 0.86));
   if (!blob) throw new Error('This photo cannot be opened');
   return (await api<{image: string}>('/api/uploads', 'POST', blob)).image;
 }

@@ -20,9 +20,11 @@
 .archive-list > :last-child { border-radius: 0 0 14px 14px; }
 .archive-list > * + * { border-top: 1px solid var(--line); }
 .archive-list > :is(a,button):hover { background: #f7f7f7; }
-.archive-list > button > img { width: 42px; height: 46px; object-fit: contain; }
+.archive-list > button > img { width: 42px; height: 46px; object-fit: scale-down; }
 .archive-list small { display: block; font-size: 13px; }
 .archive-list .grow small { margin-top: 3px; }
+.archive-list > button > small:first-child { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.archive-list .grow > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .archive-list .rank { min-width: 42px; padding: 7px; background: #f2f2f2; border-radius: 9px; text-align: center; }
 .archive-list .first { color: #7a4300; background: #ffe9c6; }
 .archive-list > * > svg { color: var(--soft); flex: none; }
@@ -34,7 +36,7 @@
 .archive .opt small { display: block; color: inherit; font-size: 13px; }
 .archive .foot { z-index: 1; }
 .archive .two { align-items: center; }
-@media (min-width: 900px) { .archive .col > main, .archive .col > .foot { width: min(100%, 760px); margin-inline: auto; } }
+@media (min-width: 900px) { .archive:not(.games-page) .col > main, .archive .col > .foot { width: min(100%, 760px); margin-inline: auto; } }
 
 .hosted .archive-bar { display: block; margin-top: 6px; }
 .hosted .archive-list button > small { white-space: nowrap; }
@@ -65,3 +67,4 @@
   overflow-wrap: anywhere;
 }
 .response-names button:hover { background: rgba(0,0,0,.06); }
+@media (min-width: 640px) { .archive .col { --w: 760px; } .archive .col > main { width: 100%; max-width: none; } }

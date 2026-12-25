@@ -1,0 +1,2 @@
+/** Formulas written in LaTeX: \(x^2\), \[…\], $\alpha$, $$x_1$$, \ce{H2O}, \frac{a}{b}, and the marks of Anki. */
+export const hasLatex = (text: string) => /\\[([]|\[\/?(latex|\$\$?)\]|\\(ce|pu|frac|sqrt|sum|int|prod|mathrm|mathbf|text|left|right|cdot|times|rightarrow|to|alpha|beta|gamma|delta|lambda|mu|nu|pi|sigma|omega|Delta|begin)(?![A-Za-z])|\$\$[^$]+\$\$|\$[^$\n]*[\\^_][^$\n]*\$/.test(text);

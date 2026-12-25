@@ -80,9 +80,9 @@ export function deckSync(app: FastifyInstance, db: DB, groups: Access, {need, im
   /** v = 0 is a new card. `lost` are texts that were not chosen in a conflict. */
   app.post('/api/decks/:id/sync', {schema: {body: {type: 'object', additionalProperties: false, properties: {
     name: {type: 'string', maxLength: 80}, icon: iconSchema, set: {type: 'array', maxItems: maxCards, items: card}, lost: {type: 'array', maxItems: 100, items: card},
-    drop: {type: 'array', maxItems: maxCards, items: {type: 'string', maxLength: 40}}}}}}, (req, reply) => {
+    drop: {type: 'array', maxItems: maxCards, items: {type: 'string', maxLength: 40}}, order: {type: 'array', maxItems: maxCards * 2, items: {type: 'string', maxLength: 40}}}}}}, (req, reply) => {
     const a = allowed(req, reply, (req.params as {id: string}).id); if (!a) return;
-    const {u, d} = a, b = req.body as {name?: string; icon?: number | string; set?: Sent[]; lost?: Sent[]; drop?: string[]};
+    const {u, d} = a, b = req.body as {name?: string; icon?: number | string; set?: Sent[]; lost?: Sent[]; drop?: string[]; order?: string[]};
     if (b.set?.some(empty)) return reply.code(400).send({error: 'Every card needs a name and a picture or a description'});
     reply.send(db.transaction(() => {
       const now = Date.now();
@@ -117,6 +117,13 @@ export function deckSync(app: FastifyInstance, db: DB, groups: Access, {need, im
       const drop = db.prepare('UPDATE cards SET deleted_at = ?, deleted_by = ?, version = version + 1 WHERE id = ? AND deck_id = ? AND deleted_at IS NULL');
       const last = db.prepare('UPDATE card_history SET version = version + 1 WHERE card_id = ? AND version = (SELECT version - 1 FROM cards WHERE id = ?)');
       for (const id of b.drop ?? []) if (drop.run(now, u.id, id, d.id).changes) { last.run(id, id); changed = true; }
+      if (b.order) {
+        // Cards this person has not seen yet stay after the one they were after.
+        const list = (db.prepare('SELECT id FROM cards WHERE deck_id = ? AND deleted_at IS NULL ORDER BY position, rowid').all(d.id) as {id: string}[]).map((c) => c.id), here = new Set(list);
+        const known = [...new Set(b.order.map((id) => ids[id] ?? id))].filter((id) => here.has(id)), seen = new Set(known), sorted = [...known];
+        list.forEach((id, i) => { if (!seen.has(id)) sorted.splice(i ? sorted.indexOf(list[i - 1]) + 1 : 0, 0, id); });
+        if (sorted.some((id, i) => id !== list[i])) { const put = db.prepare('UPDATE cards SET position = ? WHERE id = ?'); sorted.forEach((id, i) => put.run(i, id)); changed = true; }
+      }
       const name = b.name?.trim() || d.name, icon = b.icon ?? d.icon;
       const at = changed || name !== d.name || icon !== d.icon ? touch(d, u, name, icon) : d.updated_at;
       return {conflicts, versions, ids, prev: d.updated_at, at};

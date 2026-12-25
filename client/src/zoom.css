@@ -7,7 +7,7 @@
   color: var(--ink);
   overflow: hidden;
 }
-.zoom-photo > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.zoom-photo > img { display: block; width: 100%; height: 100%; object-fit: scale-down; }
 .zoom-symbol {
   position: absolute;
   top: 5px;
@@ -28,6 +28,11 @@
 .zoom-trigger { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border-radius: 50%; }
 .study-photo > .zoom-trigger { top: 6px; right: 6px; }
 .pics .zoom-photo .zoom-symbol { left: 3px; right: auto; }
+/* The magnifier stays put when the answer is shown: the tick takes the right corner. */
+.quiz .pics:not(.live) .zoom-trigger { left: 0; right: auto; }
+.quiz .pics:not(.live) .zoom-trigger .zoom-symbol { left: 12px; right: auto; top: 12px; }
+.quiz .pics:not(.live) .zoom-photo .zoom-symbol { left: 1px; top: 1px; }
+.quiz .pics:not(.live) > .opt:is(.ok, .no) > .pic { inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
 .mini .zoom-symbol { display: none; }
 .zoom-modal { --g-modal-margin: 0px; --g-modal-border-radius: 16px; }
 .zoom-modal .zoom-viewer {
@@ -57,8 +62,8 @@
 .zoom-controls button:disabled { opacity: .4; }
 .zoom-controls button:hover:not(:disabled) { background: #ffe9c6; }
 .zoom-stage { flex: 1; min-height: 0; overflow: hidden; touch-action: none; user-select: none; }
-.zoom-stage img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.zoom-stage img { display: block; width: 100%; height: 100%; object-fit: scale-down; pointer-events: none; }
 @media (max-width: 639px) {
   .zoom-modal { --g-modal-border-radius: 0px; }
-  .zoom-modal .zoom-viewer { width: 100vw; height: 100dvh; border-radius: 0; padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom)); }
+  .zoom-modal .zoom-viewer { width: 100vw; height: 100dvh; border-radius: 0; padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom)); padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
 }

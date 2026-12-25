@@ -1,6 +1,9 @@
 import Database from 'better-sqlite3';
 import {mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
+import {byName} from '../shared/quiz.ts';
+import {finished, isReady, testAnswer, testQuestion} from '../shared/test.ts';
+import type {TestQuestion} from '../shared/test.ts';
 import {LEARNED_DAYS} from './srs.ts';
 
 export type DB = Database.Database;
@@ -8,6 +11,7 @@ export type DB = Database.Database;
 export function openDb(file: string): DB {
   if (file !== ':memory:') mkdirSync(dirname(file), {recursive: true});
   const db = new Database(file);
+  db.function('by_name', {deterministic: true}, (s) => byName(String(s ?? '')));
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec(`
@@ -152,6 +156,10 @@ export function openDb(file: string): DB {
   CREATE TABLE IF NOT EXISTS quiz_results (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, test_id TEXT NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
     correct INTEGER NOT NULL, total INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (user_id, test_id));
+  -- How many times it was played to the end. Apart from the results: the version of the site before this one writes only those.
+  CREATE TABLE IF NOT EXISTS quiz_tries (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, test_id TEXT NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
+    n INTEGER NOT NULL, PRIMARY KEY (user_id, test_id));
   `);
   const columns = (table: string) => db.pragma(`table_info(${table})`) as {name: string; notnull: number}[];
   const add = (table: string, column: string, type: string) => { if (!columns(table).some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`); };
@@ -179,7 +187,7 @@ export function openDb(file: string): DB {
   }
   for (const table of ['decks', 'tests']) add(table, 'edited_by', 'INTEGER REFERENCES users(id) ON DELETE SET NULL');
   add('tests', 'deleted', 'INTEGER NOT NULL DEFAULT 0');
-  // Questions without mistakes: a quiz of a group can be played as soon as there is one.
+  // Questions without mistakes: a quiz can be played as soon as there is one.
   add('tests', 'good', 'INTEGER NOT NULL DEFAULT 0');
   add('test_plays', 'test_id', 'TEXT');
   add('cards', 'version', 'INTEGER NOT NULL DEFAULT 1');
@@ -195,6 +203,10 @@ export function openDb(file: string): DB {
   // 0: the copy was made by editing a deck inside a saved folder, so the deck itself is not saved.
   if (!columns('decks').some((c) => c.name === 'counted')) db.exec(`ALTER TABLE decks ADD COLUMN counted INTEGER NOT NULL DEFAULT 1;
     UPDATE decks SET counted = 0 WHERE id IN (SELECT deck_id FROM saved_folder_decks WHERE original_id IS NOT NULL)`);
+  // The same for quizzes. edited: the copy has the person's own changes, so taking the quiz out of My quizzes hides it and does not erase it.
+  // counted 0: the copy was made by editing a quiz inside a saved folder.
+  add('tests', 'edited', 'INTEGER NOT NULL DEFAULT 0');
+  add('tests', 'counted', 'INTEGER NOT NULL DEFAULT 1');
   const older = !db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog'").get();
   db.exec(`
   -- shown_at: the first showing in Explore. ours: 1 or 0 set by the team, empty means that only ready materials have the label.
@@ -218,6 +230,12 @@ export function openDb(file: string): DB {
       INSERT INTO catalog (kind, id, shown_at) VALUES ('${kind}', NEW.id, CAST(unixepoch('subsec') * 1000 AS INTEGER))
         ON CONFLICT (kind, id) DO UPDATE SET shown_at = COALESCE(shown_at, excluded.shown_at);
     END`);
+  }
+  // Before, one unfinished question kept the whole quiz out of games, and finished questions were counted only in groups.
+  const count = db.prepare('UPDATE tests SET good = ?, ready = ? WHERE id = ?');
+  for (const t of db.prepare('SELECT id, name, questions FROM tests WHERE total > 0 AND (good = 0 OR ready = 0)').all() as {id: string; name: string; questions: string}[]) {
+    const questions = (JSON.parse(t.questions) as TestQuestion[]).map((q) => testQuestion({...q, answers: q.answers.map(testAnswer)}));
+    count.run(finished(questions).length, isReady(t.name, questions) ? 1 : 0, t.id);
   }
   return db;
 }

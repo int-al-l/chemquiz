@@ -1,8 +1,10 @@
 import {useState} from 'react';
 import {api, type DeckBrief, type DeckFull} from '../api.ts';
 import {tr} from '../i18n.tsx';
-import {Panel, Search, Main, Second, Failed, Waiting, useLoad} from '../ui.tsx';
+import {Checkbox} from '@gravity-ui/uikit';
+import {Panel, Search, Main, Second, Failed, Waiting, useLoad, fmt, soft} from '../ui.tsx';
 import {playable} from '../../../shared/quiz.ts';
+import {Photo} from '../photo.tsx';
 
 export const deckKey = (decks: DeckBrief[]) => JSON.stringify(decks.map(d => [d.id, d.total]));
 export type Selection = {key: string; ids: string[]; briefs: DeckBrief[]};
@@ -12,7 +14,7 @@ export function CardPicker(props: Props) {
   const [open, setOpen] = useState(false);
   const n = props.value?.ids.length, total = props.decks.reduce((a, d) => a + d.total, 0);
   return <>
-    <Second onClick={() => setOpen(true)}>{n ? tr(`Cards · ${n} of ${total}`, `Карточки · ${n} из ${total}`) : tr('Choose cards', 'Выбрать карточки')}</Second>
+    <Second onClick={() => setOpen(true)}>{n ? tr(`Cards · ${fmt(n)} of ${fmt(total)}`, `Карточки · ${fmt(n)} из ${fmt(total)}`) : tr('Choose cards', 'Выбрать карточки')}</Second>
     {open && <CardDialog {...props} close={() => setOpen(false)} />}
   </>;
 }
@@ -40,20 +42,20 @@ function CardDialog({decks, value, change, close}: Props & {close: () => void}) 
     close();
   }
   return <Panel open tall title={tr('Choose cards', 'Выбрать карточки')} onClose={close}
-    foot={<Main disabled={!ids.length} onClick={apply}>{tr(`Done · ${ids.length} of ${all.length}`, `Готово · ${ids.length} из ${all.length}`)}</Main>}>
+    foot={<Main disabled={!ids.length} onClick={apply}>{tr(`Done · ${fmt(ids.length)} of ${fmt(all.length)}`, `Готово · ${fmt(ids.length)} из ${fmt(all.length)}`)}</Main>}>
     {load.error ? <Failed error={load.error} again={load.again} /> : !load.data ? <Waiting slow={load.slow} /> : <>
       <Search value={query} onChange={search} />
       {!visible.length ? <p>{tr('No matches', 'Ничего не найдено')}</p> :
-        <button type="button" className="card-bulk" onClick={() => toggle(visible.map(c => c.id), !checked)}>
+        <button type="button" className="link card-bulk" onClick={() => toggle(visible.map(c => c.id), !checked)}>
           {term ? checked ? tr('Clear matches', 'Снять выбор с найденных') : tr('Select matches', 'Выбрать найденные')
             : checked ? tr('Clear all', 'Снять все') : tr('Select all', 'Выбрать все')}
         </button>}
       {groups.filter(d => d.cards.length).map(d => <div key={d.id}>
-        <b>{d.name}</b>
+        <b>{soft(d.name)}</b>
         {d.cards.map(c => <label className="card-pick" key={c.id}>
-          <input type="checkbox" checked={selected.has(c.id)} onChange={e => toggle([c.id], e.target.checked)} />
-          {c.images[0] && <img loading="lazy" src={c.images[0]} alt="" />}
-          <span>{c.name || c.description || tr('Unnamed', 'Без названия')}</span>
+          {c.images[0] && <Photo loading="lazy" src={c.images[0]} />}
+          <span className="grow">{c.name || c.description || tr('Unnamed', 'Без названия')}</span>
+          <Checkbox size="l" checked={selected.has(c.id)} onUpdate={(on) => toggle([c.id], on)} />
         </label>)}
       </div>)}
     </>}

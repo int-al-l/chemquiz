@@ -107,15 +107,41 @@ describe('library', () => {
     expect((await call(b, 'DELETE', `/api/tests/${id}`)).code).toBe(403);
     expect((await call('', 'POST', '/api/tests', {name: 'x', questions: []})).code).toBe(401);
   });
-  it('a draft with mistakes is kept, but cannot be played, hosted or shown', async () => {
+  it('an unfinished question is skipped, and the quiz goes on without it', async () => {
+    const a = await signIn('Anna'), b = await signIn('Boris'), bad = {...q(2), text: 'UNFINISHED', answers: q(2).answers.map((x) => ({...x, ok: false}))};
+    const id = await make(a, [q(1)]); await publish(a, id);
+    expect((await call(a, 'PUT', `/api/tests/${id}`, {name: 'T', questions: [q(1), bad]})).ready).toBe(true);
+    // The author sees both, everybody else only what is finished: in Explore, on the page, in a game and in a saved copy.
+    expect((await call(a, 'GET', '/api/tests')).mine).toMatchObject([{id, ready: true, total: 2, available: 1}]);
+    expect((await call(a, 'GET', `/api/tests/${id}`)).questions).toHaveLength(2);
+    expect((await call('', 'GET', '/api/tests')).explore.find((x: {id: string}) => x.id === id)).toMatchObject({ready: true, total: 1});
+    const page = await call(b, 'GET', `/api/tests/${id}`); expect(page).toMatchObject({total: 1}); expect(page.questions).toHaveLength(1); expect(page.body).not.toContain('UNFINISHED');
+    for (const who of [a, b, '']) expect((await call(who, 'POST', `/api/tests/${id}/play`, {})).questions).toHaveLength(1);
+    expect((await call(a, 'POST', '/api/live', {test: id})).code).toBe(201);
+    const copy = (await call(b, 'PUT', `/api/tests/${id}/saved`, {})).id, mine = await call(b, 'GET', `/api/tests/${copy}?edit=1`);
+    expect(mine).toMatchObject({ready: true, total: 1}); expect(mine.body).not.toContain('UNFINISHED');
+    // Without a name nobody can find it.
+    expect((await call(a, 'PUT', `/api/tests/${id}`, {name: '', questions: [q(1)]})).ready).toBe(false); expect((await call('', 'GET', `/api/tests/${id}`)).code).toBe(404);
+  });
+  it('a draft of the time when one mistake stopped the whole quiz can be played after an update', async () => {
+    const file = `${mkdtempSync(`${tmpdir()}/cq-`)}/old.sqlite`, old = openDb(file), bad = {...q(2), text: ''};
+    old.prepare("INSERT INTO users (id, sub, name, created_at) VALUES (1, 's', 'Old', 1)").run();
+    const add = old.prepare("INSERT INTO tests (id, owner_id, author, name, ready, good, total, questions, created_at, updated_at) VALUES (?, 1, 'Old', ?, ?, 0, ?, ?, 1, 1)");
+    add.run('half', 'Half', 0, 2, JSON.stringify([q(1), bad])); add.run('done', 'Done', 1, 2, JSON.stringify([q(1), q(2)])); add.run('none', 'None', 0, 1, JSON.stringify([bad])); add.run('unnamed', '', 0, 1, JSON.stringify([q(1)]));
+    old.close();
+    const now = openDb(file);
+    expect(now.prepare('SELECT id, ready, good FROM tests ORDER BY id').all()).toEqual([{id: 'done', ready: 1, good: 2}, {id: 'half', ready: 1, good: 1}, {id: 'none', ready: 0, good: 0}, {id: 'unnamed', ready: 0, good: 1}]);
+    now.close();
+  });
+  it('a draft without a finished question is kept, but cannot be played, hosted or shown', async () => {
     const a = await signIn('Anna'), bad = {...q(2), answers: q(2).answers.map((x) => ({...x, ok: false}))};
-    const id = await make(a, [q(1), bad]);
+    const id = await make(a, [bad]);
     expect((await call(a, 'GET', '/api/tests')).mine).toMatchObject([{id, ready: false, own: true}]);
     expect((await call(a, 'POST', `/api/tests/${id}/play`, {})).code).toBe(400);
     expect((await call(a, 'POST', '/api/live', {test: id})).code).toBe(400);
     expect((await publish(a, id)).code).toBe(400);
     // Preview shows the questions that are ready.
-    expect((await call(a, 'POST', `/api/tests/${id}/play`, {preview: true})).questions).toHaveLength(1);
+    expect((await call(a, 'POST', `/api/tests/${id}/play`, {preview: true})).code).toBe(400);
     expect((await call(a, 'PUT', `/api/tests/${id}`, {name: 'T', questions: [q(1), q(2)]})).ready).toBe(true);
     await publish(a, id);
     // A mistake takes the quiz out of Explore, the correction brings it back.
@@ -124,7 +150,7 @@ describe('library', () => {
     await call(a, 'PUT', `/api/tests/${id}`, {name: 'T', questions: [q(1)]});
     expect((await call('', 'GET', '/api/tests')).explore).toHaveLength(19);
   });
-  it('a saved copy never changes: not with the author’s edits, not when the quiz is deleted', async () => {
+  it('a saved copy does not follow the author: not with edits, not when the quiz is deleted; its owner can change it', async () => {
     const a = await signIn('Anna'), b = await signIn('Boris');
     const id = await make(a, [q(1)]); await publish(a, id);
     const copy = (await call(b, 'PUT', `/api/tests/${id}/saved`, {})).id;
@@ -140,7 +166,11 @@ describe('library', () => {
     await same();
     const p = await call(b, 'POST', `/api/tests/${copy}/play`, {});
     expect(p.questions).toHaveLength(1);
-    expect((await call(b, 'PUT', `/api/tests/${copy}`, {name: 'Mine', questions: [q(1)]})).code).toBe(403);
+    // The page hides the answers, the editor of the copy shows them.
+    expect((await call(b, 'GET', `/api/tests/${copy}?edit=1`)).questions).toEqual([q(1)]);
+    expect((await call(a, 'GET', `/api/tests/${copy}?edit=1`)).code).toBe(404);
+    expect(await call(b, 'PUT', `/api/tests/${copy}`, {name: 'Mine', questions: [q(1), q(2)]})).toMatchObject({code: 200, id: copy, ready: true});
+    expect(await call(b, 'GET', `/api/tests/${copy}`)).toMatchObject({name: 'Mine', total: 2, own: false, edit: true});
     expect((await call(b, 'PUT', `/api/tests/${copy}/public`, {public: true})).code).toBe(403);
     expect((await call(a, 'GET', `/api/tests/${copy}`)).code).toBe(404);
     expect((await call(b, 'DELETE', `/api/tests/${copy}`)).code).toBe(200);
@@ -165,6 +195,17 @@ describe('play', () => {
     const first = await call(a, 'POST', url, {i: 1, choice: [right[0]]});
     expect(first).toMatchObject({choice: [right[0]], correct: right, explanation: 'SECRET-why-2'});
     expect((await call(a, 'POST', url, {i: 1, choice: right})).choice).toEqual([right[0]]);
+  });
+  it('repeats only the questions answered wrong, and that is not a result of the quiz', async () => {
+    const a = await signIn('Anna'), b = await signIn('Boris'), id = await make(a, Array.from({length: 12}, (_, i) => q(i, 1 + i % 2)));
+    const p = await call(a, 'POST', `/api/tests/${id}/play`, {});
+    for (const [i, x] of p.questions.entries()) await call(a, 'POST', `/api/test-plays/${p.id}`, {i, choice: i > 1 ? [] : rightOf(x)});
+    expect((await call(b, 'POST', `/api/tests/${id}/play`, {missed: p.id})).code).toBe(404);
+    const again = await call(a, 'POST', `/api/tests/${id}/play`, {missed: p.id});
+    expect(again.questions.map((x: {prompt: {text: string}}) => x.prompt.text)).toEqual(p.questions.slice(2).map((x: {prompt: {text: string}}) => x.prompt.text));
+    expect(again.body).not.toMatch(/SECRET|correct/);
+    for (const [i, x] of again.questions.entries()) expect((await call(a, 'POST', `/api/test-plays/${again.id}`, {i, choice: rightOf(x)})).correct).toEqual(rightOf(x));
+    expect((await call(a, 'GET', '/api/me')).fresh).not.toContain('perfect');
   });
   it('gives Perfect quiz from ten questions without a mistake, and no experience', async () => {
     const a = await signIn('Anna'), b = await signIn('Boris');
@@ -210,7 +251,7 @@ describe('multiplayer', () => {
       expect(x.q.options).toEqual(source.en.slice(1,-1).map(text => ({text})));
       player.say({t: 'answer', i, choice: source.correct});
       const result = await board.until(m => m.phase === 'result' && m.i === i);
-      expect(result.explanation).toBe(source.en[5]);
+      expect(result.explanation).toBe(source.en.at(-1));
       board.say({t: 'next', i});
     }
     expect(seen.size).toBe(2);
@@ -244,7 +285,7 @@ describe('multiplayer', () => {
     ben.say({t: 'answer', i: 0, choice: [right[0], wrong[0]]});
     const res = await board.until((m) => m.phase === 'result');
     expect(res.counts).toEqual([0, 1, 2, 3].map((i) => Number(right.includes(i)) + Number(i === right[0] || i === wrong[0])));
-    expect(res).toMatchObject({correct: right, explanation: 'SECRET-why-1', players: []});
+    expect(res).toMatchObject({correct: right, explanation: 'SECRET-why-1', players: [{name: 'Anna'}, {name: 'Ben'}]});
     expect(res.about.filter(Boolean)).toEqual([{name: '1-yes-0', description: 'SECRET-about-1'}]);
     expect(res.right).toBe(1);
     expect(res.standings).toMatchObject([{name: 'Anna', place: 1}, {name: 'Ben', place: 2, gained: 0}]);
@@ -278,6 +319,24 @@ describe('multiplayer', () => {
     expect(r.about).toHaveLength(4); expect(r.about[r.correct].name).toBe(r.q.prompt.text);
     expect(r.about.every((x: M) => x.name && x.description)).toBe(true);
   }, 15_000);
+  it('the host removes a player from the lobby; the name is refused, another one is fine', async () => {
+    const {pin, key} = await call('', 'POST', '/api/live', {test: 'tb-05', count: 1});
+    const board = await line({t: 'host', pin, key}), rude = await line({t: 'join', pin, name: 'Rude'}), anna = await line({t: 'join', pin, name: 'Anna'});
+    const two = await board.until((m) => m.count === 2), id = two.players.find((p: M) => p.name === 'Rude').id;
+    anna.say({t: 'kick', id});
+    board.say({t: 'kick', id: 999});
+    board.say({t: 'kick', id});
+    await rude.until((m) => m.t === 'kicked');
+    expect((await board.until((m) => m.count === 1)).players.map((p: M) => p.name)).toEqual(['Anna']);
+    expect(await (await line({t: 'join', pin, name: 'rude'})).until((m) => m.t === 'error')).toMatchObject({error: 'Choose another name'});
+    await line({t: 'join', pin, name: 'Boris'});
+    await board.until((m) => m.count === 2);
+    board.say({t: 'start'});
+    await board.until((m) => m.phase === 'question');
+    board.say({t: 'kick', id: two.players.find((p: M) => p.name === 'Anna').id});
+    anna.say({t: 'answer', i: 0, choice: [0]});
+    await board.until((m) => m.answered === 1 && m.count === 2);
+  });
   it('one game has either a quiz or decks', async () => {
     const h = await signIn('Host'), id = await make(h, [q(1)]);
     expect((await call(h, 'POST', '/api/live', {})).code).toBe(400);

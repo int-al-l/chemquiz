@@ -52,8 +52,8 @@ export function achievements(db: DB) {
       const a = ACHIEVEMENTS.find((x) => x.avatar === avatar); if (!a) return false;
       check(u); return got(u).has(a.key);
     },
-    /** For Profile: how many games and wins, and the last three games. */
-    history: (u: User) => ({games: games(u), wins: wins(u, MIN_PLAYERS),
+    /** For Profile: how many games, wins and hosted games, and the last three games. */
+    history: (u: User) => ({games: games(u), wins: wins(u, MIN_PLAYERS), hosted: hosted(u, 1),
       last: db.prepare('SELECT title, place, players, at FROM games WHERE user_id = ? AND hosted = 0 ORDER BY at DESC, id DESC LIMIT 3').all(u.id) as {title: string; place: number | null; players: number; at: number}[]}),
     finished: (g: Finished) => {
       const ins = db.prepare('INSERT INTO games (user_id, hosted, players, place, at, title, score) SELECT id, ?, ?, ?, ?, ?, ? FROM users WHERE id = ?'), t = Date.now();

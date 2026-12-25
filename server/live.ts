@@ -13,7 +13,7 @@ import {TEST_ICON, asked, choiceOf, dealInOrder, sampleQuestions, includes, isRi
 import type {Choice, TestDealt, TestQuestion} from '../shared/test.ts';
 import {makeWagerBoard} from '../shared/wagerBoard.ts';
 import {PICKS, WagerGame, type Action} from '../shared/wagerGame.ts';
-import {badName} from './names.ts';
+import {badName, cleanName} from './names.ts';
 import type {Finished} from './achievements.ts';
 
 const COUNTDOWN_MS = 3_000;   // 3, 2, 1 before every question
@@ -23,7 +23,7 @@ const LOBBY_MS = 6 * 3_600_000;
 
 interface Player {
   token: string; id: number; name: string; avatar: number; avatarNumber?: number; userId: number | null; ws: WebSocket | null;
-  score: number; streak: number; right: number; gained: number; choice: Choice | null; place: number; wrong: string[]; choices: (Choice | null)[]; /** Points for every question. */ gains: number[];
+  score: number; streak: number; right: number; gained: number; choice: Choice | null; place: number; wrong: string[]; choices: (Choice | null)[]; /** Points for every question. */ gains: number[]; /** The first question of a person who came late. */ from: number; /** Has pressed Leave during the game. */ left?: boolean;
 }
 const playerInfo = ({id, name, avatar, avatarNumber, score}: Player) => ({id, name, avatar, avatarNumber, score});
 const rankingRow = (p: Player) => ({...playerInfo(p), place: p.place});
@@ -39,6 +39,7 @@ export class Room {
   i = 0;
   host: WebSocket | null = null;
   readonly key = randomBytes(18).toString('base64url');
+  private refused = new Set<string>();
   private readonly cards: Map<string, Card>;
   private nextId = 1;
   private timer: NodeJS.Timeout | null = null;
@@ -48,6 +49,8 @@ export class Room {
   private revealed = false;
   private lost: NodeJS.Timeout | null = null;
   private dirty: NodeJS.Timeout | null = null;
+  /** Players whose own state has changed since the last message; null: something has changed for everybody. */
+  private touched: Set<Player> | null = new Set();
   private wager: WagerGame | null = null;
 
   readonly pin: string;
@@ -103,10 +106,13 @@ export class Room {
   hostSays(m: Action) {
     if (m.t === 'start' && this.phase === 'lobby' && this.active.length) this.start();
     else if (m.t === 'next' && this.phase === 'result' && m.i === this.i) this.next();
+    else if (m.t === 'skip' && this.phase === 'question' && !this.wager && !this.paused && m.i === this.i) this.result();
     else if (m.t === 'again' && this.phase === 'final') this.lobby();
+    else if (m.t === 'kick' && (this.phase === 'lobby' || (this.phase === 'result' && !this.wager))) this.kick(Number((m as {id?: unknown}).id));
     else if (m.t === 'shown' && this.phase === 'final' && !this.wager) this.reveal();
+    else if (m.t === 'finish' && !this.wager && this.running && this.asked) { this.cut(); this.finish(false); }
     else if (m.t === 'leave') {
-      if (this.running && !this.wager) this.finish(true); else this.end();
+      if (this.running && !this.wager) { this.cut(); this.finish(true); } else this.end();
     } else if (this.wager) this.wagerAction('host', m);
   }
   private lobby() {
@@ -114,13 +120,15 @@ export class Room {
     this.wager = null;
     for (const [k, p] of this.players) {
       if (!p.ws) this.players.delete(k);
-      else Object.assign(p, {score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: [], choices: [], gains: []});
+      else Object.assign(p, {score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: [], choices: [], gains: [], from: 0});
     }
     this.run(LOBBY_MS, () => this.end());
     this.push();
   }
 
   // ---- players
+  /** New people may come until the final. A round of wagers has a fixed set of players. */
+  get open() { return this.phase === 'lobby' || (this.running && !this.settings.wager); }
   get active() { return [...this.players.values()].filter((p) => p.ws); }
 
   private gameAvatar(preferred: number) {
@@ -147,19 +155,30 @@ export class Room {
       if (mine?.ws) return {error: 'Already playing on another device'};
       p = mine;
     }
+    const name = cleanName(m.name, 15), same = (x: Player) => x.name.toLowerCase() === name.toLowerCase();
+    // Who has left by mistake comes back under the same name, with the same points.
+    if (!p && this.open) p = [...this.players.values()].find((x) => x.left && !x.ws && !x.userId && !user && same(x));
+    const fresh = !p;
     if (!p) {
-      if (this.phase !== 'lobby') return {error: 'Game has started'};
-      const name = String(m.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 15);
-      if (!name || badName(name)) return {error: 'Choose another name'};
-      if ([...this.players.values()].some((x) => x.name.toLowerCase() === name.toLowerCase())) return {error: 'Name is taken'};
+      if (!this.open) return {error: this.phase === 'final' ? 'Game is over' : 'Game has started'};
+      if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(name) || badName(name) || this.refused.has(name.toLowerCase())) return {error: 'Choose another name'};
+      if ([...this.players.values()].some(same)) return {error: 'Name is taken'};
       p = {token: randomBytes(18).toString('base64url'), id: this.nextId++, name, ...this.gameAvatar(user?.avatar ?? starterAvatar(m.avatar)), userId: user?.id ?? null,
-        ws: null, score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: [], choices: [], gains: []};
+        ws: null, score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: [], choices: [], gains: [], from: 0};
       this.players.set(p.token, p);
+      if (this.phase !== 'lobby') {
+        // Who comes late starts with 0 points and has no answers to the questions before.
+        p.from = this.phase === 'result' ? this.i + 1 : this.i;
+        p.choices = Array(p.from).fill(null); p.gains = Array(p.from).fill(0);
+        this.rank();
+      }
     }
-    if (p.ws && p.ws !== ws) p.ws.close();
-    p.ws = ws;
+    // Without a word the other tab would connect again and close this one, and so on.
+    if (p.ws && p.ws !== ws) { send(p.ws, {t: 'moved'}); p.ws.close(); }
+    p.ws = ws; p.left = false;
     this.wager?.sync(this.active.map(x => x.id), !this.host);
-    this.push();
+    // A phone that has only lost the line for a moment changes nothing for the others.
+    this.push(this.phase === 'question' && !fresh ? p : undefined);
     return {token: p.token};
   }
   playerGone(token: string, ws: WebSocket) {
@@ -168,18 +187,28 @@ export class Room {
     p.ws = null;
     // Nobody waits for a player who has lost the connection.
     this.checkAll();
-    this.push();
+    this.push(this.phase === 'question' ? p : undefined);
   }
   leave(token: string) {
     const p = this.players.get(token);
     if (!p) return;
-    p.ws = null;
+    p.ws = null; p.left = true;
     if (this.phase === 'lobby' || this.wager) this.players.delete(token);
     if (this.wager && this.running) {
       if (!this.players.size) return this.lobby();
       this.wager.leave(p.id);
     }
     this.checkAll();
+    this.push();
+  }
+  /** The host takes a player out of the lobby, or between questions if the person came late, for example because of the name. The person may come back with another one. */
+  private kick(id: number) {
+    const p = [...this.players.values()].find((x) => x.id === id);
+    if (!p) return;
+    this.refused.add(p.name.toLowerCase());
+    this.players.delete(p.token);
+    if (p.ws) { send(p.ws, {t: 'kicked'}); p.ws.close(); }
+    if (this.phase === 'result') this.rank();
     this.push();
   }
   playerSays(token: string, ws: WebSocket, m: Action) {
@@ -196,7 +225,7 @@ export class Room {
     p.choice = picked;
     if (isRight(q.correct, p.choice)) p.gained = points(this.remaining, this.settings.seconds * 1000, p.streak + 1);
     this.checkAll();
-    this.push();
+    this.push(p);
   }
 
   // ---- the game
@@ -267,6 +296,10 @@ export class Room {
   }
   private sorted() { return [...this.players.values()].sort((a, b) => b.score - a.score || a.id - b.id); }
 
+  /** Questions with a result. */
+  private get asked() { return this.phase === 'result' ? this.i + 1 : this.i; }
+  /** The lesson is over before the questions are: the game becomes as long as what has been played. */
+  private cut() { if (this.asked > 0) { this.questions = this.questions.slice(0, this.asked); this.i = this.asked - 1; } }
   private finish(early: boolean) {
     if (this.phase === 'lobby') return this.end();
     this.phase = 'final'; this.paused = false;
@@ -302,9 +335,13 @@ export class Room {
   }
 
   // ---- what each screen sees. Several changes within 60 ms go out as one message.
-  push() {
+  /** `only`: nothing but the answer of this player has changed. The others get two numbers then: with a hundred phones the whole state is megabytes for every question. */
+  push(only?: Player) {
+    if (only) this.touched?.add(only); else this.touched = null;
     this.dirty ??= setTimeout(() => {
       this.dirty = null;
+      const touched = this.touched;
+      this.touched = new Set();
       const game = this.wager;
       if (game) {
         const active = this.active;
@@ -326,7 +363,8 @@ export class Room {
       const ranked = this.phase === 'result' || ((this.phase === 'countdown' || this.phase === 'question') && this.i > 0) ||
         (this.phase === 'final' && this.revealed);
       const playerState = {...review, table: ranked ? this.sorted().map(rankingRow) : []};
-      for (const p of this.active) send(p.ws!, this.forPlayer(p, playerState));
+      const few = {t: 'count', i: this.i, answered: common.answered, count: common.count};
+      for (const p of this.active) send(p.ws!, !touched || touched.has(p) || this.phase !== 'question' ? this.forPlayer(p, playerState) : few);
     }, 60);
   }
   private snapshot(q: Question | TestDealt): SavedQuestion {
@@ -370,7 +408,7 @@ export class Room {
   private common() {
     const q = this.questions[this.i];
     // During review count the same players as the standings, even if a phone reconnects.
-    const participants = this.phase === 'result' ? [...this.players.values()] : this.active;
+    const participants = this.phase === 'result' ? [...this.players.values()].filter((p) => p.from <= this.i) : this.active;
     return {
       t: 'state', phase: this.phase, ...this.info, count: participants.length, paused: this.paused, leftMs: this.remaining,
       ...(this.settings.wager && {wager: null}),
@@ -378,6 +416,8 @@ export class Room {
       i: this.i, n: this.questions.length, answered: participants.filter((p) => p.choice !== null).length, seconds: this.settings.seconds,
       // Neither the answer nor the explanation leaves the server before the result.
       ...(this.phase === 'result' ? {correct: q.correct, ...(q.kind === 'test' ? {explanation: q.explanation} : {review: this.review(q.cardId)})} : {}),
+      // While the numbers are counted down the phones fetch the photos, so on a slow network the time does not start before them. Neither the text nor the right one is sent.
+      ...(this.phase === 'countdown' && q && {early: [...new Set([q.prompt.image, ...q.options.map((o) => o.image)])].filter((x): x is string => !!x).sort()}),
       q: q && (this.phase === 'question' || this.phase === 'result') ? q.kind === 'test' ? asked(q) : {kind: q.kind, prompt: q.prompt, options: q.options.map(({text, image}) => ({text, image}))} : null,
     };
   }
@@ -386,7 +426,7 @@ export class Room {
     const q = this.questions[this.i];
     return {
       ...common, pin: this.pin, revealed: this.revealed,
-      players: this.phase === 'lobby' || this.phase === 'final' ? s.map((p) => ({...rankingRow(p), ...(this.phase === 'final' && {gains: p.gains})})) : [],
+      players: this.phase === 'lobby' || this.phase === 'result' || this.phase === 'final' ? s.map((p) => ({...rankingRow(p), ...(this.phase === 'final' && {gains: p.gains})})) : [],
       ...(this.phase === 'result' && {
         standings: s.slice(0, 5).map((p) => ({...rankingRow(p), gained: p.gained})),
         right: s.filter((p) => isRight(q.correct, p.choice)).length,
@@ -398,7 +438,7 @@ export class Room {
     const over = this.phase === 'final' && this.revealed;
     return {
       ...common, me: {...playerInfo(p), choice: p.choice, gained: p.gained, right: p.right,
-        ok: this.phase === 'result' ? isRight(this.questions[this.i].correct, p.choice) : null, place: common.table.length ? p.place : 0},
+        ok: this.phase === 'result' ? isRight(this.questions[this.i].correct, p.choice) : null, place: common.table.length ? p.place : 0, ...(this.i < p.from && {waits: true})},
       others: this.phase === 'lobby' ? this.active.filter((x) => x !== p).slice(-60).map((x) => x.name) : [],
       revealed: this.revealed,
       wrong: over ? this.mistakes(p) : [],
@@ -450,6 +490,7 @@ export class Rooms {
       let m: Record<string, unknown> & Action;
       try { m = JSON.parse(String(raw)); } catch { return; }
       if (!m || typeof m.t !== 'string') return;
+      if (m.t === 'ping') return send(ws, {t: 'pong'}); // the page has come back from the background and asks whether the line is alive
       if (!role) {
         room = this.get(String(m.pin));
         if (!room) return send(ws, {t: 'error', error: 'Game not found'});

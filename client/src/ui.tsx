@@ -1,10 +1,10 @@
 import {GraduationCap, BookOpen, Books, Pencil, Calculator, ScalesBalanced, Magnet, ChartPie, ChartLine, Puzzle, Globe, Compass, MapPin, Plane, Rocket, Sun, Moon, Cloud, Snowflake, Binoculars, Cpu, Code, Keyboard, Bug, Camera, Palette, MusicNote, Headphones, Medal, Target} from '@gravity-ui/icons';
 import {ZoomButton, ZoomPic} from './zoom.tsx';
-import {createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
-import type {CSSProperties, ReactNode} from 'react';
+import {Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import type {CSSProperties, ReactNode, TouchEvent} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {Button, Checkbox, Icon, Modal, Popup, Switch, TextInput} from '@gravity-ui/uikit';
-import {Folder as FolderPic, Sheet, ChevronDown, ChevronRight, Bank, ArrowUpRight, Book, Check, Clock, ChevronLeft, CircleInfo, DiamondExclamation, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, ShieldCheck, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
+import {Share as ShareIcon, Folder as FolderPic, Sheet, ChevronDown, ChevronRight, Bank, ArrowUpRight, Book, Check, Clock, ChevronLeft, CircleInfo, DiamondExclamation, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, ShieldCheck, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
 import type {IconData} from '@gravity-ui/uikit';
 import {currentLabels, tr, LanguageSwitch, ruPlural, useI18n} from './i18n.tsx';
 import {fmt} from './language.ts';
@@ -12,8 +12,10 @@ import {WARNING_SECONDS} from './playTimer.ts';
 import avatars from '../../shared/avatars.json';
 import {AvatarArt, type Mood} from './AvatarArt.tsx';
 import {levelOf} from '../../shared/level.ts';
-import {api, loginUrl, matches} from './api.ts';
+import {api, away, flush, isDown, loginUrl, matches} from './api.ts';
 import type {AllDecks, ApiError, Card, DeckBrief, DeckChoice, FolderBrief, Me, Stats} from './api.ts';
+import {retreat, useBackStep} from './trail.ts';
+import {Photo, PhotoScale} from './photo.tsx';
 
 export interface Session {user: Me | null; demo: boolean; profileUrl: string; online: boolean; setUser: (u: Me | null) => void;
   /** Asks the server for new achievements. */ refresh: () => void; hush: (by: 1 | -1) => void}
@@ -24,7 +26,7 @@ export function useHush(on: boolean) {
   const {hush} = useSession();
   useLayoutEffect(() => { if (!on) return; hush(1); return () => hush(-1); }, [on]);
 }
-export const signIn = (to = location.pathname + location.search) => { location.href = loginUrl(document.documentElement.lang, to); };
+export const signIn = (to = location.pathname + location.search) => { away.on = true; location.href = loginUrl(document.documentElement.lang, to); };
 
 // ---- pictures and icons
 const AMBER = ['#ffe9c6', '#7a4300'] as const, BLUE = ['#e1effd', '#0a6ed1'] as const, ORANGE = ['#ffeacd', '#b53d00'] as const, GREEN = ['#d6f1e4', '#146b41'] as const;
@@ -70,7 +72,8 @@ export function Avatar({n, size = 44, mood, avatarNumber}: {n: number; size?: nu
     {avatarNumber && <i className="avatar-number">{avatarNumber}</i>}
   </span>;
 }
-export const Pic = ({src, alt = ''}: {src: string; alt?: string}) => <img className="pic" src={src} alt={alt} draggable={false} />;
+/** `lazy`: in long lists a picture loads when it is near the screen. */
+export const Pic = ({src, alt = '', lazy}: {src: string; alt?: string; lazy?: boolean}) => <Photo className="pic" src={src} alt={alt} loading={lazy ? 'lazy' : undefined} />;
 export const OPTION: [IconData, string][] = [[Droplet, 'blue'], [Thunderbolt, 'amber'], [Star, 'orange'], [Bulb, 'green'], [Heart, 'red'], [Planet, 'violet']];
 export function AnswerSymbol({index, size}: {index: number; size: number}) {
   return <span aria-hidden="true" className="answer-symbol"><Icon data={OPTION[index][0]} size={size} /></span>;
@@ -81,22 +84,35 @@ export function AnswerSymbol({index, size}: {index: number; size: number}) {
 export const InFrame = createContext(false);
 /** The list on the left does not lead to this page, so it has its own way back. */
 export const BackInFrame = createContext(false);
-export function Page({title, back, right, wide, children, className = '', foot, bare}: {
-  title?: ReactNode; back?: string | (() => void); right?: ReactNode; wide?: boolean; children: ReactNode; className?: string; foot?: ReactNode; bare?: boolean;
+/** The name of the page in the tab of the browser and in its history. */
+let titling = 0;
+export function setTitle(name?: string | null) {
+  // Not on every letter of a name being typed: a new title makes the browser check the styles of the whole page again.
+  clearTimeout(titling);
+  titling = window.setTimeout(() => { const next = name ? `${name} · OdanQuiz` : 'OdanQuiz'; if (document.title !== next) document.title = next; }, 250);
+}
+/** The same for a page without <Page>. */
+export function Named({title}: {title: string}) { useEffect(() => setTitle(title), [title]); return null; }
+export function Page({title, tab, back, right, wide, children, className = '', foot, bare}: {
+  title?: ReactNode; /** The name in the tab of the browser when it is not the title. */ tab?: string; back?: string | (() => void); right?: ReactNode; wide?: boolean; children: ReactNode; className?: string; foot?: ReactNode; bare?: boolean;
 }) {
   const {t} = useI18n();
   const go = useNavigate();
-  useEffect(() => { if (typeof title === 'string' && title) document.title = `${title} · OdanQuiz`; else document.title = 'OdanQuiz'; }, [title]);
+  // A title with a picture and numbers has its name in `.t`.
+  const h1 = useRef<HTMLHeadingElement>(null), framed = useContext(InFrame);
+  useEffect(() => { const name = tab ?? (typeof title === 'string' ? title : h1.current?.querySelector('.t')?.textContent); if (name || !framed) setTitle(name); });
   const inside = useContext(BackInFrame);
-  if (useContext(InFrame)) return <section className={`pane ${className}`}>{(title || right) && <header className="head">{inside && back && <IconButton className="frame-back" label={t('Back', 'Назад')} icon={ChevronLeft} onClick={() => (typeof back === 'string' ? go(back) : back())} />}<h1>{title}</h1>{right}</header>}<main>{children}</main></section>;
+  // Those who are signed in have the language on the main page and in Settings; a guest may come by a link straight here.
+  const {user} = useSession();
+  if (framed) return <section className={`pane ${className}`}>{(title || right) && <header className="head">{inside && back && <IconButton className="frame-back" label={t('Back', 'Назад')} icon={ChevronLeft} onClick={() => (typeof back === 'string' ? retreat(go, back) : back())} />}<h1 ref={h1}>{title}</h1>{right}</header>}<main>{children}</main></section>;
   return (
     <div className={`page ${wide ? 'wide' : ''} ${bare ? 'bare' : ''} ${className}`}>
       <TopBar />
       <div className="col">
         {(title !== undefined || back || right) && <header className="head">
-          {back && <IconButton className="back-button" label={t('Back', 'Назад')} icon={ChevronLeft} onClick={() => (typeof back === 'string' ? go(back) : back())} />}
-          <h1>{title}</h1>
-          {(!right || className.split(' ').includes('deck-page') || className === 'editor') && className !== 'settings' && <div className="mobile-lang"><LanguageSwitch /></div>}
+          {back && <IconButton className="back-button" label={t('Back', 'Назад')} icon={ChevronLeft} onClick={() => (typeof back === 'string' ? retreat(go, back) : back())} />}
+          <h1 ref={h1}>{title}</h1>
+          {!user && (!right || className.split(' ').includes('deck-page') || className === 'editor') && className !== 'settings' && <div className="mobile-lang"><LanguageSwitch /></div>}
           {right}
         </header>}
         <main>{children}</main>
@@ -109,7 +125,7 @@ export function LevelProgress({lv, children}: {lv: ReturnType<typeof levelOf>; c
   const {t} = useI18n();
   const label = t(`Level ${lv.level}`, `Уровень ${lv.level}`);
   return <>
-    <span><strong>{label}{children}</strong><em>{lv.have} / {lv.need} XP</em></span>
+    <span><strong>{label}{children}</strong><em>{`${lv.have} / ${lv.need} XP`}</em></span>
     <i role="progressbar" aria-label={label} aria-valuenow={lv.have} aria-valuemax={lv.need}>
       <i style={{width: `${100 * lv.have / lv.need}%`}} />
     </i>
@@ -120,6 +136,7 @@ function PlayerSummary({user}: {user: Me}) {
   const {t} = useI18n();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  useBackStep(open, () => setOpen(false));
   const lv = levelOf(user.xp);
   const left = lv.need - lv.have;
   return <div className="top-player">
@@ -154,8 +171,8 @@ export function TopBar() {
     </div>
   </div>;
 }
-export const IconButton = ({label, icon, onClick, className = '', size = 22}: {label: string; icon: IconData; onClick?: () => void; className?: string; size?: number}) =>
-  <button type="button" className={`icon-btn ${className}`} aria-label={label} onClick={onClick}><Icon data={icon} size={size} /></button>;
+export const IconButton = ({label, icon, onClick, className = '', size = 22, disabled}: {label: string; icon: IconData; onClick?: () => void; className?: string; size?: number; disabled?: boolean}) =>
+  <button type="button" className={`icon-btn ${className}`} aria-label={label} title={label} disabled={disabled} onClick={onClick}><Icon data={icon} size={size} /></button>;
 export const Main = ({children, onClick, disabled, to}: {children: ReactNode; onClick?: () => void; disabled?: boolean; to?: string}) => {
   const go = useNavigate();
   return <Button className="main-btn" view="action" size="xl" width="max" disabled={disabled} onClick={onClick ?? (() => to && go(to))}>{children}</Button>;
@@ -165,19 +182,74 @@ export const Second = ({children, onClick, disabled, to, danger}: {children: Rea
   return <Button className="second-btn" view={danger ? 'outlined-danger' : 'outlined'} size="xl" width="max" disabled={disabled} onClick={onClick ?? (() => to && go(to))}>{children}</Button>;
 };
 
+/** The menu "⋯" closes by a tap outside and by Escape. A new avatar waits until it is closed. */
+export function Veil({onClose}: {onClose: () => void}) {
+  const {t} = useI18n();
+  const close = useRef(onClose);
+  close.current = onClose;
+  useHush(true);
+  useBackStep(true, onClose);
+  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
+  // The button that opened the menu gets the focus back, also after a window opened from the menu.
+  useLayoutEffect(() => { const from = document.activeElement; return () => { if (from instanceof HTMLElement && from !== document.body && from.isConnected && !document.activeElement?.matches('input, textarea')) from.focus({preventScroll: true}); }; }, []);
+  return <button type="button" className="veil" aria-label={t('Close menu', 'Закрыть меню')} onClick={onClose} />;
+}
+/** A page that needs an account, opened by a guest. */
+export function SignInFirst({title, back, kind = 'users', children}: {title: string; back: string; kind?: string; children: ReactNode}) {
+  const {t} = useI18n();
+  const {online} = useSession();
+  return <Page title={title} back={back}><div className="center"><Tile kind={kind} size={96} /><h2>{children}</h2><Main disabled={!online} onClick={() => signIn()}>{t('Continue with Odan', 'Войти через Odan')}</Main></div></Page>;
+}
+
 // ---- windows: from the bottom on a phone, in the middle on a computer
+/** A window takes the focus when it opens, so autoFocus does not work there. The field to begin with has data-first. */
+const firstField = {get current() { return document.querySelector<HTMLElement>('.panel [data-first]'); }};
 export function Panel({open, title, onClose, children, foot, tall, aside, kind = ''}: {open: boolean; title: string; onClose: () => void; children: ReactNode; foot?: ReactNode; tall?: boolean; aside?: ReactNode; kind?: string}) {
   const {t} = useI18n();
-  return <Modal open={open} onOpenChange={(o) => { if (!o) onClose(); }} className="panel-modal" contentClassName={`panel ${tall ? 'tall' : ''} ${kind}`} aria-label={title}>
-    <div className="panel-head"><h2>{title}</h2>{aside}<IconButton label={t('Close', 'Закрыть')} icon={Xmark} onClick={onClose} /></div>
+  useHush(open);
+  useBackStep(open, onClose);
+  return <Modal open={open} initialFocus={firstField} onOpenChange={(o) => { if (!o) onClose(); }} className="panel-modal" contentClassName={`panel ${tall ? 'tall' : ''} ${kind}`} aria-label={title}>
+    <div className="panel-head"><h2>{soft(title)}</h2>{aside}<IconButton label={t('Close', 'Закрыть')} icon={Xmark} onClick={onClose} /></div>
     <div className="panel-body">{children}</div>{foot && <div className="panel-foot">{foot}</div>}
   </Modal>;
 }
+/** The window of the phone itself: from there a link goes straight to a chat. */
+export function SendLink({url, disabled}: {url: string; disabled?: boolean}) {
+  const {t} = useI18n();
+  if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return null;
+  return <Second disabled={disabled} onClick={() => void navigator.share({title: 'OdanQuiz', url}).catch(() => {})}><Icon data={ShareIcon} size={18} />{t('Send', 'Отправить')}</Second>;
+}
 /** The safe button is yellow and on the right. A tap outside does nothing. */
-export function Ask({open, title, note, yes, no, onYes, onNo}: {open: boolean; title: string; note?: string; yes: string; no: string; onYes: () => void; onNo: () => void}) {
-  return <Modal open={open} onOpenChange={(o) => { if (!o) onNo(); }} disableOutsideClick contentClassName="ask" aria-label={title}>
-    <h2>{title}</h2>{note && <p>{note}</p>}
-    <div className="two"><Second danger onClick={onYes}>{yes}</Second><Main onClick={onNo}>{no}</Main></div>
+export function Ask({open, title, note, yes, no, other, onYes, onNo}: {open: boolean; title: string; note?: string; yes: string; no: string; /** One more way. */ other?: {text: string; onClick: () => void}; onYes: () => unknown; onNo: () => void}) {
+  // The second tap of a double one does nothing.
+  const [busy, setBusy] = useState(false);
+  const agree = async () => { if (busy) return; setBusy(true); try { await onYes(); } finally { setBusy(false); } };
+  useHush(open);
+  useBackStep(open, onNo);
+  return <Modal open={open} onOpenChange={(o) => { if (!o) onNo(); }} disableOutsideClick className="ask-modal" contentClassName="ask" aria-label={title}>
+    <h2>{soft(title)}</h2>{note && <p>{note}</p>}
+    {other && <Second onClick={other.onClick}>{other.text}</Second>}
+    <div className="two"><Second danger onClick={() => void agree()}>{yes}</Second><Main onClick={onNo}>{no}</Main></div>
+  </Modal>;
+}
+/** The sign-in is over, or another account is open in the next tab. Nothing on the page is lost: it opens again after the sign-in. */
+export function SignedOut({other, onGuest}: {other: boolean; onGuest: () => void}) {
+  const {t} = useI18n(), title = other ? t('Another account is open', 'Открыт другой аккаунт') : t('You are signed out', 'Вы вышли из аккаунта');
+  return <Modal open onOpenChange={() => {}} disableOutsideClick disableEscapeKeyDown className="ask-modal" contentClassName="ask" aria-label={title}>
+    <h2>{title}</h2><p>{other ? t('You have signed in with it in another tab', 'Вы вошли в него в другой вкладке') : t('Sign in again to go on from here', 'Войдите снова, чтобы продолжить с этого места')}</p>
+    <div className="two"><Second onClick={onGuest}>{other ? t('Not now', 'Позже') : t('As a guest', 'Без входа')}</Second><Main onClick={() => { if (other) location.reload(); else signIn(); }}>{other ? t('Reload', 'Обновить') : t('Sign in', 'Войти')}</Main></div>
+  </Modal>;
+}
+/** The deck or the quiz was deleted, or the person may no longer change it. What is on the screen can be kept as their own. */
+export function Shut({status, quiz, busy, onKeep, onLeave}: {status: number; quiz?: boolean; busy?: boolean; onKeep: () => void; onLeave: () => void}) {
+  const {t} = useI18n(), open = status === 403 || status === 404;
+  useHush(open);
+  useBackStep(open, () => {});
+  const title = status === 403 ? quiz ? t('You can no longer edit this quiz', 'Вы больше не можете менять этот квиз') : t('You can no longer edit this deck', 'Вы больше не можете менять эту колоду')
+    : quiz ? t('This quiz is no longer available', 'Квиз больше недоступен') : t('This deck is no longer available', 'Колода больше недоступна');
+  return <Modal open={open} onOpenChange={() => {}} disableOutsideClick disableEscapeKeyDown className="ask-modal" contentClassName="ask" aria-label={title}>
+    <h2>{title}</h2><p>{quiz ? t('You can save your version as a new quiz', 'Свою версию можно сохранить как новый квиз') : t('You can save your version as a new deck', 'Свою версию можно сохранить как новую колоду')}</p>
+    <div className="two"><Second danger onClick={onLeave}>{t('Leave', 'Выйти')}</Second><Main disabled={busy} onClick={onKeep}>{t('Save as new', 'Сохранить')}</Main></div>
   </Modal>;
 }
 export function LessonNote({lesson}: {lesson: NonNullable<Card['lesson']>}) {
@@ -196,7 +268,7 @@ export function LessonCard({card, shown}: {card: Card; shown: boolean}) {
     <div className="lesson-body">
       {card.topic && !pic && <small>{card.topic}</small>}
       {pic && <ZoomPic src={pic} alt={shown ? card.name : t('Identify this hazard pictogram', 'Что означает этот знак опасности?')} />}
-      {(!pic || shown) && <h1>{card.name}</h1>}
+      {(!pic || shown) && <h1>{soft(card.name)}</h1>}
       {shown && <>
         <p className="lesson-answer">{card.description}</p>
         {card.lesson && <LessonNote lesson={card.lesson} />}
@@ -216,6 +288,29 @@ export function InfoButton({onClick, label}: {onClick: () => void; label?: strin
 }
 
 // ---- small parts
+// React copies the text into the element as its default value, and every such change makes the browser look through the styles of the whole page.
+const PLAIN = import.meta.env.PROD ? {defaultValue: ''} : {};
+const GROWS = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
+// Browsers without field-sizing: the height is set by hand, and once more when the width or the font changes. All fields are measured together: one by one it is slow.
+const fitFields = (list: Iterable<HTMLTextAreaElement>) => {
+  const all = [...list].filter((el) => el.offsetParent);
+  for (const el of all) el.style.height = 'auto';
+  const sizes = all.map((el) => el.scrollHeight + 2);
+  all.forEach((el, i) => { el.style.height = `${sizes[i]}px`; });
+};
+if (!GROWS && typeof window !== 'undefined') {
+  let t = 0;
+  const all = () => { clearTimeout(t); t = window.setTimeout(() => fitFields(document.querySelectorAll<HTMLTextAreaElement>('textarea.growing')), 120); };
+  addEventListener('resize', all); void document.fonts?.ready.then(all);
+}
+/** A field that grows with its text. With onEnter, Enter is left to the form: a new line can be pasted, not typed by accident. A name or an answer is oneLine: it wraps, but holds no line breaks. */
+export function GrowingField({value, onChange, className = '', invalid, onEnter, oneLine, ...rest}: {value: string; invalid?: boolean; oneLine?: boolean; onEnter?: (el: HTMLElement) => void; onChange: (v: string) => void; className?: string; placeholder?: string; 'aria-label'?: string; maxLength?: number; autoFocus?: boolean}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => { if (!GROWS && ref.current) fitFields([ref.current]); }, [value]);
+  return <textarea {...rest} {...PLAIN} aria-invalid={invalid} ref={ref} rows={1} className={`growing ${className}`} value={value} onChange={(e) => onChange(oneLine ? e.target.value.replace(/\s*\n\s*/g, ' ') : e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (oneLine || (onEnter && !e.shiftKey))) { e.preventDefault(); if (!e.nativeEvent.isComposing) onEnter?.(e.currentTarget); } }} />;
+}
+/** A list of cards longer than this has a search of its own. */
+export const SEARCH_FROM = 20;
 export function Search({value, onChange, label, end}: {value: string; onChange: (v: string) => void; label?: string; end?: ReactNode}) {
   const {t} = useI18n();
   return <TextInput className="search" size="xl" value={value} onUpdate={onChange} placeholder={t('Search', 'Поиск')} controlProps={{'aria-label': label ?? t('Search decks', 'Поиск колод')}} hasClear
@@ -237,9 +332,9 @@ export function Segments<T extends string | number>({label, value, options, onCh
   };
   return <div className="seg-wrap"><div className="seg" role="radiogroup" aria-label={label}>
     {options.map(([v, t]) => <button type="button" key={v} role="radio" aria-checked={!open && v === value} onClick={() => { setOpen(false); onChange(v); }}>{t}</button>)}
-    {custom && (open ? <input id={id} autoFocus={known} inputMode="numeric" maxLength={4} aria-label={t(`${label}, custom`, `${label}, своё значение`)} value={text} onChange={(e) => setText(e.target.value.replace(/\D/g, ''))}
+    {custom && (open ? <input id={id} autoFocus={known} inputMode="numeric" maxLength={4} aria-label={t(`${label}, custom`, `${label}, своё значение`)} value={text} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setText(e.target.value.replace(/\D/g, ''))}
       onBlur={fix} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
-      : <button type="button" role="radio" aria-checked={false} onClick={() => { setText(String(value)); setOpen(true); }}>{t('Custom', 'Другое')}</button>)}
+      : <button type="button" role="radio" aria-checked={false} onClick={() => { setText(String(Math.min(custom.max, Math.max(custom.min, Number(value))))); setOpen(true); }}>{t('Custom', 'Другое')}</button>)}
   </div>{note && <p className="note">{note}</p>}</div>;
 }
 /** Decks | Quizzes: in Library, Play and Host a game. */
@@ -260,12 +355,19 @@ export const Bar = ({s}: {s: {total: number; learned: number; learning: number}}
 };
 export const Due = ({n}: {n: number}) => {
   const {t} = useI18n();
-  return n ? <span className="due">{t(`${n} due`, `На сегодня · ${n}`)}</span> : null;
+  return n ? <span className="due">{t(`${n} due`, `На сегодня: ${n}`)}</span> : null;
 };
 type Pick4 = {total: number; learned: number; learning: number; due: number};
 export const inStudy = (s: Stats) => s.ruled || s.pace > 0;
-export const paceNote = (s: Stats) => (s.ruled ? tr('set by folder', 'По настройкам папки') : s.pace ? tr(`${s.pace} new a day`, `Новых в день · ${s.pace}`) : tr('not in Study', 'Вне обучения'));
-export const StatsLine = ({s}: {s: Pick4}) => <span className="stats"><Bar s={s} /><span>{s.learned} / {s.total}</span><Due n={s.due} /></span>;
+export const paceNote = (s: Stats) => (s.ruled ? tr('set by folder', 'По настройкам папки') : s.pace ? tr(`${s.pace} new a day`, `Новых в день: ${s.pace}`) : tr('not in Study', 'Вне обучения'));
+/** The bar in words. Parts that are zero are left out; a deck nobody has started is just its cards. */
+export const StatsLine = ({s}: {s: Pick4}) => {
+  const fresh = s.total - s.learned - s.learning, words: [number, string, string][] = [[s.learned, 'g', tr('learned', 'выучено')], [s.learning, 'y', tr('learning', 'в работе')], [fresh, '', tr('new', ruPlural(fresh, 'новая', 'новые', 'новых'))]];
+  return <><span className="stats"><Bar s={s} /><Due n={s.due} /></span>
+    <span className="stat-words">{s.learned + s.learning ? words.filter(([n]) => n > 0).map(([n, c, text]) => <span key={text} className={c}>{n} {text}</span>) : cards(s.total)}</span></>;
+};
+/** 1 of 2 decks: after «из» the word stands in another case. */
+const partOf = (n: number, all: number) => tr(`${n} of ${decksN(all)}`, `${n} из ${fmt(all)}\u00a0${ruPlural(all, 'колоды', 'колод', 'колод')}`);
 export const decksN = (n: number, acc = false) => currentLabels().decks(n, acc);
 export const cards = (n: number, acc = false) => currentLabels().cards(n, acc);
 export {fmt};
@@ -283,6 +385,8 @@ export function QuestionTimer({left, seconds, iconSize = 19}: {left: number; sec
     <Icon data={Clock} size={iconSize} /><span>{left}<span className="unit"> {t('s', 'с')}</span></span>
   </span>;
 }
+/** Stands in place of the timer once it has run out without an answer. */
+export const TimeUp = () => <span className="play-timer urgent"><Icon data={Clock} size={19} /><span>{tr("Time’s up", "Время вышло")}</span></span>;
 export function CountdownRing({left, total, run}: {left: number; total: number; run: boolean}) {
   const k = Math.max(0, left / total);
   return <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46.5" stroke="rgba(0,0,0,.08)" />
@@ -310,7 +414,7 @@ export function Stage({className = '', children, minZoom = 0}: {className?: stri
   const z = Math.max(minZoom, Math.min(v.w / 1280, v.h / 720));
   // Windows with a question stand outside the board, so they get the same scale.
   useEffect(() => { const s = document.documentElement.style; s.setProperty('--board', String(Math.max(z, .75))); return () => { s.removeProperty('--board'); }; }, [z]);
-  return <div className="board-box" ref={box}><div className={`board ${className}`} style={{zoom: z, width: v.w / z, height: v.h / z}}>{typeof children === 'function' ? children(v.w / z, v.h / z) : children}</div></div>;
+  return <PhotoScale value={z}><div className="board-box" ref={box}><div className={`board ${className}`} style={{zoom: z, width: v.w / z, height: v.h / z}}>{typeof children === 'function' ? children(v.w / z, v.h / z) : children}</div></div></PhotoScale>;
 }
 /** A card on a phone: a tap turns it over. */
 export function Flip({on, onTurn, card, shot = 0}: {on: boolean; onTurn: () => void; card: Card; shot?: number}) {
@@ -320,23 +424,89 @@ export function Flip({on, onTurn, card, shot = 0}: {on: boolean; onTurn: () => v
   if (card.images.length) return <div className="flip study-photo">
     <button className="face-a" type="button" aria-label={label} aria-pressed={on} onClick={onTurn}>
       <span className="flip-pic"><Pic src={card.images[shot] ?? card.images[0]} /></span>
-      <span className="photo-caption" style={{visibility: on ? 'visible' : 'hidden'}}>
-        <b>{card.name}</b>{card.description && <span className="descr">{card.description}</span>}
+      <span lang={langOf(card.name + card.description)} className={`photo-caption ${rows(card.name, 24) + rows(card.description, 40) > 4 ? 'tall' : ''} ${leftward(card.description)}`} style={{visibility: on ? 'visible' : 'hidden'}}>
+        <b className={card.name.length > 40 ? 'long' : ''}>{soft(card.name)}</b>{card.description && <span className="descr">{card.description}</span>}
       </span>
     </button>
     <ZoomButton src={card.images[shot] ?? card.images[0]} />
   </div>;
   return <button type="button" className={`flip ${on ? 'on' : ''}`} aria-label={label} onClick={onTurn}>
-    <span className="flip-in"><span className="face-a" aria-hidden={on}><b className="word">{card.name}</b></span>
-      <span className="face-a back" aria-hidden={!on}><span className="word-small">{card.name}</span>
-        <b className={card.description.length > 120 ? 'long' : 'word'}>{card.description}</b>
+    <span className="flip-in"><span className="face-a" aria-hidden={on}><b lang={langOf(card.name)} className={`word ${sizeClass(card.name)}`} style={wordSize(card.name)}>{soft(card.name)}</b></span>
+      <span className="face-a back" aria-hidden={!on}><span lang={langOf(card.name)} className={`word-small ${leftward(card.description)}`}>{soft(card.name)}</span>
+        <b lang={langOf(card.description)} className={`${card.description.length > 120 ? 'long' : 'word'} ${sizeClass(card.description)}`}>{soft(card.description)}</b>
       </span>
     </span>
   </button>;
 }
+/** A swipe to the side turns pages. The edges of the screen belong to the browser, and two fingers to zoom. */
+export function useSwipe(turn: (by: 1 | -1) => void) {
+  const from = useRef<{x: number; y: number} | null>(null);
+  return {
+    onTouchStart: (e: TouchEvent) => { const t = e.touches[0]; from.current = e.touches.length === 1 && t.clientX > 24 && t.clientX < innerWidth - 24 && (visualViewport?.scale ?? 1) < 1.05 ? {x: t.clientX, y: t.clientY} : null; },
+    onTouchEnd: (e: TouchEvent) => {
+      const a = from.current, b = e.changedTouches[0]; from.current = null;
+      if (a && Math.abs(b.clientX - a.x) > 60 && Math.abs(b.clientX - a.x) > 2 * Math.abs(b.clientY - a.y)) turn(b.clientX < a.x ? 1 : -1);
+    },
+  };
+}
 /** The same card on a computer: the picture or the word on the left, the answer on the right. */
-export const CardLeft = ({c, shot = 0}: {c: Card; shot?: number}) => (c.images[0] ? <div className="half"><ZoomPic src={c.images[shot] ?? c.images[0]} /></div> : <div className="half word">{c.name}</div>);
-export const CardRight = ({c}: {c: Card}) => <div className={`half right ${c.description.length > 400 ? 'long' : ''}`}>{c.images[0] ? <div><h1>{c.name}</h1>{c.description && <p>{c.description}</p>}</div> : <div className={c.description.length > 120 ? '' : 'word'}>{c.description}</div>}</div>;
+export const CardLeft = ({c, shot = 0}: {c: Card; shot?: number}) => (c.images[0] ? <div className="half"><ZoomPic src={c.images[shot] ?? c.images[0]} /></div> : <div lang={langOf(c.name)} className={`half word ${sizeClass(c.name)}`} style={wordSize(c.name)}><span>{soft(c.name)}</span></div>);
+export const CardRight = ({c}: {c: Card}) => <div lang={langOf(c.name + c.description)} className={`half right ${c.description.length > 400 ? 'long' : ''}`}>{c.images[0] ? <div className={leftward(c.description)}><h1 className={c.name.length > 40 ? 'long' : ''} style={wordSize(c.name)}>{soft(c.name)}</h1>{c.description && <p>{soft(c.description)}</p>}</div> : <div className={`${c.description.length > 120 ? '' : 'word'} ${sizeClass(c.description)}`}>{soft(c.description)}</div>}</div>;
+/** Words are not divided: one that does not fit goes to the next line as a whole. A long name such as 5-(гидроксиметил)оксолан-2-ол may go on after a bracket, a comma or a hyphen. Copied text stays as it was. */
+export const soft = (text?: string): ReactNode => (!text || !/\S{14}/.test(text) || /https?:/.test(text) ? text : <Whole text={text} />);
+/** Pixels. */
+const SMALLEST = 11, onceMore = new Set<() => void>(), again = () => onceMore.forEach((f) => f());
+addEventListener('resize', again);
+const lines = (el: Element) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; };
+/** A word wider than its line makes the text smaller. When it would be too small to read, the word is divided by syllables instead. */
+function Whole({text}: {text: string}) {
+  const box = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current!, words = [...el.children] as HTMLElement[];
+    const fit = () => {
+      if (el.style.fontSize) el.style.fontSize = '';
+      // In a row that ends with an ellipsis words are cut anyway.
+      const style = getComputedStyle(el);
+      if (style.whiteSpace === 'nowrap') return el.classList.add('cut');
+      const wide = words.filter((w) => lines(w) > 1), room = wide.map((w) => w.clientWidth);
+      if (!wide.length) return;
+      el.classList.add('measure');
+      const k = Math.min(...wide.map((w, i) => room[i] / w.scrollWidth));
+      el.classList.remove('measure');
+      const size = Math.floor(k * 100 - 1) / 100;
+      if (size > .5 && size * parseFloat(style.fontSize) >= SMALLEST) el.style.fontSize = `${size}em`;
+    };
+    fit(); onceMore.add(fit);
+    let live = true;
+    void document.fonts?.ready.then(() => { if (live) fit(); });
+    return () => { live = false; onceMore.delete(fit); };
+  }, [text]);
+  const parts = text.replace(/([)\]},;:/-]+)(?=[^\s)\]},;:/-])/g, '$1\u200b').replace(/([^\s\u200b([{])(?=[([{])/g, '$1\u200b').split(/(\s+|\u200b)/);
+  return <bdi ref={box} className="whole" lang={langOf(text)}>{parts.map((x, i) => (x === '\u200b' ? <wbr key={i} /> : x.length < 14 ? x : <bdi key={i}>{x}</bdi>))}</bdi>;
+}
+/** Addresses in an explanation open in a new tab. Only the start of a long one is written. */
+export const links = (text: string): ReactNode => text.split(/(https?:\/\/[^\s<>«»"]+)/).map((x, i) => {
+  if (!(i % 2)) return x;
+  let to = x;
+  // The end of a sentence is not a part of the address; a bracket opened in it is.
+  while (/[.,;:!?)\]]$/.test(to) && !(to.endsWith(')') && to.split('(').length >= to.split(')').length)) to = to.slice(0, -1);
+  const short = to.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+  return <Fragment key={i}><a className="url" href={to} target="_blank" rel="noreferrer" title={to} onClick={(e) => e.stopPropagation()}>{short.length > 34 ? `${short.slice(0, 32)}…` : short}</a>{x.slice(to.length)}</Fragment>;
+});
+/** The language of a text, not of the site: long words are divided by its rules. */
+export const langOf = (text: string) => (/[а-яё]/i.test(text) ? 'ru' : 'en');
+/** The longer the text, the smaller the type: the first step it fits into, else the last one. */
+export const byLength = <T,>(n: number, steps: [number, T][]) => (steps.find(([max]) => n <= max) ?? steps.at(-1)!)[1];
+/** About how many rows a text takes when a row holds `n` characters. */
+const rows = (text: string, n: number) => text.split('\n').reduce((sum, row) => sum + Math.ceil(row.length / n), 0);
+/** A list keeps its rows, and rows are read from the left edge; so are long texts. */
+const leftward = (text: string) => text.length > 120 || /^\s*(\d+[.)]|[-–—•*])\s/m.test(text) ? 'leftward' : '';
+const sizeClass = (text: string) => `${byLength(text.length, [[20, 'z1'], [60, 'z2'], [200, 'z3'], [450, 'z4'], [Infinity, 'z5']])} ${leftward(text)}`;
+/** The width of the longest word, in heights of the type: in a narrow half a name gets smaller, so that its words stay whole. */
+const wordSize = (text: string) => {
+  const wide = text.split(/[\s\-–(),[\]]+/).map((w) => (/[а-яё]/i.test(w) ? w.length * .66 : w.length * .57));
+  return {'--word': Math.max(3, ...wide)} as CSSProperties;
+};
 export const Mark = ({ok}: {ok: boolean}) => <Icon data={ok ? Check : Xmark} size={20} />;
 
 /** True on a computer: there the same page is laid out across the window. */
@@ -349,7 +519,12 @@ export function useWide() {
 export interface Group {title?: string; folders: FolderBrief[]; decks: DeckBrief[]}
 /** Own and saved decks, and those of groups; an own deck shown to a group stays with the own ones. */
 export const splitMine = (d: DeckChoice) => ({own: {folders: d.folders.filter((f) => !f.group), decks: d.mine.filter((x) => x.own || !x.group)}, groups: {folders: d.folders.filter((f) => f.group), decks: d.mine.filter((x) => !x.own && x.group)}});
-export const groupsOf = (d: DeckChoice): Group[] => [{title: tr('My decks', 'Мои колоды'), ...splitMine(d).own}, {title: tr('Groups', 'Группы'), ...splitMine(d).groups}, {title: tr('Explore', 'Каталог'), folders: d.exploreFolders, decks: d.explore}];
+/** Decks to choose from for a game or a quiz: empty ones have nothing to ask. */
+export const groupsOf = (d: DeckChoice): Group[] => {
+  const groups = [{title: tr('My decks', 'Мои колоды'), ...splitMine(d).own}, {title: tr('Groups', 'Группы'), ...splitMine(d).groups}, {title: tr('Explore', 'Каталог'), folders: d.exploreFolders, decks: d.explore}];
+  const empty = new Set([...d.mine, ...d.explore].filter((x) => !x.total).map((x) => x.id));
+  return groups.map((g) => ({...g, decks: g.decks.filter((x) => !empty.has(x.id)), folders: g.folders.map((f) => ({...f, decks: f.decks.filter((x) => !empty.has(x))})).filter((f) => f.decks.length)}));
+};
 export const loose = <T extends DeckBrief>(g: {folders: FolderBrief[]; decks: T[]}) => { const inside = new Set(g.folders.flatMap((f) => f.decks)); return g.decks.filter((d) => !inside.has(d.id)); };
 const part = (f: FolderBrief, value: string[]) => f.decks.filter((id) => value.includes(id)).length;
 /** The folder whose decks are exactly the chosen ones. */
@@ -365,14 +540,14 @@ function useChoice(groups: Group[], value: string[], onChange: (v: string[]) => 
   const flip = (ids: string[]) => onChange(ids.every((id) => value.includes(id)) ? value.filter((id) => !ids.includes(id)) : [...new Set([...value, ...ids])]);
   return {q, setQ, idle, all, open, shown, flip, enter: setInside, back: () => setInside('')};
 }
-const FolderBack = ({name, onClick}: {name: string; onClick: () => void}) => <button type="button" className="folder-back" onClick={onClick}><Icon data={ChevronLeft} size={20} />{name}</button>;
+export const FolderBack = ({name, onClick}: {name: string; onClick: () => void}) => <button type="button" className="folder-back" onClick={onClick}><Icon data={ChevronLeft} size={20} />{name}</button>;
 /** Decks as tiles, several can be chosen: Play on a computer and Host a game. */
 export function DeckTiles({groups, value, onChange, size, top}: {groups: Group[]; value: string[]; onChange: (v: string[]) => void; size: number; top?: ReactNode}) {
   const c = useChoice(groups, value, onChange);
   const tick = <Icon className="tick" data={Check} size={22} />;
   return <div className="decks-side">{top}<Search value={c.q} onChange={c.setQ} /><div className="decks-list">{c.shown.map((g, i) => <section key={g.title ?? i}><h2>{c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : g.title}</h2><div className="pick-tiles">
-    {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div key={f.id}><button type="button" aria-pressed={on} className={n ? 'some' : ''} onClick={() => c.flip(f.decks)}><FolderIcon icon={f.icon} size={size} /><span><b>{f.name}</b><small>{n && !on ? `${n} ${tr('of', 'из')} ${decksN(f.decks.length)}` : decksN(f.decks.length)}</small></span>{on && tick}</button><IconButton label={tr('Open ', 'Открыть ') + f.name} icon={ChevronRight} size={20} onClick={() => c.enter(f.id)} /></div>; })}
-    {g.decks.map((d) => { const on = value.includes(d.id); return <div key={d.id}><button type="button" aria-pressed={on} onClick={() => c.flip([d.id])}><DeckIcon icon={d.icon} size={size} /><span><b>{d.name}</b><small>{cards(d.total)}</small></span>{on && tick}</button></div>; })}</div></section>)}
+    {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div key={f.id}><button type="button" aria-pressed={on} className={n ? 'some' : ''} onClick={() => c.flip(f.decks)}><FolderIcon icon={f.icon} size={size} /><span><b>{soft(f.name)}</b><small>{n && !on ? partOf(n, f.decks.length) : decksN(f.decks.length)}</small></span>{on && tick}</button><IconButton label={tr('Open ', 'Открыть ') + f.name} icon={ChevronRight} size={20} onClick={() => c.enter(f.id)} /></div>; })}
+    {g.decks.map((d) => { const on = value.includes(d.id); return <div key={d.id}><button type="button" aria-pressed={on} onClick={() => c.flip([d.id])}><DeckIcon icon={d.icon} size={size} /><span><b>{soft(d.name)}</b><small>{cards(d.total)}</small></span>{on && tick}</button></div>; })}</div></section>)}
     {!c.shown.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</div></div>;
 }
 /** Names of the players; those that do not fit become one "+n". */
@@ -399,9 +574,9 @@ export function Pick({label, groups, value, onChange, note, folderNote = (f) => 
   return <div className="pick"><Search value={c.q} onChange={c.setQ} label={label} />
     {c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : all && c.idle && <label className="pick-row all"><span>{tr('All decks', 'Все колоды')}</span><Checkbox size="l" checked={full} onUpdate={() => onChange(full ? [] : c.all.map((d) => d.id))} /></label>}
     {c.shown.map((g, i) => <div className="rows" key={g.title ?? i}>{g.title && <h3>{g.title}</h3>}
-      {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div className="pick-row" key={f.id}><button type="button" className="grow open" aria-label={tr('Open ', 'Открыть ') + f.name} onClick={() => c.enter(f.id)}><FolderIcon icon={f.icon} /><span className="grow"><b>{f.name}</b><small>{n && !on ? `${n} ${tr('of', 'из')} ${decksN(f.decks.length)}` : folderNote(f)}</small></span><Icon data={ChevronRight} size={18} /></button>
+      {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div className="pick-row" key={f.id}><button type="button" className="grow open" aria-label={tr('Open ', 'Открыть ') + f.name} onClick={() => c.enter(f.id)}><FolderIcon icon={f.icon} /><span className="grow"><b>{soft(f.name)}</b><small>{n && !on ? partOf(n, f.decks.length) : folderNote(f)}</small></span><Icon data={ChevronRight} size={18} /></button>
         <Checkbox size="l" checked={on} indeterminate={n > 0 && !on} onUpdate={() => c.flip(f.decks)} controlProps={{'aria-label': `${f.name}, whole folder`}} /></div>; })}
-      {g.decks.map((d) => <label className="pick-row" key={d.id}><DeckIcon icon={d.icon} /><span className="grow"><b>{d.name}</b>{note && <small>{note(d)}</small>}</span><Checkbox size="l" checked={value.includes(d.id)} onUpdate={() => c.flip([d.id])} /></label>)}</div>)}
+      {g.decks.map((d) => <label className="pick-row" key={d.id}><DeckIcon icon={d.icon} /><span className="grow"><b>{soft(d.name)}</b>{note && <small>{note(d)}</small>}</span><Checkbox size="l" checked={value.includes(d.id)} onUpdate={() => c.flip([d.id])} /></label>)}</div>)}
     {!c.shown.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</div>;
 }
 
@@ -409,29 +584,59 @@ export function Pick({label, groups, value, onChange, note, folderNote = (f) => 
 /** Loads data; the grey blocks appear only after 0.3 s, otherwise the screen blinks. */
 export function useLoad<T>(load: () => Promise<T>, key: string) {
   const [s, set] = useState<{data?: T; error?: ApiError; slow?: boolean}>({});
-  const run = useRef(0);
+  const run = useRef(0), asking = useRef(0);
   const fn = useRef(load);
   fn.current = load;
-  const again = useCallback(() => {
-    const n = ++run.current;
-    const t = setTimeout(() => { if (run.current === n) set((x) => (x.data ? x : {slow: true})); }, 300);
-    fn.current().then((data) => { if (run.current === n) set({data}); }, (error) => { if (run.current === n) set((x) => ({data: x.data, error})); }).finally(() => clearTimeout(t));
+  // quiet: nobody has asked for it, so "No connection" stays until there is something to show.
+  const read = useCallback((quiet: boolean) => {
+    const n = asking.current = ++run.current;
+    const t = setTimeout(() => { if (run.current === n) set((x) => (x.data || (quiet && x.error) ? x : {slow: true})); }, 300);
+    fn.current().then((data) => { if (run.current === n) set({data}); }, (error) => { if (run.current === n) set((x) => ({data: x.data, error})); }).finally(() => { clearTimeout(t); if (asking.current === n) asking.current = 0; });
   }, []);
+  const again = useCallback(() => read(false), [read]);
   useEffect(() => { set({}); again(); return () => { run.current++; }; }, [key, again]);
+  const cut = isDown(s.error);
+  useEffect(() => {
+    if (!cut) return;
+    const t = setInterval(() => { if (navigator.onLine && !document.hidden && !asking.current) read(true); }, 5000);
+    addEventListener('online', again);
+    return () => { clearInterval(t); removeEventListener('online', again); };
+  }, [cut, again, read]);
   return {...s, again, setData: (data: T) => set({data})};
+}
+const AWAY = 5 * 60_000;
+/** A tab opened yesterday: what is on the page is read again when the person comes back to it. */
+export function useFresh<T extends {again: () => void}>(l: T): T {
+  const {again} = l;
+  useEffect(() => {
+    let left = document.hidden ? Date.now() : 0;
+    const f = () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > AWAY) { left = 0; again(); } };
+    document.addEventListener('visibilitychange', f);
+    return () => document.removeEventListener('visibilitychange', f);
+  }, [again]);
+  return l;
 }
 export const Waiting = ({slow}: {slow?: boolean}) => {
   const {t} = useI18n();
   return slow ? <div className="skeleton" aria-label={t('Loading', 'Загрузка')}>{[70, 50, 62, 45, 66].map((w, i) => <div key={i}><i /><span><b style={{width: `${w}%`}} /><b /></span></div>)}</div> : null;
 };
-export function Failed({error, again, title}: {error?: ApiError; again: () => void; title?: string}) {
-  const {t, errorText} = useI18n();
-  return <div className="center" role="alert"><span className="round red">!</span><h2>{title ?? (error?.status === 404 ? errorText(error) : error?.status === 0 ? t('No connection', 'Нет соединения') : t('Something went wrong', 'Что-то пошло не так'))}</h2>{error?.status !== 404 && <Main onClick={again}>{t('Try again', 'Попробовать ещё раз')}</Main>}</div>;
+export function Failed({error, again, title, way, list}: {error?: ApiError; again: () => void; title?: string; /** Where to go when trying again cannot help. */ way?: {to: string; text: string}; /** The list to return to when the thing itself is not there. */ list?: '/decks' | '/quizzes' | '/groups'}) {
+  const {t, errorText} = useI18n(), /* Before the first answer of the site there is no session. */ session = useSession() as Session | null, gone = !!list && error?.status === 404;
+  // The list on the left may still show the group that is not there.
+  useEffect(() => { if (gone && list === '/groups') dispatchEvent(new Event('groups-changed')); }, [gone, list]);
+  if (gone) way ??= {to: list, text: list === '/groups' ? t('All groups', 'Все группы') : t('Open Library', 'В библиотеку')};
+  return <div className="center" role="alert"><span className="round red">!</span><h2>{title ?? (error?.status === 404 || isDown(error) ? errorText(error!) : t('Something went wrong', 'Что-то пошло не так'))}</h2>{gone && session && !session.user && list !== '/groups' ? <><p className="note">{t('Your own decks and quizzes are seen after you sign in', 'Свои колоды и\u00a0квизы видны после входа')}</p><Main disabled={!session.online} onClick={() => signIn()}>{t('Continue with Odan', 'Войти через Odan')}</Main><Second to={way!.to}>{way!.text}</Second></>
+    : way ? <Main to={way.to}>{way.text}</Main> : error?.status !== 404 && <Main onClick={again}>{t('Try again', 'Попробовать ещё раз')}</Main>}</div>;
+}
+/** Pages with numbers for today: answers that wait on the device go out first, so the numbers are right. */
+export function useProgress<T>(path: string, key: string) {
+  const {user} = useSession();
+  return useFresh(useLoad(async () => { if (user) await flush(user.id); return api<T>(path); }, key));
 }
 /** Everything in Library: what is saved is both in My decks and in Explore. */
 export function useLibrary() {
   const {lang} = useI18n();
-  return useLoad(() => api<AllDecks>('/api/decks'), lang);
+  return useProgress<AllDecks>('/api/decks', lang);
 }
 /** The same for choosing decks: a saved one is there once. */
 export function useDecks() {

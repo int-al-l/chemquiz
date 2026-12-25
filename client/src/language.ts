@@ -10,17 +10,18 @@ export function ruPlural(n: number, one: string, few: string, many: string) {
   const form = rules.select(n);
   return form === 'one' ? one : form === 'few' ? few : many;
 }
-export const fmt = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+export const fmt = (n: number) => String(n).replace('-', '−').replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 
 export function labels(lang: Language) {
   const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
-  const cards = (n: number, acc = false) => `${fmt(n)} ${t(n === 1 ? 'card' : 'cards', ruPlural(n, acc ? 'карточку' : 'карточка', 'карточки', 'карточек'))}`;
-  const decks = (n: number, acc = false) => `${fmt(n)} ${t(n === 1 ? 'deck' : 'decks', ruPlural(n, acc ? 'колоду' : 'колода', 'колоды', 'колод'))}`;
-  const questions = (n: number) => `${fmt(n)} ${t(n === 1 ? 'question' : 'questions', ruPlural(n, 'вопрос', 'вопроса', 'вопросов'))}`;
-  const quizzes = (n: number) => `${fmt(n)} ${t(n === 1 ? 'quiz' : 'quizzes', ruPlural(n, 'квиз', 'квиза', 'квизов'))}`;
-  const saves = (n: number) => `${fmt(n)} ${t(n === 1 ? 'save' : 'saves', ruPlural(n, 'сохранение', 'сохранения', 'сохранений'))}`;
-  const people = (n: number) => `${fmt(n)} ${t(n === 1 ? 'member' : 'members', ruPlural(n, 'участник', 'участника', 'участников'))}`;
-  const students = (n: number) => `${fmt(n)} ${t(n === 1 ? 'student' : 'students', ruPlural(n, 'ученик', 'ученика', 'учеников'))}`;
+  // A number and its word stay on one line.
+  const cards = (n: number, acc = false) => `${fmt(n)} ${t(n === 1 ? 'card' : 'cards', ruPlural(n, acc ? 'карточку' : 'карточка', 'карточки', 'карточек'))}`;
+  const decks = (n: number, acc = false) => `${fmt(n)} ${t(n === 1 ? 'deck' : 'decks', ruPlural(n, acc ? 'колоду' : 'колода', 'колоды', 'колод'))}`;
+  const questions = (n: number) => `${fmt(n)} ${t(n === 1 ? 'question' : 'questions', ruPlural(n, 'вопрос', 'вопроса', 'вопросов'))}`;
+  const quizzes = (n: number) => `${fmt(n)} ${t(n === 1 ? 'quiz' : 'quizzes', ruPlural(n, 'квиз', 'квиза', 'квизов'))}`;
+  const saves = (n: number) => `${fmt(n)} ${t(n === 1 ? 'save' : 'saves', ruPlural(n, 'сохранение', 'сохранения', 'сохранений'))}`;
+  const people = (n: number) => `${fmt(n)} ${t(n === 1 ? 'member' : 'members', ruPlural(n, 'участник', 'участника', 'участников'))}`;
+  const students = (n: number) => `${fmt(n)} ${t(n === 1 ? 'student' : 'students', ruPlural(n, 'ученик', 'ученика', 'учеников'))}`;
   /** Now, 5 minutes ago, yesterday, 20 Dec. */
   const ago = (at: number, now = Date.now()) => {
     const min = Math.floor((now - at) / 60_000), rel = new Intl.RelativeTimeFormat(lang, {numeric: 'auto'});
@@ -43,9 +44,10 @@ export function labels(lang: Language) {
 
 const errors = new Map([
   ['No connection', 'Нет соединения'],
+  ['The site is not available right now', 'Сайт временно недоступен'],
   ['Something went wrong', 'Что-то пошло не так'],
   ['This photo cannot be opened', 'Не удалось открыть фото'],
-  ['Use a JPEG, PNG or WebP picture', 'Выберите изображение в формате JPEG, PNG или WebP'],
+  ['Use a JPEG, PNG or WebP picture', 'Выберите фото в формате JPEG, PNG или WebP'],
   ['Sign in', 'Войдите в аккаунт'],
   ['Wrong origin', 'Запрос с другого сайта отклонён'],
   ['Not found', 'Страница не найдена'],
@@ -53,15 +55,16 @@ const errors = new Map([
   ['Quiz not found', 'Квиз не найден'],
   ['Not your quiz', 'Этот квиз может менять только его автор'],
   ['No cards to play', 'В этих колодах нет карточек для игры'],
-  ['Fix the questions first', 'Сначала исправьте ошибки в вопросах'],
+  ['Add a name and finish at least one question', 'Добавьте название и закончите хотя бы один вопрос'],
   ['Not your folder', 'Эту папку может менять только её автор'],
   ['Folder not found', 'Папка не найдена'],
   ['The folder has changed again', 'Содержимое папки снова изменилось'],
   ['Not your deck', 'Эту колоду может менять только её автор'],
-  ['Every card needs a name and a picture or a description', 'У каждой карточки должно быть название и хотя бы одно изображение или описание'],
+  ['Every card needs a name and a picture or a description', 'Карточке нужно фото или название с описанием'],
   ['Choose a deck', 'Выберите колоду'],
   ['Game not found', 'Игра не найдена. Проверьте код'],
   ['Game has started', 'Игра уже началась'],
+  ['Game is over', 'Игра закончилась'],
   ['Already playing on another device', 'Вы уже играете на другом устройстве'],
   ['Name is taken', 'Это имя уже занято'],
   ['Choose another name', 'Выберите другое имя'],

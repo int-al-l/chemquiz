@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {labels, preferredLanguage} from '../client/src/language.ts';
-import {matches} from '../client/src/api.ts';
+import {latin, matches} from '../client/src/api.ts';
 import {deckName, libraryCard, localCard} from '../server/catalog.ts';
 import {makeQuiz} from '../shared/quiz.ts';
 import catalog from '../data/decks.json';
@@ -16,7 +16,10 @@ describe('language selection and labels', () => {
   });
 
   it('uses the right case and plural forms, including 11–14', () => {
-    const {cards, decks} = labels('ru');
+    // The number does not part from its word at the end of a line.
+    expect(labels('ru').cards(5)).toBe('5\u00a0карточек');
+    const plain = (f: (n: number, acc?: boolean) => string) => (n: number, acc?: boolean) => f(n, acc).replace('\u00a0', ' ');
+    const cards = plain(labels('ru').cards), decks = plain(labels('ru').decks);
     expect([0, 1, 2, 5, 11, 12, 14, 21, 22, 111].map((n) => cards(n))).toEqual([
       '0 карточек', '1 карточка', '2 карточки', '5 карточек', '11 карточек', '12 карточек',
       '14 карточек', '21 карточка', '22 карточки', '111 карточек',
@@ -25,7 +28,7 @@ describe('language selection and labels', () => {
     expect(decks(21, true)).toBe('21 колоду');
     expect(decks(24)).toBe('24 колоды');
     expect(decks(114)).toBe('114 колод');
-    expect(labels('en').cards(21, true)).toBe('21 cards');
+    expect(plain(labels('en').cards)(21, true)).toBe('21 cards');
   });
 
   it('accepts е and ё and leaves raw server messages intact for a language change', () => {
@@ -33,6 +36,8 @@ describe('language selection and labels', () => {
     expect(matches('Воронка Бюхнера', 'buchner', 'Büchner funnel')).toBe(true);
     expect(matches('Насадка Дина — Старка', 'дина-старка')).toBe(true);
     expect(matches('Аллонж «паук»', 'паук')).toBe(true);
+    expect([matches('Вода H₂O', 'h2o'), matches('Fe³⁺', 'fe3+'), matches('Дихлорметан', 'метан'), matches('Дихлорметан', 'мет')]).toEqual([true, true, true, false]);
+    expect([matches('Колбы и сосуды', 'rjk,s'), matches('Irregular verbs', 'мукиы'), matches('Колбы', 'rj')]).toEqual([true, true, false]);
     expect(matches('Лабораторная посуда и оборудование', 'lab', 'Lab glassware')).toBe(true);
     expect(matches('Колба', 'олба')).toBe(false);
     const error = new Error('Name is taken');
@@ -82,4 +87,8 @@ describe('built-in decks', () => {
     const verbs = decks.find((d) => d.id === 'irregular-verbs')!;
     expect(localCard(verbs.cards[0], true)).toMatchObject({name: 'be', description: 'was, were; been'});
   });
+});
+
+it('a code typed on a Russian keyboard: the same letters by sight on a phone, the same keys on a computer', () => {
+  expect(latin('27МХNN', true)).toBe('27mxNN'); expect(latin('9кпв3ц', false)).toBe('9rgd3w'); expect(latin('9KGD3W', false)).toBe('9KGD3W');
 });

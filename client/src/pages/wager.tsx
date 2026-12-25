@@ -1,6 +1,6 @@
-import {lazy, Suspense} from 'react';
-import {Navigate} from 'react-router-dom';
-import {useSession, Waiting} from '../ui.tsx';
+import {tr} from '../i18n.tsx';
+import {onDemand} from '../part.tsx';
+import {SignInFirst, useSession} from '../ui.tsx';
 import type {Live} from '../live.ts';
 
 export interface WagerRoom {
@@ -11,10 +11,10 @@ export interface WagerRoom {
   send: (action: object) => void;
 }
 
-const Game = lazy(() => import('./wager-play.tsx'));
+const Game = onDemand(() => import('./wager-play.tsx').then((m) => m.default), {page: () => ({title: tr('All in', 'Ва-банк'), back: '/settings'})});
 
 export function Wager({room}: {room?: WagerRoom}) {
   const {user} = useSession();
-  if (!room && !user) return <Navigate to="/" replace />;
-  return <Suspense fallback={<Waiting slow />}><Game room={room} /></Suspense>;
+  if (!room && !user) return <SignInFirst kind="play" title={tr('All in', 'Ва-банк')} back="/">{tr('Sign in to play', 'Войдите, чтобы играть')}</SignInFirst>;
+  return <Game room={room} />;
 }

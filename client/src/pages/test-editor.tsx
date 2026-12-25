@@ -1,25 +1,29 @@
 import {ImageSource} from '../ImageSource.tsx';
 import {useCallback, useEffect, useRef, useState} from 'react';
-import type {KeyboardEvent, PointerEvent as ReactPointerEvent} from 'react';
+import {useDrag} from '../drag.ts';
 import {Navigate, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Button, Icon} from '@gravity-ui/uikit';
 import {ANSWER_DESCRIPTIONS, TEXT} from '../../../shared/proposals.ts';
 import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, isReady, problemOf, testAnswer, testQuestion} from '../../../shared/test.ts';
 import type {TestAnswer, TestQuestion} from '../../../shared/test.ts';
 import {Bin, Check, ChevronLeft, ChevronRight, Copy, FileArrowDown, Grip, PicturePlus, Plus, Xmark} from '../icons.ts';
-import {api, newId, uploadPhoto} from '../api.ts';
-import type {TestFull} from '../api.ts';
+import {api, newId, spliced} from '../api.ts';
+import type {ApiError, TestFull} from '../api.ts';
 import {tr, useI18n} from '../i18n.tsx';
-import {Ask, Failed, IconButton, Main, Page, Pic, Second, Toggle, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {Named, Ask, Failed, GrowingField, IconButton, Main, Page, Pic, Second, Shut, SignInFirst, Toggle, Waiting, useHush, useLoad, useSession, useWide, soft} from '../ui.tsx';
 import {QuizImport} from './quiz-import.tsx';
 import {TestGame} from './test-play.tsx';
-import {ConflictWindow, EditingNow, useBase} from './group-parts.tsx';
-import {useSync} from '../sync.ts';
+import {ConflictWindow, EditingNow, run, useBase} from './group-parts.tsx';
+import {say, useUndo} from '../toast.tsx';
+import {retreat} from '../trail.ts';
+import {useSync, mergedText} from '../sync.ts';
+import {merge, since} from '../../../shared/merge.ts';
 import type {Mark} from '../sync.ts';
 import {problemText} from './test-problems.ts';
 import './tests.css';
+import {takePhoto, usePhotosIn} from '../photo.tsx';
 
-const SAVE_AFTER = 600, UNDO_FOR = 8000;
+const SAVE_AFTER = 600;
 const question = () => testQuestion({id: newId(), answers: [testAnswer(), testAnswer()]});
 const untouched = (q: TestQuestion) => !q.text && !q.image && !q.missing && !q.explanation && q.answers.every((a) => !a.text && !a.image && !a.ok && !a.description);
 
@@ -32,7 +36,7 @@ export function NewTest() {
   const {errorText} = useI18n();
   const make = () => { setError(undefined); api<{id: string}>('/api/tests', 'POST', {name: '', questions: [question()]}).then((r) => go(`/q/${r.id}/edit`, {replace: true}), setError); };
   useEffect(() => { if (user && !asked.current) { asked.current = true; make(); } }, []);
-  if (!user) return <Navigate to="/quizzes" replace />;
+  if (!user) return <SignInFirst kind="decks" title={tr('New quiz', 'Новый квиз')} back="/quizzes">{tr('Sign in to make quizzes', 'Войдите, чтобы создавать квизы')}</SignInFirst>;
   return <Page back="/quizzes" title={tr('New quiz', 'Новый квиз')}>{error && <Failed title={errorText(error)} again={make} />}</Page>;
 }
 
@@ -41,9 +45,9 @@ export function TestEditor() {
   const {user} = useSession();
   useHush(true);
   const base = useBase();
-  const l = useLoad(() => api<TestFull>(`/api/tests/${id}`), id!);
+  const l = useLoad(() => api<TestFull>(`/api/tests/${id}?edit=1`), id!);
   if (!user) return <Navigate to={`/q/${id}`} replace />;
-  if (!l.data) return <Page back="/quizzes" title="">{l.error ? <Failed error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
+  if (!l.data) return <Page back="/quizzes" title="">{l.error ? <Failed list={base ? '/groups' : '/quizzes'} error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
   if (!l.data.edit) return <Navigate to={`${base}/q/${id}`} replace />;
   return <Editor key={id} test={l.data} />;
 }
@@ -52,17 +56,22 @@ type Change = Partial<TestQuestion> | ((q: TestQuestion) => Partial<TestQuestion
 type Content = Pick<TestFull, 'name'> & {questions: TestQuestion[]};
 type Status = 'saved' | 'wait' | 'failed';
 /** Sends the latest state after a short pause, one request at a time. */
-function useAutosave(id: string, data: Content, on: boolean) {
-  const [status, setStatus] = useState<Status>('saved');
+function useAutosave(id: string, data: Content, on: boolean, key: (q: TestQuestion) => string, moved: (id: string) => void, take: (theirs: Content, was: Content) => void) {
+  const [status, setStatus] = useState<Status>('saved'), [shut, setShut] = useState(0);
   const now = useRef(data), sent = useRef(data);
   now.current = data;
   // A quiz of a group is saved question by question, see useSync.
   if (!on) sent.current = data;
-  const running = useRef<Promise<boolean> | null>(null);
+  const running = useRef<Promise<boolean> | null>(null), fromOther = useRef(take);
+  fromOther.current = take;
   const flush = useCallback((): Promise<boolean> => running.current ??= (async () => {
     while (sent.current !== now.current) {
       const next = now.current;
-      try { await api(`/api/tests/${id}`, 'PUT', next); sent.current = next; } catch { setStatus('failed'); return false; }
+      try {
+        const was = sent.current, r = await api<{id: string} & Partial<Content>>(`/api/tests/${id}`, 'PUT', {...next, since: since(was.questions, next.questions, key, next.name.trim() === was.name.trim())});
+        moved(r.id); sent.current = next;
+        if (r.questions) fromOther.current({name: r.name!, questions: r.questions}, next);
+      } catch (e) { const s = (e as ApiError).status; if (s === 403 || s === 404) { sent.current = now.current; setShut(s); } setStatus('failed'); return false; }
     }
     setStatus('saved');
     return true;
@@ -80,7 +89,7 @@ function useAutosave(id: string, data: Content, on: boolean) {
     addEventListener('beforeunload', leave); document.addEventListener('visibilitychange', hide);
     return () => { clearInterval(again); removeEventListener('beforeunload', leave); document.removeEventListener('visibilitychange', hide); void flush(); };
   }, [flush]);
-  return {status, flush};
+  return {status, shut, flush};
 }
 
 function Editor({test}: {test: TestFull}) {
@@ -90,19 +99,26 @@ function Editor({test}: {test: TestFull}) {
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<Content>(() => ({name: test.name, questions: test.questions.length || !test.owned ? test.questions as TestQuestion[] : [question()]}));
   const [shown, setShown] = useState(test.public);
-  const [gone, setGone] = useState<{q: TestQuestion; at: number} | null>(null);
   const [preview, setPreview] = useState(false);
   const [ask, setAsk] = useState(false);
   const [importing, setImporting] = useState(false);
-  const base = useBase(), page = `${base}/q/${test.id}`;
-  const own = useAutosave(test.id, data, !test.owned);
+  // The first change of a quiz in a saved folder makes the person's copy: the rest happens to it.
+  const real = useRef(test.id);
+  const base = useBase(), page = () => `${base}/q/${real.current}`;
   const text = (q: TestQuestion) => ({id: q.id, text: q.text, image: q.image, photos: q.photos, missing: q.missing, explanation: q.explanation, answers: q.answers.map(({text, image, ok, description}) => ({text, image, ok, description}))});
   const trimmed = (q: TestQuestion) => JSON.stringify({...text(q), text: q.text.trim(), explanation: q.explanation.trim(), answers: q.answers.map((a) => [a.text.trim(), a.image, a.ok, a.description.trim()])});
   const shared = useSync<TestQuestion, {name: string}>({kind: 'quiz', id: test.id, on: test.owned, at: test.at, items: data.questions, extra: {name: data.name}, ordered: true,
     setItems: (f) => setData((d) => ({...d, questions: f(d.questions)})), setExtra: (e) => setData((d) => ({...d, ...e})),
     load: async () => { const t = await api<TestFull>(`/api/tests/${test.id}`); return {items: t.questions as TestQuestion[], extra: {name: t.name}, at: t.at}; },
     version: (q) => q.v, key: trimmed, ready: (q, known) => known || !untouched(q), wire: (q, v) => ({q: text(q), v}), take: (_, theirs) => testQuestion(theirs as TestQuestion)});
-  const {status, flush} = test.owned ? shared : own;
+  // The same quiz is open on another device: its new questions come here, and the open one stays open.
+  const own = useAutosave(test.id, data, !test.owned, trimmed, (x) => { real.current = x; }, (theirs, was) => {
+    const list = merge(theirs.questions.map(testQuestion), data.questions, since(was.questions, data.questions, trimmed, false), trimmed).list, i = list.findIndex((q) => q.id === questions[at]?.id);
+    setData({name: data.name === was.name ? theirs.name : data.name, questions: list});
+    if (i >= 0 && i !== at) open(i, list);
+    say(mergedText());
+  });
+  const {status, shut, flush} = test.owned ? shared : own;
   const {name, questions} = data;
   const ready = isReady(name, questions);
   const asked = Number(params.get('n'));
@@ -113,19 +129,22 @@ function Editor({test}: {test: TestFull}) {
   const change = (list: TestQuestion[], i: number) => { setData((d) => ({...d, questions: list})); if (i >= 0) open(i, list); };
   const set = (o: Change, id = questions[at]?.id) => setData((d) => ({...d, questions: d.questions.map((q) => (q.id === id ? {...q, ...(typeof o === 'function' ? o(q) : o)} : q))}));
   const full = questions.length >= MAX_TEST_QUESTIONS;
-  const add = () => change([...questions, question()], questions.length);
+  // An empty question at the end is the one to fill in: no second one next to it.
+  const add = () => (questions.length && untouched(questions[questions.length - 1]) ? open(questions.length - 1) : change([...questions, question()], questions.length));
   // The empty question of a new quiz gives way to those from the table.
   const kept = questions.length === 1 && untouched(questions[0]) ? [] : questions;
   const addAll = (more: TestQuestion[]) => { setImporting(false); change([...kept, ...more], wide ? kept.length : -1); };
-  const copy = () => change(questions.toSpliced(at + 1, 0, {...questions[at], id: newId()}), at + 1);
+  const copy = () => change(spliced(questions, at + 1, 0, {...questions[at], id: newId()}), at + 1);
   const drop = () => {
-    const list = questions.toSpliced(at, 1);
-    setGone({q: questions[at], at});
+    const list = spliced(questions, at, 1);
     setData({...data, questions: list});
     if (wide) open(Math.min(at, list.length - 1), list); else toList();
+    const q = questions[at];
+    if (!untouched(q)) undoable(tr('Question deleted', 'Вопрос удалён'), () => bring.current(q, at));
   };
-  const undo = () => { if (!gone) return; change(questions.toSpliced(gone.at, 0, gone.q), wide || at >= 0 ? gone.at : -1); setGone(null); };
-  useEffect(() => { if (!gone) return; const t = setTimeout(() => setGone(null), UNDO_FOR); return () => clearTimeout(t); }, [gone]);
+  // The list may have changed since the question was deleted.
+  const undoable = useUndo(), bring = useRef((_q: TestQuestion, _i: number) => {});
+  bring.current = (q, i) => { if (full || questions.some((x) => x.id === q.id)) return; const to = Math.min(i, questions.length); change(spliced(questions, to, 0, q), wide || at >= 0 ? to : -1); };
   const move = (from: number, to: number) => {
     if (from === to || to < 0 || to >= questions.length) return;
     const list = [...questions];
@@ -136,30 +155,38 @@ function Editor({test}: {test: TestFull}) {
   };
   const leave = async () => {
     // A quiz nobody has started to fill in is not kept.
-    if (!test.owned && !name.trim() && questions.every(untouched)) { await flush(); await api(`/api/tests/${test.id}`, 'DELETE', {}).catch(() => {}); return go('/quizzes', {replace: true}); }
-    if (await flush()) go(page, {replace: true}); else setAsk(true);
+    if (!test.owned && !name.trim() && questions.every(untouched)) { await flush(); await api(`/api/tests/${test.id}`, 'DELETE', {}).catch(() => {}); return retreat(go, '/quizzes', {replace: true}); }
+    if (await flush()) retreat(go, page(), {replace: true}); else setAsk(true);
+  };
+  const [keeping, setKeeping] = useState(false);
+  const keep = async () => {
+    setKeeping(true);
+    const saved = await run(async () => { const r = await api<{id: string}>('/api/tests', 'POST', {name, questions: questions.map((q) => ({...text(q), id: newId()}))}); go(`/q/${r.id}/edit`, {replace: true}); });
+    if (!saved) setKeeping(false);
   };
   const show = async (on: boolean) => {
     setShown(on);
     try { if (!await flush()) throw new Error(); await api(`/api/tests/${test.id}/public`, 'PUT', {public: on}); } catch { setShown(!on); }
   };
-  if (preview) return <TestGame id={test.id} preview seconds={0} exit={() => setPreview(false)} />;
+  if (preview) return <TestGame id={real.current} preview seconds={0} exit={() => setPreview(false)} />;
   const saved = <span className={`save-state ${status === 'failed' ? 'error' : ''}`} role="status">{status === 'saved' ? tr('Saved', 'Сохранено') : status === 'wait' ? tr('Saving…', 'Сохраняем…') : tr('Not saved', 'Не сохранено')}</span>;
   const noName = !name.trim() && questions.some((q) => !untouched(q));
-  const title = <input className={wide ? 'test-name' : 'field strong'} aria-label={tr('Quiz name', 'Название квиза')} placeholder={tr('Quiz name', 'Название квиза')} aria-invalid={noName} autoFocus={!test.name && wide}
-    maxLength={TEST_NAME} value={name} onChange={(e) => setData({...data, name: e.target.value})} />;
-  const toggle = (!test.owned || test.groups[0]?.role === 'owner') && <label className="show-in">{tr('Show in Explore', 'Показать в каталоге')}<Toggle label={tr('Show in Explore', 'Показать в каталоге')} checked={shown && ready} disabled={!ready} onChange={(v) => void show(v)} /></label>;
+  const title = wide ? <input className="test-name" aria-label={tr('Quiz name', 'Название квиза')} placeholder={tr('Quiz name', 'Название квиза')} aria-invalid={noName} autoFocus={!test.name}
+    maxLength={TEST_NAME} value={name} onChange={(e) => setData({...data, name: e.target.value})} />
+    : <GrowingField oneLine className="field strong" aria-label={tr('Quiz name', 'Название квиза')} placeholder={tr('Quiz name', 'Название квиза')} invalid={noName} maxLength={TEST_NAME} value={name} onChange={(x) => setData({...data, name: x})} />;
+  const toggle = (test.owned ? test.groups[0]?.role === 'owner' : test.own) && <label className="show-in">{tr('Show in Explore', 'Показывать в каталоге')}<Toggle label={tr('Show in Explore', 'Показывать в каталоге')} checked={shown && ready} disabled={!ready} onChange={(v) => void show(v)} /></label>;
   const playable = questions.some((q) => !problemOf(q));
   const previewBtn = <Button className="preview-btn" view="outlined" size="xl" disabled={!playable} onClick={async () => { if (await flush()) setPreview(true); }}>{tr('Preview', 'Просмотр')}</Button>;
   const back = (f: () => void) => <IconButton className="back-button" label={tr('Back', 'Назад')} icon={ChevronLeft} onClick={f} />;
-  const list = <Questions list={questions} at={wide ? at : -1} open={open} move={move} skipped={test.owned} editing={shared.editing} />;
+  const list = <Questions list={questions} at={wide ? at : -1} open={open} move={move} skipped={ready} editing={shared.editing} />;
   const tools = <span className="acts"><IconButton label={tr('Copy question', 'Копировать вопрос')} icon={Copy} size={20} onClick={() => { if (!full) copy(); }} /><IconButton label={tr('Delete question', 'Удалить вопрос')} icon={Bin} size={20} onClick={drop} /></span>;
-  const form = at >= 0 && questions[at] && <><EditingNow marks={shared.editing} item={questions[at].id} /><Form key={questions[at].id} q={questions[at]} set={set} /></>;
+  const form = at >= 0 && questions[at] && <><EditingNow marks={shared.editing} item={questions[at].id} /><Form key={questions[at].id} q={questions[at]} set={set} paste={!importing && !ask && !shut} undoable={undoable} /></>;
   const numbered = tr(`Question ${at + 1}`, `Вопрос ${at + 1}`);
   const extra = <>
-    {gone && <div className="undo" role="status">{tr('Question deleted', 'Вопрос удалён')}<button type="button" onClick={undo}>{tr('Undo', 'Вернуть')}</button></div>}
-    {importing && <QuizImport room={MAX_TEST_QUESTIONS - kept.length} onClose={() => setImporting(false)} onAdd={addAll} />}
-    <Ask open={ask} title={tr('Leave without saving?', 'Выйти без сохранения?')} note={tr('The last changes are not saved', 'Последние изменения не сохранены')} yes={tr('Leave', 'Выйти')} no={tr('Stay', 'Остаться')} onNo={() => setAsk(false)} onYes={() => go(page, {replace: true})} />
+    <Named title={name.trim() || tr('New quiz', 'Новый квиз')} />
+    {importing && <QuizImport have={kept} room={MAX_TEST_QUESTIONS - kept.length} onClose={() => setImporting(false)} onAdd={addAll} />}
+    <Ask open={ask} title={tr('Leave without saving?', 'Выйти без сохранения?')} note={tr('The last changes are not saved', 'Последние изменения не сохранены')} yes={tr('Leave', 'Выйти')} no={tr('Stay', 'Остаться')} onNo={() => setAsk(false)} onYes={() => go(page(), {replace: true})} />
+    <Shut quiz status={shut} busy={keeping} onKeep={() => void keep()} onLeave={() => go(base || '/quizzes', {replace: true})} />
     {shared.conflicts[0] && <ConflictWindow key={shared.conflicts[0].id} question c={shared.conflicts[0]} show={showQuestion} onChoose={(mine) => shared.resolve(shared.conflicts[0], mine)} />}
   </>;
   if (wide) return <div className="page test-editor">
@@ -170,66 +197,28 @@ function Editor({test}: {test: TestFull}) {
       <main>{form && <><div className="row"><h1>{numbered}</h1>{tools}</div>{form}</>}</main></div>{extra}</div>;
   if (at >= 0) return <div className="page test-editor"><div className="col">
     <header className="head">{back(toList)}<h1>{numbered}</h1>{tools}</header><main>{form}</main>
-    <footer className="turns"><IconButton label={tr('Previous question', 'Предыдущий вопрос')} icon={ChevronLeft} onClick={() => { if (at) open(at - 1); }} /><b>{at + 1}/{questions.length}</b><IconButton label={tr('Next question', 'Следующий вопрос')} icon={ChevronRight} onClick={() => { if (at + 1 < questions.length) open(at + 1); }} /></footer></div>{extra}</div>;
+    <footer className="turns"><IconButton label={tr('Previous question', 'Предыдущий вопрос')} icon={ChevronLeft} disabled={!at} onClick={() => open(at - 1)} /><b>{`${at + 1}/${questions.length}`}</b><IconButton label={tr('Next question', 'Следующий вопрос')} icon={ChevronRight} disabled={at + 1 >= questions.length} onClick={() => open(at + 1)} /></footer></div>{extra}</div>;
   return <div className="page test-editor"><div className="col">
     <header className="head">{back(() => void leave())}<h1 />{saved}{previewBtn}</header>
     <main>{title}{toggle}{list}</main><div className="foot import-add"><Second disabled={full} onClick={() => setImporting(true)}><Icon data={FileArrowDown} size={18} />{tr('Import', 'Импорт')}</Second><Main disabled={full} onClick={add}>{tr('Add question', 'Добавить вопрос')}</Main></div></div>{extra}</div>;
 }
 
 /** The order is changed by dragging the handle, or with the arrow keys on it. */
-const showQuestion = (q: TestQuestion) => <>{q.image && <span className="mini"><Pic src={q.image} /></span>}<span className="grow"><b>{q.text || tr('New question', 'Новый вопрос')}</b>{q.answers.map((a, i) => <small key={i} className={a.ok ? 'ok' : ''}>{a.ok && <Icon data={Check} size={14} />}{q.photos ? a.image ? <img src={a.image} alt={a.description} /> : '—' : a.text || '—'}</small>)}{q.explanation && <small>{q.explanation}</small>}</span></>;
+const showQuestion = (q: TestQuestion) => <>{q.image && <span className="mini"><Pic src={q.image} /></span>}<span className="grow"><b>{soft(q.text || tr('New question', 'Новый вопрос'))}</b>{q.answers.map((a, i) => <small key={i} className={a.ok ? 'ok' : ''}>{a.ok && <Icon data={Check} size={14} />}{q.photos ? a.image ? <img src={a.image} alt={a.description} /> : '—' : a.text || '—'}</small>)}{q.explanation && <small>{q.explanation}</small>}</span></>;
 function Questions({list, at, open, move, skipped, editing}: {skipped: boolean; editing: Mark[]; list: TestQuestion[]; at: number; open: (i: number) => void; move: (from: number, to: number) => void}) {
   const box = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<{from: number; to: number; dy: number; h: number} | null>(null);
-  const last = useRef(drag);
-  last.current = drag;
-  const grab = (e: ReactPointerEvent, from: number) => {
-    if (e.button) return;
-    e.preventDefault();
-    const rows = [...box.current!.children] as HTMLElement[], tops = rows.map((r) => r.offsetTop + r.offsetHeight / 2);
-    const scroller = rows[from].closest<HTMLElement>('.test-list')!, page = scroller.scrollHeight > scroller.clientHeight + 1 ? scroller : document.scrollingElement as HTMLElement;
-    const y = e.clientY, scroll = page.scrollTop, h = rows[from].offsetHeight;
-    let clientY = y;
-    const place = () => {
-      const dy = clientY - y + page.scrollTop - scroll, middle = tops[from] + dy;
-      let to = from;
-      while (to + 1 < rows.length && middle > tops[to + 1]) to++;
-      while (to > 0 && middle < tops[to - 1]) to--;
-      setDrag({from, to, dy, h});
-    };
-    const onMove = (m: PointerEvent) => { clientY = m.clientY; place(); };
-    // Near an edge the list scrolls by itself.
-    const roll = setInterval(() => {
-      const r = page === scroller ? scroller.getBoundingClientRect() : {top: 0, bottom: innerHeight};
-      const by = clientY < r.top + 50 ? -10 : clientY > r.bottom - 50 ? 10 : 0;
-      if (by) { page.scrollTop += by; place(); }
-    }, 30);
-    const end = (u: PointerEvent) => {
-      clearInterval(roll);
-      removeEventListener('pointermove', onMove); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
-      const d = last.current;
-      setDrag(null);
-      if (u.type === 'pointerup' && d) move(d.from, d.to);
-    };
-    addEventListener('pointermove', onMove); addEventListener('pointerup', end); addEventListener('pointercancel', end);
-    setDrag({from, to: from, dy: 0, h});
-  };
-  const key = (e: KeyboardEvent, i: number) => {
-    const by = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
-    if (by) { e.preventDefault(); move(i, i + by); }
-  };
-  const shift = (i: number) => (!drag ? undefined : i === drag.from ? drag.dy : drag.from < i && i <= drag.to ? -drag.h : drag.to <= i && i < drag.from ? drag.h : 0);
-  return <div className={`test-list ${drag ? 'dragging' : ''}`} ref={box}>{list.map((q, i) => {
-    const problem = problemOf(q), y = shift(i);
-    return <div key={q.id} className={`test-row ${i === at ? 'on' : ''} ${drag?.from === i ? 'held' : ''}`} style={y === undefined ? undefined : {transform: `translateY(${y}px)`}}>
-      <button type="button" className="grip" aria-label={tr(`Move question ${i + 1}`, `Переместить вопрос ${i + 1}`)} onPointerDown={(e) => grab(e, i)} onKeyDown={(e) => key(e, i)}><Icon data={Grip} size={16} /></button>
+  const drag = useDrag(box, move);
+  return <div className={`test-list ${drag.on ? 'dragging' : ''}`} ref={box}>{list.map((q, i) => {
+    const problem = problemOf(q);
+    return <div key={q.id} data-drag className={`test-row ${i === at ? 'on' : ''} ${drag.held === i ? 'held' : ''}`} style={drag.style(i)}>
+      <button type="button" className="grip" aria-label={tr(`Move question ${i + 1}`, `Переместить вопрос ${i + 1}`)} onPointerDown={(e) => drag.grab(e, i)} onKeyDown={(e) => drag.key(e, i)}><Icon data={Grip} size={16} /></button>
       <button type="button" className="to-question" aria-current={i === at ? 'true' : undefined} onClick={() => open(i)}><span className="n">{i + 1}</span>
-        <span className="grow"><b>{q.text.trim() || (q.image || q.missing ? tr('Image question', 'Вопрос с изображением') : tr('New question', 'Новый вопрос'))}</b>{problem && <small className="error">{problemText(problem, q)}{skipped && `. ${tr('Skipped in games', 'В играх пропускается')}`}</small>}<EditingNow marks={editing} item={q.id} /></span><Icon className="phone-only" data={ChevronRight} size={18} /></button>
+        <span className="grow"><b>{soft(q.text.trim() || (q.image || q.missing ? tr('Image question', 'Вопрос с фото') : tr('New question', 'Новый вопрос')))}</b>{problem && <small className={untouched(q) ? undefined : 'error'}>{untouched(q) ? tr('Not filled in', 'Не заполнен') : problemText(problem, q)}{skipped && `. ${tr('Skipped in games', 'В играх пропускается')}`}</small>}<EditingNow marks={editing} item={q.id} /></span>{q.image && <span className="mini"><Pic lazy src={q.image} /></span>}<Icon className="phone-only" data={ChevronRight} size={18} /></button>
     </div>;
   })}</div>;
 }
 
-function Form({q, set}: {q: TestQuestion; set: (o: Change, id?: string) => void}) {
+function Form({q, set, paste, undoable}: {q: TestQuestion; set: (o: Change, id?: string) => void; paste: boolean; undoable: ReturnType<typeof useUndo>}) {
   const {errorText} = useI18n();
   const file = useRef<HTMLInputElement>(null), several = useRef<HTMLInputElement>(null);
   const [target, setTarget] = useState<'question' | 'add' | number>();
@@ -243,13 +232,13 @@ function Form({q, set}: {q: TestQuestion; set: (o: Change, id?: string) => void}
     if (!f) return;
     setBusy('question'); setError('');
     // The photo goes to its own question, even if another one is open by then.
-    try { const image = await uploadPhoto(f); set({image, missing: ''}, q.id); } catch (e) { setError(errorText(e as Error)); }
+    try { const image = await takePhoto(f); set({image, missing: ''}, q.id); } catch (e) { setError(errorText(e as Error)); }
     setBusy('');
   };
   const putAnswer = (image: string, index?: number) => {
     set((now) => {
       const i = index ?? now.answers.findIndex(a => !a.image);
-      if (i >= 0 && now.answers[i]) return {answers: now.answers.with(i, {...now.answers[i], image})};
+      if (i >= 0 && now.answers[i]) return {answers: now.answers.map((a, n) => (n === i ? {...a, image} : a))};
       return now.answers.length < MAX_ANSWERS ? {answers: [...now.answers, testAnswer({image})]} : {};
     }, q.id);
   };
@@ -260,18 +249,37 @@ function Form({q, set}: {q: TestQuestion; set: (o: Change, id?: string) => void}
     setBusy('answers'); setFailed([]);
     for (const [position, f] of files.slice(0, room).entries()) {
       try {
-        const image = await uploadPhoto(f);
+        const image = await takePhoto(f);
         putAnswer(image, position === 0 ? index : undefined);
       } catch (e) { out.push(`${f.name} — ${errorText(e as Error)}`); }
     }
     if (files.length > room) out.push(tr(`Up to ${MAX_ANSWERS} answers, ${files.length - room} not added`, `Вариантов может быть до ${MAX_ANSWERS}, не добавлено ${files.length - room}`));
     setFailed(out); setBusy('');
   };
+  // When the answers are photos, a pasted one is an answer, unless the cursor is in the question.
+  usePhotosIn(paste && !busy, (files, at) => {
+    const box = at?.closest('.answer-photos'), place = at?.closest('.answer-photos > div'), i = box && place ? [...box.children].indexOf(place) : -1;
+    if (target === 'question' || (target === undefined && (!q.photos || (!!at?.closest('.asked-edit') && !q.image)))) void load(files[0]);
+    else { selected.current = typeof target === 'number' ? target : i >= 0 ? i : undefined; void loadAnswers(files); }
+    setTarget(undefined);
+  });
   const doubled = (i: number) => problem === 'same' && !q.photos && q.answers.some((a, n) => n !== i && a.text.trim() === q.answers[i].text.trim());
   const tick = (a: TestAnswer, i: number) => <button type="button" className="tick-box" aria-label={tr('Correct answer', 'Верный вариант')} aria-pressed={a.ok} onClick={() => edit(i, {ok: !a.ok})}><span>{a.ok && <Icon data={Check} size={16} />}</span></button>;
-  const about = (a: TestAnswer, i: number) => ANSWER_DESCRIPTIONS && <input className="field about" aria-label={tr('Description', 'Описание')} placeholder={tr('Description', 'Описание')} maxLength={Math.max(TEXT.description, a.description.length)} value={a.description} onChange={(e) => edit(i, {description: e.target.value})} />;
-  const drop = (i: number) => <IconButton label={tr('Delete answer', 'Удалить вариант')} icon={Xmark} size={18} onClick={() => { if (busy !== 'answers') set({answers: q.answers.toSpliced(i, 1)}); }} />;
-  const kinds: [boolean, string][] = [[false, tr('Text', 'Текст')], [true, tr('Images', 'Изображения')]];
+  const about = (a: TestAnswer, i: number) => ANSWER_DESCRIPTIONS && <GrowingField className="field about" aria-label={tr('Description', 'Описание')} placeholder={tr('Description', 'Описание')} maxLength={Math.max(TEXT.description, a.description.length)} value={a.description} onChange={(description) => edit(i, {description})} />;
+  // Enter goes to the next answer, from the last one to a new one.
+  const [added, setAdded] = useState(false);
+  const onward = (el: HTMLElement, i: number) => {
+    const next = el.closest('.test-form')!.querySelectorAll<HTMLInputElement>('.answer-edit .field:not(.about)')[i + 1];
+    if (next) next.focus();
+    else if (q.answers.length < MAX_ANSWERS && q.answers[i].text.trim()) { setAdded(true); set({answers: [...q.answers, testAnswer()]}); }
+  };
+  const drop = (i: number) => <IconButton label={tr('Delete answer', 'Удалить вариант')} icon={Xmark} size={18} onClick={() => {
+    if (busy === 'answers') return;
+    const gone = q.answers[i];
+    set({answers: spliced(q.answers, i, 1)});
+    if (gone.text.trim() || gone.image) undoable(tr('Answer deleted', 'Вариант удалён'), () => set((now) => ({answers: now.answers.length < MAX_ANSWERS ? spliced(now.answers, Math.min(i, now.answers.length), 0, gone) : now.answers}), q.id));
+  }} />;
+  const kinds: [boolean, string][] = [[false, tr('Text', 'Текст')], [true, tr('Images', 'Фото')]];
   return <div className="test-form" data-item={q.id}>
     {target !== undefined && <ImageSource image={target === 'question' ? q.image : target === 'add' ? undefined : q.answers[target]?.image}
       onClose={() => setTarget(undefined)}
@@ -286,22 +294,22 @@ function Form({q, set}: {q: TestQuestion; set: (o: Change, id?: string) => void}
         if (target === 'question') set({image, missing: ''}, q.id);
         else putAnswer(image, target === 'add' ? undefined : target);
       }} />}
-    {problem && <p className="error">{problemText(problem, q)}{problem === 'missing' && <button type="button" className="link" onClick={() => set({missing: ''})}>{tr('Leave without a photo', 'Оставить без фото')}</button>}</p>}
-    <div className="asked-edit"><textarea className="field" aria-label={tr('Question text', 'Текст вопроса')} placeholder={tr('Question', 'Вопрос')} aria-invalid={problem === 'long'} maxLength={Math.max(TEXT.question, q.text.length)} value={q.text} onChange={(e) => set({text: e.target.value})} />
-      {q.image ? <div className="test-photo"><Pic src={q.image} alt={tr('Image', 'Изображение')} /><button className="change-image" type="button" disabled={!!busy} aria-label={tr('Change image', 'Заменить изображение')} onClick={() => setTarget('question')} /><IconButton label={tr('Remove image', 'Убрать изображение')} icon={Xmark} onClick={() => set({image: ''})} /></div>
-        : <button type="button" className="test-photo none" disabled={!!busy} onClick={() => setTarget('question')}><Icon data={PicturePlus} size={26} />{busy === 'question' ? tr('Uploading…', 'Загрузка…') : tr('Add image', 'Добавить изображение')}</button>}</div>
+    {problem && <p className={untouched(q) ? 'error calm' : 'error'}>{problemText(problem, q)}{problem === 'missing' && <button type="button" className="link" onClick={() => set({missing: ''})}>{tr('Leave without a photo', 'Оставить без фото')}</button>}</p>}
+    <div className="asked-edit"><GrowingField className="field" aria-label={tr('Question text', 'Текст вопроса')} placeholder={tr('Question', 'Вопрос')} invalid={problem === 'long'} maxLength={Math.max(TEXT.question, q.text.length)} value={q.text} onChange={(text) => set({text})} />
+      {q.image ? <div className="test-photo"><Pic src={q.image} alt={tr('Image', 'Фото')} /><button className="change-image" type="button" disabled={!!busy} aria-label={tr('Change image', 'Заменить фото')} onClick={() => setTarget('question')} /><IconButton label={tr('Remove image', 'Убрать фото')} icon={Xmark} onClick={() => { const {image} = q; set({image: ''}); undoable(tr('Image removed', 'Фото удалено'), () => set({image}, q.id)); }} /></div>
+        : <button type="button" className="test-photo none" disabled={!!busy} onClick={() => setTarget('question')}><Icon data={PicturePlus} size={26} />{busy === 'question' ? tr('Uploading…', 'Загрузка…') : tr('Add image', 'Добавить фото')}</button>}</div>
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
     <input ref={several} type="file" accept="image/*" multiple hidden onChange={(e) => { void loadAnswers([...e.target.files ?? []]); e.target.value = ''; }} />
     {error && <p className="error" role="alert">{error}</p>}
     <div className="answers-head"><h2>{tr('Answers', 'Варианты')}</h2><div className="seg" role="radiogroup" aria-label={tr('Answers', 'Варианты')}>{kinds.map(([v, name]) => <button type="button" key={name} role="radio" aria-checked={q.photos === v} onClick={() => set({photos: v})}>{name}</button>)}</div></div>
     {failed.length > 0 && <p className="error" role="alert">{failed.map((t) => <span key={t}>{t}</span>)}</p>}
     {q.photos ? <div className="answer-photos">{q.answers.map((a, i) => <div key={i}>
-      <div className={`photo-answer ${a.image ? '' : 'none'}`}>{a.image ? <><Pic src={a.image} alt={a.description || `${tr('Image', 'Изображение')} ${i + 1}`} /><button className="change-image" type="button" disabled={!!busy} aria-label={tr('Change image', 'Заменить изображение')} onClick={() => setTarget(i)} /></> : <button type="button" className="fill" disabled={!!busy} aria-label={tr('Add image', 'Добавить изображение')} onClick={() => setTarget(i)}><Icon data={PicturePlus} size={26} /></button>}{tick(a, i)}{drop(i)}</div>{about(a, i)}</div>)}
-      {q.answers.length < MAX_ANSWERS && <button type="button" className="photo-answer none add-photos" disabled={!!busy} onClick={() => setTarget('add')}><Icon data={PicturePlus} size={26} />{busy === 'answers' ? tr('Uploading…', 'Загрузка…') : tr('Add image', 'Добавить изображение')}</button>}</div>
+      <div className={`photo-answer ${a.image ? '' : 'none'}`}>{a.image ? <><Pic src={a.image} alt={a.description || `${tr('Image', 'Фото')} ${i + 1}`} /><button className="change-image" type="button" disabled={!!busy} aria-label={tr('Change image', 'Заменить фото')} onClick={() => setTarget(i)} /></> : <button type="button" className="fill" disabled={!!busy} aria-label={tr('Add image', 'Добавить фото')} onClick={() => setTarget(i)}><Icon data={PicturePlus} size={26} /></button>}{tick(a, i)}{drop(i)}</div>{about(a, i)}</div>)}
+      {q.answers.length < MAX_ANSWERS && <button type="button" className="photo-answer none add-photos" disabled={!!busy} onClick={() => setTarget('add')}><Icon data={PicturePlus} size={26} />{busy === 'answers' ? tr('Uploading…', 'Загрузка…') : tr('Add image', 'Добавить фото')}</button>}</div>
     : <>{q.answers.map((a, i) => <div className="answer-edit" key={i}>{tick(a, i)}
-      <div className="grow"><input className="field" aria-label={tr('Answer', 'Вариант')} aria-invalid={doubled(i) || a.text.trim().length > TEXT.answer} maxLength={Math.max(TEXT.answer, a.text.length)} value={a.text} onChange={(e) => edit(i, {text: e.target.value})} />{about(a, i)}</div>
+      <div className="grow"><GrowingField className="field" oneLine autoFocus={added && i === q.answers.length - 1 && !a.text} onEnter={(el) => onward(el, i)} placeholder={tr(`Answer ${i + 1}`, `Вариант ${i + 1}`)} aria-label={tr('Answer', 'Вариант')} invalid={doubled(i) || a.text.trim().length > TEXT.answer} maxLength={Math.max(TEXT.answer, a.text.length)} value={a.text} onChange={(text) => edit(i, {text})} />{about(a, i)}</div>
       {drop(i)}</div>)}
     {q.answers.length < MAX_ANSWERS && <button type="button" className="link add-answer" onClick={() => set({answers: [...q.answers, testAnswer()]})}><Icon data={Plus} size={18} />{tr('Add answer', 'Добавить вариант')}</button>}</>}
-    <label className="explain">{tr('Explanation', 'Пояснение')}<textarea className="field" maxLength={Math.max(TEXT.explanation, q.explanation.length)} value={q.explanation} onChange={(e) => set({explanation: e.target.value})} /></label>
+    <label className="explain">{tr('Explanation', 'Пояснение')}<GrowingField className="field" maxLength={Math.max(TEXT.explanation, q.explanation.length)} value={q.explanation} onChange={(explanation) => set({explanation})} /></label>
   </div>;
 }

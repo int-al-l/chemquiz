@@ -1,15 +1,15 @@
 // What decks, folders and quizzes of groups have on their own pages: who edits now, the history of a card, deleted cards, moving, giving.
 import {Fragment, createContext, useEffect, useState} from 'react';
 import type {ReactNode} from 'react';
-import {useLocation} from 'react-router-dom';
+import {useLocation, useNavigate} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import {api} from '../api.ts';
 import type {Card, GroupFull, Place} from '../api.ts';
-import {currentLabels, tr} from '../i18n.tsx';
+import {currentLabels, tr, quoted} from '../i18n.tsx';
 import {Lock} from '../icons.ts';
 import type {Conflict, Mark} from '../sync.ts';
 import {say} from '../toast.tsx';
-import {Avatar, Failed, FolderIcon, Main, Panel, Pic, Toggle, Waiting, useLoad} from '../ui.tsx';
+import {Avatar, Failed, FolderIcon, Main, Panel, Pic, Toggle, Waiting, useLoad, soft} from '../ui.tsx';
 
 /** Inside Groups the links of decks, folders and quizzes stay there: /groups/x/d/y. Elsewhere it is an empty string. */
 export const baseOf = (path: string) => /^\/groups\/[^/]+(?=\/)/.exec(path)?.[0] ?? '';
@@ -33,7 +33,23 @@ const failed = (e: unknown) => say(currentLabels().errorText(e as Error));
 /** Runs something that can fail and says so at the bottom. */
 export const run = async (f: () => Promise<unknown>) => { try { await f(); return true; } catch (e) { failed(e); return false; } };
 
-const CardText = ({c}: {c: Pick<Card, 'name' | 'description' | 'images'>}) => <>{c.images[0] && <span className="mini"><Pic src={c.images[0]} /></span>}<span className="grow"><b>{c.name || tr('No name', 'Без названия')}</b>{c.description && <small>{c.description}</small>}</span></>;
+/** A line of a menu: the same deck or quiz once more, open to be changed. Another variant of a test starts from it. */
+export function CopyLine({kind, name, body, folder, onDone}: {kind: 'deck' | 'quiz'; name: string; body: object; /** An own folder of the deck. */ folder?: string; onDone: () => void}) {
+  const go = useNavigate(), end = tr(' (copy)', ' (копия)'), url = kind === 'deck' ? '/api/decks' : '/api/tests';
+  const make = async () => {
+    const {id} = await api<{id: string}>(url, 'POST', {...body, name: name.slice(0, 80 - end.length).trim() + end});
+    if (folder) await api(`${url}/${id}/folder`, 'PUT', {folder}).catch(() => {});
+    onDone(); go(`/${kind === 'deck' ? 'd' : 'q'}/${id}/edit`);
+  };
+  const [busy, setBusy] = useState(false);
+  return <button type="button" disabled={busy} onClick={() => { setBusy(true); void run(make).then(() => setBusy(false)); }}>{tr('Make a copy', 'Сделать копию')}</button>;
+}
+/** Saves a table to the device. */
+export const saveTable = (name: string, rows: (x: typeof import('../export.ts'), ru: boolean) => (string | number)[][]) => void import('../export.ts').then((x) => x.download(name, rows(x, tr('en', 'ru') === 'ru')), () => say(tr('No connection', 'Нет соединения')));
+/** A line of a menu that saves the deck or the quiz as a table. */
+export const TableLine = ({name, rows, onDone}: {name: string; rows: (x: typeof import('../export.ts'), ru: boolean) => string[][]; onDone: () => void}) => <button type="button" onClick={() => { onDone(); saveTable(name, rows); }}>{tr('Download as a table', 'Скачать таблицу')}</button>;
+
+const CardText = ({c}: {c: Pick<Card, 'name' | 'description' | 'images'>}) => <>{c.images[0] && <span className="mini"><Pic src={c.images[0]} /></span>}<span className="grow"><b>{soft(c.name || tr('No name', 'Без названия'))}</b>{c.description && <small>{c.description}</small>}</span></>;
 
 interface Entry {id: number; who: string; you: boolean; avatar: number; at: number; now: boolean; name: string; description: string; images: string[]}
 export function History({card, onClose, onDone}: {card: string; onClose: () => void; onDone: () => void}) {
@@ -52,7 +68,7 @@ export function DeletedCards({deck, onClose, onDone}: {deck: string; onClose: ()
   const restore = async (id: string) => { if (await run(() => api(`/api/cards/${id}/restore`, 'POST', {}))) { l.again(); onDone(); } };
   return <Panel open tall kind="group-window" title={tr('Deleted cards', 'Удалённые карточки')} onClose={onClose}>{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} />
     : !l.data.cards.length ? <div className="center"><h2>{tr('No deleted cards', 'Удалённых карточек нет')}</h2></div>
-      : <><div className="group-rows">{l.data.cards.map((c) => <div className="group-row" key={c.id}>{c.images[0] && <span className="mini"><Pic src={c.images[0]} /></span>}<span className="grow"><b>{c.name || c.description || tr('No name', 'Без названия')}</b>
+      : <><div className="group-rows">{l.data.cards.map((c) => <div className="group-row" key={c.id}>{c.images[0] && <span className="mini"><Pic src={c.images[0]} /></span>}<span className="grow"><b>{soft(c.name || c.description || tr('No name', 'Без названия'))}</b>
         <small>{c.you ? tr(`Deleted by you, ${currentLabels().ago(c.at)}`, `Вы удалили ${currentLabels().ago(c.at)}`) : tr(`Deleted by ${c.by ?? '—'}, ${currentLabels().ago(c.at)}`, `Удаление: ${c.by ?? '—'}, ${currentLabels().ago(c.at)}`)}</small></span>
         <button type="button" className="link" onClick={() => void restore(c.id)}>{tr('Restore', 'Вернуть')}</button></div>)}</div><p className="note">{tr('Kept for 30 days', 'Хранятся 30 дней')}</p></>}</Panel>;
 }
@@ -63,7 +79,7 @@ export function ConflictWindow<T>({c, show, question, onChoose}: {c: Conflict<T>
   const who = c.by ?? tr('Somebody', 'Кто-то');
   const title = c.theirs ? (question ? tr(`${who} changed this question too`, `${who}: этот вопрос тоже изменён`) : tr(`${who} changed this card too`, `${who}: эта карточка тоже изменена`))
     : question ? tr('This question was deleted', 'Этот вопрос удалён') : c.by ? tr(`${who} deleted this card`, `${who}: карточка удалена`) : tr('This card was deleted', 'Эта карточка удалена');
-  const option = (v: boolean, name: string, body: ReactNode) => <button type="button" className="version" role="radio" aria-checked={mine === v} onClick={() => setMine(v)}><b>{name}</b><span>{body}</span></button>;
+  const option = (v: boolean, name: string, body: ReactNode) => <button type="button" className="version" role="radio" aria-checked={mine === v} onClick={() => setMine(v)}><b>{soft(name)}</b><span>{body}</span></button>;
   return <Panel open kind="group-window conflict" title={title} onClose={() => {}} foot={<Main onClick={() => onChoose(mine)}>{c.theirs || mine ? tr('Keep this version', 'Оставить эту версию') : tr('Delete', 'Удалить')}</Main>}>
     <div className="versions" role="radiogroup" aria-label={title}>{option(true, tr('Your version', 'Ваша версия'), show(c.mine))}
       {c.theirs ? option(false, tr(`${who}’s version`, `Версия: ${who}`), show(c.theirs)) : option(false, tr('Leave it deleted', 'Оставить удалённым'), null)}</div></Panel>;
@@ -75,13 +91,13 @@ export function MoveInGroup({group, deck, onClose, onDone}: {group: string; deck
   const now = l.data?.folders.find((f) => f.decks.includes(deck))?.id ?? null;
   const [v, setV] = useState<string | null>(null);
   useEffect(() => { if (l.data) setV(now); }, [l.data]);
-  const row = (id: string | null, name: string, icon?: number | string) => <label className="pick-row" key={id ?? ''}>{id && <FolderIcon icon={icon} />}<span className="grow"><b>{name}</b></span><input type="radio" name="folder" checked={v === id} onChange={() => setV(id)} /></label>;
+  const row = (id: string | null, name: string, icon?: number | string) => <label className="pick-row" key={id ?? ''}>{id && <FolderIcon icon={icon} />}<span className="grow"><b>{soft(name)}</b></span><input type="radio" name="folder" checked={v === id} onChange={() => setV(id)} /></label>;
   const save = async () => { if (v === now || await run(() => api(`/api/groups/${group}/decks/${deck}/folder`, 'PUT', {folder: v}))) onDone(); };
   return <Panel open title={tr('Move to folder', 'Переместить в папку')} onClose={onClose} foot={<Main disabled={!l.data} onClick={() => void save()}>{tr('Done', 'Готово')}</Main>}>
     {l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <div className="rows" role="radiogroup" aria-label={tr('Folder', 'Папка')}>{row(null, tr('No folder', 'Без папки'))}{l.data.folders.map((f) => row(f.id, f.name, f.icon))}</div>}</Panel>;
 }
 
-const named = (p: Place, many: boolean, group: string, cls: string) => (many ? `${isClass(p) ? cls : group} «${p.name}»` : isClass(p) ? cls : group);
+const named = (p: Place, many: boolean, group: string, cls: string) => (many ? `${isClass(p) ? cls : group} ${quoted(p.name)}` : isClass(p) ? cls : group);
 /** Lines of the menu "⋯" for something shown to groups by this person. */
 export function OwnerLines({kind, id, places, onClose, onDone}: {kind: 'deck' | 'quiz'; id: string; places: Place[]; onClose: () => void; onDone: () => void}) {
   const many = places.length > 1;

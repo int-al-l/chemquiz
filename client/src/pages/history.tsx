@@ -1,7 +1,7 @@
 import {QuizExplanation} from './quiz-explanation.tsx';
 import {ZoomPic} from '../zoom.tsx';
 import {useEffect, useState} from 'react';
-import {Link, Navigate, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
+import {Link, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import {includes, isRight} from '../../../shared/test.ts';
 import type {Choice} from '../../../shared/test.ts';
@@ -11,10 +11,11 @@ import {ruPlural, tr} from '../i18n.tsx';
 import {ChevronRight} from '../icons.ts';
 import {place} from '../live.ts';
 import {AnswerDetail} from './question-review.tsx';
-import {Failed, InfoButton, LessonNote, Main, Mark, Page, Second, Segments, Waiting, useLoad, useSession} from '../ui.tsx';
+import {Failed, InfoButton, LessonNote, Main, Mark, Page, Second, SignInFirst, Segments, Waiting, useLoad, useSession, soft} from '../ui.tsx';
 import {many} from './home.tsx';
 import {HostReport} from './host-history.tsx';
 import './history.css';
+import {Photo} from '../photo.tsx';
 
 const path = '/profile/games';
 const date = (at: number, options: Intl.DateTimeFormatOptions) => new Date(at).toLocaleString(tr('en-GB', 'ru-RU'), options);
@@ -30,7 +31,7 @@ export function HistoryPage() {
   const {id} = useParams();
   const [params, set] = useSearchParams();
   const hosted = params.get('host') === '1';
-  if (!user) return <Navigate to="/" replace />;
+  if (!user) return <SignInFirst title={tr('Game history', 'История игр')} back="/">{tr('Sign in to see your games', 'Войдите, чтобы видеть свои игры')}</SignInFirst>;
   if (id) return hosted ? <Hosted key={id} id={id} /> : <Review key={id} id={id} />;
   return <HistoryList key={Number(hosted)} hosted={hosted} change={v => set(v ? {host: '1'} : {}, {replace: true})} />;
 }
@@ -56,21 +57,21 @@ function HistoryList({hosted, change}: {hosted: boolean; change: (v: number) => 
     if (!months.has(month)) months.set(month, []);
     months.get(month)!.push(game);
   }
-  return <Page className="archive" title={tr('Game history', 'История игр')} back="/profile">
+  return <Page className="archive games-page" title={tr('Game history', 'История игр')} back="/profile">
     <Segments label={tr('Role', 'Роль')} value={Number(hosted)}
       options={[[0, tr('As player', 'Как игрок')], [1, tr('As host', 'Как ведущий')]]} onChange={change} />
     {error ? <Failed error={error} again={again} /> : !data ? <Waiting slow={slow} /> : <>
-      <div><h2>{hosted ? tr('Hosted games', 'Проведённые игры') : tr('Games played', 'Сыгранные игры')}</h2>
+      {data.items.length > 0 && <div><h2>{hosted ? tr('Hosted games', 'Проведённые игры') : tr('Games played', 'Сыгранные игры')}</h2>
         <p className="note">{many(data.items.length, 'game')} · {hosted
           ? many(data.items.reduce((sum, item) => sum + item.players, 0), 'player') : many(data.wins, 'win')}</p>
-      </div>
+      </div>}
+      {!data.items.length && <div className="center"><h2>{tr('No games yet', 'Пока нет игр')}</h2><Main to={hosted ? '/host' : '/multiplayer'}>{hosted ? tr('Host a game', 'Провести игру') : tr('Multiplayer', 'Мультиплейер')}</Main></div>}
       {[...months].map(([month, games]) => <section key={month}>
         <h3>{month}</h3>
         <div className="archive-list">{games.map(g => {
           const content = <>
             {!hosted && <b className={g.place === 1 ? 'rank first' : 'rank'}>{g.place ? place(g.place) : '–'}</b>}
-            <span className="grow"><b>{title(g)}</b><small>{time(g.at)} · {many(g.players, 'player')}</small>
-              <small>{hosted && g.total ? questions(g.total) : g.total && g.right !== null ? score(g.right, g.total) : tr('Results only', 'Сохранились только итоги')}</small>
+            <span className="grow"><b>{soft(title(g))}</b><small>{time(g.at)} · {many(g.players, 'player')} · {hosted && g.total ? questions(g.total) : g.total && g.right !== null ? score(g.right, g.total) : tr('results only', 'сохранились только итоги')}</small>
             </span>
           </>;
           return g.total ? <Link key={g.id} to={path + '/' + g.id + suffix}>{content}<Icon data={ChevronRight} /></Link> : <div key={g.id}>{content}</div>;
@@ -112,7 +113,7 @@ function Review({id}: {id: string}) {
   }
   const percent = Math.round(100 * right / total);
   return <Page className="archive" title={heading} back={path}>
-    <div><h2>{title(data)}</h2><p className="note">{time(data.at)} · {data.place && place(data.place)} {tr('of', 'место из')} {data.players}</p></div>
+    <div><h2>{soft(title(data))}</h2><p className="note">{time(data.at)} · {data.place && place(data.place)} {tr('of', 'место из')} {data.players}</p></div>
     <div><h2 className="row">{score(right, total)}<span>{percent}%</span></h2>
       <div className="archive-bar"><div style={{width: percent + '%'}} /></div></div>
     <Segments label={heading} value={errors ? 1 : 0} options={[[0, tr('All questions', 'Все вопросы')], [1, tr('Mistakes', 'Ошибки') + ' · ' + (total - right)]]}
@@ -123,8 +124,8 @@ function Review({id}: {id: string}) {
         const texts = (c: Choice) => q.options.flatMap((o, n) => (includes(c, n) ? [o.text ?? o.card?.name ?? photoN(n)] : [])).join(', ');
         const photo = q.prompt.image ?? q.options.find((_, n) => includes(q.correct, n))?.image;
         return <button key={i} onClick={() => open(i)}>
-          <small>{i + 1}</small>{photo && <img loading="lazy" src={photo} alt="" />}
-          <span className="grow"><b>{(q.kind === 'test' || !q.prompt.image) && q.prompt.text || texts(q.correct)}</b>
+          <small>{i + 1}</small>{photo && <Photo loading="lazy" src={photo} />}
+          <span className="grow"><b>{soft((q.kind === 'test' || !q.prompt.image) && q.prompt.text || texts(q.correct))}</b>
             {!ok && <small className="error">{choice === null ? skipped() : yourAnswer() + ' · ' + texts(choice)}</small>}
           </span>
           <span className={ok ? 'tick' : 'error'} role="img" aria-label={ok ? tr('Correct', 'Верно') : tr('Incorrect', 'Неверно')}><Mark ok={ok} /></span>
@@ -139,11 +140,11 @@ function Question({q, choice}: {q: SavedQuestion; choice: Choice | null}) {
   const info = selected === null ? undefined : q.options[selected].card;
   const answer = Array.isArray(q.correct) ? undefined : q.options[q.correct].card;
   return <>
-    <b className="t">{q.prompt.text ?? (q.kind === 'test' ? '' : tr('What is shown in the photo?', 'Что изображено на фото?'))}</b>
+    <b className="t">{soft(q.prompt.text ?? (q.kind === 'test' ? '' : tr('What is shown in the photo?', 'Что изображено на фото?')))}</b>
     {q.prompt.image && <ZoomPic src={q.prompt.image} />}
     <div className="opts">{q.options.map(({text, image, card}, i) => {
       const ok = includes(q.correct, i), chosen = includes(choice, i);
-      const label = ok ? chosen ? tr('Your answer · Correct', 'Ваш ответ · Верно') : tr('Correct answer', 'Правильный ответ') : chosen ? yourAnswer() : '';
+      const label = ok ? chosen ? tr('Your answer · Correct', 'Ваш ответ · Верно') : tr('Correct answer', 'Верный ответ') : chosen ? yourAnswer() : '';
       return <div key={i} className={'opt ' + (ok ? 'ok' : chosen ? 'no' : '')}>
         {image && <ZoomPic src={image} alt={card?.name} />}
         <span className="grow">{label && <small>{label}</small>}{text ?? card?.name ?? photoN(i)}</span>

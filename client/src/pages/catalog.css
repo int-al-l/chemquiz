@@ -1,7 +1,9 @@
 /* Explore: sizes and colours come from the mock-up of 24.12.2026. */
-.cat-sort { position: relative; display: inline-flex; align-items: center; color: var(--link); flex: none; }
-.cat-sort select { appearance: none; height: 44px; padding: 0 24px 0 8px; border: 0; background: none; color: inherit; font: inherit; font-size: 16px; font-weight: 500; cursor: pointer; }
-.cat-sort .g-icon { position: absolute; right: 4px; pointer-events: none; }
+.cat-sort { position: relative; min-height: 44px; padding: 0 4px 0 8px; display: inline-flex; align-items: center; gap: 4px; color: var(--link); flex: none; }
+.cat-sort b { font-size: 16px; font-weight: 500; }
+.cat-sort select { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+.cat-sort:focus-within { outline: 2px solid #0a6ed1; outline-offset: -2px; border-radius: 8px; }
+.cat-sort:has(select:not(:focus-visible)):focus-within { outline: none; }
 .cat-ours { flex: none; align-self: flex-start; height: 44px; padding: 0 16px; border: 1px solid #ccc; border-radius: 10px; background: #fff; font-size: 16px; font-weight: 500; }
 .cat-ours[aria-pressed=true] { border-color: var(--sel); background: #fff5e6; }
 .explore-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -11,20 +13,20 @@
 .cat-link { position: absolute; inset: 0; border-radius: inherit; }
 .cat-row > .grow { min-width: 0; }
 .cat-row > .grow, .cat-row > .saves, .cat-row > .deck-icon { pointer-events: none; }
-.cat-row .badge { pointer-events: auto; }
 .cat-row > .icon-btn { position: relative; z-index: 1; }
 .facts { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; min-height: 24px; overflow-wrap: anywhere; }
 .facts > span:first-child { min-width: 0; }
 .saves { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--soft); font-size: 14px; line-height: 20px; white-space: nowrap; }
 .facts > .saves { font-size: inherit; line-height: inherit; }
 /* Seen as 24 px, pressed as 44 px on a phone. */
-.badge { position: relative; z-index: 1; flex: none; display: inline-flex; padding: 0; border: 0; border-radius: 5px; background: none; font-weight: 400; cursor: pointer; }
+.badge { position: relative; z-index: 1; flex: none; display: inline-flex; padding: 0; border: 0; border-radius: 5px; background: none; font-weight: 400; }
+button.badge { cursor: pointer; }
 .badge .g-label { pointer-events: none; }
 .badge-text { margin: 0; font-size: 15px; line-height: 21px; }
 .g-popup .badge-text { padding: 12px 14px; }
 @media (max-width: 639px) {
-  .badge { height: 44px; margin: -10px 0; align-items: center; }
-  .facts:has(.badge) { row-gap: 10px; }
+  button.badge { height: 44px; margin: -10px 0; align-items: center; }
+  .facts:has(button.badge) { row-gap: 10px; }
   .badge-text { padding: 4px 20px 32px; font-size: 17px; line-height: 24px; }
 }
 @media (min-width: 640px) {

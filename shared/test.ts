@@ -40,7 +40,9 @@ export function problemOf(q: TestQuestion): Problem | null {
   if (right === texts.length) return 'all';
   return q.explanation.trim().length > TEXT.explanation || q.answers.some((a) => a.description.trim().length > TEXT.description) ? 'longMore' : null;
 }
-export const isReady = (name: string, questions: TestQuestion[]) => !!name.trim() && questions.length > 0 && questions.every((q) => !problemOf(q));
+export const finished = (questions: TestQuestion[]) => questions.filter((q) => !problemOf(q));
+/** One finished question is enough to play. The others are skipped in games, and only those who write the quiz see them. */
+export const isReady = (name: string, questions: TestQuestion[]) => !!name.trim() && questions.some((q) => !problemOf(q));
 
 /** Preserve the original order in previews and when playing the whole quiz. */
 export function sampleQuestions(questions: TestQuestion[], count?: number) {
@@ -59,6 +61,11 @@ export function dealInOrder(q: TestQuestion): TestDealt {
     options: list.map(({text, image}) => (q.photos ? {image} : {text})), multi: correct.length > 1,
     correct, explanation: q.explanation, descriptions: list.map((a) => a.description),
   };
+}
+/** The same question again: only the order of its options changes. */
+export function redeal(q: TestDealt): TestDealt {
+  const order = shuffle(q.options.map((_, i) => i));
+  return {...q, options: order.map((i) => q.options[i]), correct: q.correct.map((c) => order.indexOf(c)).sort((a, b) => a - b), descriptions: order.map((i) => q.descriptions[i])};
 }
 export const asked = ({kind, prompt, options, multi}: TestDealt): TestAsked => ({kind, prompt, options, multi});
 

@@ -5,9 +5,11 @@ import {useLocation, useNavigate, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import type {HostReview, Participant, SavedQuestion} from '../../../shared/history.ts';
 import {tr} from '../i18n.tsx';
-import {ChevronRight} from '../icons.ts';
-import {Avatar, InfoButton, Main, Mark, Page, Second, Segments} from '../ui.tsx';
+import {ChevronRight, FileArrowDown} from '../icons.ts';
+import {saveTable} from './group-parts.tsx';
+import {Avatar, IconButton, InfoButton, Main, Mark, Page, Second, Segments, useWide, soft} from '../ui.tsx';
 import {AnswerDetail} from './question-review.tsx';
+import {Photo} from '../photo.tsx';
 
 const ratio = (count: number, total: number) => tr(`${count} of ${total}`, `${count} из ${total}`);
 const percent = (count: number, total: number) => Math.round(100 * count / total) + '%';
@@ -25,7 +27,7 @@ function Accuracy({right, total, label}: {right: number; total: number; label: s
 export function HostReport({game, name, subtitle}: {game: HostReview; name: string; subtitle: string}) {
   const [params, set] = useSearchParams();
   const navigate = useNavigate();
-  const {state} = useLocation();
+  const {state} = useLocation(), wide = useWide();
   const {questions, roster} = game;
   const players = params.has('players');
   const i = Number(params.get('q')) - 1;
@@ -53,11 +55,13 @@ export function HostReport({game, name, subtitle}: {game: HostReview; name: stri
     </Page>;
   }
   const heading = tr('Hosted game', 'Проведённая игра');
+  const save = () => saveTable(`${name} ${new Date(game.at).toLocaleDateString('sv')}`, (x, ru) => x.gameRows(game, ru));
   const right = player ? playerScore(player, questions) : game.right!;
-  return <Page className="archive hosted" title={player?.name ?? heading} back={player ? back : '/profile/games?host=1'}>
+  return <Page className="archive hosted" title={player?.name ?? heading} back={player ? back : '/profile/games?host=1'}
+    right={!player && (wide ? <button type="button" className="link" onClick={save}><Icon data={FileArrowDown} size={18} />{tr('Download as a table', 'Скачать таблицу')}</button> : <IconButton label={tr('Download as a table', 'Скачать таблицу')} icon={FileArrowDown} onClick={save} />)}>
     <div><h2>{name}</h2><p className="note">{subtitle}</p></div>
     <Accuracy right={right} total={player ? total : total * roster.length}
-      label={player ? ratio(right, total) + tr(' correct', ' верно') : tr('Correct answers', 'Правильные ответы')} />
+      label={player ? ratio(right, total) + tr(' correct', ' верно') : tr('Correct answers', 'Верные ответы')} />
     {player ? <b>{tr('Player answers', 'Ответы игрока')}</b> :
       <Segments label={heading} value={players ? 1 : 0}
         options={[[0, tr('Questions', 'Вопросы') + ' · ' + total], [1, tr('Players', 'Игроки') + ' · ' + roster.length]]}
@@ -77,8 +81,8 @@ export function HostReport({game, name, subtitle}: {game: HostReview; name: stri
         const ok = isRight(question.correct, chosen);
         const count = player ? 0 : roster.filter(p => correct(p, index, questions)).length;
         return <button key={index} onClick={() => showQuestion(index)}>
-          <small>{index + 1}</small>{image && <img loading="lazy" src={image} alt="" />}
-          <span className="grow"><b>{question.prompt.image ? labels(question.correct) : question.prompt.text}</b>
+          <small>{index + 1}</small>{image && <Photo loading="lazy" src={image} />}
+          <span className="grow"><b>{soft(question.prompt.image ? labels(question.correct) : question.prompt.text)}</b>
             {player ? <small className={ok ? 'tick' : 'error'}>{ok ? tr('Correct', 'Верно') :
               option ? tr('Answer', 'Ответ') + ' · ' + option : skipped()}</small> :
               <span className="archive-bar"><span style={{width: percent(count, roster.length)}} /></span>}
@@ -111,7 +115,7 @@ function Responses({q, index, roster, showPlayer}: {
   return <>
     <div className="response-prompt">
       {q.prompt.image && <ZoomPic src={q.prompt.image} />}
-      <div className="grow"><b className="t">{q.prompt.text ?? tr('What is shown in the photo?', 'Что изображено на фото?')}</b>
+      <div className="grow"><b className="t">{soft(q.prompt.text ?? tr('What is shown in the photo?', 'Что изображено на фото?'))}</b>
         <p className="note"><b className="tick">{ratio(roster.filter(p => isRight(q.correct, p.choices[index])).length, roster.length)}</b> {tr('answered correctly', 'ответили верно')}</p>
       </div>
     </div>
@@ -119,8 +123,8 @@ function Responses({q, index, roster, showPlayer}: {
       {q.options.map(({text, image, card}, k) => <section key={k} className={includes(q.correct, k) ? 'response correct' : 'response'}>
         <div className="response-heading">
           {image && <ZoomPic src={image} alt={card?.name} />}
-          <b className="grow">{text ?? card?.name}</b>
-          {includes(q.correct, k) && <span className="mark" role="img" aria-label={tr('Correct answer', 'Правильный ответ')}><Mark ok /></span>}
+          <b className="grow">{soft(text ?? card?.name)}</b>
+          {includes(q.correct, k) && <span className="mark" role="img" aria-label={tr('Correct answer', 'Верный ответ')}><Mark ok /></span>}
           <b>{groups[k].length}</b>
           {card && (card.description || card.lesson || card.images.length > 0) &&
             <InfoButton label={tr('Description', 'Описание') + ' — ' + card.name} onClick={() => setSelected(k)} />}

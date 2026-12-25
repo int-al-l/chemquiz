@@ -3,10 +3,13 @@
   --navy: #102e56;
   --gold: #ffbe5c;
   --ice: #cde7ff;
-  --gap: clamp(14px, 2.5vw, 28px);
+  /* The host's screen is enlarged with `zoom`; there the units are made smaller by as much. */
+  --dvh: calc(1dvh / var(--z, 1)); --vw: calc(1vw / var(--z, 1));
+  zoom: var(--z, 1);
+  --gap: clamp(14px, calc(2.5 * var(--vw)), 28px);
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: calc(100 * var(--dvh));
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -22,7 +25,7 @@
 .stake-score { display: flex; align-items: center; gap: 16px; font-size: 20px; margin-left: auto; }
 .stake-stage {
   width: min(1080px, 100%);
-  padding: clamp(24px, 6dvh, 68px) var(--gap) calc(28px + env(safe-area-inset-bottom));
+  padding: clamp(24px, calc(6 * var(--dvh)), 68px) var(--gap) calc(28px + env(safe-area-inset-bottom));
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -30,7 +33,7 @@
   justify-content: center;
   align-self: center;
 }
-.stakes h2 { font-size: clamp(24px, 3.2vw, 34px); font-weight: 650; letter-spacing: -.025em; line-height: 1.18; text-wrap: balance; }
+.stakes h2 { font-size: clamp(24px, calc(3.2 * var(--vw)), 34px); font-weight: 650; letter-spacing: -.025em; line-height: 1.18; text-wrap: balance; }
 .stake-board { width: 100%; }
 .stake-heading, .stake-below { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .stake-heading { margin-bottom: var(--gap); }
@@ -40,21 +43,21 @@
 .stake-create { flex: none; width: min(100%, 248px); }
 .stake-grid {
   background: var(--navy);
-  padding: clamp(10px, 1.6vw, 18px);
+  padding: clamp(10px, calc(1.6 * var(--vw)), 18px);
   border-radius: 20px;
-  --gut: clamp(6px, .85vw, 10px);
+  --gut: clamp(6px, calc(.85 * var(--vw)), 10px);
   display: grid;
   gap: var(--gut);
   color: #fff;
 }
 .stake-grid section { display: grid; grid-template-columns: minmax(0, 2.1fr) repeat(5, minmax(0, 1fr)); gap: var(--gut); }
-.stake-grid h3 { margin: 0; padding-inline: 8px; display: flex; align-items: center; gap: 12px; font-size: clamp(16px, 1.95vw, 21px); font-weight: 550; line-height: 1.2; hyphens: auto; }
+.stake-grid h3 { margin: 0; padding-inline: 8px; display: flex; align-items: center; gap: 12px; font-size: clamp(16px, calc(1.95 * var(--vw)), 21px); font-weight: 550; line-height: 1.2; }
 .stake-grid h3 svg { color: var(--ice); flex-shrink: 0; }
 .stake-grid section:nth-child(2) h3 svg { color: #ffd393; }
 .stake-grid section:nth-child(3) h3 svg { color: #ffb6a5; }
 .stake-grid section:nth-child(4) h3 svg { color: #8deacb; }
 .stake-grid button {
-  min-height: clamp(60px, min(12dvh, 10vw), 112px);
+  min-height: clamp(60px, min(calc(12 * var(--dvh)), calc(10 * var(--vw))), 112px);
   background: #185ba4;
   color: #fff;
   border: 0;
@@ -63,7 +66,7 @@
   display: grid;
   place-items: center;
   padding: 0 0 3px;
-  font-size: clamp(22px, 3.1vw, 36px);
+  font-size: clamp(22px, calc(3.1 * var(--vw)), 36px);
   font-weight: 700;
   letter-spacing: -.03em;
   font-variant-numeric: tabular-nums;
@@ -71,6 +74,8 @@
   touch-action: manipulation;
 }
 .stake-grid button[data-used=true] { background: #0c2546; color: #88a6cc; box-shadow: none; }
+/* Somebody else picks: the board is only to look at. */
+.stake-grid button:disabled:not([data-used=true]) { background: #29476f; color: #b9cbe2; box-shadow: none; }
 .stake-grid button:focus-visible { outline: 3px solid white; }
 @media (hover: hover) {
   .stake-grid button:enabled:hover { background: var(--gold); color: var(--navy); box-shadow: inset 0 -4px 0 #ce8828; }
@@ -88,7 +93,7 @@
   line-height: 1.4;
 }
 .stake-kicker { color: var(--soft); font-size: 16px; }
-.stake-amount, .stake-amount .points { font-size: clamp(42px, 6.6vw, 60px); line-height: 1.15; letter-spacing: -.035em; font-weight: 700; }
+.stake-amount, .stake-amount .points { font-size: clamp(42px, calc(6.6 * var(--vw)), 60px); line-height: 1.15; letter-spacing: -.035em; font-weight: 700; }
 .stake-bid { width: 100%; padding: 22px 24px 10px; background: var(--navy); color: white; border-radius: 18px; }
 .stake-bid > b { color: var(--ice); font-size: 16px; font-weight: 500; }
 .stake-bid button { border: 0; background: transparent; padding: 0; min-height: 44px; touch-action: manipulation; }
@@ -107,19 +112,20 @@
 .stake-outcomes span:first-child b, .stakes .gain { color: var(--green); }
 .stake-outcomes span:last-child b, .stakes .loss { color: var(--red); }
 .stake-split { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: var(--gap); }
-.stake-split .asked { min-height: clamp(280px, 48dvh, 460px); padding: 24px; border-radius: 18px; }
+.stake-split .asked { min-height: clamp(280px, calc(48 * var(--dvh)), 460px); padding: 24px; border-radius: 18px; }
 .stake-split .asked:has(h1) { background: var(--navy); color: white; }
-.stake-split .asked h1 { font-size: clamp(18px, 2vw, 26px); line-height: 1.33; text-wrap: balance; }
-.stake-split .opt { min-height: clamp(64px, 10dvh, 100px); font-size: clamp(17px, 1.8vw, 21px); line-height: 1.3; }
+.stake-split .asked h1 { font-size: clamp(18px, calc(2 * var(--vw)), 26px); line-height: 1.33; text-wrap: balance; }
+.stake-split .opt { min-height: clamp(64px, calc(10 * var(--dvh)), 100px); font-size: clamp(17px, calc(1.8 * var(--vw)), 21px); line-height: 1.3; }
 .stake-split .opt:disabled { opacity: 1; color: var(--ink); }
+.stake-split .opts:has([data-mine=true]) .opt:not([data-mine=true]) { opacity: .5; }
 .stake-split .opt:disabled:hover { box-shadow: none; }
-.stake-split .question-review { font-size: clamp(16px, 1.8vw, 19px); }
-.stake-split .question-review .pic { max-height: 32dvh; }
+.stake-split .question-review { font-size: clamp(16px, calc(1.8 * var(--vw)), 19px); }
+.stake-split .question-review .pic { max-height: calc(32 * var(--dvh)); }
 .stake-seats { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .stake-seats > span { display: flex; align-items: center; gap: 6px; font-weight: 500; }
-.stake-qr { width: clamp(150px, 32dvh, 320px); line-height: 0; margin: 12px; }
+.stake-qr { width: clamp(150px, calc(32 * var(--dvh)), 320px); line-height: 0; margin: 12px; }
 .stake-rules { display: grid; gap: 14px; text-align: left; font-size: 16px; line-height: 1.5; }
-.stake-table { width: 100%; text-align: left; font-size: 16px; max-height: 40dvh; overflow-y: auto; }
+.stake-table { width: 100%; text-align: left; font-size: 16px; max-height: calc(40 * var(--dvh)); overflow-y: auto; }
 .stake-table li { padding: 10px; display: flex; align-items: center; gap: 10px; border-radius: 10px; }
 .stake-table li.mine { background: var(--orange-bg); }
 .stake-table li > span:first-child { min-width: 1.5em; color: var(--soft); }
@@ -143,14 +149,14 @@
   .stake-grid section { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .stake-grid h3 { grid-column: 1 / -1; gap: 8px; font-size: 16px; padding: 0 4px; }
   .stake-grid h3 svg { width: 24px; height: 24px; }
-  .stake-grid button { min-height: clamp(46px, 7.6dvh, 68px); font-size: clamp(18px, 5vw, 24px); border-radius: 8px; }
+  .stake-grid button { min-height: clamp(46px, calc(7.6 * var(--dvh)), 68px); font-size: clamp(18px, calc(5 * var(--vw)), 24px); border-radius: 8px; }
   .stake-compact { gap: 14px; }
   .stake-bid { padding: 16px 14px 6px; }
   .stake-bid .row { font-size: 14px; }
   .stake-stepper button { width: 44px; }
   .stake-split { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .stake-split .asked { padding: 16px; min-height: 118px; border-radius: 14px; }
-  .stake-split .asked:has(img) { min-height: clamp(160px, 32dvh, 320px); }
+  .stake-split .asked:has(img) { min-height: clamp(160px, calc(32 * var(--dvh)), 320px); }
   .stake-split .opt { min-height: 56px; padding: 10px; font-size: 16px; }
   .stake-split .question-review { order: 1; }
   .stake-split:has(.question-review) .stake-compact { display: contents; }
@@ -177,7 +183,7 @@
   .stake-below { margin-top: 10px; gap: 8px; }
   .stake-below p { font-size: 14px; }
   .stake-split { gap: 10px; }
-  .stake-split .asked:has(img) { min-height: 27dvh; }
+  .stake-split .asked:has(img) { min-height: calc(27 * var(--dvh)); }
   .stake-split .opts { gap: 6px; }
   .stake-split .opt { min-height: 48px; padding: 6px 8px; }
 }
@@ -193,14 +199,14 @@
   .stake-grid section { grid-template-columns: minmax(0, 2.45fr) repeat(5, minmax(0, 1fr)); }
   .stake-grid h3 { grid-column: auto; font-size: 15px; gap: 6px; padding: 0 2px; }
   .stake-grid h3 svg { width: 22px; height: 22px; }
-  .stake-grid button { min-height: clamp(44px, 12dvh, 60px); }
+  .stake-grid button { min-height: clamp(44px, calc(12 * var(--dvh)), 60px); }
   .stake-making { width: min(100%, 840px); display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px 20px; }
   .stake-making > * { justify-self: center; }
   .stake-bid { grid-area: 1 / 1 / 6; padding: 14px; }
   .stake-bid .stake-amount { font-size: 40px; }
   .stake-making .stake-kicker { align-self: end; }
   .stake-split:has(.asked) { grid-template-columns: 1fr 1.2fr; }
-  .stake-split .asked { min-height: 54dvh; padding: 12px; }
+  .stake-split .asked { min-height: calc(54 * var(--dvh)); padding: 12px; }
   .stake-split .opt { min-height: 46px; font-size: 15px; padding: 6px 10px; }
   .stake-split .opts { gap: 6px; }
 }

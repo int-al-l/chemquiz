@@ -43,7 +43,7 @@ export function CoverPicker({value, onChange}: {value: number | string; onChange
         if (file) void upload(file);
       }} />
       {error && <p role="alert" className="error">{error}</p>}
-      <Second disabled={busy} onClick={() => input.current?.click()}>{busy ? tr('Uploading…', 'Загрузка…') : tr('Upload a picture', 'Загрузить свою картинку')}</Second>
+      <Second disabled={busy} onClick={() => input.current?.click()}>{busy ? tr('Uploading…', 'Загрузка…') : tr('Upload a picture', 'Загрузить своё фото')}</Second>
     </Panel>}
   </>;
 }

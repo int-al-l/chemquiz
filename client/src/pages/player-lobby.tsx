@@ -70,7 +70,7 @@ export function PlayerLobby({s, exit}: {s: Live; exit: ReactNode}) {
             {done && <span className={`round big ${ok ? 'green' : 'red'}`}><Icon data={ok ? Check : Xmark} size={30} /></span>}
           </div>
           <div role="status">
-            <h1>{done ? (ok ? t('Correct!', 'Верно!') : t('Correct answer', 'Правильный ответ')) : question}</h1>
+            <h1>{done ? (ok ? t('Correct!', 'Верно!') : t('Correct answer', 'Верный ответ')) : question}</h1>
             {done && !ok && <b className="t">{choices[quiz.correct]}</b>}
           </div>
         </div>

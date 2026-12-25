@@ -1,8 +1,9 @@
 // Groups and classes: people, roles, materials, and the progress of a class.
 import {randomBytes, randomInt} from 'node:crypto';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
-import {MAX_TEST_QUESTIONS, isReady, problemOf} from '../shared/test.ts';
+import {MAX_TEST_QUESTIONS, finished, isReady} from '../shared/test.ts';
 import type {TestQuestion} from '../shared/test.ts';
+import {byName} from '../shared/quiz.ts';
 import type {Access, Group, Role} from './access.ts';
 import type {DB} from './db.ts';
 import {beginHistory} from './deckSync.ts';
@@ -10,6 +11,7 @@ import type {Brief, folderStore} from './folders.ts';
 import {LEARNED_DAYS} from './srs.ts';
 import type {User} from './study.ts';
 
+interface Done {deck: string; n: number; working: number}
 type Item = 'deck' | 'quiz' | 'folder';
 const TABLE = {deck: 'decks', quiz: 'tests', folder: 'folders'} as const;
 /** Without letters and digits that look alike. */
@@ -25,7 +27,7 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
 }) {
   const row = db.prepare('SELECT * FROM groups WHERE id = ?');
   const people = db.prepare(`SELECT u.id, u.name, u.avatar, m.role FROM group_members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?
-    ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END, u.name COLLATE NOCASE, u.id`);
+    ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END, by_name(u.name), u.id`);
   type Person = {id: number; name: string; avatar: number; role: Role};
   /** In a class only students are counted, in a group everybody. */
   const size = (g: Group) => (db.prepare(`SELECT COUNT(*) n FROM group_members WHERE group_id = ? AND (? = 'group' OR role = 'member')`).get(g.id, g.kind) as {n: number}).n;
@@ -43,6 +45,11 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
   const withCode = <T>(f: (code: string) => T): T => {
     for (let i = 0; ; i++) try { return f(newCode()); } catch (e) { if (i > 5 || !String((e as {code?: string}).code).startsWith('SQLITE_CONSTRAINT')) throw e; }
   };
+
+  const DECKS = `SELECT id FROM decks WHERE group_id = @g AND deleted = 0 UNION SELECT d.id FROM group_shares s JOIN decks d ON d.id = s.item_id WHERE s.group_id = @g AND s.kind = 'deck' AND s.removed_at IS NULL AND d.deleted = 0`;
+  const QUIZZES = `SELECT id FROM tests WHERE group_id = @g AND deleted = 0 UNION SELECT t.id FROM group_shares s JOIN tests t ON t.id = s.item_id WHERE s.group_id = @g AND s.kind = 'quiz' AND s.removed_at IS NULL AND t.deleted = 0`;
+  /** Learned cards, and those a person has begun and does not know yet: it takes weeks to learn a card, and the teacher sees the work before that. */
+  const learned = db.prepare(`SELECT c.deck_id deck, SUM(p.interval >= ${LEARNED_DAYS}) n, SUM(p.interval < ${LEARNED_DAYS}) working FROM progress p JOIN cards c ON c.id = p.card_id WHERE p.user_id = @u AND c.deleted_at IS NULL AND c.deck_id IN (${DECKS}) GROUP BY c.deck_id`);
 
   app.get('/api/groups', (req, reply) => {
     const u = need(req, reply); if (!u) return;
@@ -89,12 +96,15 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
     const a = inside(req, reply); if (!a) return;
     const {u, g, role} = a, edit = role !== 'member', ru = req.headers['x-lang'] === 'ru';
     const authors = new Map((db.prepare(`SELECT d.id, w.name FROM group_shares s JOIN decks d ON d.id = s.item_id JOIN users w ON w.id = d.owner_id WHERE s.group_id = ? AND s.kind = 'deck'`).all(g.id) as {id: string; name: string}[]).map((r) => [r.id, r.name]));
-    const decks = (db.prepare(`SELECT id, name FROM decks WHERE group_id = @g AND deleted = 0 UNION SELECT d.id, d.name FROM group_shares s JOIN decks d ON d.id = s.item_id
-      WHERE s.group_id = @g AND s.kind = 'deck' AND s.removed_at IS NULL AND d.deleted = 0 ORDER BY 2 COLLATE NOCASE, 1`).all({g: g.id}) as {id: string}[]).map(({id}) => ({...brief(id, ru), by: authors.get(id)}));
-    const list = (db.prepare('SELECT * FROM folders WHERE group_id = ? AND deleted = 0 ORDER BY name COLLATE NOCASE, id').all(g.id) as Parameters<typeof folders.decks>[0][]).map((f) => ({id: f.id, name: f.name, icon: f.icon, decks: folders.decks(f, u)}));
+    // What this person has done with the materials: the teacher sees the same in Progress.
+    const mine = new Map((learned.all({u: u.id, g: g.id}) as Done[]).map((r) => [r.deck, r]));
+    const best = db.prepare('SELECT correct AS "right", total FROM quiz_results WHERE user_id = ? AND test_id = ?');
+    const decks = (db.prepare(`SELECT id FROM (SELECT id, name FROM decks WHERE group_id = @g AND deleted = 0 UNION SELECT d.id, d.name FROM group_shares s JOIN decks d ON d.id = s.item_id
+      WHERE s.group_id = @g AND s.kind = 'deck' AND s.removed_at IS NULL AND d.deleted = 0) ORDER BY by_name(name), id`).all({g: g.id}) as {id: string}[]).map(({id}) => ({...brief(id, ru), by: authors.get(id), known: mine.get(id)?.n ?? 0, working: mine.get(id)?.working ?? 0}));
+    const list = (db.prepare('SELECT * FROM folders WHERE group_id = ? AND deleted = 0 ORDER BY by_name(name), id').all(g.id) as Parameters<typeof folders.decks>[0][]).map((f) => ({id: f.id, name: f.name, icon: f.icon, decks: folders.decks(f, u)}));
     const quizzes = (db.prepare(`SELECT t.id, t.name, t.total, t.good, t.ready, t.group_id, t.owner_id, w.name who FROM tests t LEFT JOIN users w ON w.id = t.owner_id WHERE t.deleted = 0 AND (t.group_id = @g
-      OR t.id IN (SELECT item_id FROM group_shares WHERE group_id = @g AND kind = 'quiz' AND removed_at IS NULL)) ORDER BY t.name COLLATE NOCASE, t.id`).all({g: g.id}) as {id: string; name: string; total: number; good: number; ready: number; group_id: string | null; who: string | null}[])
-      .map((t) => ({id: t.id, name: t.name, total: t.group_id && !edit ? t.good : t.total, ready: t.group_id ? t.good > 0 : !!t.ready, by: t.group_id ? undefined : t.who}));
+      OR t.id IN (SELECT item_id FROM group_shares WHERE group_id = @g AND kind = 'quiz' AND removed_at IS NULL)) ORDER BY by_name(t.name), t.id`).all({g: g.id}) as {id: string; name: string; total: number; good: number; ready: number; group_id: string | null; owner_id: number | null; who: string | null}[])
+      .map((t) => ({id: t.id, name: t.name, total: (t.group_id ? edit : t.owner_id === u.id) ? t.total : t.good, ready: !!t.ready, by: t.group_id ? undefined : t.who, ...(g.kind === 'class' && role === 'member' && {best: best.get(u.id, t.id) as {right: number; total: number} | undefined})}));
     reply.send({id: g.id, name: g.name, kind: g.kind, role, people: size(g), ...(edit && {invite: g.code, joinRole: g.join_role}), folders: list, decks, quizzes,
       members: (people.all(g.id) as Person[]).map((p) => ({...p, you: p.id === u.id}))});
   });
@@ -210,7 +220,7 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
           db.prepare('DELETE FROM folder_decks WHERE deck_id = ? AND folder_id IN (SELECT f.id FROM folders f JOIN group_shares s ON s.group_id = f.group_id WHERE s.kind = ? AND s.item_id = ? AND s.group_id != ?)').run(x.id, 'deck', x.id, g.id);
         } else {
           const questions = (JSON.parse(x.questions!) as TestQuestion[]).slice(0, MAX_TEST_QUESTIONS).map((q) => ({...q, v: 1, by: u.id}));
-          db.prepare('UPDATE tests SET questions = ?, good = ?, ready = ? WHERE id = ?').run(JSON.stringify(questions), questions.filter((q) => !problemOf(q)).length, isReady(x.name, questions) ? 1 : 0, x.id);
+          db.prepare('UPDATE tests SET questions = ?, good = ?, ready = ? WHERE id = ?').run(JSON.stringify(questions), finished(questions).length, isReady(x.name, questions) ? 1 : 0, x.id);
         }
         // It is no longer the author's, so other groups that were shown it do not see it.
         db.prepare('DELETE FROM group_shares WHERE kind = ? AND item_id = ?').run(b.kind, x.id);
@@ -221,7 +231,7 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
     reply.send({ok: true});
   });
   const here = (g: Group, k: Item, id: string, deleted: 0 | 1 = 0) => db.prepare(`SELECT * FROM ${TABLE[k]} WHERE id = ? AND group_id = ? AND deleted = ?`).get(id, g.id, deleted) as {id: string} | undefined;
-  const kinds = (req: FastifyRequest, reply: FastifyReply): Item | null => { const k = params(req).kind as Item; if (k in TABLE) return k; reply.code(404).send({error: 'Not found'}); return null; };
+  const kinds = (req: FastifyRequest, reply: FastifyReply): Item | null => { const k = params(req).kind as Item; if (Object.hasOwn(TABLE, k)) return k; reply.code(404).send({error: 'Not found'}); return null; };
   /** Takes a shown thing away, or deletes what belongs to the group. It can be brought back for a while. */
   app.delete('/api/groups/:id/items/:kind/:item', (req, reply) => {
     const a = inside(req, reply); if (!a) return;
@@ -275,27 +285,29 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
     if (a.g.kind !== 'class') { reply.code(404).send({error: 'Not found'}); return null; }
     return a;
   };
-  const DECKS = `SELECT id FROM decks WHERE group_id = @g AND deleted = 0 UNION SELECT d.id FROM group_shares s JOIN decks d ON d.id = s.item_id WHERE s.group_id = @g AND s.kind = 'deck' AND s.removed_at IS NULL AND d.deleted = 0`;
-  const QUIZZES = `SELECT id FROM tests WHERE group_id = @g AND deleted = 0 UNION SELECT t.id FROM group_shares s JOIN tests t ON t.id = s.item_id WHERE s.group_id = @g AND s.kind = 'quiz' AND s.removed_at IS NULL AND t.deleted = 0`;
-  const learned = db.prepare(`SELECT c.deck_id deck, COUNT(*) n FROM progress p JOIN cards c ON c.id = p.card_id WHERE p.user_id = @u AND p.interval >= ${LEARNED_DAYS} AND c.deleted_at IS NULL AND c.deck_id IN (${DECKS}) GROUP BY c.deck_id`);
   const active = db.prepare(`SELECT MAX(at) at FROM (SELECT MAX(r.at) at FROM reviews r JOIN cards c ON c.id = r.card_id WHERE r.user_id = @u AND c.deck_id IN (${DECKS})
     UNION ALL SELECT MAX(last_at) FROM quiz_results WHERE user_id = @u AND test_id IN (${QUIZZES}))`);
   const total = db.prepare(`SELECT COUNT(*) n FROM cards WHERE deleted_at IS NULL AND deck_id IN (${DECKS})`);
+  const quizCount = db.prepare(`SELECT COUNT(*) n FROM (${QUIZZES})`), passed = db.prepare(`SELECT COUNT(*) n FROM quiz_results WHERE user_id = @u AND test_id IN (${QUIZZES})`);
   app.get('/api/groups/:id/progress', (req, reply) => {
     const a = teacher(req, reply); if (!a) return;
     const students = (people.all(a.g.id) as Person[]).filter((p) => p.role === 'member');
-    reply.send({cards: (total.get({g: a.g.id}) as {n: number}).n, students: students.map(({id, name, avatar}) => ({id, name, avatar,
-      learned: (learned.all({u: id, g: a.g.id}) as {n: number}[]).reduce((n, r) => n + r.n, 0), last: (active.get({u: id, g: a.g.id}) as {at: number | null}).at}))});
+    reply.send({cards: (total.get({g: a.g.id}) as {n: number}).n, quizzes: (quizCount.get({g: a.g.id}) as {n: number}).n, students: students.map(({id, name, avatar}) => ({id, name, avatar,
+      ...(learned.all({u: id, g: a.g.id}) as Done[]).reduce((x, r) => ({learned: x.learned + r.n, working: x.working + r.working}), {learned: 0, working: 0}), passed: (passed.get({u: id, g: a.g.id}) as {n: number}).n, last: (active.get({u: id, g: a.g.id}) as {at: number | null}).at}))});
   });
+  /** One student, or all of them for a table. */
   app.get('/api/groups/:id/progress/:person', (req, reply) => {
     const a = teacher(req, reply); if (!a) return;
-    const id = Number(params(req).person), ru = req.headers['x-lang'] === 'ru';
-    const p = (people.all(a.g.id) as Person[]).find((x) => x.id === id && x.role === 'member');
-    if (!p) return reply.code(404).send({error: 'Person not found'});
-    const by = new Map((learned.all({u: id, g: a.g.id}) as {deck: string; n: number}[]).map((r) => [r.deck, r.n]));
-    const decks = (db.prepare(DECKS).all({g: a.g.id}) as {id: string}[]).map(({id: d}) => { const b = brief(d, ru); return {id: d, name: b.name, icon: b.icon, total: b.total, learned: by.get(d) ?? 0}; }).sort((x, y) => x.name.localeCompare(y.name));
-    const quizzes = (db.prepare(`SELECT t.id, t.name, r.correct AS "right", r.total FROM tests t LEFT JOIN quiz_results r ON r.test_id = t.id AND r.user_id = @u WHERE t.id IN (${QUIZZES}) ORDER BY t.name COLLATE NOCASE`).all({u: id, g: a.g.id}) as {id: string; name: string; right: number | null; total: number | null}[])
-      .map((t) => ({id: t.id, name: t.name, best: t.right === null ? null : {right: t.right, total: t.total}}));
-    reply.send({id: p.id, name: p.name, decks, quizzes});
+    const {person} = params(req), ru = req.headers['x-lang'] === 'ru', all = person === 'all';
+    const found = (people.all(a.g.id) as Person[]).filter((x) => x.role === 'member' && (all || x.id === Number(person)));
+    if (!found.length && !all) return reply.code(404).send({error: 'Person not found'});
+    const list = (db.prepare(DECKS).all({g: a.g.id}) as {id: string}[]).map(({id}) => { const b = brief(id, ru); return {id, name: b.name, icon: b.icon, total: b.total}; }).sort((x, y) => (byName(x.name) < byName(y.name) ? -1 : 1));
+    const results = db.prepare(`SELECT t.id, t.name, r.correct AS "right", r.total, COALESCE(k.n, 1) tries FROM tests t LEFT JOIN quiz_results r ON r.test_id = t.id AND r.user_id = @u LEFT JOIN quiz_tries k ON k.test_id = t.id AND k.user_id = @u WHERE t.id IN (${QUIZZES}) ORDER BY by_name(t.name)`);
+    const one = ({id, name}: Person) => {
+      const by = new Map((learned.all({u: id, g: a.g.id}) as Done[]).map((r) => [r.deck, r]));
+      return {id, name, decks: list.map((d) => ({...d, learned: by.get(d.id)?.n ?? 0, working: by.get(d.id)?.working ?? 0})),
+        quizzes: (results.all({u: id, g: a.g.id}) as {id: string; name: string; right: number | null; total: number | null; tries: number}[]).map((t) => ({id: t.id, name: t.name, best: t.right === null ? null : {right: t.right, total: t.total, tries: t.tries}}))};
+    };
+    reply.send(all ? found.map(one) : one(found[0]));
   });
 }

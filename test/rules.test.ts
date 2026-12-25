@@ -2,7 +2,7 @@ import {levelOf} from '../shared/level.ts';
 import {describe, expect, it} from 'vitest';
 import {dayOf, grade, preview} from '../server/srs.ts';
 import {points} from '../shared/points.ts';
-import {badName} from '../server/names.ts';
+import {badName, cleanName} from '../server/names.ts';
 import {safePath} from '../server/auth.ts';
 import {clampInt, makeQuestion, makeQuiz, playable} from '../shared/quiz.ts';
 import {parseRows, usable} from '../client/src/import.ts';
@@ -67,7 +67,7 @@ describe('import', () => {
   it.each([
     ['tabs', 'go\twent, gone\r\nsee\tsaw', [['go', 'went, gone'], ['see', 'saw']]],
     ['semicolons', 'a;b, c\n', [['a', 'b, c']]],
-    ['commas and quotes', '"a, ""x""","b\nc"\nd,e', [['a, "x"', 'b c'], ['d', 'e']]],
+    ['commas and quotes', '"a, ""x""","b\nc"\nd,e', [['a, "x"', 'b\nc'], ['d', 'e']]],
     ['a quote inside the text', '5" pipe\tshort "one"', [['5" pipe', 'short "one"']]],
     ['an open quote does not swallow the rest', '"a\tb\nc\td', [['"a', 'b'], ['c', 'd']]],
     ['empty lines and a lonely word', '\n\na\tb\n\nword', [['a', 'b'], ['word', '']]],
@@ -129,4 +129,20 @@ it('asks only selected cards and keeps the full deck for distractors', () => {
   const qs = makeQuiz([deck], 'mix', 10, ['c2']);
   expect(qs.map(q => q.cardId)).toEqual(['c2']);
   expect(qs[0].options.length).toBeGreaterThan(1);
+});
+
+it('shows names of players as they can be read by everyone', () => {
+  const c = (x: string) => cleanName(x, 15);
+  expect([c('  Аня   Б '), c('\u200b\u3164'), c('\u202eabc'), c('1\n2')]).toEqual(['Аня Б', '', 'abc', '1 2']);
+  expect(c('Z\u0337\u0321\u0322\u0347\u0325a')).toBe('Z\u0337\u0321a');
+  expect(c('👨‍👩‍👧 семья')).toBe('👨‍👩‍👧 семья');
+  expect(c('😀'.repeat(9))).toBe('😀'.repeat(7));
+});
+
+it('keeps to what the browsers of older phones understand', async () => {
+  const {readFileSync, readdirSync} = await import('node:fs'), dir = new URL('../client/src/', import.meta.url);
+  const files = readdirSync(dir, {recursive: true}).map(String).filter((f) => /\.tsx?$/.test(f) && !f.includes('sketch'));
+  // iOS 15: a lookbehind stops the whole site, and these functions stop the button that calls them.
+  const newer = /\(\?<[=!]|\.(with|toSorted|toReversed|toSpliced|groupBy)\(|structuredClone\(/;
+  expect(files.flatMap((f) => (newer.test(readFileSync(new URL(f, dir), 'utf8')) ? [f] : []))).toEqual([]);
 });

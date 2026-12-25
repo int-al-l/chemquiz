@@ -1,3 +1,4 @@
+import {copyText} from './copy.ts';
 import {tr} from './i18n.tsx';
 // Guides: tips over the real screens. The element in use stays where it is, lit through a dimmed screen in an orange frame;
 // in a window only the frame is drawn, as the window has its own dim. A guide lives while the person goes through it.
@@ -7,6 +8,8 @@ import {createPortal} from 'react-dom';
 import {useLocation} from 'react-router-dom';
 import {api} from './api.ts';
 import type {Me} from './api.ts';
+import {listExamples, testExamples} from './import-examples.ts';
+import type {Example} from './import-examples.ts';
 import {deckPrompt, quizPrompt} from './import-prompts.ts';
 import {Icon} from '@gravity-ui/uikit';
 import {Picture} from './icons.ts';
@@ -14,15 +17,15 @@ import {useSession, useWide} from './ui.tsx';
 
 export type Step =
   | 'a-decks' | 'a-save' | 'a-name' | 'a-add' | 'a-ready'
-  | 'imp-btn' | 'imp-1' | 'imp-files' | 'imp-2' | 'imp-3' | 'imp-4' | 'imp-wait' | 'imp-add'
-  | 'quiz-1' | 'quiz-files' | 'quiz-2' | 'quiz-3' | 'quiz-4'
+  | 'imp-btn' | 'imp-1' | 'imp-list' | 'imp-table' | 'imp-files' | 'imp-ai' | 'imp-wait' | 'imp-add'
+  | 'quiz-1' | 'quiz-text' | 'quiz-table' | 'quiz-files' | 'quiz-ai'
   | 'c-decks' | 'c-row'
   | 'lib-tabs' | 'lib-decks' | 'lib-explore' | 'lib-quizzes' | 'lib-shared'
   | 'how' | 'pick' | 'total' | 's-modal' | 's-all';
 /** A: the screen with no decks, C: decks but none in Study, save: the first Save of a deck, import: the first new deck. */
 export type Flow = 'A' | 'C' | 'save' | 'import';
 interface State {flow: Flow | null; step: Step | null; /** Steps started by an (i): no flags, and it stops after the last one. */ replay: Step[] | null; hidden: boolean; nonce: number}
-const IMPORT: Step[] = ['imp-btn', 'imp-1', 'imp-files', 'imp-2', 'imp-3', 'imp-4', 'imp-wait', 'imp-add'];
+const IMPORT: Step[] = ['imp-btn', 'imp-1', 'imp-list', 'imp-table', 'imp-files', 'imp-ai', 'imp-wait', 'imp-add'];
 /** The guides to Library, one for each tab. A tip about an empty Explore is left out. */
 export const libraryTips = (tab: 'decks' | 'tests', explore: boolean): Step[] => ['lib-tabs', ...(tab === 'decks' ? ['lib-decks', ...(explore ? ['lib-explore'] : [])] : ['lib-quizzes', ...(explore ? ['lib-shared'] : [])]) as Step[]];
 export const GENERAL: Step[] = ['how', 'pick', 'total', 's-modal', 's-all'];
@@ -56,7 +59,7 @@ export function useGot(step: Step, f: () => void) {
   useEffect(() => { g.on(step, () => ref.current()); return () => g.on(step, null); }, [step]);
 }
 
-const NEXT: Partial<Record<Step, Step | null>> = {'imp-1': 'imp-files', 'imp-files': 'imp-2', 'imp-2': 'imp-3', 'imp-3': 'imp-4', 'imp-4': 'imp-wait', 's-modal': 's-all'};
+const NEXT: Partial<Record<Step, Step | null>> = {'imp-1': 'imp-list', 'imp-list': 'imp-table', 'imp-table': 'imp-files', 'imp-files': 'imp-ai', 'imp-ai': 'imp-wait', 's-modal': 's-all'};
 const deckPath = /^\/d\/[^/]+$/, listPath = /^\/(decks(\/mine|\/explore)?|f\/[^/]+)$/;
 
 export function GuideProvider({children}: {children: ReactNode}) {
@@ -166,6 +169,8 @@ interface Tip {
   dialog?: string;
   /** One line beside a button. */
   inline?: boolean;
+  /** Light all elements found and not only the first: a row of buttons gets one frame around the buttons themselves. */
+  all?: boolean;
 }
 const Table = () => <table className="tip-table">
   <thead><tr><th>A · {tr('Name','Название')}</th><th>B · {tr('Description','Описание')}</th><th>C · {tr('Photo','Фото')}</th></tr></thead>
@@ -177,17 +182,22 @@ const Table = () => <table className="tip-table">
 /** What each column of a quiz table is for. */
 const QuizColumns = () => <table className="tip-table columns"><tbody>{[
   [tr('Question', 'Вопрос'), tr('text of the question', 'текст вопроса')],
-  [tr('Photo', 'Фото'), tr('in the cell or as a link, may be empty', 'в ячейке или ссылкой, можно оставить пустым')],
-  [tr('Explanation', 'Пояснение'), tr('shown after the answer, may be empty', 'видно после ответа, можно оставить пустым')],
+  [tr('Photo', 'Фото'), tr('in the cell or as a link, optional', 'в ячейке или ссылкой, по желанию')],
+  [tr('Explanation', 'Пояснение'), tr('shown after the answer, optional', 'видно после ответа, по желанию')],
   [tr('Answer 1 … 6', 'Вариант 1 … 6'), tr('from 2 to 6 answers, put * before every correct one', 'от 2 до 6 вариантов, * ставится перед каждым верным')],
 ].map(([a, b]) => <tr key={a}><th>{a}</th><td>{b}</td></tr>)}</tbody></table>;
+/** Small samples of a text, side by side. */
+const Examples = ({list}: {list: Example[]}) => <div className="tip-examples">{list.map(({name, text, look}) => { const [a, b] = look ? text.split(look) : [text];
+  return <figure key={name}><figcaption>{name}</figcaption><pre>{a}{look && <><mark>{look}</mark>{b}</>}</pre></figure>; })}</div>;
 /** What can be chosen as a file. */
 const FileKinds = ({rows}: {rows: [string, string][]}) => <table className="tip-table columns"><tbody>{rows.map(([a, b]) => <tr key={a}><th>{a}</th><td>{b}</td></tr>)}</tbody></table>;
-const tables = (): [string, string][] => [['.xlsx', tr('Excel, or a table saved in this format', 'Excel или таблица, сохранённая в этом формате')], ['.csv .tsv .txt', tr('a table as plain text', 'таблица в виде текста')]];
+const xlsx = (): [string, string] => ['.xlsx', tr('an Excel table with the photos in its cells', 'таблица Excel вместе с фото в ячейках')];
+const namesRow = () => tr('A row with column names is optional. With it, the columns can go in any order.', 'Строка с названиями столбцов необязательна. С ней столбцы могут идти в любом порядке.');
+const photoCells = () => tr('Copied rows lose the photos in their cells, so choose the file itself. A direct link to a photo works too.', 'При копировании строк фото из ячеек теряются, поэтому выбирайте сам файл. Вместо фото подойдёт и прямая ссылка на него.');
 /** The last tip of both import guides. */
 function AiHelp({prompt, check}: {prompt: (t: typeof tr) => string; check: string}) {
   const [state, setState] = useState<'' | 'copied' | 'failed'>('');
-  const copy = async () => { try { await navigator.clipboard.writeText(prompt(tr)); setState('copied'); } catch { setState('failed'); } };
+  const copy = async () => setState(await copyText(prompt(tr)) ? 'copied' : 'failed');
   return <><p>{tr('A prompt is a ready instruction for AI. It describes the table this window can read, so you don’t have to format anything yourself.', 'Промт — это готовая инструкция для ИИ. В нём описано, какую таблицу принимает это окно, поэтому оформлять её вручную не нужно.')}</p>
     <ol><li>{tr('Copy the prompt and send it to any AI chat.', 'Скопируйте промт и отправьте в любой чат с ИИ.')}</li><li>{tr('Tell it the topic or attach your notes. To have photos in the table, attach them to the prompt.', 'Напишите тему или приложите свой конспект. Чтобы в таблице были фото, приложите их к промту.')}</li><li>{check}</li></ol>
     <button type="button" className="guide-copy" onClick={() => void copy()}>{state === 'copied' ? tr('Copied', 'Скопировано') : tr('Copy prompt', 'Скопировать промт')}</button>
@@ -197,28 +207,28 @@ const imp = (n: number, text: string, body: ReactNode, target: string): Tip => (
 function tipOf(step: Step, wide: boolean): Tip | null {
   switch (step) {
     case 'a-decks': return {targets: wide ? [['.side-list .side-rows']] : undefined, text: tr("Create your own deck or pick one from Explore", "Создайте свою колоду или выберите готовую в каталоге"), skip: true};
-    case 'a-save': return {targets: [['[data-tour=save-deck]', '.deck-save:not([disabled])']], text: tr("Save the deck to study it", "Сохраните колоду для обучения"), skip: true, inline: true};
+    case 'a-save': return {targets: [['[data-tour=save-deck]', '.deck-save:not([disabled])']], text: location.pathname.startsWith('/f/') ? tr('Save the folder to study its decks', 'Сохраните папку, чтобы учить её колоды') : tr("Save the deck to study it", "Сохраните колоду для обучения"), skip: true, inline: true};
     case 'a-name': return {targets: [['.editor .deck-name']], text: tr("Name your deck", "Назовите колоду"), skip: true, btn: 'Got it'};
-    case 'imp-btn': return {targets: [['[data-tour=import]']], text: tr("Have a list in a spreadsheet? Import it to add many cards at once", "Уже есть таблица? Импортируйте её, чтобы добавить сразу много карточек"), skip: true, btn: 'Got it'};
-    case 'a-add': return {targets: [['.editor .adds']], text: tr("Add cards: one by one, from photos, from the library or import a list", "Добавьте карточки по одной, из фото, из каталога или импортируйте список"), skip: true};
+    case 'imp-btn': return {targets: [['[data-tour=import]']], text: tr("Have a spreadsheet or a list? Import it to add many cards at once", "Уже есть таблица или список? Импортируйте, чтобы добавить сразу много карточек"), skip: true, btn: 'Got it'};
+    case 'a-add': return {targets: [['.editor .adds .add']], all: true, text: tr("Add cards: one by one, from photos, from the library or import a list", "Добавьте карточки по одной, из фото, из каталога или импортируйте список"), skip: true};
     case 'a-ready': return {targets: [['.editor .save-top .main-btn', '.editor .save-bottom .main-btn']], text: tr("Tap Save when your deck is ready", "Когда колода будет готова, нажмите «Сохранить»"), skip: true, inline: true};
-    case 'imp-1': return imp(1, tr('Import adds many cards at once', 'Импорт добавляет сразу много карточек'), <p>{tr('It turns a ready list into cards: one row is one card. Paste rows from Excel, Google Sheets or Numbers here.', 'Он превращает готовый список в карточки: одна строка станет одной карточкой. Вставьте сюда строки из Excel, Google Таблиц или Numbers.')}</p>, '.import .paste');
-    case 'imp-files': return imp(2, tr('Files you can use', 'Какие файлы подойдут'), <><FileKinds rows={[...tables(), ['.apkg .colpkg', tr('an Anki deck, with its photos', 'колода Anki вместе с фото')]]} /><p>{tr('In Anki, choose File, then Export.', 'В Anki выберите «Файл», затем «Экспорт».')}</p><p>{tr('Quizlet has no file. On its website, open your set, choose Export, then Copy text, and paste the text here. Photos are not copied.', 'У Quizlet файла нет. На сайте откройте свой набор, выберите Export, затем Copy text и вставьте текст сюда. Фото не копируются.')}</p></>, '.import .line-btn');
-    case 'imp-2': return imp(3, tr('How to format your table', 'Как оформить таблицу'), <><p>{tr('Use two columns for name and description. For photos, add an optional third column. Leave it blank where there’s no photo.', 'Для названия и описания хватит двух столбцов. Если есть фото, добавьте столбец C. В строках без фото оставьте его пустым.')}</p><Table /><p>{tr('The first row with column names is optional. With it, the columns can go in any order.', 'Первая строка с названиями столбцов необязательна. С ней столбцы могут идти в любом порядке.')}</p></>, '.import .line-btn');
-    case 'imp-3': return imp(4, tr('Adding photos', 'Как добавить фото'), <><p>{tr('In Excel, insert photos right into the cells of the Photo column, save the table as .xlsx and choose that file here. Copied rows come without the photos in their cells.', 'В Excel вставьте фото прямо в ячейки столбца «Фото», сохраните таблицу как .xlsx и выберите этот файл здесь. При копировании строк фото из ячеек не переносятся.')}</p><p>{tr('A direct link to an image also works, in pasted rows too.', 'Подойдёт и прямая ссылка на изображение, в том числе во вставленных строках.')}</p></>, '.import .line-btn');
-    case 'imp-4': return imp(5, tr('No table? AI can make it', 'Нет таблицы? Её составит ИИ'), <AiHelp prompt={deckPrompt} check={tr('Choose the finished file here or paste the text from the chat. Check the cards: AI can make mistakes.', 'Выберите здесь готовый файл или вставьте текст из чата. Проверьте карточки: ИИ может ошибаться.')} />, '.import .line-btn');
-    case 'quiz-1': return imp(1, tr('Import adds many questions at once', 'Импорт добавляет сразу много вопросов'), <p>{tr('It turns a ready table into quiz questions: one row is one question. Paste rows from Excel, Google Sheets or Numbers here.', 'Он превращает готовую таблицу в вопросы квиза: одна строка станет одним вопросом. Вставьте сюда строки из Excel, Google Таблиц или Numbers.')}</p>, '.import .paste');
-    case 'quiz-files': return imp(2, tr('Files you can use', 'Какие файлы подойдут'), <><FileKinds rows={tables()} /><p>{tr('Import Anki files into a deck: a quiz can then be made from it.', 'Файлы Anki импортируйте в колоду: из неё потом можно сделать квиз.')}</p></>, '.import .line-btn');
-    case 'quiz-2': return imp(3, tr('How to format your table', 'Как оформить таблицу'), <><p>{tr('The columns go in this order:', 'Столбцы идут в таком порядке:')}</p><QuizColumns /><p>{tr('The first row with column names is optional. With it, the columns can go in any order.', 'Первая строка с названиями столбцов необязательна. С ней столбцы могут идти в любом порядке.')}</p></>, '.import .line-btn');
-    case 'quiz-3': return imp(4, tr('Adding photos', 'Как добавить фото'), <><p>{tr('In Excel, insert photos right into the cells of the Photo column, save the table as .xlsx and choose that file here. Copied rows come without the photos in their cells.', 'В Excel вставьте фото прямо в ячейки столбца «Фото», сохраните таблицу как .xlsx и выберите этот файл здесь. При копировании строк фото из ячеек не переносятся.')}</p><p>{tr('A direct link to an image also works, in pasted rows too.', 'Подойдёт и прямая ссылка на изображение, в том числе во вставленных строках.')}</p></>, '.import .line-btn');
-    case 'quiz-4': return imp(5, tr('No table? AI can make it', 'Нет таблицы? Её составит ИИ'), <AiHelp prompt={quizPrompt} check={tr('Choose the finished file here or paste the text from the chat. Check the questions: AI can make mistakes.', 'Выберите здесь готовый файл или вставьте текст из чата. Проверьте вопросы: ИИ может ошибаться.')} />, '.import .line-btn');
+    case 'imp-1': return imp(1, tr('Import adds many cards at once', 'Импорт добавляет сразу много карточек'), <p>{wide ? tr('Paste a list or a table here, or choose a file. The cards appear on the right: check them and add them to the deck.', 'Вставьте сюда список или таблицу либо выберите файл. Справа появятся карточки: проверьте их и добавьте в колоду.') : tr('Paste a list or a table here, or choose a file. The cards appear below: check them and add them to the deck.', 'Вставьте сюда список или таблицу либо выберите файл. Ниже появятся карточки: проверьте их и добавьте в колоду.')}</p>, '.import .paste');
+    case 'imp-list': return imp(2, tr('A list', 'Список'), <><p>{tr('A list from notes, Word or PDF is fine. It can look like any of these:', 'Подойдёт список из заметок, Word или PDF. Он может выглядеть так:')}</p><Examples list={listExamples(tr)} /></>, '.import .paste');
+    case 'imp-table': return imp(3, tr('A table', 'Таблица'), <><p>{tr('One row is one card. The Photo column may be left out.', 'Одна строка — одна карточка. Столбца «Фото» может не быть.')}</p><Table /><p>{namesRow()}</p></>, '.import .paste');
+    case 'imp-files': return imp(4, tr('Files', 'Файлы'), <><FileKinds rows={[['.docx', tr('a list or a table from Word, without photos', 'список или таблица из Word, без фото')], xlsx(), ['.csv .tsv .txt', tr('a table or a list as plain text', 'таблица или список в виде текста')], ['.apkg .colpkg', tr('an Anki deck with its photos: in Anki choose File, then Export', 'колода Anki вместе с фото: в Anki выберите «Файл», затем «Экспорт»')], ['Quizlet', tr('there is no file: on its website choose Export, then Copy text, and paste the text here', 'файла нет: на сайте выберите Export, затем Copy text и вставьте текст сюда')]]} /><p>{photoCells()}</p></>, '.import .line-btn');
+    case 'imp-ai': return imp(5, tr('Nothing ready? AI can make it', 'Готового списка нет? Его составит ИИ'), <AiHelp prompt={deckPrompt} check={tr('Choose the finished file here or paste the text from the chat. Check the cards: AI can make mistakes.', 'Выберите здесь готовый файл или вставьте текст из чата. Проверьте карточки: ИИ может ошибаться.')} />, '.import .line-btn');
+    case 'quiz-1': return imp(1, tr('Import adds many questions at once', 'Импорт добавляет сразу много вопросов'), <p>{wide ? tr('Paste the text of a test or a table here, or choose a file. The questions appear on the right: check them and add them to the quiz.', 'Вставьте сюда текст теста или таблицу либо выберите файл. Справа появятся вопросы: проверьте их и добавьте в квиз.') : tr('Paste the text of a test or a table here, or choose a file. The questions appear below: check them and add them to the quiz.', 'Вставьте сюда текст теста или таблицу либо выберите файл. Ниже появятся вопросы: проверьте их и добавьте в квиз.')}</p>, '.import .paste');
+    case 'quiz-text': return imp(2, tr('The text of a test', 'Текст теста'), <><p>{tr('A test from Word, PDF or an AI chat is fine. Correct answers can be marked in any of these ways:', 'Подойдёт тест из Word, PDF или чата с ИИ. Верные варианты можно отметить так:')}</p><Examples list={testExamples(tr)} /><p>{tr('No marks? Choose the right ones in this window.', 'Отметок нет? Выберите верные прямо в окне.')}</p></>, '.import .paste');
+    case 'quiz-table': return imp(3, tr('A table', 'Таблица'), <><p>{tr('One row is one question. The columns:', 'Одна строка — один вопрос. Столбцы:')}</p><QuizColumns /><p>{namesRow()}</p><p>{tr('Kahoot and Quizizz tables fit as they are.', 'Таблицы Kahoot и Quizizz подходят как есть.')}</p></>, '.import .paste');
+    case 'quiz-files': return imp(4, tr('Files', 'Файлы'), <><FileKinds rows={[['.docx', tr('a test or a table from Word: highlighted answers count, photos do not come', 'тест или таблица из Word: выделение учитывается, фото не переносятся')], xlsx(), ['.csv .tsv .txt', tr('a table or a test as plain text', 'таблица или тест в виде текста')], ['Anki', tr('import it into a deck, then make a quiz from the deck', 'импортируйте в колоду, а из неё сделайте квиз')]]} /><p>{photoCells()}</p></>, '.import .line-btn');
+    case 'quiz-ai': return imp(5, tr('Nothing ready? AI can make it', 'Готового теста нет? Его составит ИИ'), <AiHelp prompt={quizPrompt} check={tr('Choose the finished file here or paste the text from the chat. Check the questions: AI can make mistakes.', 'Выберите здесь готовый файл или вставьте текст из чата. Проверьте вопросы: ИИ может ошибаться.')} />, '.import .line-btn');
     case 'imp-wait': return null;
     case 'imp-add': return {targets: [['.import .panel-foot .main-btn']], text: tr("Check the rows and add them as cards", "Проверьте строки и добавьте карточки"), skip: true, dialog: '.import.panel'};
     case 'c-decks': return {targets: wide ? [['.side-list .side-rows']] : undefined, text: tr("Pick a deck to study", "Выберите колоду для обучения"), skip: true};
     case 'lib-tabs': return {targets: [['.kind-tabs']], text: tr('Decks and quizzes', 'Колоды и квизы'), body: <><p>{tr('Decks are cards you can study and play with.', 'Колоды — карточки, которые можно учить и по которым можно играть.')}</p><p>{tr('Quizzes are questions with ready answers to choose from, for games only.', 'Квизы — вопросы с готовыми вариантами ответа, только для игры.')}</p></>, skip: true};
-    case 'lib-decks': return {targets: [['[data-tour=mine-head]'], ['[data-tour=mine]']], text: tr('My decks', 'Мои колоды'), body: <p>{tr('Your own and saved decks are here. Make a new one by hand or import it from a table.', 'Здесь ваши и сохранённые колоды. Новую можно собрать вручную или импортировать из таблицы.')}</p>, skip: true};
+    case 'lib-decks': return {targets: [['[data-tour=mine-head]'], ['[data-tour=mine]']], text: tr('My decks', 'Мои колоды'), body: <p>{tr('Your own and saved decks are here. Make a new one by hand or import it from a table or a text.', 'Здесь ваши и сохранённые колоды. Новую можно собрать вручную или импортировать из таблицы или текста.')}</p>, skip: true};
     case 'lib-explore': return {targets: [['[data-tour=explore-head]'], ['[data-tour=explore]']], text: tr('Explore', 'Каталог'), body: <p>{tr('Ready decks are here. Save a deck to study it.', 'Здесь готовые колоды. Сохраните колоду, чтобы её учить.')}</p>, skip: true};
-    case 'lib-quizzes': return {targets: [['[data-tour=quizzes]']], text: tr('My quizzes', 'Мои квизы'), body: <p>{tr('Your own and saved quizzes are here. Start a new one from scratch, make it from decks or import it from a table.', 'Здесь ваши и сохранённые квизы. Новый можно создать с нуля, из колод или импортировать из таблицы.')}</p>, skip: true};
+    case 'lib-quizzes': return {targets: [['[data-tour=quizzes]']], text: tr('My quizzes', 'Мои квизы'), body: <p>{tr('Your own and saved quizzes are here. Start a new one from scratch, make it from decks or import it from a table or a text.', 'Здесь ваши и сохранённые квизы. Новый можно создать с нуля, из колод или импортировать из таблицы или текста.')}</p>, skip: true};
     case 'lib-shared': return {targets: [['[data-tour=shared-quizzes]']], text: tr('Explore', 'Каталог'), body: <p>{tr('Quizzes by other authors are here. Play them right away or save them.', 'Здесь квизы других авторов. В них можно играть сразу или сохранить себе.')}</p>, skip: true};
     case 'c-row': return {targets: [['[data-tour=pace-line]']], text: tr("Choose how many new cards a day go to Study", "Выберите число новых карточек в день"), skip: true};
     case 'how': return null;
@@ -236,7 +246,10 @@ function find(list: string[]): HTMLElement | null {
   for (const q of list) for (const el of document.querySelectorAll(q)) if (visible(el)) return el as HTMLElement;
   return null;
 }
+const findAll = (list: string[]): HTMLElement[] => { for (const q of list) { const els = ([...document.querySelectorAll(q)] as HTMLElement[]).filter(visible); if (els.length) return els; } return []; };
 const join = (a: Box, b: Box): Box => { const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return {x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y, r: 12}; };
+/** The frame with the same gap on every side; it and its glow stay on the screen. */
+const framed = (b: Box, p: number, W: number, H: number): Box => { const x = Math.max(8, b.x - p), y = Math.max(8, b.y - p); return {x, y, w: Math.min(W - 8, b.x + b.w + p) - x, h: Math.min(H - 8, b.y + b.h + p) - y, r: b.r + p}; };
 const cross = (a: Box, b: {x: number; y: number; w: number; h: number}) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const same = (a: Box[], b: Box[]) => a.length === b.length && a.every((x, i) => Math.abs(x.x - b[i].x) + Math.abs(x.y - b[i].y) + Math.abs(x.w - b[i].w) + Math.abs(x.h - b[i].h) < 1);
 
@@ -248,7 +261,10 @@ function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
   const tip = base && s.replay && !base.btn ? {...base, btn: (s.replay.at(-1) === step ? 'Got it' : 'Next') as Tip['btn']} : base;
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [win, setWin] = useState<Box | null>(null);
-  const [size, setSize] = useState({w: innerWidth, h: innerHeight});
+  // Everything is measured from this layer and not from the window: when a page is enlarged on a trackpad,
+  // Safari reports a smaller window and shifts it, while the layer and the page move together.
+  const root = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({w: 0, h: 0});
   const card = useRef<HTMLDivElement>(null);
   const [tipSize, setTipSize] = useState({w: 0, h: 0});
   const scrolled = useRef('');
@@ -263,15 +279,18 @@ function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const els = blocked() ? [] : targets.map(find).filter((x): x is HTMLElement => !!x);
+      const layer = root.current; if (!layer) return;
+      const o = layer.getBoundingClientRect(), W = layer.clientWidth, H = layer.clientHeight;
+      const els = blocked() ? [] : tip.all ? targets.flatMap(findAll) : targets.map(find).filter((x): x is HTMLElement => !!x);
       if (els[0] && scrolled.current !== `${step}${s.nonce}`) { scrolled.current = `${step}${s.nonce}`; els[0].scrollIntoView({block: 'nearest'}); }
-      let list: Box[] = els.map((el) => { const r = el.getBoundingClientRect(); const p = !wide && step.startsWith('lib-') ? 6 : 0; return {x: r.left - p, y: r.top - p, w: r.width + 2 * p, h: r.height + 2 * p, r: (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8) + p}; });
       // Several parts of one block are lit as one.
-      if (list.length > 1) list = [list.reduce(join)];
+      const parts = els.map((el): Box => { const r = el.getBoundingClientRect(); return {x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height, r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8}; });
+      const list = parts.length ? [framed(parts.length > 1 ? parts.reduce(join) : parts[0], parts.length > 1 || step.startsWith('lib-') ? 6 : 4, W, H)] : [];
       setBoxes((b) => (same(b, list) ? b : list));
       const d = tip.dialog ? document.querySelector(tip.dialog) : null, r = d && visible(d) ? d.getBoundingClientRect() : null;
-      setWin((w) => (r ? (w && same([w], [{x: r.left, y: r.top, w: r.width, h: r.height, r: 0}]) ? w : {x: r.left, y: r.top, w: r.width, h: r.height, r: 0}) : null));
-      setSize((z) => (z.w === innerWidth && z.h === innerHeight ? z : {w: innerWidth, h: innerHeight}));
+      const box = r && {x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height, r: 0};
+      setWin((w) => (box && w && same([w], [box]) ? w : box));
+      setSize((z) => (z.w === W && z.h === H ? z : {w: W, h: H}));
       if (card.current) { const c = card.current.getBoundingClientRect(); setTipSize((t) => (Math.abs(t.w - c.width) + Math.abs(t.h - c.height) < 1 ? t : {w: c.width, h: c.height})); }
     };
     tick();
@@ -282,18 +301,23 @@ function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !blocked()) hide(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [step]);
   if (step === 's-modal') return createPortal(<div className="guide-layer" data-page-guide><button type="button" className="guide-dim plain" aria-label={tr('Hide tip','Скрыть подсказку')} onClick={hide} />
     <section className="guide-modal" role="dialog" aria-modal="true" aria-label={tr('New cards per day','Новых карточек в день')}><h2>{tr("New cards per day", "Новых карточек в день")}</h2><p>{tr("You can change new cards per day for each deck in Library.", "В «Библиотеке» можно изменить число новых карточек в день для каждой колоды.")}</p><button type="button" className="guide-go wide" autoFocus onClick={g.got}>{tr("Got it", "Понятно")}</button></section></div>, document.body);
-  if (!tip || !boxes.length) return null;
+  if (!tip) return null;
+  if (!boxes.length || !size.w) return createPortal(<div ref={root} className="guide-layer" />, document.body);
   const dim = !tip.dialog;
   // The four tips of an import guide stand in one place, so that Next and Skip never move.
-  const field = tip.count ? document.querySelector('.import .paste')?.getBoundingClientRect() : undefined;
-  const pos: React.CSSProperties = !field ? place(boxes, win, tipSize, size, wide, !!tip.inline, tip.dialog === '.import.panel')
+  const paste = tip.count ? document.querySelector('.import .paste')?.getBoundingClientRect() : undefined, o = root.current?.getBoundingClientRect();
+  const field = paste && {left: paste.left - (o?.left ?? 0), bottom: paste.bottom - (o?.top ?? 0), width: paste.width};
+  // On a phone two buttons leave no room for the text beside them.
+  const inline = !!tip.inline && (wide || !tip.btn);
+  const pos: React.CSSProperties = !field ? place(boxes, win, tipSize, size, wide, inline, tip.dialog === '.import.panel')
     : wide ? {left: field.left + 12, bottom: size.h - field.bottom + 12, width: Math.max(360, field.width - 24)} : {left: 16, right: 16, bottom: 8};
-  const hole = (b: Box) => { const p = 0, x = b.x - p, y = b.y - p, w = b.w + 2 * p, h = b.h + 2 * p, r = Math.min(b.r, w / 2, h / 2); return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };
-  return createPortal(<div className="guide-layer" data-page-guide={!tip.dialog || undefined}>
-    {!dim && win && <svg className="guide-dim clear" width={size.w} height={size.h} aria-hidden="true"><path fillRule="evenodd" d={`M0 0H${size.w}V${size.h}H0Z${hole({...win, r: 16})}`} onClick={hide} /></svg>}
-    {dim && <svg className="guide-dim" width={size.w} height={size.h} aria-hidden="true"><path fillRule="evenodd" d={`M0 0H${size.w}V${size.h}H0Z${boxes.map(hole).join('')}`} onClick={hide} /></svg>}
+  const hole = ({x, y, w, h, r: R}: Box) => { const r = Math.min(R, w / 2, h / 2); return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };
+  const all = `M${-size.w} ${-size.h}H${2 * size.w}V${2 * size.h}H${-size.w}Z`;
+  return createPortal(<div ref={root} className="guide-layer" data-page-guide={!tip.dialog || undefined}>
+    {!dim && win && <svg className="guide-dim clear" aria-hidden="true"><path fillRule="evenodd" d={`${all}${hole({...win, r: 16})}`} onClick={hide} /></svg>}
+    {dim && <svg className="guide-dim" aria-hidden="true"><path fillRule="evenodd" d={`${all}${boxes.map(hole).join('')}`} onClick={hide} /></svg>}
     {boxes.map((b, i) => <div key={i} className="guide-ring" style={{left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: b.r}} />)}
-    <div ref={card} className={`guide-tip ${tip.inline ? 'inline' : ''}`} role="status" style={pos}>
+    <div ref={card} className={`guide-tip ${inline ? 'inline' : ''}`} role="status" style={pos}>
       <b>{tip.text}</b>{tip.body}
       <div className="guide-row">{tip.skip ? <button type="button" className="guide-skip" onClick={g.skip}>{tr("Skip", "Пропустить")}</button> : <span />}
         {(tip.btn || tip.count) && <span className="guide-end">{tip.count && <span className="guide-count">{tip.count}</span>}{tip.btn && <button type="button" className="guide-go" onClick={g.got}>{tip.btn === 'Next' ? tr('Next','Далее') : tr('Got it','Понятно')}</button>}</span>}</div>

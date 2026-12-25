@@ -9,10 +9,10 @@ import {Icon} from '@gravity-ui/uikit';
 import {ChevronLeft, ChevronRight} from '../icons.ts';
 import {api} from '../api.ts';
 import type {Card, FolderFull, FolderPace, Pace} from '../api.ts';
-import {DeckIcon, Failed, IconButton, InfoButton, Main, Panel, Second, Steps, TopBar, Waiting, cards, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {DeckIcon, Failed, IconButton, InfoButton, Main, Panel, Second, Steps, TopBar, Waiting, cards, useHush, useLoad, useSession, useWide, fmt, soft} from '../ui.tsx';
 
-const days = (n: number) => `${n} ${tr(n === 1 ? 'day' : 'days', ruPlural(n, 'день', 'дня', 'дней'))}`;
-const aDay = (n: number) => tr(`${n} new ${n === 1 ? 'card' : 'cards'} a day`, `Новых карточек в день · ${n}`);
+const days = (n: number) => `${fmt(n)}\u00a0${tr(n === 1 ? 'day' : 'days', ruPlural(n, 'день', 'дня', 'дней'))}`;
+const aDay = (n: number) => tr(`${n} new ${n === 1 ? 'card' : 'cards'} a day`, `Новых карточек в день: ${fmt(n)}`);
 
 // ---- How Study works, with the buttons to try
 const keys = () => [[tr('Again', 'Снова'), 'r1', tr('Forgot it. The card comes back today', 'Не вспомнили. Карточка вернётся сегодня')], [tr('Hard', 'Трудно'), 'r2', tr('Remembered with effort. A short break', 'Вспомнили с трудом. Короткий перерыв')], [tr('Good', 'Хорошо'), 'r3', tr('Remembered. A normal break', 'Вспомнили. Обычный перерыв')], [tr('Easy', 'Легко'), 'r4', tr('Remembered at once. A long break', 'Вспомнили сразу. Долгий перерыв')]] as const;
@@ -32,7 +32,7 @@ export function How({sample}: {sample: Card | null}) {
   return <><p>{tr('Study is a special deck. It is made every day from all the decks you are learning: new cards and cards you are about to forget.', 'Каждый день из ваших колод собирается подборка: новые карточки и те, которые пора повторить.')}</p>
     <div className="how"><div><p>{tr('After each card, choose how well you remembered it:', 'После каждой карточки оцените, насколько легко было вспомнить ответ.')}</p>
       <div className="keys">{keys().map(([t, c, note], k) => <div key={t}><button type="button" className={c} onClick={() => press(k)}>{t}</button><span>{note}</span></div>)}</div></div>
-      <div><div className="demo">{sample?.images[0] ? <ZoomPic src={sample.images[0]} /> : sample && <b className="demo-word">{sample.name}</b>}<strong aria-live="polite">{v === null ? tr('Try the buttons', 'Попробуйте нажать на кнопки') : back(v)}</strong></div>
+      <div><div className="demo">{sample?.images[0] ? <ZoomPic src={sample.images[0]} /> : sample && <b className="demo-word">{soft(sample.name)}</b>}<strong aria-live="polite">{v === null ? tr('Try the buttons', 'Попробуйте нажать на кнопки') : back(v)}</strong></div>
         <div className="track" aria-hidden="true"><i /><i style={{width: `${at(n)}%`}} />{ticks().map(([d, t]) => <span key={t} style={{left: `${at(d)}%`}}><b className={v !== null && d <= v ? 'on' : ''} />{t}</span>)}{v !== null && <span style={{left: `${at(v)}%`}}><b className="on now" /></span>}</div></div></div></>;
 }
 
@@ -66,7 +66,7 @@ export function Options({value, total, first, last, onChange}: {value: number; t
   const [custom, setCustom] = useState(value > 0 && !STD.includes(value));
   const seen = (n: number) => {
     const duration = days(Math.ceil(total / Math.max(1, n)));
-    return tr(`all ${total} seen in ${duration}`, `Все карточки за ${duration}`);
+    return tr(`all ${fmt(total)} seen in ${duration}`, `Все карточки за ${duration}`);
   };
   const zero = (t: ReactNode) => <button type="button" role="radio" className="zero" aria-checked={!custom && value === 0} onClick={() => { setCustom(false); onChange(0); }}>{t}</button>;
   return <div className="pace-opts" role="radiogroup" aria-label={tr('New cards per day', 'Новых карточек в день')}>{first && zero(first)}
@@ -126,10 +126,10 @@ export function PaceWindow({ask, what, onClose, onSave, onEach}: {ask: Ask; what
 }
 
 /** The line on the page of a deck or a folder. */
-export const PaceLine = ({text, onInfo, onChange}: {text: string; onInfo: () => void; onChange: () => void}) => <div className="pace-line" data-tour="pace-line"><span>{tr('New cards per day', 'Новых карточек в день')}</span><InfoButton label={tr('How Study works', 'Как устроено обучение')} onClick={onInfo} />
-  <button type="button" aria-label={tr(`New cards per day: ${text}. Change`, `Новых карточек в день · ${text}. Изменить`)} onClick={onChange}>{text}<Icon data={ChevronRight} size={18} /></button></div>;
-export const deckPaceText = (p: Pace) => (p.folder ? `${p.folder.name}, ${p.folder.n}` : p.n ? String(p.n) : tr('Not in Study', 'Не в обучении'));
-export const folderPaceText = (p: FolderPace, own: boolean) => (p.n ? String(p.n) : own || p.sum ? tr(`${p.sum}, by deck`, `${p.sum}, по колодам`) : tr('Not in Study', 'Не в обучении'));
+export const PaceLine = ({text, onInfo, onChange}: {text: string; onInfo: () => void; onChange: () => void}) => <div className="pace-line" data-tour="pace-line"><span>{tr('New per day', 'Новых в день')}</span><InfoButton label={tr('How Study works', 'Как устроено обучение')} onClick={onInfo} />
+  <button type="button" aria-label={tr(`New cards per day: ${text}. Change`, `Новых карточек в день: ${text}. Изменить`)} onClick={onChange}><span className="value">{text}</span><Icon data={ChevronRight} size={18} /></button></div>;
+export const deckPaceText = (p: Pace) => (p.folder ? tr(`${p.folder.n}, by folder`, `${p.folder.n}, по папке`) : p.n ? String(p.n) : tr('Not in Study', 'Вне обучения'));
+export const folderPaceText = (p: FolderPace, own: boolean) => (p.n ? String(p.n) : own || p.sum ? tr(`${p.sum}, by deck`, `${p.sum}, по колодам`) : tr('Not in Study', 'Вне обучения'));
 
 // ---- the decks of a saved folder one by one; everything is saved with the last one
 export function EachDeck() {
@@ -165,11 +165,11 @@ function Each({f, pace}: {f: FolderFull; pace: FolderPace}) {
     } catch (e) { setError((e as Error).message); setBusy(false); }
   };
   const all = pace.perDay - (pace.n || pace.sum) + v.reduce<number>((a, x) => a + (x ?? 0), 0);
-  const body = <><div className="each-deck"><DeckIcon icon={d.icon} size={64} /><span><b>{d.name}</b><small>{cards(d.total)}</small></span></div>
+  const body = <><div className="each-deck"><DeckIcon icon={d.icon} size={64} /><span><b>{soft(d.name)}</b><small>{cards(d.total)}</small></span></div>
     <Options key={d.id} value={n} total={d.total} last={<b>{tr('Not in Study', 'Вне обучения')}</b>} onChange={(x, e) => { put(x); setEmpty(!!e); }} /><Sum n={all} where="folder" />{error && <p className="error" role="alert">{error}</p>}</>;
   const nextBtn = <Main disabled={busy || empty || (end && !online)} onClick={() => void next()}>{end ? tr('Done', 'Готово') : tr(tr('Next','Далее'), 'Далее')}</Main>;
-  if (!wide) return <div className="page each"><TopBar /><div className="col"><header className="head"><IconButton className="back-button" label={tr('Back', 'Назад')} icon={ChevronLeft} onClick={prev} /><h1>{tr('New cards per day', 'Новых карточек в день')}</h1><span className="count">{i + 1} / {f.decks.length}</span></header><Steps i={i + 1} n={f.decks.length} /><main>{body}</main><div className="foot">{nextBtn}</div></div></div>;
-  return <div className="page frame each"><TopBar /><div className="split"><nav className="side-list" aria-label={f.name}><div className="head"><h1>{f.name}</h1></div>
-    <div className="side-rows">{f.decks.map((x, k) => <button type="button" key={x.id} disabled={busy} onClick={() => { if (k !== i) to(k); }} ref={k === i ? (el) => { el?.scrollIntoView({block: 'nearest'}); } : undefined} className={`side-deck ${k === i ? 'on' : ''}`} aria-current={k === i ? 'step' : undefined}><DeckIcon icon={x.icon} size={44} /><span className="grow"><b>{x.name}</b><small>{cards(x.total)}</small></span><em>{v[k] === null ? '' : v[k] || tr('Not in Study', 'Не в обучении')}</em></button>)}</div></nav>
-    <section className="pane"><header className="head"><h1>{tr('New cards per day', 'Новых карточек в день')}</h1><span className="count">{i + 1} / {f.decks.length}</span></header><Steps i={i + 1} n={f.decks.length} /><main>{body}<div className="foot two"><Second onClick={prev}>{tr('Back', 'Назад')}</Second>{nextBtn}</div></main></section></div></div>;
+  if (!wide) return <div className="page each"><TopBar /><div className="col"><header className="head"><IconButton className="back-button" label={tr('Back', 'Назад')} icon={ChevronLeft} onClick={prev} /><h1>{tr('New cards per day', 'Новых карточек в день')}</h1><span className="count">{`${i + 1} / ${f.decks.length}`}</span></header><Steps i={i + 1} n={f.decks.length} /><main>{body}</main><div className="foot">{nextBtn}</div></div></div>;
+  return <div className="page frame each"><TopBar /><div className="split"><nav className="side-list" aria-label={f.name}><div className="head"><h1>{soft(f.name)}</h1></div>
+    <div className="side-rows">{f.decks.map((x, k) => <button type="button" key={x.id} disabled={busy} onClick={() => { if (k !== i) to(k); }} ref={k === i ? (el) => { el?.scrollIntoView({block: 'nearest'}); } : undefined} className={`side-deck ${k === i ? 'on' : ''}`} aria-current={k === i ? 'step' : undefined}><DeckIcon icon={x.icon} size={44} /><span className="grow"><b>{soft(x.name)}</b><small>{cards(x.total)}</small></span><em>{v[k] === null ? '' : v[k] || tr('Not in Study', 'Вне обучения')}</em></button>)}</div></nav>
+    <section className="pane"><header className="head"><h1>{tr('New cards per day', 'Новых карточек в день')}</h1><span className="count">{`${i + 1} / ${f.decks.length}`}</span></header><Steps i={i + 1} n={f.decks.length} /><main>{body}<div className="foot two"><Second onClick={prev}>{tr('Back', 'Назад')}</Second>{nextBtn}</div></main></section></div></div>;
 }

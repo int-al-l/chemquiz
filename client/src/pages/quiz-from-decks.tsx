@@ -10,7 +10,7 @@ import {Check, ChevronRight, Layers} from '../icons.ts';
 import {api, newId} from '../api.ts';
 import type {DeckFull} from '../api.ts';
 import {currentLabels, tr, useI18n} from '../i18n.tsx';
-import {DeckIcon, Failed, Main, Panel, Pic, Pick, Segments, Waiting, cards, groupsOf, useDecks, useSession, useWide} from '../ui.tsx';
+import {DeckIcon, Failed, Main, Panel, Pic, Pick, Segments, Waiting, cards, groupsOf, useDecks, useSession, useWide, soft} from '../ui.tsx';
 
 const ALL = 9999, WAYS: AskWith[] = ['photo', 'description', 'name'];
 export function QuizFromDecks({start = [], onClose}: {start?: string[]; onClose: () => void}) {
@@ -61,7 +61,7 @@ export function QuizFromDecks({start = [], onClose}: {start?: string[]; onClose:
     <section><h3>{tr('Ask with', 'В вопросе')}</h3><Segments label={tr('Ask with', 'В вопросе')} value={by} options={[['photo', tr('Photo', 'Фото')], ['description', tr('Description', 'Описание')], ['name', tr('Name', 'Название')]]} onChange={setWay} /></section>
     <section><h3>{tr('Questions', 'Вопросы')}</h3><Segments key={max} label={tr('Questions', 'Вопросы')} value={!max || count >= max ? ALL : count} options={[...(max > 10 ? [[10, '10'] as [number, string]] : []), [ALL, tr('All', 'Все')]]} custom={{min: 1, max: Math.max(max, 1)}} onChange={setCount} /></section>
     {example ? <section><h3>{tr('Example', 'Пример')}</h3><div className="from-example">{example.image && <span className="pic-box"><Pic src={example.image} /></span>}
-      <div className="grow"><b>{example.text}</b><div className={example.photos ? 'photos' : ''}>{example.answers.map((a, i) => <span key={i} className={a.ok ? 'ok' : ''}>{example.photos ? <Pic src={a.image} /> : <span className="grow">{a.text}</span>}{a.ok && <Icon data={Check} size={16} />}</span>)}</div></div></div></section>
+      <div className="grow"><b>{soft(example.text)}</b><div className={example.photos ? 'photos' : ''}>{example.answers.map((a, i) => <span key={i} className={a.ok ? 'ok' : ''}>{example.photos ? <Pic src={a.image} /> : <span className="grow">{a.text}</span>}{a.ok && <Icon data={Check} size={16} />}</span>)}</div></div></div></section>
       : lists && chosen.length > 0 && <p className="note">{tr('No questions can be made from these cards', 'Из этих карточек вопросы не составить')}</p>}
   </div>;
   const foot = <>{error && <p className="error" role="alert">{error}{need.length > 0 && <button type="button" className="link" onClick={load}>{tr('Try again', 'Попробовать ещё раз')}</button>}</p>}

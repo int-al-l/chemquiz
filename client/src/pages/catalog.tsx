@@ -7,7 +7,8 @@ import {Bookmark, ChevronDown, SealCheck} from '../icons.ts';
 import {matches} from '../api.ts';
 import type {AllDecks, AllTests, DeckBrief, ExploreDeck, ExploreFolder, ExploreTest, Marks, QuizFolder} from '../api.ts';
 import {currentLabels, tr} from '../i18n.tsx';
-import {DeckIcon, FolderIcon, cards, decksN, loose, useWide} from '../ui.tsx';
+import {DeckIcon, FolderIcon, cards, decksN, loose, useWide, soft} from '../ui.tsx';
+import {useBackStep} from '../trail.ts';
 import './catalog.css';
 
 // ---- the order and the filter are the same for decks and quizzes and stay while the site is open
@@ -27,18 +28,22 @@ export type DeckItem = {f: ExploreFolder} | {d: ExploreDeck};
 export function exploreDecks(all: AllDecks, q: string, {sort, ours}: Choice): DeckItem[] {
   const folders = all.exploreFolders.filter((f) => !ours || f.ours);
   const decks = (q.trim() ? all.explore : loose({folders, decks: all.explore})).filter((d) => !ours || d.ours);
-  return arrange<DeckItem>([...folders.filter((f) => matches(f.name, q, f.otherName)).map((f) => ({f})), ...decks.filter((d) => matches(d.name, q, d.otherName)).map((d) => ({d}))], (x) => ('f' in x ? x.f : x.d), sort);
+  return arrange<DeckItem>([...folders.filter((f) => matches(f.name, q, f.otherName, f.author)).map((f) => ({f})), ...decks.filter((d) => matches(d.name, q, d.otherName, d.author)).map((d) => ({d}))], (x) => ('f' in x ? x.f : x.d), sort);
 }
 export type TestItem = {f: QuizFolder} | {x: ExploreTest};
 export function exploreTests(all: AllTests, q: string, {sort, ours}: Choice): TestItem[] {
   const folders = all.folders.filter((f) => !ours || f.ours), inside = new Set(q.trim() ? [] : folders.flatMap((f) => f.quizzes));
   const quizzes = all.explore.filter((x) => (!ours || x.ours) && !inside.has(x.id));
-  return arrange<TestItem>([...folders.filter((f) => matches(f.name, q)).map((f) => ({f})), ...quizzes.filter((x) => matches(x.name, q, x.folder)).map((x) => ({x}))], (x) => ('f' in x ? x.f : x.x), sort);
+  return arrange<TestItem>([...folders.filter((f) => matches(f.name, q)).map((f) => ({f})), ...quizzes.filter((x) => matches(x.name, q, x.folder, x.author)).map((x) => ({x}))], (x) => ('f' in x ? x.f : x.x), sort);
 }
 export function Sort() {
   const {sort} = useChoice();
-  return <span className="cat-sort"><select aria-label={tr('Sort', 'Сортировка')} value={sort} onChange={(e) => choose({sort: e.target.value as Choice['sort']})}>
-    <option value="popular">{tr('Popular', 'Популярные')}</option><option value="new">{tr('New', 'Новые')}</option></select><Icon data={ChevronDown} size={16} /></span>;
+  return <SortBy value={sort} options={[['popular', tr('Popular', 'Популярные')], ['new', tr('New', 'Новые')]]} onChange={(v) => choose({sort: v})} />;
+}
+/** The list lies over the words, so the arrow always stands right after them. */
+export function SortBy<T extends string>({value, options, onChange}: {value: T; options: [T, string][]; onChange: (v: T) => void}) {
+  return <span className="cat-sort"><b>{options.find(([v]) => v === value)![1]}</b><Icon data={ChevronDown} size={16} />
+    <select aria-label={tr('Sort', 'Сортировка')} value={value} onChange={(e) => onChange(e.target.value as T)}>{options.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></span>;
 }
 export function OnlyOurs() {
   const {ours} = useChoice();
@@ -49,20 +54,22 @@ export function OnlyOurs() {
 export function Saves({n, size = 16}: {n: number; size?: number}) {
   return n > 0 ? <span className="saves" role="img" aria-label={currentLabels().saves(n)}><Icon data={Bookmark} size={size} />{currentLabels().fmt(n)}</span> : null;
 }
-/** The label says who made the material; a press explains it and never opens the material. */
-export function Badge() {
+/** The label says who made the material. On its own page a press explains it; in a list (`still`) the whole row opens the material. */
+export function Badge({still}: {still?: boolean}) {
   const [open, setOpen] = useState(false);
   const wide = useWide();
   const text = tr('Created by the OdanQuiz team.', 'Материал создан командой OdanQuiz.');
   const label = <Label theme="info" size="s" icon={<Icon data={SealCheck} size={14} />}>OdanQuiz</Label>;
+  useBackStep(open, () => setOpen(false));
+  if (still) return <span className="badge">{label}</span>;
   if (wide) return <Popover trigger="click" placement="bottom" open={open} onOpenChange={setOpen} content={<p className="badge-text">{text}</p>} aria-label={text}>
     <button type="button" className="badge">{label}</button></Popover>;
   return <><button type="button" className="badge" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>{label}</button>
     <Sheet open={open} onOpenChange={setOpen} aria-label="OdanQuiz"><p className="badge-text">{text}</p></Sheet></>;
 }
 /** «12 cards · by Maria»; the label stands instead of the author. */
-export const Facts = ({count, author, ours, saves = 0}: {count: ReactNode; author?: string; ours?: boolean; saves?: number}) =>
-  <small className="facts">{(count || author) && <span>{count}{!ours && author && ` · ${tr('by', 'автор')} ${author}`}</span>}{ours && <Badge />}<Saves n={saves} size={18} /></small>;
+export const Facts = ({count, author, ours, saves = 0, still, children}: {count: ReactNode; author?: string; ours?: boolean; saves?: number; still?: boolean; children?: ReactNode}) =>
+  <small className="facts">{(count || author) && <span>{count}{!ours && author && ` · ${tr('by', 'автор')} ${author}`}</span>}{ours && <Badge still={still} />}{children}<Saves n={saves} size={18} /></small>;
 
 /** A row of Explore. The link covers the row and the label lies over it, so one button is never inside another. */
 export function CatalogRow({to, icon, name, count, m, on, className = 'side-deck', end, onClick}: {
@@ -71,7 +78,7 @@ export function CatalogRow({to, icon, name, count, m, on, className = 'side-deck
   const id = useId();
   return <div className={`${className} cat-row ${on ? 'on' : ''}`}>
     <Link to={to} className="cat-link" aria-labelledby={id} aria-current={on ? 'page' : undefined} onClick={onClick} />
-    {icon}<span className="grow"><b id={id}>{name}</b><Facts count={count} author={m.author} ours={m.ours} /></span><Saves n={m.saves} />{end}
+    {icon}<span className="grow"><b id={id}>{soft(name)}</b><Facts still count={count} author={m.author} ours={m.ours} /></span><Saves n={m.saves} />{end}
   </div>;
 }
 export const DeckRow = ({d, ...rest}: {d: ExploreDeck; on?: boolean; className?: string; onClick?: () => void; size?: number}) =>

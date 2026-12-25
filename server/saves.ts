@@ -11,7 +11,7 @@ const COUNT: Record<SaveKind, string> = {
   deck: `SELECT COUNT(*) n FROM (SELECT user_id FROM saved WHERE deck_id = @id UNION SELECT owner_id FROM decks WHERE source_id = @id AND deleted = 0 AND counted = 1)
     WHERE user_id IS NOT (SELECT owner_id FROM decks WHERE id = @id)`,
   folder: 'SELECT COUNT(*) n FROM saved_folders WHERE folder_id = @id AND user_id IS NOT (SELECT owner_id FROM folders WHERE id = @id)',
-  quiz: 'SELECT COUNT(*) n FROM tests WHERE source_id = @id AND deleted = 0 AND owner_id IS NOT (SELECT owner_id FROM tests WHERE id = @id)',
+  quiz: 'SELECT COUNT(*) n FROM tests WHERE source_id = @id AND deleted = 0 AND counted = 1 AND owner_id IS NOT (SELECT owner_id FROM tests WHERE id = @id)',
   quizzes: 'SELECT COUNT(*) n FROM saved_quiz_folders WHERE folder_id = @id',
 };
 export function saveStore(db: DB) {

@@ -1,8 +1,10 @@
+import {gzip} from 'node:zlib';
+import {promisify} from 'node:util';
 import {elementNames} from './elementNames.ts';
 import {safetyDecks} from './safety.ts';
 import {keep} from './images.ts';
 import {randomBytes, randomUUID} from 'node:crypto';
-import {existsSync, mkdirSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync} from 'node:fs';
 import {writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import Fastify from 'fastify';
@@ -11,9 +13,13 @@ import cookie from '@fastify/cookie';
 import fstatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import {playable} from '../shared/quiz.ts';
-import {problemOf} from '../shared/test.ts';
+import {merge, sinceSchema} from '../shared/merge.ts';
+import type {Since} from '../shared/merge.ts';
+import {finished} from '../shared/test.ts';
 import type {Card, Playable} from '../shared/quiz.ts';
 import {makeWagerBoard, WAGER_DECKS} from '../shared/wagerBoard.ts';
+import {wantsRussian, withPreview} from './preview.ts';
+import type {Shown} from './preview.ts';
 import {deckName, libraryCard, localCard, localFolder} from './catalog.ts';
 import {auth} from './auth.ts';
 import type {DB} from './db.ts';
@@ -37,10 +43,12 @@ import type {Answer, User} from './study.ts';
 
 interface Deck {id: string; owner_id: number | null; author: string; name: string; icon: number | string; public: number; deleted: number; updated_at: number; group_id: string | null; edited_by: number | null; source_id: string | null; counted: number}
 interface CardRow {id: string; name: string; description: string; images: string; topic: string; lesson: string | null; version: number}
+const pack = promisify(gzip) as (s: string) => Promise<Buffer>;
 const inRussian = (req: FastifyRequest) => req.headers['x-lang'] === 'ru';
 const readCard = (c: CardRow): Card & {topic: string} => ({id: c.id, name: c.name, description: c.description,
   images: JSON.parse(c.images), topic: c.topic, ...(c.lesson && {lesson: JSON.parse(c.lesson)})});
 const ICONS = 8, MAX_CARDS = 2000, AVATARS = 35;
+const NEW_ID = /^[a-z0-9-]{12,40}$/i;
 const str = {type: 'string'}, ids = (max: number) => ({type: 'array', maxItems: max, items: str});
 
 export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, root = process.cwd()) {
@@ -58,6 +66,15 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     if (!o) return true;
     try { return new URL(o).host === req.headers.host || o === env.PUBLIC_URL || o === env.DEV_ORIGIN; } catch { return false; }
   };
+  // Lists of cards are long and repeat the same words: packed they are five times smaller.
+  app.addHook('onSend', async (req, reply, body) => {
+    if (typeof body !== 'string' || body.length < 2000 || !/\bgzip\b/.test(String(req.headers['accept-encoding'])) || reply.getHeader('content-encoding') || !String(reply.getHeader('content-type')).includes('json')) return body;
+    const small = await pack(body);
+    reply.header('content-encoding', 'gzip').header('vary', 'X-Lang, Accept-Encoding').header('content-length', small.length);
+    return small;
+  });
+  // Whose answer it is: a page that has been open for long learns that its sign-in is over.
+  app.addHook('onSend', async (req, reply, body) => { if (req.url.startsWith('/api/')) reply.header('x-user', user(req)?.id ?? 0); return body; });
   app.addHook('onRequest', async (req, reply) => {
     if (req.url.startsWith('/api/')) reply.header('Vary', 'X-Lang');
     reply.header('x-content-type-options', 'nosniff').header('referrer-policy', 'same-origin');
@@ -167,7 +184,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const u = who(req, reply);
     const mineIds = new Set(u ? myDeckIds(db, u.id) : []), plan = u && planOf(db, u);
     const opened = new Map(u ? (db.prepare('SELECT deck_id, at FROM opened WHERE user_id = ?').all(u.id) as {deck_id: string; at: number}[]).map((r) => [r.deck_id, r.at]) : []);
-    const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d, inRussian(req)), ...deckStats(db, u!, id, undefined, plan!), own: d.owner_id === u!.id, group: groups.places('deck', d, u!.id)[0]?.name, movable: folders.movable(u!, id), at: opened.get(id) ?? d.updated_at}; })
+    const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d, inRussian(req)), ...deckStats(db, u!, id, undefined, plan!), own: d.owner_id === u!.id, copy: !!d.source_id, group: groups.places('deck', d, u!.id)[0]?.name, movable: folders.movable(u!, id), at: opened.get(id) ?? d.updated_at}; })
       .sort((a, b) => Number(b.due > 0) - Number(a.due > 0) || b.at - a.at);
     // What the person has saved stays in Explore too; `saved` lets other pages show it once.
     const shown = (d: Deck) => { const m = saves.marks('deck', d); return {...brief(d, inRussian(req)), author: d.author, ...m, saves: d.public ? m.saves : 0, saved: mineIds.has(d.id) || (!!u && !!inLibrary(u, d.id))}; };
@@ -213,8 +230,9 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     icon: iconSchema, name: {type: 'string', minLength: 1, maxLength: 80},
     cards: {type: 'array', minItems: 1, maxItems: MAX_CARDS, items: {type: 'object', required: ['name'], properties: {
       id: {type: 'string', maxLength: 40}, name: {type: 'string', maxLength: 200}, description: {type: 'string', maxLength: 2000, default: ''},
-      images: {type: 'array', maxItems: 10, default: [], items: {type: 'string', pattern: imagePattern}}}}}}}}};
-  type Body = {icon?: number | string; name: string; cards: {id?: string; name: string; description: string; images: string[]}[]};
+      images: {type: 'array', maxItems: 10, default: [], items: {type: 'string', pattern: imagePattern}}}}}, since: sinceSchema}}}};
+  type Body = {icon?: number | string; name: string; cards: {id?: string; name: string; description: string; images: string[]}[]; since?: Since};
+  const cardKey = (c: Body['cards'][number]) => JSON.stringify([c.name.trim(), c.description.trim(), c.images]);
   const wrong = (b: Body) => !b.name.trim() || b.cards.some((c) => !c.images.length && (!c.name.trim() || !c.description.trim()));
   const writeCards = (deckId: string, cards: Body['cards']) => {
     const old = new Set((db.prepare('SELECT id FROM cards WHERE deck_id = ? AND deleted_at IS NULL').all(deckId) as {id: string}[]).map((r) => r.id));
@@ -222,10 +240,10 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
       ON CONFLICT (id) DO UPDATE SET position = excluded.position,
       lesson = CASE WHEN cards.name = excluded.name AND cards.description = excluded.description AND cards.images = excluded.images THEN cards.lesson END,
       name = excluded.name, description = excluded.description, images = excluded.images`);
-    const kept = new Set<string>();
+    const kept = new Set<string>(), taken = db.prepare('SELECT 1 FROM cards WHERE id = ?');
     cards.forEach((c, i) => {
-      // A known id keeps the card's schedule; anything else becomes a new card.
-      const id = c.id && old.has(c.id) && !kept.has(c.id) ? c.id : randomUUID();
+      // A known id keeps the card's schedule; anything else becomes a new card. A new card keeps the id it came with, so the same request can come twice.
+      const id = c.id && !kept.has(c.id) && (old.has(c.id) || (NEW_ID.test(c.id) && !taken.get(c.id))) ? c.id : randomUUID();
       kept.add(id);
       ins.run(id, deckId, i, c.name.trim(), c.description.trim(), JSON.stringify(c.images));
     });
@@ -266,6 +284,9 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const u = need(req, reply); if (!u) return;
     const b = req.body as Body;
     if (wrong(b)) return reply.code(400).send({error: 'Every card needs a name and a picture or a description'});
+    // The answer to the first request was lost and the person has pressed Save again.
+    const sent = b.cards[0].id && (db.prepare('SELECT d.id FROM cards c JOIN decks d ON d.id = c.deck_id WHERE c.id = ? AND d.owner_id = ? AND d.name = ? AND d.deleted = 0 AND d.created_at > ?').get(b.cards[0].id, u.id, b.name.trim(), Date.now() - 600_000) as {id: string} | undefined)?.id;
+    if (sent) { db.transaction(() => writeCards(sent, b.cards))(); return reply.send({id: sent, firstDeck: myDeckIds(db, u.id).length === 1}); }
     const id = randomBytes(8).toString('base64url'), now = Date.now();
     const firstDeck = emptyLibrary(u);
     db.transaction(() => {
@@ -290,8 +311,14 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const b = req.body as Body;
     if (wrong(b)) return reply.code(400).send({error: 'Every card needs a name and a picture or a description'});
     if (!personal) return reply.send({id: storePersonalDeck.immediate(d, u, inRussian(req), b)});
-    db.transaction(() => { db.prepare('UPDATE decks SET name = ?, icon = ?, updated_at = ? WHERE id = ?').run(b.name.trim(), b.icon ?? d.icon, Date.now(), d.id); writeCards(d.id, b.cards); })();
-    reply.send({id: d.id});
+    const more = db.transaction(() => {
+      const now = b.since && cardsOf(d.id, inRussian(req)).map(({id, name, description, images}) => ({id, name, description, images}));
+      const {list, more} = now ? merge(now, b.cards, b.since!, cardKey) : {list: b.cards, more: false};
+      db.prepare('UPDATE decks SET name = ?, icon = ?, updated_at = ? WHERE id = ?').run(b.since?.head ? d.name : b.name.trim(), b.since?.head ? d.icon : b.icon ?? d.icon, Date.now(), d.id);
+      writeCards(d.id, list);
+      return more;
+    }).immediate();
+    reply.send({id: d.id, more});
   });
   app.delete('/api/decks/:id', (req, reply) => {
     const d = own(req, reply); if (!d) return;
@@ -411,9 +438,9 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const decks = folder ? folders.decks(folder, u) : q.decks ? q.decks.split(',').filter((id) => visible(id, u)) : null;
     const r = studyQueue(db, u, decks, q.extra === '1', q.cards ? q.cards.split(',') : undefined);
     const ru = inRussian(req);
-    reply.send({...r, folder: folder && folders.details(folder, folders.member(folder, u) ? null : u, ru).name, decks, groups: r.groups.map((g) => {
+    reply.send({...r, folder: folder && folders.details(folder, folders.member(folder, u) ? null : u, ru).name, name: decks?.length === 1 ? deckName(deckRow(decks[0])!, ru) : undefined, decks, groups: r.groups.map((g) => {
       const d = deckRow(g.deckId)!;
-      return {...g, name: deckName(d, ru), icon: d.icon, cards: g.cards.map((c) => localCard(c, ru))};
+      return {...g, edit: (d.owner_id === u.id && !d.group_id) || groups.canEdit(d.group_id, u.id), name: deckName(d, ru), icon: d.icon, cards: g.cards.map((c) => localCard(c, ru))};
     })});
   });
   app.post('/api/study/more', {schema: {body: {type: 'object', required: ['count'], properties: {count: {type: 'integer', minimum: 1, maximum: 999}}}}}, (req, reply) => {
@@ -421,10 +448,12 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     addNew(db, u, (req.body as {count: number}).count);
     reply.send({ok: true});
   });
-  app.post('/api/study/answers', {schema: {body: {type: 'object', required: ['answers'], properties: {answers: {type: 'array', maxItems: 1000, items: {type: 'object', required: ['id', 'cardId', 'rating', 'at'],
+  app.post('/api/study/answers', {schema: {body: {type: 'object', required: ['answers'], properties: {now: {type: 'integer', minimum: 0}, answers: {type: 'array', maxItems: 1000, items: {type: 'object', required: ['id', 'cardId', 'rating', 'at'],
     properties: {id: {type: 'string', maxLength: 60}, cardId: str, rating: {type: 'integer', minimum: 1, maximum: 4}, at: {type: 'integer', minimum: 0}, showMs: {type: 'integer', minimum: 0}, extra: {type: 'boolean'}}}}}}}}, (req, reply) => {
     const u = need(req, reply); if (!u) return;
-    saveAnswers(db, u, (req.body as {answers: Answer[]}).answers);
+    const {answers, now} = req.body as {answers: Answer[]; now?: number}, off = now ? Date.now() - now : 0;
+    // A clock that is wrong by a day would bring the cards back at once or hide them.
+    saveAnswers(db, u, Math.abs(off) > 60_000 ? answers.map((a) => ({...a, at: Math.max(0, a.at + off)})) : answers);
     reply.send({ok: true});
   });
   app.post('/api/play/mistakes', {schema: {body: {type: 'object', required: ['cards'], properties: {cards: ids(2000)}}}}, (req, reply) => {
@@ -470,8 +499,8 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     if (b.test !== undefined) {
       const t = tests.visible(b.test, u, inRussian(req));
       if (!t) return reply.code(404).send({error: 'Quiz not found'});
-      if (!tests.playable(t)) return reply.code(400).send({error: 'Fix the questions first'});
-      const r = rooms.create(u?.id ?? null, [], b, {test: {name: t.name, questions: tests.questions(t).filter((q) => !problemOf(q))}});
+      if (!tests.playable(t)) return reply.code(400).send({error: 'Add a name and finish at least one question'});
+      const r = rooms.create(u?.id ?? null, [], b, {test: {name: t.name, questions: finished(tests.questions(t))}});
       return reply.code(201).send({pin: r.pin, key: r.key});
     }
     // Freeze the host's question language for the entire room, including reconnects.
@@ -491,12 +520,13 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const r = rooms.get((req.params as {pin: string}).pin);
     if (!r) return reply.code(404).send({error: 'Game not found'});
     // A player who lost the page comes back with the token kept in the browser.
-    const known = r.players.has(String((req.query as {token?: string}).token));
-    if (r.phase !== 'lobby' && !known) {
+    const {token, key} = req.query as {token?: string; key?: string};
+    const known = r.players.has(String(token)) || (!!key && key === r.key);
+    if (!r.open && !known) {
       const u = user(req);
-      if (!u || ![...r.players.values()].some((p) => p.userId === u.id)) return reply.code(409).send({error: 'Game has started'});
+      if (!u || ![...r.players.values()].some((p) => p.userId === u.id)) return reply.code(409).send({error: r.phase === 'final' ? 'Game is over' : 'Game has started'});
     }
-    reply.send(r.info);
+    reply.send({...r.info, ...(r.phase === 'final' && {over: true})});
   });
   app.get('/ws', {websocket: true}, (ws, req) => { const u = user(req); rooms.connect(ws, u && {id: u.id, avatar: u.avatar}); });
 
@@ -505,9 +535,24 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   await app.register(fstatic, {root: resolve(root, 'data/img'), prefix: '/img/', decorateReply: false, maxAge: '30d'});
   const dist = resolve(root, 'dist');
   if (existsSync(join(dist, 'index.html'))) {
-    await app.register(fstatic, {root: dist, prefix: '/', decorateReply: false, wildcard: false});
-    app.setNotFoundHandler((req, reply) => (req.method !== 'GET' || /^\/(api|auth|img|uploads|assets|ws)\b/.test(req.url)
-      ? reply.code(404).send({error: 'Not found'}) : reply.sendFile('index.html', dist)));
+    // The names of files in assets change with their content, so a browser asks for each of them once.
+    await app.register(fstatic, {root: dist, prefix: '/', decorateReply: false, wildcard: false, preCompressed: true,
+      setHeaders: (res, path) => { if (path.includes('/assets/')) void res.header('cache-control', 'public, max-age=31536000, immutable'); }});
+    const page = readFileSync(join(dist, 'index.html'), 'utf8');
+    /** Only what a guest with the link would see. */
+    const shown = (url: string, accepted?: string): Shown | null => {
+      const [, kind, id] = /^\/(d|q|f|join)\/([\w-]{1,60})(?=[/?#]|$)/.exec(url) ?? [], ru = (name: string) => wantsRussian(accepted, name);
+      if (kind === 'd') { const d = visible(id, null); if (!d) return null; const r = ru(deckName(d, true)), {name, total} = brief(d, r); return {title: name, text: r ? `Колода, карточек: ${total}` : `Deck, cards: ${total}`}; }
+      if (kind === 'q') { const t = tests.visible(id, null, true); if (!t) return null; const r = ru(t.name), x = tests.visible(id, null, r) ?? t; return {title: x.name, text: r ? `Квиз, вопросов: ${x.good}` : `Quiz, questions: ${x.good}`}; }
+      if (kind === 'f') { const f = folders.visible(id, null); return f ? {title: f.name, text: ru(f.name) ? 'Папка с колодами' : 'Folder of decks'} : null; }
+      if (kind === 'join') { const r = rooms.get(id); return r ? {title: r.info.title, text: ru(r.info.title) ? `Войти в игру, код ${id}` : `Join the game, PIN ${id}`} : null; }
+      return null;
+    };
+    app.setNotFoundHandler((req, reply) => {
+      if (req.method !== 'GET' || /^\/(api|auth|img|uploads|assets|ws)\b/.test(req.url)) return reply.code(404).send({error: 'Not found'});
+      const x = shown(req.url, req.headers['accept-language']);
+      return x ? reply.header('cache-control', 'no-cache').header('vary', 'accept-language').type('text/html; charset=utf-8').send(withPreview(page, x, env.PUBLIC_URL)) : reply.sendFile('index.html', dist);
+    });
   }
   app.setErrorHandler((e: {statusCode?: number; message: string}, req, reply) => {
     const code = e.statusCode ?? 500;

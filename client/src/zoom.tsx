@@ -2,6 +2,8 @@ import {Icon, Modal} from '@gravity-ui/uikit';
 import {useEffect, useRef, useState, type PointerEvent, type ReactNode} from 'react';
 import {Magnifier, Plus, Xmark} from './icons.ts';
 import {tr} from './i18n.tsx';
+import {useBackStep} from './trail.ts';
+import {Photo} from './photo.tsx';
 import './zoom.css';
 
 type Picture = {src: string; alt?: string};
@@ -20,7 +22,7 @@ function ViewerBody({src, alt, close}: Picture & {close: () => void}) {
     const rect = stage.current!.getBoundingClientRect();
     const img = image.current!;
     if (!img.naturalWidth || !rect.width || !rect.height) return;
-    const ratio = Math.min(rect.width / img.naturalWidth, rect.height / img.naturalHeight);
+    const ratio = Math.min(1, rect.width / img.naturalWidth, rect.height / img.naturalHeight);
     const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
     setView(prev => {
       const scale = Math.max(1, Math.min(8, prev.scale * factor));
@@ -60,6 +62,8 @@ function ViewerBody({src, alt, close}: Picture & {close: () => void}) {
     };
   }, []);
 
+  const pressed = useRef<Point & {mouse: boolean} | null>(null);
+  const toggle = (at: Point) => move(view.scale > 1 ? 1 / view.scale : 2, at);
   function drag(e: PointerEvent<HTMLDivElement>) {
     const points = fingers.current;
     const prev = points.get(e.pointerId);
@@ -76,37 +80,51 @@ function ViewerBody({src, alt, close}: Picture & {close: () => void}) {
   return <>
     <div className="zoom-controls">
       <button type="button" aria-label={tr('Zoom out', 'Уменьшить')} disabled={view.scale <= 1} onClick={() => move(1 / 1.5)}>−</button>
-      <button type="button" aria-label={tr('Fit image', 'Вписать изображение')} onClick={() => setView(fit)}>{Math.round(view.scale * 100)}%</button>
+      <button type="button" aria-label={tr('Fit image', 'Вписать фото')} onClick={() => setView(fit)}>{Math.round(view.scale * 100)}%</button>
       <button type="button" aria-label={tr('Zoom in', 'Увеличить')} disabled={view.scale >= 8} onClick={() => move(1.5)}><Icon data={Plus} size={22} /></button>
       <button type="button" autoFocus aria-label={tr('Close', 'Закрыть')} onClick={close}><Icon data={Xmark} size={26} /></button>
     </div>
     <div className="zoom-stage" ref={stage} style={{cursor: view.scale > 1 ? 'grab' : 'zoom-in'}}
-      onDoubleClick={e => move(view.scale > 1 ? 1 / view.scale : 2, {x: e.clientX, y: e.clientY})}
+      onClick={e => {
+        // The cursor promises it: a mouse click on the picture enlarges it. Beside the picture any tap closes the viewer.
+        const from = pressed.current, img = image.current!, box = e.currentTarget.getBoundingClientRect(), {clientX: x, clientY: y} = e;
+        if (!from || Math.hypot(x - from.x, y - from.y) > 6 || !img.naturalWidth) return;
+        const ratio = Math.min(1, box.width / img.naturalWidth, box.height / img.naturalHeight);
+        const beside = Math.abs(x - box.left - box.width / 2) > img.naturalWidth * ratio / 2 + 16 || Math.abs(y - box.top - box.height / 2) > img.naturalHeight * ratio / 2 + 16;
+        if (beside && view.scale === 1) close();
+        else if (from.mouse) toggle({x, y});
+      }}
+      onDoubleClick={e => { if (!pressed.current?.mouse) toggle({x: e.clientX, y: e.clientY}); }}
       onPointerDown={e => {
         if (e.button !== 0 || fingers.current.size >= 2) return;
+        // Two fingers are never a tap.
+        pressed.current = fingers.current.size ? null : {x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse'};
         e.currentTarget.setPointerCapture(e.pointerId);
         fingers.current.set(e.pointerId, {x: e.clientX, y: e.clientY});
       }}
       onPointerMove={drag} onLostPointerCapture={e => fingers.current.delete(e.pointerId)}>
-      <img ref={image} alt={alt ?? ''} src={src} draggable={false}
+      <Photo ref={image} alt={alt ?? ''} src={src}
         style={{transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`}} />
     </div>
   </>;
 }
 
+/** The photo over the whole page. */
+export function Viewer({src, alt, onClose}: Picture & {onClose: () => void}) {
+  useBackStep(true, onClose);
+  return <Modal open onOpenChange={(on) => { if (!on) onClose(); }} aria-label={tr('Image viewer', 'Просмотр фото')} className="zoom-modal" contentClassName="zoom-viewer"><ViewerBody src={src} alt={alt} close={onClose} /></Modal>;
+}
+
 function Trigger({src, alt, compact}: Picture & {compact?: boolean}) {
   const [open, setOpen] = useState(false);
-  const label = tr('Enlarge image', 'Увеличить изображение');
+  const label = tr('Enlarge image', 'Увеличить фото');
   return <>
     <button className={compact ? 'zoom-trigger' : 'pic zoom-photo'} type="button" aria-haspopup="dialog"
       aria-label={alt ? label + ' — ' + alt : label} onClick={() => setOpen(true)}>
-      {!compact && <img src={src} alt={alt ?? ''} draggable={false} />}
+      {!compact && <Photo src={src} alt={alt ?? ''} />}
       <span className="zoom-symbol"><Icon data={Magnifier} size={19} /></span>
     </button>
-    {open && <Modal open onOpenChange={setOpen} aria-label={tr('Image viewer', 'Просмотр изображения')}
-      className="zoom-modal" contentClassName="zoom-viewer">
-      <ViewerBody src={src} alt={alt} close={() => setOpen(false)} />
-    </Modal>}
+    {open && <Viewer src={src} alt={alt} onClose={() => setOpen(false)} />}
   </>;
 }
 
