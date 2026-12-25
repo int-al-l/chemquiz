@@ -79,38 +79,16 @@
           "В раковину с большим количеством воды",
           "В раковину, если он смешивается с водой",
           "В ведро для бумаги и фильтров",
-          "В специальную склянку в вытяжном шкафу",
-          "Любые органические вещества запрещено выливать в раковину, даже если они смешиваются с водой. Источник: Практикум под ред. Н. С. Зефирова, с. 7."
+          "В маркированную ёмкость для совместимых отходов данного типа",
+          "Проверьте маркировку сборника. Даже растворители, которые смешиваются с водой, нельзя самовольно сливать в раковину. Источник: Cornell EHS · Chemical Waste FAQs."
         ],
         "en": [
           "Where should leftover organic solvent go?",
           "Down the sink with plenty of water",
           "Down the sink if it mixes with water",
           "In the bin for paper and filters",
-          "In a designated bottle in the fume hood",
-          "No organic substances may go down the sink, even if they mix with water. Source: Laboratory manual edited by N. S. Zefirov, p. 7."
-        ]
-      },
-      {
-        "id": "tb-01-q05",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Идёт синтез, а вам нужно выйти на 10 минут. Что делать?",
-          "Убавить нагрев и быстро вернуться",
-          "Оставить записку рядом с установкой",
-          "Найти, кто последит, или всё выключить",
-          "Опустить створку вытяжного шкафа и выйти",
-          "Работающие установки и включённые приборы нельзя оставлять без присмотра даже ненадолго. Источник: Практикум под ред. Н. С. Зефирова, с. 6."
-        ],
-        "en": [
-          "A synthesis is underway and you need to leave for 10 minutes. What should you do?",
-          "Turn down the heat and hurry back",
-          "Leave a note by the apparatus",
-          "Find someone to watch it or switch everything off",
-          "Lower the hood sash and leave",
-          "Never leave running apparatus or powered equipment unattended, even briefly. Source: Laboratory manual edited by N. S. Zefirov, p. 6."
+          "In the labelled container for compatible waste of that type",
+          "Check the container label. Even water-miscible solvents must not be poured down the drain without authorization. Source: Cornell EHS · Chemical Waste FAQs."
         ]
       },
       {
@@ -120,41 +98,19 @@
         ],
         "ru": [
           "Почему нельзя заглядывать сверху в открытую колбу?",
-          "Пары и брызги попадут в лицо",
+          "Можно получить брызги в лицо или вдохнуть пары реактивов",
           "Дыхание охладит реакционную смесь",
           "Сверху не видно границы слоёв",
           "В колбу попадёт пыль с халата",
-          "Смесь может вскипеть или выплеснуться. Смотрите сбоку, через стекло и в очках. Источник: Практикум под ред. Н. С. Зефирова, с. 6."
+          "Смесь может резко вскипеть. Наблюдайте за ней сбоку через стенку колбы в защитных очках. Источник: Практикум под ред. Н. С. Зефирова, с. 6."
         ],
         "en": [
           "Why should you never look down into an open flask?",
-          "Vapours and splashes can hit your face",
+          "You could be splashed in the face or inhale chemical vapours",
           "Your breath will cool the reaction mixture",
           "You cannot see the boundary between layers from above",
           "Dust from your coat will enter the flask",
-          "The mixture may boil up or splash out. Wear goggles and look through the glass from the side. Source: Laboratory manual edited by N. S. Zefirov, p. 6."
-        ]
-      },
-      {
-        "id": "tb-01-q07",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "К вам пришёл друг посмотреть лабораторию. Что делать?",
-          "Пустить, если он наденет халат и очки",
-          "Не пускать: посторонним нельзя",
-          "Пустить на пару минут, пусть стоит у двери",
-          "Пустить, если опыт ещё не начался",
-          "Лаборатория — место повышенной опасности, и посторонний не знает правил. Источник: Практикум под ред. Н. С. Зефирова, с. 5."
-        ],
-        "en": [
-          "A friend wants to see the lab. What should you do?",
-          "Let them in with a lab coat and goggles",
-          "Refuse entry because visitors are not allowed",
-          "Let them stand by the door for a couple of minutes",
-          "Let them in if the experiment has not started",
-          "The lab is a high-risk environment and visitors do not know the rules. Source: Laboratory manual edited by N. S. Zefirov, p. 5."
+          "The mixture may boil suddenly. Observe it from the side through the flask wall, wearing protective goggles. Source: Laboratory manual edited by N. S. Zefirov, p. 6."
         ]
       },
       {
@@ -180,50 +136,6 @@
         ]
       },
       {
-        "id": "tb-01-q09",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Каким должно быть рабочее место до начала опыта?",
-          "Щиток включён, вода уже идёт",
-          "Щиток включён, газовый кран открыт",
-          "Как осталось после прошлой группы",
-          "Щиток выключен, краны закрыты",
-          "Так ничего не включится случайно, пока вы собираете прибор. Источник: Практикум под ред. Н. С. Зефирова, с. 6."
-        ],
-        "en": [
-          "How should your station be set up before an experiment?",
-          "Power on, water running",
-          "Power on, gas tap open",
-          "As the previous group left it",
-          "Power off, taps closed",
-          "This prevents equipment from starting accidentally during assembly. Source: Laboratory manual edited by N. S. Zefirov, p. 6."
-        ]
-      },
-      {
-        "id": "tb-01-q10",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "На чём взвешивать твёрдый реактив?",
-          "На чистом листе бумаги",
-          "Прямо на чашке весов",
-          "В химической посуде",
-          "На ладони в перчатке",
-          "Любые вещества взвешивают только в химической посуде: так они не попадут на весы и на кожу. Источник: Практикум под ред. Н. С. Зефирова, с. 7."
-        ],
-        "en": [
-          "What should you weigh a solid reagent in or on?",
-          "A clean sheet of paper",
-          "Directly on the balance pan",
-          "Laboratory ware",
-          "A gloved palm",
-          "Weigh substances only in laboratory ware to keep them off the balance and your skin. Source: Laboratory manual edited by N. S. Zefirov, p. 7."
-        ]
-      },
-      {
         "id": "tb-01-q11",
         "correct": [
           1
@@ -234,7 +146,7 @@
           "За письменным столом",
           "На краю стола возле плитки",
           "Стоя у прибора, на весу",
-          "Рядом с прибором журнал может загореться или испачкаться, а вы дышите парами. Источник: Практикум под ред. Н. С. Зефирова, с. 6."
+          "Рядом с прибором журнал может загореться или испачкаться. Источник: Практикум под ред. Н. С. Зефирова, с. 6."
         ],
         "en": [
           "Where should you write in your lab notebook?",
@@ -242,7 +154,7 @@
           "At a writing desk",
           "At the bench edge beside the hotplate",
           "Standing by the apparatus, holding it in the air",
-          "Near the apparatus the notebook could catch fire or get dirty, and you inhale vapours. Source: Laboratory manual edited by N. S. Zefirov, p. 6."
+          "Your notebook can catch fire or get contaminated near the apparatus. Source: Laboratory manual edited by N. S. Zefirov, p. 6."
         ]
       },
       {
@@ -266,50 +178,6 @@
           "Any that are labelled",
           "Less clutter means less risk of mixing up bottles or breaking something. Source: Laboratory manual edited by N. S. Zefirov, p. 6."
         ]
-      },
-      {
-        "id": "tb-01-q13",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Вы слегка обожглись, почти не болит. Кому сказать?",
-          "Никому, если нет пузырей",
-          "Соседу, если станет хуже",
-          "Врачу, но только завтра",
-          "Сразу преподавателю",
-          "О любом происшествии сообщают сразу, даже если оно кажется мелким. Источник: Практикум под ред. Н. С. Зефирова, с. 11."
-        ],
-        "en": [
-          "You have a minor burn that barely hurts. Who should you tell?",
-          "Nobody if there are no blisters",
-          "A neighbour if it gets worse",
-          "A doctor, but only tomorrow",
-          "The instructor immediately",
-          "Report every incident immediately, even if it seems minor. Source: Laboratory manual edited by N. S. Zefirov, p. 11."
-        ]
-      },
-      {
-        "id": "tb-01-q14",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Прибор собран, а преподаватель ещё не пришёл. Можно начинать?",
-          "Да, если вы читали методику",
-          "Да, но без нагревания",
-          "Нет, нужно разрешение",
-          "Да, если рядом есть сосед",
-          "Приступать к работе без разрешения преподавателя или лаборанта запрещено. Источник: Практикум под ред. Н. С. Зефирова, с. 5."
-        ],
-        "en": [
-          "The apparatus is ready but the instructor has not arrived. Can you start?",
-          "Yes, if you have read the procedure",
-          "Yes, but without heating",
-          "No, permission is required",
-          "Yes, if someone is nearby",
-          "Do not start without permission from the instructor or lab technician. Source: Laboratory manual edited by N. S. Zefirov, p. 5."
-        ]
       }
     ],
     "en": "Lab safety 1 General rules"
@@ -319,29 +187,6 @@
     "ru": "ТБ 2 Опасные вещества",
     "questions": [
       {
-        "id": "tb-02-q01",
-        "correct": [
-          0,
-          2
-        ],
-        "ru": [
-          "Какие правила действуют при работе с бромом?",
-          "Работать в вытяжном шкафу",
-          "Не менять перчатки весь день",
-          "Предупредить тех, кто рядом",
-          "Нагревать на алюминиевой бане",
-          "Бром быстро разъедает резиновые перчатки, поэтому они защищают недолго. С алюминием он может загореться. Источник: Практикум под ред. Н. С. Зефирова, с. 7–8."
-        ],
-        "en": [
-          "Which rules apply when handling bromine?",
-          "Work in a fume hood",
-          "Keep the same gloves on all day",
-          "Warn people nearby",
-          "Heat in an aluminium bath",
-          "Bromine rapidly attacks rubber gloves, so protection is brief. It can ignite on contact with aluminium. Source: Laboratory manual edited by N. S. Zefirov, p. 7–8."
-        ]
-      },
-      {
         "id": "tb-02-q02",
         "correct": [
           2
@@ -350,39 +195,17 @@
           "Как разбавлять концентрированную серную кислоту?",
           "Воду тонкой струёй в кислоту, перемешивая",
           "Быстро слить вместе равные объёмы",
-          "Кислоту порциями в воду, перемешивая",
+          "Медленно добавлять кислоту в воду небольшими порциями при перемешивании",
           "В любом порядке, если есть лёд",
-          "Если лить воду в кислоту, вода вскипит и разбрызгает её. Посуда нужна термостойкая: раствор сильно греется. Источник: Практикум под ред. Н. С. Зефирова, с. 9."
+          "Если налить воду в концентрированную кислоту, вода может резко вскипеть и разбрызгать кислоту. Используйте термостойкую посуду. Источник: Cornell EHS · 8.9 Corrosives."
         ],
         "en": [
           "How should you dilute concentrated sulphuric acid?",
           "Pour a thin stream of water into acid while stirring",
           "Quickly combine equal volumes",
-          "Add acid to water in portions while stirring",
+          "Slowly add acid to water in small portions while stirring",
           "Either order if ice is present",
-          "Water poured into acid will boil and splatter the acid. Use heat-resistant glassware because the solution gets very hot. Source: Laboratory manual edited by N. S. Zefirov, p. 9."
-        ]
-      },
-      {
-        "id": "tb-02-q03",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Разбился ртутный термометр. Что сделать сначала?",
-          "Собрать капли пылесосом",
-          "Смести капли веником в ведро",
-          "Смыть капли большим количеством воды",
-          "Сразу сообщить преподавателю",
-          "Пары ртути ядовиты. Веник и пылесос разносят капли, а в раковину ртуть сливать нельзя. Источник: Практикум под ред. Н. С. Зефирова, с. 8."
-        ],
-        "en": [
-          "A mercury thermometer breaks. What should you do first?",
-          "Vacuum up the droplets",
-          "Sweep the droplets into a bucket",
-          "Flush them away with plenty of water",
-          "Tell the instructor immediately",
-          "Mercury vapour is poisonous. Brooms and vacuum cleaners spread droplets, and mercury must never go down the sink. Source: Laboratory manual edited by N. S. Zefirov, p. 8."
+          "Water added to concentrated acid can boil suddenly and splash acid. Use heat-resistant glassware. Source: Cornell EHS · 8.9 Corrosives."
         ]
       },
       {
@@ -413,20 +236,20 @@
           1
         ],
         "ru": [
-          "Чем опасен контакт гидридов металлов с водой?",
+          "Чем опасен контакт гидрида натрия с водой?",
           "Выделяется хлор, можно отравиться",
-          "Выделяется водород, возможен взрыв",
+          "Может выделиться и воспламениться водород",
           "Раствор замерзает и разрывает колбу",
           "Гидрид испаряется и оседает на коже",
-          "Реакция идёт очень бурно, а водород с воздухом образует гремучий газ. Источник: Практикум под ред. Н. С. Зефирова, с. 10."
+          "При контакте с водой выделяется горючий газ. В смеси с воздухом он может взорваться. Источник: Практикум под ред. Н. С. Зефирова, с. 10."
         ],
         "en": [
-          "Why is contact between metal hydrides and water dangerous?",
+          "Why is contact between sodium hydride and water dangerous?",
           "Chlorine is released and may cause poisoning",
-          "Hydrogen is released and may explode",
+          "Hydrogen may be released and ignite",
           "The solution freezes and bursts the flask",
           "The hydride evaporates and settles on skin",
-          "The reaction is very vigorous and hydrogen forms an explosive mixture with air. Source: Laboratory manual edited by N. S. Zefirov, p. 10."
+          "The reaction releases a flammable gas that can form an explosive mixture with air. Source: Laboratory manual edited by N. S. Zefirov, p. 10."
         ]
       },
       {
@@ -457,64 +280,20 @@
           2
         ],
         "ru": [
-          "Куда движутся пары брома?",
-          "Сразу поднимаются к потолку",
-          "Остаются внутри склянки",
-          "Стекают вниз",
-          "Равномерно висят в воздухе",
-          "Пары брома тяжелее воздуха. Не наклоняйтесь к столу, на который он пролился. Источник: Практикум под ред. Н. С. Зефирова, с. 8."
+          "Где могут скапливаться пары брома при разливе?",
+          "Только у потолка",
+          "Только над местом разлива",
+          "В низких местах и у пола",
+          "Только внутри вытяжного шкафа",
+          "Пары брома тяжелее воздуха. Воздушные потоки могут разнести их по помещению. Не оставайтесь рядом с разливом. Источник: Практикум под ред. Н. С. Зефирова, с. 8."
         ],
         "en": [
-          "Where does bromine vapour go?",
-          "Straight up to the ceiling",
-          "It stays inside the bottle",
-          "It flows downwards",
-          "It hangs evenly in the air",
-          "Bromine vapour is heavier than air. Do not lean over a bench where bromine has spilled. Source: Laboratory manual edited by N. S. Zefirov, p. 8."
-        ]
-      },
-      {
-        "id": "tb-02-q08",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Как переливать концентрированную кислоту?",
-          "Тонкой струёй без воронки на столе",
-          "Через воронку под тягой",
-          "Через воронку у открытого окна",
-          "Из склянки в склянку над раковиной",
-          "Так же переливают ангидриды, аммиак и амины. Источник: Практикум под ред. Н. С. Зефирова, с. 9."
-        ],
-        "en": [
-          "How should you transfer concentrated acid?",
-          "In a thin stream without a funnel on the bench",
-          "Through a funnel in a fume hood",
-          "Through a funnel by an open window",
-          "Between bottles over a sink",
-          "Use the same method for anhydrides, ammonia and amines. Source: Laboratory manual edited by N. S. Zefirov, p. 9."
-        ]
-      },
-      {
-        "id": "tb-02-q09",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Над чем переливают ртуть?",
-          "Над ванночкой",
-          "Над раковиной",
-          "Над листом бумаги",
-          "Над ведром с водой",
-          "Если ртуть прольётся, она останется в ванночке, а не раскатится по полу. Источник: Практикум под ред. Н. С. Зефирова, с. 8."
-        ],
-        "en": [
-          "What should you pour mercury over?",
-          "A tray",
-          "A sink",
-          "A sheet of paper",
-          "A bucket of water",
-          "Any spilled mercury stays in the tray instead of rolling across the floor. Source: Laboratory manual edited by N. S. Zefirov, p. 8."
+          "Where can bromine vapour collect after a spill?",
+          "Only near the ceiling",
+          "Only directly above the spill",
+          "Near the floor and in low areas",
+          "Only inside the fume hood",
+          "Bromine vapour is denser than air, but air currents can carry it around the room. Move away from the spill. Source: Laboratory manual edited by N. S. Zefirov, p. 8."
         ]
       },
       {
@@ -524,19 +303,19 @@
         ],
         "ru": [
           "Почему ртутный термометр нельзя нагревать выше его шкалы?",
-          "Он навсегда начнёт показывать ноль",
-          "Ртуть застынет и закупорит трубку",
-          "Деления шкалы сотрутся от нагрева",
-          "Он лопнет, и ртуть разольётся",
-          "Разбитые термометры — самый частый источник ртути в лаборатории. Источник: Практикум под ред. Н. С. Зефирова, с. 8."
+          "Показания станут неточными, но стекло останется целым",
+          "Опасность возникнет только при охлаждении",
+          "Термометр перестанет реагировать на нагрев",
+          "Термометр может разрушиться, и ртуть попадёт на рабочую поверхность",
+          "Используйте термометр с диапазоном измерений, подходящим для опыта. Источник: Практикум под ред. Н. С. Зефирова, с. 8."
         ],
         "en": [
           "Why must a mercury thermometer never be heated above its scale?",
-          "It will permanently read zero",
-          "Mercury will solidify and block the tube",
-          "Heat will erase the scale marks",
-          "It will burst and spill mercury",
-          "Broken thermometers are the most common source of mercury in the lab. Source: Laboratory manual edited by N. S. Zefirov, p. 8."
+          "Readings will be inaccurate but the glass will remain intact",
+          "The only risk arises during cooling",
+          "The thermometer will stop responding to heat",
+          "The thermometer may break and release mercury onto the work surface",
+          "Choose a thermometer with the right temperature range for the experiment. Source: Laboratory manual edited by N. S. Zefirov, p. 8."
         ]
       },
       {
@@ -550,81 +329,15 @@
           "В ведро для мусора, завернув в бумагу",
           "В отдельную ёмкость для обрезков",
           "В раковину, сразу смыв их водой",
-          "Их не хранят вместе с крупными кусками, а с водой натрий реагирует со взрывом. Источник: Практикум под ред. Н. С. Зефирова, с. 10."
+          "Не смешивайте обрезки с другими отходами. При контакте натрия с водой возможен пожар. Источник: Практикум под ред. Н. С. Зефирова, с. 10."
         ],
         "en": [
           "Where should sodium scraps go?",
           "In the jar with large sodium pieces",
           "Wrapped in paper in the rubbish bin",
-          "In a separate container for scraps",
+          "In a separate container for sodium scraps",
           "Down the sink, flushed immediately with water",
-          "Scraps are stored separately from large pieces, and sodium reacts explosively with water. Source: Laboratory manual edited by N. S. Zefirov, p. 10."
-        ]
-      },
-      {
-        "id": "tb-02-q12",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Почему при реакции с натрием осторожно используют водяной холодильник?",
-          "Натрий притянет к себе холодильник",
-          "Вода может попасть в колбу",
-          "Холодильник покроется натрием",
-          "Пары натрия закупорят шланг",
-          "Вода может просочиться через шлиф, капнуть при разборке или хлынуть из сорванного шланга. Источник: Практикум под ред. Н. С. Зефирова, с. 10."
-        ],
-        "en": [
-          "Why use a water-cooled condenser cautiously in reactions with sodium?",
-          "Sodium will attract the condenser",
-          "Water may enter the flask",
-          "Sodium will coat the condenser",
-          "Sodium vapour will block the hose",
-          "Water can seep through a ground-glass joint, drip during dismantling or gush from a detached hose. Source: Laboratory manual edited by N. S. Zefirov, p. 10."
-        ]
-      },
-      {
-        "id": "tb-02-q13",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Что узнать о веществе до начала опыта?",
-          "Чем оно опасно и как помочь",
-          "Кто его впервые получил и когда",
-          "Сколько оно стоит и кто его продаёт",
-          "Как пишется его старое название",
-          "Когда случилась авария, искать эти сведения уже поздно. Источник: Практикум под ред. Н. С. Зефирова, с. 7."
-        ],
-        "en": [
-          "What should you learn about a substance before an experiment?",
-          "Its hazards and how to give first aid",
-          "Who first made it and when",
-          "Its price and suppliers",
-          "How to spell its old name",
-          "Once an accident happens, it is too late to look this up. Source: Laboratory manual edited by N. S. Zefirov, p. 7."
-        ]
-      },
-      {
-        "id": "tb-02-q14",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Под тягой горит немного гидрида натрия. Чего нельзя делать?",
-          "Отойти на безопасное расстояние",
-          "Предупредить всех, кто рядом",
-          "Засыпать огонь сухим песком",
-          "Тушить водой",
-          "С водой гидрид выделяет водород, и возможен взрыв. Источник: Практикум под ред. Н. С. Зефирова, с. 10."
-        ],
-        "en": [
-          "A little sodium hydride is burning in the hood. What must you avoid?",
-          "Moving a safe distance away",
-          "Warning everyone nearby",
-          "Covering the fire with dry sand",
-          "Using water to put it out",
-          "The hydride releases hydrogen on contact with water, which may cause an explosion. Source: Laboratory manual edited by N. S. Zefirov, p. 10."
+          "Keep sodium scraps separate from other waste. Contact with water can cause a fire. Source: Laboratory manual edited by N. S. Zefirov, p. 10."
         ]
       },
       {
@@ -633,20 +346,20 @@
           2
         ],
         "ru": [
-          "Как готовить концентрированный раствор щёлочи?",
-          "Сразу всю щёлочь в толстостенной бутыли",
-          "В плотно закрытой колбе, чтобы не пахло",
-          "Порциями в термостойком стакане",
-          "В мерном цилиндре, чтобы видеть объём",
-          "Раствор сильно разогревается, и обычное толстое стекло может треснуть. Источник: Практикум под ред. Н. С. Зефирова, с. 9."
+          "Как снизить риск перегрева при приготовлении раствора из твёрдой щёлочи?",
+          "Внести всю щёлочь сразу в толстостенную бутыль",
+          "Готовить раствор в плотно закрытой колбе",
+          "Вносить щёлочь в воду порциями, перемешивая и следя за температурой",
+          "Использовать мерный цилиндр вместо стакана",
+          "При растворении щёлочи выделяется много тепла. Используйте подходящую термостойкую посуду. Источник: Cornell EHS · 8.9 Corrosives."
         ],
         "en": [
-          "How should you prepare a concentrated alkali solution?",
-          "Add all the alkali at once in a thick-walled bottle",
-          "In a tightly closed flask to contain odours",
-          "In portions in a heat-resistant beaker",
-          "In a measuring cylinder to see the volume",
-          "The solution heats up considerably and ordinary thick glass may crack. Source: Laboratory manual edited by N. S. Zefirov, p. 9."
+          "How can you reduce overheating when dissolving a solid alkali in water?",
+          "Put all the alkali in a thick-walled bottle at once",
+          "Use a tightly sealed flask",
+          "Add alkali to water in small portions, stir and monitor the temperature",
+          "Use a measuring cylinder instead of a beaker",
+          "Dissolving alkali releases considerable heat. Use a suitable heat-resistant vessel. Source: Cornell EHS · 8.9 Corrosives."
         ]
       }
     ],
@@ -657,70 +370,25 @@
     "ru": "ТБ 3 Огонь и горючие жидкости",
     "questions": [
       {
-        "id": "tb-03-q01",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Чем нагревать колбу с диэтиловым эфиром?",
-          "Водяной баней",
-          "Газовой горелкой через сетку",
-          "Спиртовкой на слабом огне",
-          "Плиткой с открытой спиралью",
-          "Пары эфира легко загораются: температура самовоспламенения всего 164 °C. Открытого огня рядом быть не должно. Источник: Практикум под ред. Н. С. Зефирова, с. 9."
-        ],
-        "en": [
-          "How should you heat a flask of diethyl ether?",
-          "Water bath",
-          "Gas burner under wire gauze",
-          "Alcohol lamp on low flame",
-          "Hotplate with an exposed coil",
-          "Ether vapour ignites easily. Its autoignition temperature is only 164 °C. Keep open flames away. Source: Laboratory manual edited by N. S. Zefirov, p. 9."
-        ]
-      },
-      {
-        "id": "tb-03-q02",
-        "correct": [
-          1,
-          3
-        ],
-        "ru": [
-          "На стол пролилось много ацетона. Что сделать сразу?",
-          "Смыть ацетон в раковину",
-          "Погасить все горелки",
-          "Высушить стол феном",
-          "Открыть окна",
-          "Пары ацетона могут вспыхнуть. Нужно убрать источники огня и проветрить. В раковину горючие жидкости не сливают. Источник: Практикум под ред. Н. С. Зефирова, с. 9."
-        ],
-        "en": [
-          "A large amount of acetone spills on the bench. What should you do immediately?",
-          "Flush it down the sink",
-          "Extinguish all burners",
-          "Dry the bench with a hairdryer",
-          "Open the windows",
-          "Acetone vapour can ignite. Remove ignition sources and ventilate. Never pour flammable liquids down the sink. Source: Laboratory manual edited by N. S. Zefirov, p. 9."
-        ]
-      },
-      {
         "id": "tb-03-q03",
         "correct": [
           2
         ],
         "ru": [
-          "Почему горящий гексан нельзя тушить водой?",
+          "Почему опасно направлять струю воды на горящий гексан?",
           "Гексан взрывается от контакта с водой",
           "Вода разложится на водород и кислород",
-          "Гексан всплывёт, и огонь растечётся",
+          "Струя может разбрызгать горящий гексан и увеличить площадь пожара",
           "Получится ядовитый раствор",
-          "Гексан легче воды и не смешивается с ней. Нужен песок или огнетушитель. Источник: Практикум под ред. Н. С. Зефирова, с. 12."
+          "Гексан легче воды и почти не растворяется в ней. Он остаётся на поверхности воды и может продолжать гореть. Источник: n-Hexane SDS §5."
         ],
         "en": [
-          "Why should you never use water on burning hexane?",
+          "Why is it dangerous to aim a water jet at burning hexane?",
           "Hexane explodes on contact with water",
           "Water decomposes into hydrogen and oxygen",
-          "Hexane floats and spreads the fire",
+          "It can scatter burning hexane and spread the fire",
           "A poisonous solution forms",
-          "Hexane is less dense than water and immiscible with it. Use sand or a fire extinguisher. Source: Laboratory manual edited by N. S. Zefirov, p. 12."
+          "Hexane is less dense than water and barely soluble in it. It can float on the surface and continue burning. Source: n-Hexane SDS §5."
         ]
       },
       {
@@ -729,20 +397,20 @@
           3
         ],
         "ru": [
-          "Чем тушить загоревшийся натрий?",
-          "Углекислотным огнетушителем",
-          "Водой",
-          "Пенным огнетушителем",
-          "Сухим песком",
-          "Подходит и огнетушитель класса D. Вода и CO₂ реагируют с горящим натрием. В книге (с. 10) назван и углекислотный огнетушитель, но этот совет устарел. Источник: Stanford EHS, карточка Sodium."
+          "Какой огнетушитель подходит для горящего металлического натрия?",
+          "Углекислотный",
+          "Водный",
+          "Воздушно-пенный",
+          "Класса D с маркировкой для натрия",
+          "Вода, пена и углекислый газ для горящего натрия не подходят. Тушение допустимо только для обученных людей при наличии безопасного пути отхода. Источник: UC Berkeley · Fire Extinguishers."
         ],
         "en": [
-          "What should you use on burning sodium?",
-          "A carbon dioxide extinguisher",
+          "Which extinguisher is suitable for burning sodium metal?",
+          "Carbon dioxide",
           "Water",
-          "A foam extinguisher",
-          "Dry sand",
-          "A Class D extinguisher also works. Water and CO₂ react with burning sodium. The book (p. 10) also lists a CO₂ extinguisher, but this advice is outdated. Source: Stanford EHS, Sodium fact sheet."
+          "Foam",
+          "A Class D extinguisher rated for sodium",
+          "Do not use water, foam or carbon dioxide. Only trained people with a safe escape route should attempt to fight the fire. Source: UC Berkeley · Fire Extinguishers."
         ]
       },
       {
@@ -751,20 +419,20 @@
           3
         ],
         "ru": [
-          "На вас загорелась одежда. Что делать?",
+          "На вас загорелась одежда. Аварийного душа рядом нет. Что делать?",
           "Бежать к ближайшему выходу",
           "Снять халат через голову",
           "Стоять на месте и сбивать огонь руками",
-          "Лечь на пол, чтобы сбили пламя",
-          "На бегу пламя разгорается сильнее. Лёжа вы убираете лицо и волосы из огня, а другие могут сбить пламя одеялом. Источник: Практикум под ред. Н. С. Зефирова, с. 13."
+          "Остановиться, лечь, закрыть лицо руками и перекатываться, пока пламя не погаснет",
+          "Бег усиливает пламя. Позовите на помощь и попросите вызвать 112. Источник: UCLA · Lab Fire."
         ],
         "en": [
-          "Your clothes catch fire. What should you do?",
+          "Your clothing is on fire and there is no safety shower nearby. What should you do?",
           "Run to the nearest exit",
           "Pull your lab coat over your head",
           "Stand still and beat out the flames with your hands",
-          "Lie on the floor so others can smother the flames",
-          "Running fans the flames. Lying down keeps your face and hair clear while others smother the flames with a blanket. Source: Laboratory manual edited by N. S. Zefirov, p. 13."
+          "Stop, drop, cover your face and roll until the flames are out",
+          "Running fans the flames. Shout for help and ask someone to call 112. Source: UCLA · Lab Fire."
         ]
       },
       {
@@ -796,63 +464,19 @@
         ],
         "ru": [
           "Почему спирт нельзя кипятить в открытом стакане?",
-          "Спирт быстро превратится в уксус",
-          "Стакан примёрзнет к плитке",
-          "Спирт станет ядовитым метанолом",
-          "Пары разойдутся и могут вспыхнуть",
-          "Для горючих жидкостей нужен холодильник: он возвращает пары в колбу. Источник: Практикум под ред. Н. С. Зефирова, с. 9."
+          "Стакан нельзя закрепить",
+          "Спирт не закипит без крышки",
+          "Опасность возникает только при бурном кипении",
+          "Пары спирта могут распространиться по лаборатории и воспламениться",
+          "При кипячении спирта с возвратом растворителя нужен обратный холодильник. В нём пары конденсируются, и жидкость стекает обратно в колбу. Источник: Практикум под ред. Н. С. Зефирова, с. 9."
         ],
         "en": [
           "Why should alcohol never be boiled in an open beaker?",
-          "It quickly turns to vinegar",
-          "The beaker freezes to the hotplate",
-          "It becomes poisonous methanol",
-          "Vapour spreads and may ignite",
-          "Flammable liquids require a condenser to return condensed vapour to the flask. Source: Laboratory manual edited by N. S. Zefirov, p. 9."
-        ]
-      },
-      {
-        "id": "tb-03-q08",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Горит нагретый прибор с эфиром. Почему нельзя бить струёй огнетушителя прямо в колбу?",
-          "Эфир от этого замёрзнет",
-          "Струя не долетит до колбы",
-          "Колба может взорваться",
-          "Продукт синтеза испортится",
-          "Огнетушителем не дают огню распространиться вокруг, а не бьют по самому прибору. Источник: Практикум под ред. Н. С. Зефирова, с. 12."
-        ],
-        "en": [
-          "Heated apparatus containing ether is on fire. Why avoid aiming an extinguisher directly at the flask?",
-          "The ether will freeze",
-          "The jet will not reach it",
-          "The flask may explode",
-          "The synthesis product will spoil",
-          "Use the extinguisher to stop the fire spreading around the apparatus. Do not direct the jet at the apparatus itself. Source: Laboratory manual edited by N. S. Zefirov, p. 12."
-        ]
-      },
-      {
-        "id": "tb-03-q09",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Вспыхнула маленькая лужица спирта. Можно ли тушить её водой?",
-          "Нет, спирт всплывёт и растечётся по столу",
-          "Да, спирт смешивается с водой",
-          "Нет, спирт взорвётся от холодной воды",
-          "Да, но только очень горячей водой",
-          "Спирт и ацетон растворяются в воде, а гексан и бензол нет: их водой тушить нельзя. Источник: Практикум под ред. Н. С. Зефирова, с. 12."
-        ],
-        "en": [
-          "A small puddle of alcohol ignites. Can water put it out?",
-          "No, alcohol floats and spreads across the bench",
-          "Yes, alcohol mixes with water",
-          "No, cold water makes alcohol explode",
-          "Yes, but only very hot water",
-          "Alcohol and acetone dissolve in water. Hexane and benzene do not, so water must never be used on their fires. Source: Laboratory manual edited by N. S. Zefirov, p. 12."
+          "The beaker cannot be clamped",
+          "Alcohol will not boil without a lid",
+          "Only vigorous boiling is dangerous",
+          "Alcohol vapour may spread through the lab and ignite",
+          "Use a reflux condenser to boil alcohol while retaining the solvent. Vapour condenses inside and the liquid flows back into the flask. Source: Laboratory manual edited by N. S. Zefirov, p. 9."
         ]
       },
       {
@@ -862,19 +486,19 @@
         ],
         "ru": [
           "За что нельзя держать углекислотный огнетушитель во время работы?",
-          "За раструб",
+          "За раструб без теплоизолирующей рукоятки",
           "За ручку сверху",
           "За рычаг пуска",
           "За нижнюю часть корпуса",
-          "Раструб сильно охлаждается, и можно обморозить руку. Источник: МЧС России, памятка об огнетушителях."
+          "Раструб сильно охлаждается, и можно обморозить руку. Источник: МЧС России · Раструб."
         ],
         "en": [
           "Which part of a CO₂ extinguisher must you avoid holding during use?",
-          "The discharge horn",
+          "The uninsulated discharge horn",
           "The top handle",
           "The operating lever",
           "The lower body",
-          "The horn gets extremely cold and can cause frostbite on your hand. Source: EMERCOM of Russia, fire extinguisher guide."
+          "The horn gets extremely cold and can cause frostbite. Source: МЧС России · Раструб."
         ]
       },
       {
@@ -883,20 +507,20 @@
           3
         ],
         "ru": [
-          "Загорелась электроплитка, она включена в сеть. Чем тушить?",
-          "Водой из ближайшего крана",
-          "Водно-пенным огнетушителем",
-          "Мокрым полотенцем или тряпкой",
-          "Углекислотным огнетушителем",
-          "По возможности сначала отключите ток. Вода и пена проводят электричество. Источник: МЧС России, памятка об огнетушителях."
+          "Какой из перечисленных огнетушителей подходит для электроплитки под напряжением?",
+          "Водный без допуска для электроустановок",
+          "Воздушно-пенный без допуска для электроустановок",
+          "Любой с маркировкой для горючих жидкостей",
+          "Углекислотный, если маркировка допускает такое напряжение",
+          "В России ищите на корпусе обозначение класса E или пиктограмму электрооборудования под напряжением. Проверьте текст маркировки — предельное напряжение и минимальное расстояние до оборудования. Если безопасно, сначала отключите питание. Источник: МЧС России · Огнетушители."
         ],
         "en": [
-          "A plugged-in electric hotplate catches fire. What should you use?",
-          "Water from the nearest tap",
-          "A water-based foam extinguisher",
-          "A wet towel or cloth",
-          "A carbon dioxide extinguisher",
-          "Disconnect power first if possible. Water and foam conduct electricity. Source: EMERCOM of Russia, fire extinguisher guide."
+          "Which of these extinguishers is suitable for an energized hot plate?",
+          "A water extinguisher not rated for live equipment",
+          "A foam extinguisher not rated for live equipment",
+          "Any extinguisher rated for flammable liquids",
+          "A CO₂ extinguisher rated for that voltage",
+          "In Russia look for Class E or the electrical hazard symbol on the label. Check the maximum voltage and minimum safe distance. Do not approach the fire to disconnect power if doing so is unsafe. Source: МЧС России · Огнетушители."
         ]
       },
       {
@@ -905,20 +529,20 @@
           2
         ],
         "ru": [
-          "Что сделать с огнетушителем перед тем, как нажать на рычаг?",
-          "Перевернуть его и поставить вверх дном",
-          "Ударить им об пол, чтобы он сработал",
+          "Что сделать перед нажатием на рычаг огнетушителя с чекой?",
+          "Перевернуть огнетушитель вверх дном",
+          "Оставить чеку на месте до начала подачи",
           "Сорвать пломбу и выдернуть чеку",
-          "Нагреть его, чтобы поднять давление",
-          "Без этого рычаг не сработает. Бить огнетушитель о пол нельзя. Источник: МЧС России, памятка об огнетушителях."
+          "Проверить давление пробным нажатием с чекой",
+          "Чека блокирует пусковой рычаг. Действуйте по инструкции на корпусе огнетушителя. Источник: МЧС России · Запуск."
         ],
         "en": [
-          "What should you do before squeezing an extinguisher lever?",
+          "What should you do before squeezing the lever on an extinguisher with a safety pin?",
           "Turn the extinguisher upside down",
-          "Strike it on the floor to activate it",
+          "Leave the pin in until discharge begins",
           "Break the seal and pull the safety pin",
-          "Heat it to raise the pressure",
-          "Otherwise the lever will not work. Never strike an extinguisher against the floor. Source: EMERCOM of Russia, fire extinguisher guide."
+          "Test the lever with the pin in place",
+          "The pin locks the lever. Follow the instructions on the extinguisher. Source: МЧС России · Запуск."
         ]
       },
       {
@@ -927,20 +551,20 @@
           1
         ],
         "ru": [
-          "Загорелся растворитель на столе. Что сделать до тушения?",
+          "На столе рядом с работающей газовой горелкой загорелся растворитель. Окружающих уже предупредили, помощь вызвали. Что можно сделать, если это безопасно?",
           "Открыть все окна и включить вентилятор",
-          "Перекрыть газ и отключить щиток",
+          "Перекрыть подачу газа к горелке и отключить питание установки",
           "Перелить остаток растворителя в раковину",
           "Убрать со стола журнал и чистую посуду",
-          "Так вы убираете то, что может снова поджечь пары. Источник: Практикум под ред. Н. С. Зефирова, с. 12."
+          "Отключайте оборудование только при безопасном доступе к крану и выключателю. Если подойти опасно, немедленно выйдите. Источник: UCLA · Lab Fire."
         ],
         "en": [
-          "Solvent catches fire on the bench. What should you do before fighting the fire?",
+          "Solvent catches fire near a lit gas burner. Others have been warned and help is on the way. What can you do if it is safe?",
           "Open all windows and turn on a fan",
-          "Shut off gas and switch off the power panel",
+          "Shut off gas to the burner and disconnect power to the apparatus",
           "Pour remaining solvent down the sink",
           "Remove the notebook and clean glassware",
-          "This removes potential sources of vapour reignition. Source: Laboratory manual edited by N. S. Zefirov, p. 12."
+          "Only do this if you can reach the controls safely. Otherwise leave immediately. Source: UCLA · Lab Fire."
         ]
       },
       {
@@ -949,20 +573,20 @@
           0
         ],
         "ru": [
-          "Чем опасен углекислотный огнетушитель в маленькой комнате?",
-          "Становится мало кислорода",
-          "Газ загорается от искры",
-          "Газ разъедает кожу и глаза",
-          "Стены покрываются льдом",
-          "После тушения сразу выйдите и проветрите комнату. Источник: МЧС России, памятка об огнетушителях."
+          "Чем опасен выброс CO₂ в тесном помещении?",
+          "Высокая концентрация CO₂ опасна для дыхания, а кислорода может стать меньше",
+          "Газ может воспламениться от искры",
+          "Опасность связана только с шумом",
+          "Опасность возникает только при касании раструба",
+          "Выйдите на свежий воздух. Не возвращайтесь, пока помещение не проветрят и не подтвердят, что вход безопасен. Источник: МЧС России · Проветривание."
         ],
         "en": [
-          "Why is a CO₂ extinguisher hazardous in a small room?",
-          "Oxygen levels fall",
-          "A spark ignites the gas",
-          "The gas corrodes skin and eyes",
-          "Ice covers the walls",
-          "Leave immediately after putting out the fire and ventilate the room. Source: EMERCOM of Russia, fire extinguisher guide."
+          "Why is releasing CO₂ into a confined space dangerous?",
+          "High CO₂ levels are dangerous and oxygen levels may fall",
+          "A spark may ignite the gas",
+          "Only the noise is hazardous",
+          "Only touching the discharge horn is dangerous",
+          "Move to fresh air. Do not return until the room has been ventilated and confirmed safe. Source: МЧС России · Проветривание."
         ]
       },
       {
@@ -971,42 +595,20 @@
           3
         ],
         "ru": [
-          "Эфир самовоспламеняется при 164 °C. Что это значит?",
-          "Он горит только выше этой температуры",
-          "Ниже 164 °C искра ему не страшна",
-          "При 164 °C он сам перестаёт гореть",
-          "Он вспыхнет и от горячей плитки",
-          "Поэтому рядом с эфиром нельзя держать не только огонь, но и горячие приборы. Источник: Практикум под ред. Н. С. Зефирова, с. 9."
+          "Что означает «температура самовоспламенения диэтилового эфира»?",
+          "Температура, при которой эфир закипает",
+          "Температура, при которой горение прекращается",
+          "Температура, при которой пары загораются только от искры",
+          "Нагретые пары эфира в смеси с воздухом могут загореться без искры и пламени",
+          "Пары могут воспламениться от сильно нагретой поверхности. Даже при более низкой температуре источником зажигания может стать искра. Источник: ICSC 0355."
         ],
         "en": [
-          "Ether autoignites at 164 °C. What does this mean?",
-          "It burns only above that temperature",
-          "Sparks are harmless below 164 °C",
-          "It stops burning by itself at 164 °C",
-          "Even a hotplate can ignite it",
-          "Keep both flames and hot equipment away from ether. Source: Laboratory manual edited by N. S. Zefirov, p. 9."
-        ]
-      },
-      {
-        "id": "tb-03-q16",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Огонь не гаснет и становится больше. Что делать?",
-          "Искать в других комнатах ещё огнетушитель",
-          "Открыть окна, чтобы вышел дым, и ждать",
-          "Уйти, закрыть дверь, вызвать 112",
-          "Спасать приборы, журналы и реактивы",
-          "Тушить самому можно только небольшой огонь, когда путь к выходу свободен. Источник: Columbia University, Fire Safety Manual."
-        ],
-        "en": [
-          "The fire keeps growing despite your efforts. What should you do?",
-          "Look in other rooms for another extinguisher",
-          "Open windows to let smoke out and wait",
-          "Leave, close the door and call 112",
-          "Save equipment, notebooks and reagents",
-          "Only tackle a small fire yourself when the exit route is clear. Source: Columbia University, Fire Safety Manual."
+          "What does the autoignition temperature of diethyl ether mean?",
+          "The temperature at which ether boils",
+          "The temperature at which burning stops",
+          "The temperature at which vapour can ignite only from a spark",
+          "When hot enough, ether vapour in air can ignite without a spark or flame",
+          "A hot surface can cause ignition. At lower temperatures a spark can still ignite the vapour. Source: ICSC 0355."
         ]
       }
     ],
@@ -1022,20 +624,20 @@
           0
         ],
         "ru": [
-          "Почему прибор для нагревания нельзя собирать полностью закрытым?",
+          "Почему обычную стеклянную установку для нагревания нельзя герметично закрывать?",
           "Давление вырастет, и прибор может взорваться",
           "Жидкость внутри никогда не закипит",
           "Внутрь начнёт засасывать воду из холодильника",
           "Шлифы нельзя будет смазать",
-          "Газам и парам нужен выход. Если влага мешает реакции, на выход ставят хлоркальциевую трубку, а не глухую пробку. Источник: Практикум под ред. Н. С. Зефирова, с. 6."
+          "При нагревании в закрытой колбе растёт давление. Не перекрывайте выход газов и паров пробкой без отверстия. Источник: Практикум под ред. Н. С. Зефирова, с. 6."
         ],
         "en": [
-          "Why must heated apparatus never be completely sealed?",
+          "Why must ordinary laboratory glassware never be sealed when heated?",
           "Pressure will rise and it may explode",
           "The liquid inside will never boil",
           "Water will be drawn in from the condenser",
           "The joints cannot be greased",
-          "Gases and vapours need an outlet. If moisture interferes with the reaction, fit a calcium chloride tube instead of a solid stopper. Source: Laboratory manual edited by N. S. Zefirov, p. 6."
+          "Heating a sealed flask increases internal pressure. Do not block the outlet for gases and vapours with a solid stopper. Source: Laboratory manual edited by N. S. Zefirov, p. 6."
         ]
       },
       {
@@ -1046,18 +648,18 @@
         "ru": [
           "Прибор с нагревом и мешалкой собран. Как его проверить?",
           "Загрузить половину реактивов и включить нагрев",
-          "Запустить вхолостую, без реактивов",
+          "До загрузки проверить крепления, охлаждение и свободный ход мешалки",
           "Загрузить всё и следить за температурой",
           "Включить мешалку на полную с растворителем",
-          "Пробный запуск без веществ показывает, что вода идёт, мешалка вращается и всё закреплено. Источник: Практикум под ред. Н. С. Зефирова, с. 6."
+          "Проверку выполняют до загрузки реактивов. Нельзя включать нагрев пустого прибора, если такой режим не предусмотрен инструкцией. Источник: Практикум под ред. Н. С. Зефирова, с. 6."
         ],
         "en": [
           "How should you check assembled heating and stirring apparatus?",
           "Add half the reagents and heat",
-          "Run it empty without reagents",
+          "Check all clamps, coolant flow and stirrer clearance before adding reagents",
           "Add everything and monitor temperature",
           "Run the stirrer at full speed with solvent",
-          "An empty trial run checks water flow, stirrer rotation and secure mounting. Source: Laboratory manual edited by N. S. Zefirov, p. 6."
+          "Follow the equipment instructions. Never heat an empty vessel unless the procedure specifically allows it. Source: Laboratory manual edited by N. S. Zefirov, p. 6."
         ]
       },
       {
@@ -1088,42 +690,20 @@
           0
         ],
         "ru": [
-          "Зачем открывают кран делительной воронки при встряхивании?",
-          "Чтобы сбросить давление",
+          "Зачем при перемешивании в делительной воронке периодически останавливаются и открывают кран?",
+          "Для сброса давления",
           "Чтобы слои разделились быстрее",
           "Чтобы слить нижний слой",
           "Чтобы смазка попала на шлиф",
-          "Пары растворителя и CO₂ создают давление. Воронку переворачивают краном вверх и только потом открывают кран. Источник: Практикум под ред. Н. С. Зефирова, с. 28."
+          "Перед открытием направьте кран вверх и в сторону от людей. Давление могут создавать пары растворителя или газ, выделяющийся при реакции. Источник: Cornell EHS · 16.11."
         ],
         "en": [
-          "Why open the stopcock when shaking a separating funnel?",
+          "Why pause periodically to open the stopcock when mixing in a separatory funnel?",
           "To release pressure",
           "To separate layers faster",
           "To drain the lower layer",
           "To spread grease onto the joint",
-          "Solvent vapour and CO₂ build pressure. Invert the funnel with the stopcock facing up before opening it. Source: Laboratory manual edited by N. S. Zefirov, p. 28."
-        ]
-      },
-      {
-        "id": "tb-04-q05",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Какую колбу нельзя использовать под вакуумом?",
-          "Толстостенную колбу Бунзена",
-          "Тонкостенную плоскодонную",
-          "Круглодонную из термостойкого стекла",
-          "Грушевидную колбу-приёмник",
-          "Плоское тонкое дно не выдерживает давления воздуха снаружи, и колба может разлететься на осколки. Источник: Практикум под ред. Н. С. Зефирова, с. 15, 43."
-        ],
-        "en": [
-          "Which flask must never be used under vacuum?",
-          "A thick-walled filter flask",
-          "A thin-walled flat-bottom flask",
-          "A heat-resistant round-bottom flask",
-          "A pear-shaped receiver",
-          "A thin flat base cannot withstand outside air pressure and the flask may shatter. Source: Laboratory manual edited by N. S. Zefirov, p. 15, 43."
+          "Point the stopcock upwards and away from people. Solvent vapour or gas produced by the reaction may build up pressure. Source: Cornell EHS · 16.11."
         ]
       },
       {
@@ -1136,17 +716,17 @@
           "Как защититься от осколков при вакуумном фильтровании?",
           "Надеть защитные очки",
           "Взять колбу из тонкого стекла",
-          "Обмотать колбу полотенцем",
+          "Установить защитный экран для вакуумных работ",
           "Сразу включить полный вакуум",
-          "Колба Бунзена может лопнуть под вакуумом. Полотенце или сетчатый экран задержат осколки. Источник: Практикум под ред. Н. С. Зефирова, с. 35."
+          "При разрушении колбы под вакуумом осколки могут разлететься. Экран дополняет защиту глаз. Источник: Cornell EHS · 16.12."
         ],
         "en": [
           "How can you protect yourself from flying glass during vacuum filtration?",
           "Wear safety goggles",
           "Use a thin glass flask",
-          "Wrap the flask in a towel",
+          "Use a safety shield designed for vacuum work",
           "Apply full vacuum immediately",
-          "A filter flask can implode under vacuum. A towel or mesh screen will catch fragments. Source: Laboratory manual edited by N. S. Zefirov, p. 35."
+          "If the flask implodes, shards may fly out. A shield supplements eye protection. Source: Cornell EHS · 16.12."
         ]
       },
       {
@@ -1155,20 +735,20 @@
           0
         ],
         "ru": [
-          "Почему толстостенную посуду нельзя нагревать?",
-          "Она может треснуть",
-          "Она слишком медленно остывает",
-          "Она теряет прозрачность",
-          "Она прилипает к плитке",
-          "По этой же причине в неё не наливают горячие жидкости. Источник: Практикум под ред. Н. С. Зефирова, с. 9, 11."
+          "Почему толстостенная стеклянная посуда может треснуть при резком нагревании?",
+          "Наружный и внутренний слои стекла нагреваются и расширяются неравномерно",
+          "Из-за испарения влаги из самого стекла",
+          "Из-за одинакового расширения всех слоёв стекла",
+          "Из-за увеличения массы стекла при нагревании",
+          "При большой разнице температур между слоями в стекле возникают напряжения. Из-за термического шока посуда может треснуть. По той же причине в холодную посуду, не рассчитанную на нагрев, не наливают горячие жидкости. Источник: Практикум под ред. Н. С. Зефирова, с. 9, 11."
         ],
         "en": [
-          "Why should thick-walled glassware never be heated?",
-          "It may crack",
-          "It cools too slowly",
-          "It loses transparency",
-          "It sticks to the hotplate",
-          "For the same reason, do not pour hot liquids into it. Source: Laboratory manual edited by N. S. Zefirov, p. 9, 11."
+          "Why can thick glassware crack when heated rapidly?",
+          "The inner and outer layers heat up and expand unevenly",
+          "Moisture evaporates from the glass itself",
+          "All layers expand equally",
+          "The glass gains mass when heated",
+          "Large temperature differences between the layers cause stress. Thermal shock can crack the glass. Do not pour hot liquids into cold glassware unsuitable for heating. Source: Laboratory manual edited by N. S. Zefirov, p. 9, 11."
         ]
       },
       {
@@ -1216,47 +796,25 @@
         ]
       },
       {
-        "id": "tb-04-q10",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Что сделать с ампулой с жидкостью перед запаиванием?",
-          "Нагреть её на плитке",
-          "Охладить её льдом",
-          "Заполнить её до самого верха",
-          "Сильно встряхнуть её",
-          "Иначе жидкость вскипит от пламени, и ампулу разорвёт. Источник: Практикум под ред. Н. С. Зефирова, с. 11."
-        ],
-        "en": [
-          "What should you do before sealing an ampoule containing liquid?",
-          "Heat it on a hotplate",
-          "Cool it with ice",
-          "Fill it to the brim",
-          "Shake it vigorously",
-          "Otherwise the flame will boil the liquid and burst the ampoule. Source: Laboratory manual edited by N. S. Zefirov, p. 11."
-        ]
-      },
-      {
         "id": "tb-04-q11",
         "correct": [
           0
         ],
         "ru": [
-          "Сколько жидкости можно налить в делительную воронку?",
-          "Не больше трёх четвертей",
-          "До самой пробки",
-          "Не больше одной десятой",
-          "Сколько поместится, это неважно",
-          "Нужно свободное место для паров и перемешивания. Источник: Практикум под ред. Н. С. Зефирова, с. 28."
+          "Зачем в делительной воронке оставляют свободное место?",
+          "Чтобы перемешивать жидкость и оставлять пространство для паров",
+          "Чтобы не приходилось сбрасывать давление",
+          "Чтобы растворитель не испарялся",
+          "Чтобы слои не соприкасались",
+          "При перемешивании давление может расти. Соблюдайте предел заполнения по методике и периодически сбрасывайте давление. Источник: Cornell EHS · 16.11."
         ],
         "en": [
-          "How full can a separating funnel be?",
-          "No more than three quarters",
-          "Right up to the stopper",
-          "No more than one tenth",
-          "As full as possible, it does not matter",
-          "Leave space for vapours and mixing. Source: Laboratory manual edited by N. S. Zefirov, p. 28."
+          "Why leave space in a separatory funnel?",
+          "To allow mixing and leave room for vapour",
+          "To avoid having to vent",
+          "To prevent evaporation",
+          "To keep the layers from touching",
+          "Pressure may build up during mixing. Observe the fill limit for the procedure and vent periodically. Source: Cornell EHS · 16.11."
         ]
       },
       {
@@ -1265,20 +823,20 @@
           3
         ],
         "ru": [
-          "Почему воронку с кислым раствором и содой сначала встряхивают слабо?",
-          "Сода может поцарапать стекло",
-          "Раствор станет слишком холодным",
-          "Слои навсегда перемешаются",
-          "Выделяется много CO₂",
-          "Давление нужно сбрасывать через кран много раз. Источник: Практикум под ред. Н. С. Зефирова, с. 28."
+          "Чем опасно интенсивное встряхивание кислого раствора с гидрокарбонатом?",
+          "Соль поцарапает стенки воронки",
+          "Раствор полностью замёрзнет",
+          "Жидкости перестанут разделяться",
+          "Быстро выделяется CO₂ и растёт давление",
+          "Выделяющийся газ может выбить пробку. Давление сбрасывают неоднократно, направляя кран в сторону от людей. Источник: Cornell EHS · 16.11."
         ],
         "en": [
-          "Why shake a funnel containing acidic solution and soda gently at first?",
-          "Soda can scratch glass",
-          "The solution will get too cold",
-          "The layers will mix permanently",
-          "Large amounts of CO₂ are released",
-          "Vent pressure repeatedly through the stopcock. Source: Laboratory manual edited by N. S. Zefirov, p. 28."
+          "Why is vigorous shaking of an acidic solution with bicarbonate hazardous?",
+          "Salt will scratch the funnel",
+          "The solution will freeze solid",
+          "The liquids will no longer separate",
+          "CO₂ is released rapidly and pressure builds up",
+          "The gas can force the stopper out. Vent repeatedly with the stopcock pointing away from people. Source: Cornell EHS · 16.11."
         ]
       },
       {
@@ -1301,28 +859,6 @@
           "One hand on the stopper and one on the stopcock",
           "By the support ring with the funnel still in place",
           "Pressure can eject the stopper or stopcock if you let go. Source: Laboratory manual edited by N. S. Zefirov, p. 28."
-        ]
-      },
-      {
-        "id": "tb-04-q14",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Какую колбу берут для фильтрования под вакуумом?",
-          "Колбу Эрленмейера",
-          "Колбу Бунзена",
-          "Мерную колбу",
-          "Колбу Вюрца",
-          "У неё толстые стенки и отвод для шланга. Источник: Практикум под ред. Н. С. Зефирова, с. 15."
-        ],
-        "en": [
-          "Which flask is used for vacuum filtration?",
-          "Erlenmeyer flask",
-          "Büchner filter flask",
-          "Volumetric flask",
-          "Wurtz flask",
-          "It has thick walls and a side arm for a hose. Source: Laboratory manual edited by N. S. Zefirov, p. 15."
         ]
       },
       {
@@ -1362,18 +898,18 @@
         "ru": [
           "В глаз попала кислота. Что делать?",
           "Закапать слабый раствор соды",
-          "Промывать водой 1–2 минуты",
-          "Промывать водой не меньше 15 минут",
+          "Быстро ополоснуть глаз водой и прекратить промывание",
+          "Сразу промывать глаз водой не менее 15 минут, удерживая веки открытыми",
           "Закрыть глаз повязкой и ждать врача",
-          "Держите веки открытыми пальцами, потом обязательно идите к врачу. В книге (с. 12) указано 5 минут, но этого мало. Источник: Cornell University EHS."
+          "Срочно обратитесь за медицинской помощью. Начните промывание сразу и продолжайте, пока ждёте помощь. Источник: Cornell EHS · 8.9 Corrosives; NHS · Eye injuries."
         ],
         "en": [
           "Acid gets in your eye. What should you do?",
           "Apply dilute baking soda solution",
-          "Rinse with water for 1–2 minutes",
-          "Rinse with water for at least 15 minutes",
+          "Rinse briefly with water and stop",
+          "Immediately flush with water for at least 15 minutes, holding eyelids open",
           "Cover the eye and wait for a doctor",
-          "Hold your eyelids open with your fingers, then be sure to see a doctor. The book (p. 12) says 5 minutes, which is too short. Source: Cornell University EHS."
+          "Seek urgent medical care. Start flushing immediately and keep rinsing while waiting for help. Source: Cornell EHS · 8.9 Corrosives; NHS · Eye injuries."
         ]
       },
       {
@@ -1386,16 +922,16 @@
           "Обработать борной кислотой",
           "Протереть салфеткой и намазать кремом",
           "Нейтрализовать соляной кислотой",
-          "Смывать водой не меньше 20 минут",
-          "Нейтрализовать не нужно: это отнимает время. Сильные щёлочи смывают дольше, до часа. В книге (с. 12) советуют борную кислоту, это устарело. Источник: Инструкция ИЗМИРАН по первой помощи (по приказу Минздрава № 220н); University of Minnesota."
+          "Немедленно промывать кожу проточной водой не менее 20 минут",
+          "Срочно обратитесь за медицинской помощью. Не пытайтесь нейтрализовать щёлочь на коже. При реакции выделяется тепло, а избыток соляной кислоты сам может вызвать ожог. Попытка нейтрализации задерживает промывание. Источник: ANZCOR · Burns."
         ],
         "en": [
           "Concentrated alkali gets on your hand. What should you do?",
           "Apply boric acid",
           "Wipe it off and apply cream",
           "Neutralise with hydrochloric acid",
-          "Rinse with water for at least 20 minutes",
-          "Neutralisation wastes time. Rinse strong alkalis longer, up to an hour. The book’s advice to use boric acid (p. 12) is outdated. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n); University of Minnesota."
+          "Immediately flush with running water for at least 20 minutes",
+          "Seek urgent medical care. Do not neutralize alkali on the skin. The reaction releases heat and excess hydrochloric acid can cause another burn. Attempting neutralization delays rinsing. Source: ANZCOR · Burns."
         ]
       },
       {
@@ -1405,19 +941,19 @@
         ],
         "ru": [
           "Кислота пролилась на халат и одежду. Что делать?",
-          "Встать под аварийный душ и раздеться",
+          "Сразу встать под аварийный душ и под струёй воды снять загрязнённую одежду",
           "Засыпать одежду содой",
           "Дойти до раздевалки и там переодеться",
           "Промокнуть пятно бумагой",
-          "Одежда удерживает кислоту у кожи. Снимайте её уже под водой и смывайте кислоту не меньше 15 минут. Источник: Cornell University EHS."
+          "Одежда удерживает кислоту у кожи. Продолжайте промывание не менее 15 минут и срочно обратитесь за медицинской помощью. Источник: Cornell EHS · 8.9 Corrosives."
         ],
         "en": [
           "Acid spills on your lab coat and clothes. What should you do?",
-          "Get under the emergency shower and undress",
+          "Get under the safety shower immediately and remove contaminated clothing there",
           "Cover your clothes with baking soda",
           "Walk to the changing room and change there",
           "Blot the stain with paper",
-          "Clothing holds acid against your skin. Remove it under running water and rinse off the acid for at least 15 minutes. Source: Cornell University EHS."
+          "Clothing holds acid against your skin. Continue rinsing for at least 15 minutes and seek urgent medical care. Source: Cornell EHS · 8.9 Corrosives."
         ]
       },
       {
@@ -1428,18 +964,18 @@
         "ru": [
           "Вы обожгли палец о горячую плитку. Что делать?",
           "Смазать растительным маслом или кремом",
-          "Охлаждать водой не меньше 20 минут",
+          "Охлаждать палец прохладной проточной водой 20 минут",
           "Протереть спиртом",
           "Приложить лёд прямо к коже",
-          "Вода должна быть прохладной, не ледяной. Мази и жир наносить нельзя. В книге (с. 11) советуют спирт и глицерин, это устарело. Источник: Инструкция ИЗМИРАН по первой помощи (по приказу Минздрава № 220н)."
+          "До охлаждения жиры и мази могут удерживать тепло. Не используйте лёд, масло или крем при оказании первой помощи. Источник: American Burn Association; ANZCOR · Burns."
         ],
         "en": [
           "You burn a finger on a hotplate. What should you do?",
           "Apply vegetable oil or cream",
-          "Cool with water for at least 20 minutes",
+          "Cool your finger under cool running water for 20 minutes",
           "Wipe with alcohol",
           "Put ice directly on the skin",
-          "Use cool water, not ice water. Avoid ointments and fats. The book’s advice to use alcohol and glycerol (p. 11) is outdated. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n)."
+          "Ointments and fats can trap heat before the burn has cooled. Do not use ice, oil or cream for first aid. Source: American Burn Association; ANZCOR · Burns."
         ]
       },
       {
@@ -1453,7 +989,7 @@
           "Надавить на осколок, чтобы остановить кровь",
           "Не вынимать, закрепить повязкой",
           "Вынуть под струёй воды",
-          "Если вынуть осколок, кровотечение может усилиться. Обложите его салфетками, закрепите повязкой и вызовите 112. В книге (с. 12) советуют удалить осколки, это устарело. Источник: Инструкция ИЗМИРАН по первой помощи (по приказу Минздрава № 220н)."
+          "Если вынуть осколок, кровотечение может усилиться. Обложите его салфетками, закрепите повязкой без давления на осколок и вызовите 112. Источник: Инструкция ИЗМИРАН по первой помощи (по приказу Минздрава № 220н)."
         ],
         "en": [
           "A large glass shard is embedded in your hand. What should you do?",
@@ -1461,7 +997,7 @@
           "Press on the shard to stop bleeding",
           "Leave it in and secure it with a dressing",
           "Remove it under running water",
-          "Removal may worsen bleeding. Pad around the shard with gauze, secure it with a dressing and call 112. The book’s advice to remove fragments (p. 12) is outdated. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n)."
+          "Removing the shard can increase bleeding. Pad around it, secure with a dressing without pressing on the glass and call 112. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n)."
         ]
       },
       {
@@ -1493,19 +1029,19 @@
         ],
         "ru": [
           "Человек надышался парами брома. Что сделать сначала?",
-          "Вывести на свежий воздух",
+          "Не входить в зону паров. Вызвать 112. Помочь выйти, только если безопасно",
           "Дать понюхать аммиак",
           "Напоить водой и оставить на месте",
           "Подвести к вытяжному шкафу",
-          "Сначала убедитесь, что вам самим не опасно подходить. Потом сообщите преподавателю и вызовите 112. Нюхать аммиак, как советует книга (с. 11), не нужно: он раздражает дыхательные пути. Источник: Инструкция ИЗМИРАН по первой помощи (по приказу Минздрава № 220н)."
+          "Помогите пострадавшему выйти на свежий воздух, только если это безопасно. Не подвергайте себя воздействию паров брома. Сообщите преподавателю о происшествии и укажите диспетчеру, какое вещество вдохнул пострадавший. Источник: Инструкция ИЗМИРАН по первой помощи (по приказу Минздрава № 220н)."
         ],
         "en": [
           "Someone inhales bromine vapour. What should you do first?",
-          "Take them into fresh air",
+          "Avoid the vapour, call 112 and help them reach fresh air only if safe",
           "Have them sniff ammonia",
           "Give them water and leave them there",
           "Take them to the fume hood",
-          "First make sure it is safe to approach. Then notify the instructor and call 112. Do not have them sniff ammonia as the book suggests (p. 11). It irritates the airways. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n)."
+          "Do not expose yourself to bromine vapour. Alert the instructor and tell the dispatcher what the person inhaled. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n)."
         ]
       },
       {
@@ -1553,50 +1089,6 @@
         ]
       },
       {
-        "id": "tb-05-q10",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Сколько надавливаний и вдохов чередуют при сердечно-лёгочной реанимации?",
-          "15 надавливаний, 10 вдохов",
-          "5 надавливаний, 5 вдохов",
-          "100 надавливаний, 1 вдох",
-          "30 надавливаний, 2 вдоха",
-          "Надавливают на середину груди, человек лежит на твёрдой поверхности. Источник: Инструкция ИЗМИРАН по первой помощи (по приказу Минздрава № 220н)."
-        ],
-        "en": [
-          "How many compressions and breaths should you alternate during CPR?",
-          "15 compressions, 10 breaths",
-          "5 compressions, 5 breaths",
-          "100 compressions, 1 breath",
-          "30 compressions, 2 breaths",
-          "Press the centre of the chest with the person lying on a firm surface. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n)."
-        ]
-      },
-      {
-        "id": "tb-05-q11",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "С какой частотой надавливать на грудь при реанимации?",
-          "30–40 раз в минуту",
-          "60–70 раз в минуту",
-          "100–120 раз в минуту",
-          "180–200 раз в минуту",
-          "Глубина надавливаний у взрослого 5–6 см. Источник: Инструкция ИЗМИРАН по первой помощи (по приказу Минздрава № 220н)."
-        ],
-        "en": [
-          "How fast should you perform chest compressions during CPR?",
-          "30–40 per minute",
-          "60–70 per minute",
-          "100–120 per minute",
-          "180–200 per minute",
-          "For adults, compress the chest 5–6 cm. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n)."
-        ]
-      },
-      {
         "id": "tb-05-q12",
         "correct": [
           1
@@ -1624,20 +1116,20 @@
           0
         ],
         "ru": [
-          "Куда накладывают кровоостанавливающий жгут?",
-          "Выше раны",
+          "Куда наложить жгут, если он необходим при угрожающем жизни кровотечении из раны на конечности?",
+          "На конечность выше раны, ближе к туловищу, вне сустава",
           "Прямо на рану",
           "Ниже раны",
           "На ближайший сустав",
-          "Примерно на 5–7 см выше раны, поверх ткани. Обязательно запишите время. Источник: Инструкция ИЗМИРАН по первой помощи (по приказу Минздрава № 220н)."
+          "Кровь по артериям поступает от сердца к конечности. Жгут между раной и туловищем перекрывает её приток к повреждённому участку. Запишите время наложения жгута. Источник: МЧС России · Кровотечения."
         ],
         "en": [
-          "Where should you apply a tourniquet to stop bleeding?",
-          "Above the wound",
+          "Where should a tourniquet be applied when needed for life-threatening bleeding from a limb?",
+          "Above the wound, towards the torso, away from joints",
           "Directly on the wound",
           "Below the wound",
           "On the nearest joint",
-          "About 5–7 cm above the wound, over fabric. Be sure to record the time. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n)."
+          "Arteries carry blood from the heart to the limb. A tourniquet between the wound and the torso cuts off blood flow to the injury. Record the time of application. Source: МЧС России · Кровотечения."
         ]
       },
       {
@@ -1671,17 +1163,17 @@
           "На месте ожога появились пузыри. Что с ними делать?",
           "Проколоть чистой иглой",
           "Срезать ножницами",
-          "Не трогать",
+          "Не вскрывать. После охлаждения свободно накрыть неприлипающей повязкой",
           "Смазать жирным кремом",
-          "Через вскрытый пузырь легко занести инфекцию. Источник: Инструкция ИЗМИРАН по первой помощи (по приказу Минздрава № 220н)."
+          "Не прокалывайте пузыри и не срезайте кожу. Используйте чистую повязку. Кожа над пузырём защищает повреждённый участок от инфекции. Не наносите жирный крем. Обратитесь за медицинской помощью. Источник: ANZCOR · Burns; NHS · Burns."
         ],
         "en": [
           "Blisters appear on a burn. What should you do with them?",
           "Pierce them with a clean needle",
           "Cut them off with scissors",
-          "Leave them alone",
+          "Leave blisters intact. After cooling, cover loosely with a non-stick dressing",
           "Apply a rich cream",
-          "An open blister can easily become infected. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n)."
+          "Do not puncture blisters or cut off the skin. It helps protect the injury from infection. Use a clean dressing, avoid greasy creams and seek medical care. Source: ANZCOR · Burns; NHS · Burns."
         ]
       },
       {
@@ -1692,18 +1184,18 @@
         "ru": [
           "К ожогу прилипла ткань. Что делать?",
           "Быстро оторвать одним движением",
-          "Оставить её на месте",
+          "Не отрывать ткань",
           "Осторожно отделить пинцетом",
           "Отмочить её спиртом и снять",
-          "Если отрывать ткань, вы повредите кожу ещё сильнее. Охлаждайте водой прямо через неё. Источник: Инструкция ИЗМИРАН по первой помощи (по приказу Минздрава № 220н)."
+          "Охладите ожог прохладной проточной водой через ткань и обратитесь за медицинской помощью. Прилипший участок оставьте на месте. Его удалит медработник при обработке ожога. Попытка снять ткань самостоятельно может повредить кожу. Источник: ANZCOR · Burns; NHS · Burns."
         ],
         "en": [
           "Fabric has stuck to a burn. What should you do?",
           "Rip it off in one quick movement",
-          "Leave it in place",
+          "Do not pull off the fabric",
           "Carefully remove it with tweezers",
           "Soak it in alcohol and remove it",
-          "Pulling the fabric away will damage the skin further. Cool with water through the fabric. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n)."
+          "Cool the burn under cool running water through the fabric and seek medical care. A clinician can remove the fabric when treating the burn. Pulling it off can tear the skin. Source: ANZCOR · Burns; NHS · Burns."
         ]
       },
       {
@@ -1770,28 +1262,6 @@
           "Move them to fresh air and sit them semi-upright",
           "Have them sniff ammonia and lie down",
           "Breathing is easier semi-upright. Monitor breathing because swelling may increase. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n)."
-        ]
-      },
-      {
-        "id": "tb-05-q20",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Пострадавший просит лекарство от боли. Какое можно помочь ему принять?",
-          "Любое обезболивающее из вашей сумки",
-          "Только прописанное ему врачом",
-          "Любое, если он уже взрослый",
-          "То, которое обычно помогает вам",
-          "Чужое лекарство может вызвать аллергию или помешать врачам. Источник: Инструкция ИЗМИРАН по первой помощи (по приказу Минздрава № 220н)."
-        ],
-        "en": [
-          "An injured person asks for pain relief. Which medicine can you help them take?",
-          "Any painkiller in your bag",
-          "Only medicine prescribed for them by their doctor",
-          "Any medicine if they are an adult",
-          "Whatever usually helps you",
-          "Someone else’s medication may cause an allergic reaction or interfere with treatment. Source: IZMIRAN first aid instructions (Ministry of Health Order No. 220n)."
         ]
       }
     ],
@@ -1920,17 +1390,17 @@
           "Вы в перчатках, и звонит телефон. Что делать?",
           "Ответить, но одним пальцем",
           "Протереть перчатки и ответить",
-          "Снять перчатки и ответить",
+          "Безопасно прервать работу, снять перчатки и вымыть руки до ответа на звонок",
           "Ответить и потом вытереть телефон",
-          "Реактив с перчаток останется на телефоне, а потом попадёт на лицо. То же с дверными ручками. Источник: UC Berkeley EHS."
+          "Реактив с перчаток останется на телефоне, а потом попадёт на лицо. То же с дверными ручками. Источник: UC Berkeley · Glove Selection Guide."
         ],
         "en": [
           "Your phone rings while you are wearing gloves. What should you do?",
           "Answer with one finger",
           "Wipe the gloves and answer",
-          "Remove the gloves and answer",
+          "Pause safely, remove your gloves and wash your hands before taking the call",
           "Answer and wipe the phone afterwards",
-          "Chemicals transfer from gloves to the phone and then to your face. The same applies to door handles. Source: UC Berkeley EHS."
+          "Chemicals can transfer from gloves to the phone and then to your face. The same applies to door handles. Source: UC Berkeley · Glove Selection Guide."
         ]
       },
       {
@@ -1962,19 +1432,19 @@
         ],
         "ru": [
           "Что проверить перед тем, как надеть перчатки?",
-          "Нет ли дыр и трещин",
-          "Подходит ли цвет к халату",
-          "Есть ли на них тальк",
-          "Нагреты ли они до тёплого",
-          "Через маленькую дырку реактив попадёт на кожу, и вы этого не заметите. Источник: Cornell University EHS."
+          "Проверить, подходят ли перчатки для реактива и нет ли проколов или разрывов",
+          "Только размер",
+          "Только материал",
+          "Только срок годности",
+          "Через повреждение реактив может попасть на кожу. Целая перчатка также не защитит, если материал несовместим с веществом. Источник: Cornell EHS · PPE; UC Berkeley · Glove Selection Guide."
         ],
         "en": [
           "What should you check before putting gloves on?",
-          "Holes and cracks",
-          "Whether the colour matches your coat",
-          "Whether they have talc on them",
-          "Whether they have been warmed up",
-          "A chemical can reach your skin through a tiny hole without you noticing. Source: Cornell University EHS."
+          "Whether the gloves suit the chemical and are free of holes and tears",
+          "Only the size",
+          "Only the material",
+          "Only the expiry date",
+          "Chemicals can enter through damaged gloves. Even intact gloves may be unsuitable for a particular substance. Source: Cornell EHS · PPE; UC Berkeley · Glove Selection Guide."
         ]
       },
       {
@@ -1987,16 +1457,16 @@
           "Протереть руки ацетоном",
           "Намазать руки кремом",
           "Надеть новые перчатки",
-          "Вымыть руки",
-          "Реактив мог пройти через перчатку или попасть на кожу, когда вы её снимали. Источник: UC Berkeley EHS."
+          "Вымыть руки водой с мылом",
+          "Реактив мог пройти через перчатку или попасть на кожу, когда вы её снимали. Источник: UC Berkeley · Glove Selection Guide."
         ],
         "en": [
           "What should you do immediately after removing gloves?",
           "Wipe your hands with acetone",
           "Apply hand cream",
           "Put on fresh gloves",
-          "Wash your hands",
-          "A reagent may have permeated the glove or reached your skin during removal. Source: UC Berkeley EHS."
+          "Wash your hands with soap and water",
+          "Chemicals can permeate the glove or reach your skin during removal. Source: UC Berkeley · Glove Selection Guide."
         ]
       },
       {
@@ -2027,20 +1497,20 @@
           1
         ],
         "ru": [
-          "Почему нитриловые перчатки обычно лучше латексных?",
-          "Они толще, и в них можно резать стекло",
-          "Стойкие и не дают аллергию на латекс",
+          "В чём преимущество одноразовых нитриловых перчаток перед латексными?",
           "Они защищают от любого растворителя",
-          "Их можно мыть и носить целый месяц",
-          "Ещё на нитриле лучше заметен прокол. Источник: UC Berkeley EHS."
+          "В них нет белков натурального латекса, а разрыв обычно заметнее",
+          "Их можно мыть и надевать повторно",
+          "Они всегда устойчивы к порезам стеклом",
+          "У некоторых людей белки натурального латекса вызывают аллергию. Химическая стойкость зависит от реагента, модели и толщины перчатки. Дихлорметан быстро проникает через тонкий нитрил. Возможна аллергия на другие компоненты перчаток. Источник: UC Berkeley · Glove Selection Guide."
         ],
         "en": [
-          "Why are nitrile gloves usually preferable to latex gloves?",
-          "They are thicker and suitable for cutting glass",
-          "They resist chemicals and avoid latex allergy",
+          "What advantage do disposable nitrile gloves have over latex gloves?",
           "They protect against every solvent",
-          "They can be washed and worn for a month",
-          "Punctures are also easier to spot in nitrile. Source: UC Berkeley EHS."
+          "They lack natural latex proteins and tears are usually easier to see",
+          "They can be washed and reused",
+          "They always protect against cuts from glass",
+          "Natural latex proteins cause allergic reactions in some people. Other glove ingredients may also trigger allergies. Chemical resistance depends on the substance, glove model and thickness. Dichloromethane quickly permeates thin nitrile. Source: UC Berkeley · Glove Selection Guide."
         ]
       },
       {
@@ -2054,7 +1524,7 @@
           "По толщине: чем толще, тем лучше",
           "По цвету, который привычен",
           "По цене самой большой упаковки",
-          "У разных производителей один и тот же материал ведёт себя по-разному. Источник: Cornell University EHS."
+          "В таблице производителя найдите вещество по названию или номеру CAS и проверьте данные для нужной концентрации и модели. Время проникновения при испытании не равно безопасному времени ношения. Прочерк не подтверждает защиту. Источник: Cornell EHS · Selecting Gloves; SHOWA PDF p. 20; SHOWA ChemRest; uvex Glove Expert; AnsellGUARDIAN."
         ],
         "en": [
           "How should you select gloves for a new reagent?",
@@ -2062,29 +1532,7 @@
           "By thickness, the thicker the better",
           "Choose a familiar colour",
           "By the price of the largest pack",
-          "The same material can perform differently across manufacturers. Source: Cornell University EHS."
-        ]
-      },
-      {
-        "id": "tb-06-q13",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Можно ли надеть лицевой щиток вместо очков?",
-          "Да, щиток полностью заменяет очки",
-          "Да, если щиток плотно закреплён",
-          "Нет, щиток в лаборатории запрещён",
-          "Нет, только вместе с очками",
-          "Брызги могут попасть под щиток снизу и сбоку. Источник: Cornell University EHS."
-        ],
-        "en": [
-          "Can a face shield replace safety goggles?",
-          "Yes, it fully replaces goggles",
-          "Yes, if securely fastened",
-          "No, face shields are banned in the lab",
-          "No, wear it only with goggles",
-          "Splashes can get under a shield from below or the sides. Source: Cornell University EHS."
+          "Look up the chemical by name or CAS number in the manufacturer’s chart. Check the concentration and exact glove model. Tested breakthrough time is not a safe wear time. A dash does not confirm protection. Source: Cornell EHS · Selecting Gloves; SHOWA PDF p. 20; SHOWA ChemRest; uvex Glove Expert; AnsellGUARDIAN."
         ]
       }
     ],
@@ -2100,21 +1548,22 @@
           2
         ],
         "ru": [
-          "Что означает знак «пламя над кругом»?",
-          "Легко загорается от искры",
-          "Взрывается при ударе",
-          "Окислитель, усиливает горение",
-          "Нельзя тушить водой и пеной",
-          "Окислитель усиливает горение других веществ. Горючие вещества отмечены просто пламенем, без круга. Источник: PubChem, GHS."
+          "Что изображено на данной картинке?",
+          "Легковоспламеняющееся вещество",
+          "Взрывоопасное вещество",
+          "Окислитель",
+          "Газ под давлением",
+          "Окислители могут вызвать или усилить горение других веществ. Пламя над кругом отличает этот знак от обычного пламени. Источник: UNECE · GHS; UNECE · Pictograms."
         ],
         "en": [
-          "What does “flame over circle” mean?",
-          "A spark easily ignites it",
-          "Explodes on impact",
-          "Oxidiser, intensifies combustion",
-          "Do not use water or foam",
-          "Oxidisers intensify combustion of other substances. Flammables carry a plain flame without a circle. Source: PubChem, GHS."
-        ]
+          "What does this image show?",
+          "Flammable substance",
+          "Explosive substance",
+          "Oxidizer",
+          "Gas under pressure",
+          "Oxidizers may cause or intensify a fire. The circle distinguishes this pictogram from the plain flame. Source: UNECE · GHS; UNECE · Pictograms."
+        ],
+        "image": "/img/ghs03.webp"
       },
       {
         "id": "tb-07-q02",
@@ -2122,21 +1571,22 @@
           0
         ],
         "ru": [
-          "Что означает знак «череп и кости»?",
+          "Что изображено на данной картинке?",
           "Острая токсичность",
           "Опасность для рыб и водоёмов",
           "Раздражение кожи и глаз",
           "Риск рака при долгой работе",
-          "Такое вещество опасно уже при одном контакте: если его проглотить, вдохнуть или пролить на кожу. Источник: PubChem, GHS."
+          "Даже однократное воздействие может привести к тяжёлому или смертельному отравлению. Пути воздействия указаны на этикетке. Источник: UNECE · GHS; UNECE · Pictograms."
         ],
         "en": [
-          "What does the skull and crossbones mean?",
+          "What does this image show?",
           "Acute toxicity",
           "Danger to fish and waterways",
           "Skin and eye irritation",
           "Cancer risk from prolonged exposure",
-          "Even a single exposure by swallowing, inhalation or skin contact can be dangerous. Source: PubChem, GHS."
-        ]
+          "A single exposure may cause severe or fatal poisoning. Check the label for routes of exposure. Source: UNECE · GHS; UNECE · Pictograms."
+        ],
+        "image": "/img/ghs06.webp"
       },
       {
         "id": "tb-07-q03",
@@ -2144,21 +1594,22 @@
           3
         ],
         "ru": [
-          "Какой знак стоит на концентрированной серной кислоте?",
-          "Восклицательный знак",
-          "Силуэт человека со звездой на груди",
-          "Дерево без листьев и мёртвая рыба",
-          "Жидкость льётся на руку и металл",
-          "Это знак «коррозия»: вещество разъедает металл и вызывает тяжёлые ожоги кожи и глаз. Источник: PubChem, GHS."
+          "Что изображено на данной картинке?",
+          "Окислитель",
+          "Газ под давлением",
+          "Острая токсичность",
+          "Коррозия",
+          "Знак может предупреждать о тяжёлых ожогах кожи, повреждении глаз или коррозии металлов. Источник: UNECE · GHS; UNECE · Pictograms; PubChem CID 1118."
         ],
         "en": [
-          "Which pictogram appears on concentrated sulphuric acid?",
-          "Exclamation mark",
-          "Person with a star on the chest",
-          "Bare tree and dead fish",
-          "Liquid falling on a hand and metal",
-          "This is the corrosion symbol. The substance corrodes metal and causes severe skin and eye burns. Source: PubChem, GHS."
-        ]
+          "What does this image show?",
+          "Oxidizer",
+          "Gas under pressure",
+          "Acute toxicity",
+          "Corrosion",
+          "This sign may indicate severe skin burns, serious eye damage or corrosion of metals. Source: UNECE · GHS; UNECE · Pictograms; PubChem CID 1118."
+        ],
+        "image": "/img/ghs05.webp"
       },
       {
         "id": "tb-07-q04",
@@ -2166,43 +1617,22 @@
           1
         ],
         "ru": [
-          "Что означает силуэт человека со звездой на груди?",
-          "Работать можно только вдвоём",
-          "Серьёзный вред здоровью",
-          "Нужен защитный костюм с маской",
-          "Опасно только для людей с астмой",
-          "Знак ставят, например, на канцерогены и вещества, опасные для органов или беременности. Источник: PubChem, GHS."
+          "Что изображено на данной картинке?",
+          "Раздражение кожи",
+          "Серьёзная опасность для здоровья",
+          "Опасность взрыва",
+          "Коррозия металлов",
+          "Знак может указывать, например, на канцерогенность или риск поражения внутренних органов. Источник: UNECE · GHS; UNECE · Pictograms."
         ],
         "en": [
-          "What does a person with a star on the chest mean?",
-          "Work only in pairs",
+          "What does this image show?",
+          "Skin irritation",
           "Serious health hazard",
-          "Protective suit and mask required",
-          "Dangerous only to people with asthma",
-          "Examples include carcinogens and substances that harm organs or pose risks during pregnancy. Source: PubChem, GHS."
-        ]
-      },
-      {
-        "id": "tb-07-q05",
-        "correct": [
-          0
+          "Explosion hazard",
+          "Corrosion of metals",
+          "This sign can indicate carcinogenicity or a risk of organ damage. Source: UNECE · GHS; UNECE · Pictograms."
         ],
-        "ru": [
-          "На одной склянке написано «Опасно», на другой «Осторожно». Где опасность выше?",
-          "Где написано «Опасно»",
-          "Где написано «Осторожно»",
-          "Одинаково, это слова-синонимы",
-          "Зависит от цвета этикетки",
-          "Это сигнальные слова (Danger и Warning). «Опасно» ставят для более тяжёлых классов опасности. Источник: PubChem, GHS."
-        ],
-        "en": [
-          "One bottle says “Danger”, another says “Warning”. Which indicates greater hazard?",
-          "“Danger”",
-          "“Warning”",
-          "Equal, the words are synonymous",
-          "Depends on the label colour",
-          "These are signal words. “Danger” indicates more severe hazards. Source: PubChem, GHS."
-        ]
+        "image": "/img/ghs08.webp"
       },
       {
         "id": "tb-07-q06",
@@ -2210,21 +1640,22 @@
           2
         ],
         "ru": [
-          "О чём говорят коды с буквой P на этикетке, например P280?",
-          "О чистоте вещества в процентах",
-          "О виде опасности и её тяжести",
-          "О мерах предосторожности",
-          "О стране и дате производства",
-          "P означает меры предосторожности: защита, действия при аварии, хранение, отходы. Вид опасности показывают коды H. Источник: PubChem, GHS."
+          "Что изображено на данной картинке?",
+          "Код вида опасности",
+          "Номер партии",
+          "Код меры предосторожности",
+          "Степень чистоты",
+          "P280 указывает на необходимость средств индивидуальной защиты. Какие именно средства нужны, уточняют по этикетке и паспорту безопасности. Источник: UNECE · GHS."
         ],
         "en": [
-          "What do P codes such as P280 on a label describe?",
-          "Percentage purity",
-          "Nature and severity of hazards",
-          "Precautions",
-          "Country and date of manufacture",
-          "P identifies precautions covering protection, emergency response, storage and disposal. H codes describe hazards. Source: PubChem, GHS."
-        ]
+          "What does this image show?",
+          "Hazard statement code",
+          "Batch number",
+          "A precautionary statement code",
+          "Purity grade",
+          "P280 calls for personal protective equipment. Check the label and safety data sheet for the specific protection required. Source: UNECE · GHS."
+        ],
+        "image": "/img/ghs-p280.webp"
       },
       {
         "id": "tb-07-q07",
@@ -2232,21 +1663,22 @@
           3
         ],
         "ru": [
-          "Какой знак предупреждает, что жидкость легко загорается?",
-          "Пламя над кругом",
-          "Восклицательный знак",
-          "Газовый баллон",
-          "Пламя",
-          "Например, он стоит на ацетоне, этаноле и диэтиловом эфире. Источник: PubChem, GHS."
+          "Что изображено на данной картинке?",
+          "Окислитель",
+          "Газ под давлением",
+          "Острая токсичность",
+          "Пламя — возможна опасность воспламенения",
+          "Такой знак есть, например, на этикетках ацетона и этанола. Точный вид опасности указан на этикетке. Источник: UNECE · GHS; UNECE · Pictograms; PubChem CID 180."
         ],
         "en": [
-          "Which symbol warns that a liquid ignites easily?",
-          "Flame over circle",
-          "Exclamation mark",
-          "Gas cylinder",
-          "Flame",
-          "Examples include acetone, ethanol and diethyl ether. Source: PubChem, GHS."
-        ]
+          "What does this image show?",
+          "Oxidizer",
+          "Gas under pressure",
+          "Acute toxicity",
+          "Flame — potential flammability hazard",
+          "Acetone and ethanol labels carry this symbol. Check the label for the precise hazard. Source: UNECE · GHS; UNECE · Pictograms; PubChem CID 180."
+        ],
+        "image": "/img/ghs02.webp"
       },
       {
         "id": "tb-07-q08",
@@ -2254,21 +1686,22 @@
           2
         ],
         "ru": [
-          "Что означает знак, на котором что-то разлетается на осколки?",
-          "Хрупкая посуда, не бросать",
-          "Осторожно, битое стекло",
-          "Может взорваться",
-          "Вещество нельзя смешивать",
-          "Такое вещество может взорваться от удара, трения или нагревания. Источник: PubChem, GHS."
+          "Что изображено на данной картинке?",
+          "Коррозия",
+          "Газ под давлением",
+          "Опасность взрыва",
+          "Опасность для водной среды",
+          "Взрывающаяся бомба предупреждает о риске взрыва. Условия, при которых он возможен, уточняют в паспорте безопасности. Источник: UNECE · GHS; UNECE · Pictograms."
         ],
         "en": [
-          "What does the pictogram showing something bursting into fragments mean?",
-          "Fragile glassware, handle with care",
-          "Beware of broken glass",
-          "May explode",
-          "Do not mix this substance",
-          "Impact, friction or heating may cause an explosion. Source: PubChem, GHS."
-        ]
+          "What does this image show?",
+          "Corrosion",
+          "Gas under pressure",
+          "Explosion hazard",
+          "Aquatic hazard",
+          "The exploding bomb warns of an explosion hazard. Check the safety data sheet for conditions that could trigger it. Source: UNECE · GHS; UNECE · Pictograms."
+        ],
+        "image": "/img/ghs01.webp"
       },
       {
         "id": "tb-07-q09",
@@ -2276,21 +1709,22 @@
           1
         ],
         "ru": [
-          "Что означает знак «газовый баллон»?",
-          "Горючий газ, рядом нельзя курить",
+          "Что изображено на данной картинке?",
+          "Обязательно горючий газ",
           "Газ под давлением",
-          "Кислород для дыхания",
-          "Огнетушитель находится рядом",
-          "При нагревании такой баллон может взорваться, а сжиженный газ вызывает обморожение. Источник: PubChem, GHS."
+          "Только кислород",
+          "Место хранения огнетушителя",
+          "При нагревании такой баллон может взорваться. Источник: UNECE · GHS; UNECE · Pictograms."
         ],
         "en": [
-          "What does the gas cylinder pictogram mean?",
-          "Flammable gas, no smoking nearby",
+          "What does this image show?",
+          "Always a flammable gas",
           "Gas under pressure",
-          "Breathing oxygen",
-          "Fire extinguisher nearby",
-          "Heating may cause the cylinder to explode, and liquefied gas can cause frostbite. Source: PubChem, GHS."
-        ]
+          "Oxygen only",
+          "Location of a fire extinguisher",
+          "The cylinder may explode if heated. Source: UNECE · GHS; UNECE · Pictograms."
+        ],
+        "image": "/img/ghs04.webp"
       },
       {
         "id": "tb-07-q10",
@@ -2298,21 +1732,22 @@
           0
         ],
         "ru": [
-          "О чём предупреждает восклицательный знак?",
-          "Раздражает кожу и глаза",
-          "Вещество смертельно ядовито",
-          "Сильно разъедает металл и кожу",
-          "Срок годности скоро закончится",
-          "Опасность ниже, чем у «черепа» или «коррозии», но защита всё равно нужна. Источник: PubChem, GHS."
+          "Что изображено на данной картинке?",
+          "Возможное раздражение или вред при воздействии",
+          "Взрывоопасность",
+          "Коррозия металлов",
+          "Газ под давлением",
+          "Восклицательный знак может предупреждать о раздражении кожи или глаз и других опасностях. Проверьте текст предупреждения. Источник: UNECE · GHS; UNECE · Pictograms."
         ],
         "en": [
-          "What does the exclamation mark warn of?",
-          "Skin and eye irritation",
-          "Fatal poisoning",
-          "Severe metal and skin corrosion",
-          "Product nearing expiry",
-          "The hazard is less severe than with the skull or corrosion symbols, but protection is still necessary. Source: PubChem, GHS."
-        ]
+          "What does this image show?",
+          "Possible irritation or harmful exposure",
+          "Explosion hazard",
+          "Corrosion of metals",
+          "Gas under pressure",
+          "The exclamation mark can indicate skin or eye irritation and other hazards. Read the hazard statement. Source: UNECE · GHS; UNECE · Pictograms."
+        ],
+        "image": "/img/ghs07.webp"
       },
       {
         "id": "tb-07-q11",
@@ -2320,21 +1755,22 @@
           3
         ],
         "ru": [
-          "Что означает знак с деревом и рыбой?",
-          "Можно выливать в реку",
-          "Сделано из природного сырья",
-          "Опасно только для рыбаков",
-          "Вредит водоёмам",
-          "Такие вещества нельзя сливать в раковину. Источник: PubChem, GHS."
+          "Что изображено на данной картинке?",
+          "Окислитель",
+          "Токсичность при вдыхании",
+          "Риск коррозии",
+          "Опасность для водных организмов",
+          "Вещество может причинить вред водным организмам. Не сливайте его в канализацию. Источник: UNECE · GHS; UNECE · Pictograms."
         ],
         "en": [
-          "What does the tree and fish pictogram mean?",
-          "Safe to pour into a river",
-          "Made from natural materials",
-          "Dangerous only to anglers",
-          "Harmful to aquatic environments",
-          "Never pour these substances down the sink. Source: PubChem, GHS."
-        ]
+          "What does this image show?",
+          "Oxidizer",
+          "Toxicity by inhalation",
+          "Risk of corrosion",
+          "Hazardous to aquatic life",
+          "The substance may harm aquatic organisms. Do not pour it down the drain. Source: UNECE · GHS; UNECE · Pictograms."
+        ],
+        "image": "/img/ghs09.webp"
       },
       {
         "id": "tb-07-q12",
@@ -2342,21 +1778,22 @@
           2
         ],
         "ru": [
-          "О чём говорит код H3xx, например H314?",
-          "О риске пожара и взрыва",
-          "О вреде для окружающей среды",
-          "О вреде здоровью",
-          "О том, как хранить вещество",
-          "H2xx — огонь, взрыв и другие физические опасности, H3xx — здоровье, H4xx — природа. Источник: PubChem, GHS."
+          "Что изображено на данной картинке?",
+          "Код меры защиты",
+          "Номер вещества",
+          "Код опасности для здоровья",
+          "Группа хранения",
+          "H314 предупреждает о тяжёлых ожогах кожи и повреждении глаз. Источник: UNECE · GHS."
         ],
         "en": [
-          "What does an H3xx code such as H314 describe?",
-          "Fire and explosion risk",
-          "Environmental harm",
-          "Health hazards",
-          "Storage instructions",
-          "H2xx covers fire, explosion and other physical hazards, H3xx health and H4xx the environment. Source: PubChem, GHS."
-        ]
+          "What does this image show?",
+          "Precautionary statement code",
+          "Substance number",
+          "A health hazard statement code",
+          "Storage group",
+          "H314 warns of severe skin burns and eye damage. Source: UNECE · GHS."
+        ],
+        "image": "/img/ghs-h314.webp"
       },
       {
         "id": "tb-07-q13",
@@ -2364,43 +1801,22 @@
           1
         ],
         "ru": [
-          "На склянке два знака: «пламя» и «череп». Что это значит?",
-          "Оно ядовито, только когда горит",
-          "Вещество и горит, и ядовито",
-          "Действует только верхний знак",
-          "Один из знаков поставлен по ошибке",
-          "Знаков может быть несколько. Например, у метанола есть оба этих знака. Источник: PubChem, GHS."
+          "Что изображено на данной картинке?",
+          "Предупреждение о токсичности только при горении",
+          "Предупреждения о воспламеняемости и острой токсичности",
+          "Два обозначения одной опасности",
+          "Предупреждения об окисляющих свойствах и коррозии",
+          "На фрагменте маркировки показаны две опасности. При работе учитывают все знаки и текст этикетки. Источник: UNECE · GHS; UNECE · Pictograms; PubChem CID 887."
         ],
         "en": [
-          "A bottle carries both flame and skull symbols. What does this mean?",
+          "What does this image show?",
           "Toxic only when burning",
-          "Both flammable and toxic",
-          "Only the upper symbol applies",
-          "One symbol is a mistake",
-          "Several symbols can apply. Methanol, for example, carries both. Source: PubChem, GHS."
-        ]
-      },
-      {
-        "id": "tb-07-q14",
-        "correct": [
-          0
+          "Flammability and acute toxicity warnings",
+          "Two symbols for the same hazard",
+          "Oxidizing properties and corrosion",
+          "This label fragment shows two hazards. Read all the symbols and text on the full label. Source: UNECE · GHS; UNECE · Pictograms; PubChem CID 887."
         ],
-        "ru": [
-          "Где подробно описаны опасности вещества и защита от него?",
-          "В паспорте безопасности",
-          "В накладной из магазина",
-          "В периодической таблице",
-          "В чеке поставщика",
-          "Паспорт безопасности (SDS) есть у каждого опасного реактива. Прочитайте его до работы. Источник: University of Nevada, Reno EHS."
-        ],
-        "en": [
-          "Where are a substance’s hazards and protective measures described in detail?",
-          "Safety data sheet",
-          "Shop delivery note",
-          "Periodic table",
-          "Supplier’s receipt",
-          "Every hazardous reagent has a safety data sheet (SDS). Read it before work. Source: University of Nevada, Reno EHS."
-        ]
+        "image": "/img/ghs02-06.webp"
       }
     ],
     "en": "Lab safety 7 Hazard pictograms"
@@ -2417,62 +1833,18 @@
         "ru": [
           "Где ставить колбу в вытяжном шкафу?",
           "У самого края, чтобы было удобнее",
-          "Не ближе 15 см от края",
+          "Ставьте колбу в глубине шкафа, минимум в 15 см от переднего проёма",
           "Вплотную к задним щелям",
           "Где угодно, если тяга включена",
-          "У самого края пары могут выйти в комнату. Отступите от него не меньше 15 см (6 дюймов). Источник: Harvard University EHS."
+          "Расстояние измеряют от плоскости створки внутрь шкафа. У проёма пары растворителя легче выходят в лабораторию. Источник: Harvard EHS · Fume Hood."
         ],
         "en": [
           "Where should you place a flask in a fume hood?",
           "At the front edge for convenience",
-          "At least 15 cm inside the edge",
+          "At least 15 cm inside the hood, measured from the front opening",
           "Against the rear slots",
           "Anywhere with extraction on",
-          "Vapours can escape at the edge. Work at least 15 cm (6 inches) inside. Source: Harvard University EHS."
-        ]
-      },
-      {
-        "id": "tb-08-q02",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Как держать створку шкафа во время работы?",
-          "Поднять полностью для обзора",
-          "Поднять до уровня глаз",
-          "Каждые пять минут менять высоту",
-          "Опустить как можно ниже",
-          "Так тяга лучше удерживает пары, а стекло закрывает лицо при взрыве или выбросе. Источник: UNMC, Laboratory Fume Hoods."
-        ],
-        "en": [
-          "How should you position the hood sash during work?",
-          "Fully raised for visibility",
-          "At eye level",
-          "Change height every five minutes",
-          "As low as possible",
-          "This improves vapour containment and shields your face during an explosion or sudden release. Source: UNMC, Laboratory Fume Hoods."
-        ]
-      },
-      {
-        "id": "tb-08-q03",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Почему в вытяжном шкафу не хранят склянки?",
-          "Они мешают потоку воздуха",
-          "Тяга быстро испаряет реактивы",
-          "Этикетки выцветают от лампы",
-          "Склянки замерзают от сквозняка",
-          "Лишние склянки перекрывают поток, а при пожаре или взрыве дают дополнительное топливо. Источник: LSU EHS; UMCES."
-        ],
-        "en": [
-          "Why avoid storing bottles in a fume hood?",
-          "They obstruct airflow",
-          "Extraction rapidly evaporates reagents",
-          "The lamp fades labels",
-          "Draughts freeze the bottles",
-          "Extra bottles obstruct airflow and provide more fuel during a fire or explosion. Source: LSU EHS; UMCES."
+          "Measure inwards from the plane of the sash. Solvent vapour can escape more easily near the opening. Source: Harvard EHS · Fume Hood."
         ]
       },
       {
@@ -2504,63 +1876,19 @@
         ],
         "ru": [
           "Тяга в шкафу не работает. Что делать?",
-          "Работать быстрее и реже дышать",
-          "Не работать в нём и сообщить",
+          "Продолжить работу с меньшим количеством вещества",
+          "Не начинать опыт, обозначить шкаф как неисправный и сообщить ответственному",
           "Поставить рядом вентилятор",
           "Открыть створку до самого верха",
-          "Без тяги пары идут прямо на вас. Повесьте на шкаф записку «Не работает». Источник: NDSU, Fume Hood Guidelines."
+          "Без исправной вытяжки пары могут попасть в лабораторию. Обозначьте неисправный шкаф, чтобы им не воспользовались другие. Источник: NDSU · Fume Hood Guidelines."
         ],
         "en": [
           "The hood extraction has failed. What should you do?",
-          "Work faster and breathe less often",
-          "Stop using it and report the fault",
-          "Put a fan beside it",
-          "Raise the sash fully",
-          "Without extraction, vapours travel directly towards you. Put an “Out of order” sign on the hood. Source: NDSU, Fume Hood Guidelines."
-        ]
-      },
-      {
-        "id": "tb-08-q06",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Почему нельзя быстро ходить мимо работающего вытяжного шкафа?",
-          "Сквозняк вытянет пары в комнату",
-          "Створка шкафа сама опустится",
-          "Реакция внутри пойдёт быстрее",
-          "Шум помешает тому, кто работает",
-          "По той же причине дверь лаборатории держат закрытой. Источник: Ohio State University, Chemical Fume Hoods."
-        ],
-        "en": [
-          "Why avoid walking quickly past a working fume hood?",
-          "The draught can draw vapours into the room",
-          "The sash will lower itself",
-          "The reaction will accelerate",
-          "Noise will distract the operator",
-          "Keep the lab door closed for the same reason. Source: Ohio State University, Chemical Fume Hoods."
-        ]
-      },
-      {
-        "id": "tb-08-q07",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Как поставить в шкаф большой прибор?",
-          "Прижать к задней стенке",
-          "Поставить на самый край",
-          "Закрыть им нижнюю щель",
-          "Приподнять на 3–5 см",
-          "Тогда воздух проходит под прибором, и тяга не слабеет. Источник: Ohio State University, Chemical Fume Hoods."
-        ],
-        "en": [
-          "How should large apparatus be positioned in a hood?",
-          "Against the rear wall",
-          "At the front edge",
-          "Blocking the lower slot",
-          "Raised by 3–5 cm",
-          "Air can then pass underneath without reducing extraction. Source: Ohio State University, Chemical Fume Hoods."
+          "Continue using less material",
+          "Do not start work. Mark the hood out of service and notify the person in charge",
+          "Put a fan next to the hood",
+          "Open the sash fully",
+          "Vapours can escape into the lab. Label the faulty hood so others do not use it. Source: NDSU · Fume Hood Guidelines."
         ]
       },
       {
@@ -2586,47 +1914,25 @@
         ]
       },
       {
-        "id": "tb-08-q09",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Почему нельзя засовывать голову в вытяжной шкаф?",
-          "Вы закроете свет",
-          "Вы вдохнёте пары",
-          "Сработает сигнализация",
-          "Замёрзнут уши",
-          "Створка должна быть между вашим лицом и реакцией. Источник: Практикум под ред. Н. С. Зефирова, с. 7; Ohio State University, Chemical Fume Hoods."
-        ],
-        "en": [
-          "Why keep your head out of the hood?",
-          "You will block the light",
-          "You will inhale vapours",
-          "The alarm will sound",
-          "Your ears will get cold",
-          "Keep the sash between your face and the reaction. Source: Laboratory manual edited by N. S. Zefirov, p. 7; Ohio State University, Chemical Fume Hoods."
-        ]
-      },
-      {
         "id": "tb-08-q10",
         "correct": [
           0
         ],
         "ru": [
           "Вы закончили работу в вытяжном шкафу. Что сделать со створкой?",
-          "Закрыть её",
+          "После завершения работы полностью опустить створку",
           "Открыть её полностью",
           "Оставить на уровне глаз",
           "Снять её и вымыть",
-          "Закрытая створка удерживает пары и защищает комнату, если внутри что-то случится. Источник: NDSU, Fume Hood Guidelines."
+          "Закрытая створка помогает удержать оставшиеся пары внутри шкафа. Источник: NDSU · Fume Hood Guidelines."
         ],
         "en": [
           "What should you do with the sash after finishing work in a hood?",
-          "Close it",
+          "Lower the sash completely after finishing work",
           "Open it fully",
           "Leave it at eye level",
           "Remove and wash it",
-          "A closed sash contains vapours and protects the room if something happens inside. Source: NDSU, Fume Hood Guidelines."
+          "A closed sash helps contain residual vapours. Source: NDSU · Fume Hood Guidelines."
         ]
       },
       {
@@ -2635,20 +1941,20 @@
           3
         ],
         "ru": [
-          "Можно ли работать с летучими растворителями в боксе биологической безопасности?",
-          "Да, это тот же шкаф",
-          "Да, если есть лампа",
-          "Да, если закрыть дверь",
-          "Нет, он для биологии",
-          "Он защищает от микробов. Для паров нужен вытяжной шкаф. Источник: Ohio State University, Chemical Fume Hoods."
+          "Заменяет ли обычный бокс биологической безопасности с рециркуляцией химический вытяжной шкаф?",
+          "Да, если фильтр новый",
+          "Да, если включена лампа",
+          "Да, если закрыть дверь лаборатории",
+          "Нет, его фильтр не задерживает пары растворителей",
+          "HEPA-фильтр задерживает частицы и капли, которые могут содержать бактерии, вирусы или споры грибов. Пары растворителей проходят через такой фильтр. Для этих работ используют химический вытяжной шкаф. Источник: Ohio State · Biosafety Cabinets."
         ],
         "en": [
-          "Can you handle volatile solvents in a biological safety cabinet?",
-          "Yes, it is the same as a hood",
-          "Yes, if it has a lamp",
-          "Yes, with the door closed",
-          "No, it is for biological work",
-          "It protects against microbes. Vapours require a fume hood. Source: Ohio State University, Chemical Fume Hoods."
+          "Can a conventional recirculating biosafety cabinet replace a chemical fume hood?",
+          "Yes, if the filter is new",
+          "Yes, with the lamp on",
+          "Yes, with the lab door shut",
+          "No, its filter does not capture solvent vapours",
+          "A HEPA filter traps particles and droplets that can contain bacteria, viruses or fungal spores. Solvent vapours pass through it. Use a chemical fume hood for this work. Source: Ohio State · Biosafety Cabinets."
         ]
       },
       {
@@ -2662,7 +1968,7 @@
           "Понюхать, пахнет ли растворителем",
           "По индикатору потока воздуха",
           "Послушать, громко ли шумит шкаф",
-          "Если индикатор показывает слабый поток, не начинайте опыт. Источник: Ohio State University, Chemical Fume Hoods."
+          "Скорость воздуха в проёме измеряют калиброванным анемометром. Можно установить отдельный монитор потока. До подтверждения исправности работу не начинайте. Источник: Ohio State · Fume Hood Testing."
         ],
         "en": [
           "How should you check whether extraction works?",
@@ -2670,29 +1976,7 @@
           "Sniff for solvent",
           "Check the airflow indicator",
           "Listen to the hood noise",
-          "If the indicator shows low flow, do not start the experiment. Source: Ohio State University, Chemical Fume Hoods."
-        ]
-      },
-      {
-        "id": "tb-08-q13",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Что нельзя закрывать внутри вытяжного шкафа?",
-          "Склянку с растворителем",
-          "Щели на задней стенке",
-          "Колбу, пока реакция не идёт",
-          "Кран с холодной водой",
-          "Через них уходит воздух с парами. Источник: Ohio State University, Chemical Fume Hoods."
-        ],
-        "en": [
-          "What must remain unobstructed inside a hood?",
-          "A solvent bottle",
-          "Rear wall slots",
-          "A flask when no reaction is underway",
-          "The cold water tap",
-          "Air carrying vapours exits through these slots. Source: Ohio State University, Chemical Fume Hoods."
+          "A calibrated anemometer measures air speed at the hood opening. A separate airflow monitor can be installed. Do not start work until proper operation has been confirmed. Source: Ohio State · Fume Hood Testing."
         ]
       },
       {
@@ -2702,19 +1986,19 @@
         ],
         "ru": [
           "Вы работаете под тягой. Нужны ли очки и перчатки?",
-          "Да, тяга убирает только пары",
+          "Да, нужны защитные очки и подходящие к реактиву перчатки",
           "Нет, стекло створки защищает полностью",
           "Нет, если работать быстро и аккуратно",
           "Нужны только перчатки, очки мешают",
-          "От брызг и от попадания на кожу шкаф не защищает. Источник: Columbia University EHS."
+          "Шкаф снижает воздействие паров, но руки остаются в рабочей зоне, а при переливании возможны брызги. Источник: Cornell EHS · PPE."
         ],
         "en": [
           "Do you need goggles and gloves when working in a hood?",
-          "Yes, extraction only removes vapours",
+          "Yes, wear goggles and gloves suitable for the chemical",
           "No, the sash offers complete protection",
           "No, if working quickly and carefully",
           "Gloves only, goggles get in the way",
-          "The hood does not protect against splashes or skin exposure. Source: Columbia University EHS."
+          "The hood reduces vapour exposure but your hands are inside the work area and pouring may cause splashes. Source: Cornell EHS · PPE."
         ]
       },
       {
@@ -2835,28 +2119,6 @@
         ]
       },
       {
-        "id": "tb-09-q05",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "В какой посуде нельзя хранить горючие жидкости?",
-          "В толстостенной бутыли с этикеткой",
-          "В канистре для растворителей",
-          "В тонкостенной с тугой пробкой",
-          "В тёмной склянке в шкафу",
-          "Если жидкость нагреется, давление паров разорвёт тонкое стекло. Источник: Практикум под ред. Н. С. Зефирова, с. 9."
-        ],
-        "en": [
-          "Which container is unsuitable for storing flammable liquids?",
-          "Labelled thick-walled bottle",
-          "Solvent can",
-          "Thin-walled vessel with a tight stopper",
-          "Dark bottle in a cabinet",
-          "If the liquid warms up, vapour pressure can burst thin glass. Source: Laboratory manual edited by N. S. Zefirov, p. 9."
-        ]
-      },
-      {
         "id": "tb-09-q06",
         "correct": [
           0
@@ -2876,28 +2138,6 @@
           "By bottle size and colour",
           "By price and purchase date",
           "Alphabetical order alone may put violently reactive substances next to each other. Source: Marshall University EHS."
-        ]
-      },
-      {
-        "id": "tb-09-q07",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "На горлышке старой бутыли с эфиром видны кристаллы. Что делать?",
-          "Соскрести кристаллы и открыть бутыль",
-          "Не трогать и позвать ответственного",
-          "Осторожно смыть кристаллы тёплой водой",
-          "Перенести бутыль на солнце и растворить",
-          "Это могут быть пероксиды: они взрываются от трения, когда вы поворачиваете крышку. Источник: Cornell University EHS."
-        ],
-        "en": [
-          "Crystals appear on the neck of an old ether bottle. What should you do?",
-          "Scrape them off and open the bottle",
-          "Leave it untouched and call the person in charge",
-          "Carefully wash them off with warm water",
-          "Move the bottle into sunlight to dissolve them",
-          "These may be peroxides that explode from friction when the cap turns. Source: Cornell University EHS."
         ]
       },
       {
@@ -2928,64 +2168,20 @@
           3
         ],
         "ru": [
-          "Почему эфир и ТГФ хранят в темноте?",
-          "На свету они превращаются в воду",
-          "От света они становятся густыми",
-          "Свет делает их пары тяжелее воздуха",
-          "На свету быстрее растут пероксиды",
-          "Свет, воздух и тепло ускоряют образование пероксидов. Источник: University of Tennessee EHS."
+          "Почему диэтиловый эфир и тетрагидрофуран хранят в темноте?",
+          "Чтобы не стиралась маркировка",
+          "Чтобы не изменялось давление в шкафу",
+          "Чтобы не требовалась проверка срока хранения",
+          "На свету быстрее образуются опасные пероксиды",
+          "Свет, воздух и тепло ускоряют образование пероксидов. Источник: Cornell EHS · Peroxide Formers."
         ],
         "en": [
-          "Why store ether and THF in the dark?",
-          "Light turns them into water",
-          "Light thickens them",
-          "Light makes their vapours heavier than air",
-          "Peroxides form faster in light",
-          "Light, air and heat accelerate peroxide formation. Source: University of Tennessee EHS."
-        ]
-      },
-      {
-        "id": "tb-09-q10",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Как нести стеклянную бутыль с растворителем в другую комнату?",
-          "За крышку, на вытянутой руке",
-          "За горлышко, прижав к себе",
-          "В ведёрке для бутылей",
-          "В пакете из магазина",
-          "Если бутыль разобьётся, жидкость останется внутри ведёрка. Источник: LSU EHS."
-        ],
-        "en": [
-          "How should you carry a glass solvent bottle to another room?",
-          "By the cap at arm’s length",
-          "By the neck against your body",
-          "In a bottle carrier",
-          "In a shopping bag",
-          "If the bottle breaks, the carrier contains the liquid. Source: LSU EHS."
-        ]
-      },
-      {
-        "id": "tb-09-q11",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Зачем бутыли с жидкостями ставят в поддон?",
-          "Чтобы бутыли не нагревались",
-          "Чтобы собрать протечку",
-          "Чтобы легче читать этикетки",
-          "Чтобы бутыли красиво стояли",
-          "Поддон ещё и не даёт несовместимым веществам смешаться. Источник: LSU EHS."
-        ],
-        "en": [
-          "Why place liquid containers in a tray?",
-          "To prevent warming",
-          "To contain leaks",
-          "To make labels easier to read",
-          "To arrange bottles attractively",
-          "A tray also prevents incompatible substances from mixing. Source: LSU EHS."
+          "Why store diethyl ether and tetrahydrofuran in the dark?",
+          "To preserve the writing on the label",
+          "To keep cabinet pressure constant",
+          "To avoid checking storage times",
+          "Light accelerates formation of hazardous peroxides",
+          "Light, air and heat promote peroxide formation. Source: Cornell EHS · Peroxide Formers."
         ]
       },
       {
@@ -2995,19 +2191,19 @@
         ],
         "ru": [
           "Почему кислоты и щёлочи хранят отдельно?",
-          "Вместе они сильно разогреются",
+          "При смешивании из-за утечки раствор может нагреться и разбрызгаться",
           "Вместе они быстро испарятся",
           "Вместе они испортят запах в шкафу",
           "Рядом их этикетки легко перепутать",
-          "Смесь может вскипеть и выплеснуться. Источник: Stanford EHS."
+          "При нейтрализации раствор может сильно нагреться и вскипеть. Раздельное хранение снижает вероятность контакта. Источник: Stanford EHS."
         ],
         "en": [
           "Why store acids and alkalis separately?",
-          "They generate intense heat together",
+          "A leak could mix them, generating heat and splashes",
           "They evaporate rapidly together",
           "They make the cabinet smell bad together",
           "Their labels are easily confused side by side",
-          "The mixture may boil and splash out. Source: Stanford EHS."
+          "Neutralization can heat the solution enough to boil. Separate storage reduces the risk of contact. Source: Stanford EHS."
         ]
       },
       {
@@ -3030,50 +2226,6 @@
           "Together they turn to ice",
           "Together they may ignite",
           "An oxidiser supports combustion even without air. Source: RPI EHS."
-        ]
-      },
-      {
-        "id": "tb-09-q14",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Почему склянки нельзя держать на подоконнике?",
-          "Там слишком тихо",
-          "Там их видно с улицы",
-          "Там свет и тепло",
-          "Там мало кислорода",
-          "Солнце нагревает склянки, и давление внутри растёт. Ещё их легко столкнуть. Источник: RPI EHS."
-        ],
-        "en": [
-          "Why keep reagent bottles off windowsills?",
-          "It is too quiet there",
-          "They are visible from outside",
-          "Exposure to light and heat",
-          "Too little oxygen there",
-          "Sunlight heats bottles and increases internal pressure. They are also easy to knock over. Source: RPI EHS."
-        ]
-      },
-      {
-        "id": "tb-09-q15",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Почему эфир и ТГФ покупают маленькими бутылями?",
-          "Чтобы они быстрее охлаждались",
-          "Чтобы не хранить их годами",
-          "Чтобы их запах был слабее",
-          "Чтобы бутыли было легче мыть",
-          "Чем дольше стоит открытая бутыль, тем больше в ней пероксидов. Источник: Deakin University."
-        ],
-        "en": [
-          "Why buy ether and THF in small bottles?",
-          "To cool them faster",
-          "To avoid storing them for years",
-          "To reduce their smell",
-          "To make bottles easier to wash",
-          "The longer a bottle stands after opening, the more peroxides accumulate. Source: Deakin University."
         ]
       },
       {
@@ -3111,20 +2263,20 @@
           1
         ],
         "ru": [
-          "Что будет, если смешать хлорный отбеливатель с кислотой?",
+          "Что может произойти при смешивании гипохлоритного отбеливателя с кислотой?",
           "Смесь станет обычной солёной водой",
-          "Выделится ядовитый хлор",
+          "Может выделиться токсичный хлор",
           "Выделится водород и загорится",
           "Смесь замёрзнет и лопнет склянка",
-          "Поэтому отбеливатель и кислоты хранят отдельно и не сливают вместе. Источник: Kent State University; Stanford EHS."
+          "Поэтому отбеливатель и кислоты хранят отдельно и не сливают вместе. Источник: UC Berkeley · Bleach and Acid; University of Utah · Bleach."
         ],
         "en": [
-          "What happens when chlorine bleach is mixed with acid?",
+          "What may happen if hypochlorite bleach is mixed with acid?",
           "It becomes ordinary salt water",
-          "Toxic chlorine is released",
+          "Toxic chlorine gas may be released",
           "Hydrogen is released and ignites",
           "It freezes and cracks the bottle",
-          "This is why bleach and acids are stored separately and never poured together. Source: Kent State University; Stanford EHS."
+          "Store bleach and acids separately and never combine their waste. Source: UC Berkeley · Bleach and Acid; University of Utah · Bleach."
         ]
       },
       {
@@ -3216,28 +2368,6 @@
         ]
       },
       {
-        "id": "tb-10-q06",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Как узнать, можно ли смешать два вещества?",
-          "Смешать по капле прямо на столе",
-          "Сравнить их запах и цвет",
-          "Проверить, стоят ли они рядом на полке",
-          "Посмотреть паспорта безопасности",
-          "В паспорте есть раздел о стабильности и несовместимых веществах. Пробовать наугад опасно. Источник: Duke University, Chemical Incompatibility."
-        ],
-        "en": [
-          "How can you find out whether two substances can be mixed?",
-          "Mix a drop of each on the bench",
-          "Compare smell and colour",
-          "Check whether they are stored together",
-          "Consult the safety data sheets",
-          "The sheets cover stability and incompatibilities. Trying at random is dangerous. Source: Duke University, Chemical Incompatibility."
-        ]
-      },
-      {
         "id": "tb-10-q07",
         "correct": [
           2
@@ -3246,17 +2376,17 @@
           "Что будет, если смешать концентрированные кислоту и щёлочь?",
           "Получится безопасная вода с солью",
           "Смесь быстро превратится в лёд",
-          "Смесь вскипит и выплеснется",
+          "Смесь может резко нагреться, вскипеть и разбрызгаться",
           "Выделится чистый кислород",
-          "Нейтрализация выделяет много тепла. Её делают медленно, с разбавленными растворами. Источник: Stanford EHS."
+          "При нейтрализации выделяется много тепла. Не пытайтесь самостоятельно нейтрализовать неизвестные отходы. Источник: Stanford EHS."
         ],
         "en": [
           "What happens when concentrated acid and alkali are mixed?",
           "Harmless salt water forms",
           "The mixture quickly turns to ice",
-          "The mixture boils and splashes out",
+          "The mixture may heat up rapidly, boil and splash",
           "Pure oxygen is released",
-          "Neutralisation releases considerable heat. It is performed slowly with dilute solutions. Source: Stanford EHS."
+          "Neutralization releases considerable heat. Do not try to neutralize unknown waste yourself. Source: Stanford EHS."
         ]
       },
       {
@@ -3265,86 +2395,20 @@
           1
         ],
         "ru": [
-          "Почему сульфиды нельзя подкислять без тяги?",
-          "Раствор сразу затвердеет",
-          "Выделяется ядовитый H₂S",
-          "Выделяется горячий кислород",
-          "Сульфид потеряет цвет",
-          "Сероводород пахнет тухлыми яйцами, но в большой дозе вы перестаёте его чувствовать. Источник: Stanford EHS."
+          "Почему при возможном выделении сероводорода нельзя ориентироваться на запах?",
+          "Запах появляется только при нагревании",
+          "Обоняние может быстро перестать его воспринимать",
+          "Сероводород всегда пахнет одинаково слабо",
+          "Газ можно обнаружить по цвету раньше, чем по запаху",
+          "Если запах исчез, это не означает, что концентрация газа стала безопасной. Источник: Stanford EHS."
         ],
         "en": [
-          "Why should sulphides never be acidified outside a hood?",
-          "The solution hardens immediately",
-          "Toxic H₂S is released",
-          "Hot oxygen is released",
-          "The sulphide loses its colour",
-          "Hydrogen sulphide smells of rotten eggs, but at high exposure you stop detecting it. Source: Stanford EHS."
-        ]
-      },
-      {
-        "id": "tb-10-q09",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Почему воду нельзя быстро налить в уксусный ангидрид?",
-          "Начнётся бурная реакция",
-          "Он застынет и лопнет колба",
-          "Он потеряет запах и цвет",
-          "Он всплывёт и загорится",
-          "Воду добавляют по каплям, при перемешивании и охлаждении. Источник: Stanford EHS."
-        ],
-        "en": [
-          "Why avoid pouring water rapidly into acetic anhydride?",
-          "A violent reaction starts",
-          "It solidifies and bursts the flask",
-          "It loses smell and colour",
-          "It floats and ignites",
-          "Water is added dropwise with stirring and cooling. Source: Stanford EHS."
-        ]
-      },
-      {
-        "id": "tb-10-q10",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Почему отходы хлороформа не сливают к щелочным?",
-          "Хлороформ вытеснит щёлочь из бутыли",
-          "Щёлочь превратится в чистую воду",
-          "Смесь прилипнет к стенкам бутыли",
-          "Смесь может бурно разогреться",
-          "С ацетоном и щёлочью то же самое: реакция может пойти очень бурно. Источник: Stanford EHS."
-        ],
-        "en": [
-          "Why keep chloroform waste separate from alkaline waste?",
-          "Chloroform displaces alkali from the bottle",
-          "Alkali turns into pure water",
-          "The mixture sticks to the bottle walls",
-          "The mixture can heat up violently",
-          "The same applies to acetone and alkali. The reaction can become very vigorous. Source: Stanford EHS."
-        ]
-      },
-      {
-        "id": "tb-10-q11",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Почему азид натрия не берут металлическим шпателем?",
-          "Металлический шпатель слишком тяжёлый",
-          "Азид сильно пачкает металл",
-          "Могут образоваться взрывчатые соли",
-          "Металл быстро намагнитится и притянет соль",
-          "Азиды металлов взрываются от удара или трения. Берут пластиковый шпатель. Источник: Stanford EHS."
-        ],
-        "en": [
-          "Why avoid metal spatulas for sodium azide?",
-          "A metal spatula is too heavy",
-          "Azide badly stains metal",
-          "Explosive salts may form",
-          "Metal quickly becomes magnetic and attracts the salt",
-          "Metal azides can explode from impact or friction. Use a plastic spatula. Source: Stanford EHS."
+          "Why is smell unreliable for detecting hydrogen sulfide?",
+          "It smells only when heated",
+          "You can quickly lose the ability to smell it",
+          "The smell always stays equally faint",
+          "You can see the gas before you smell it",
+          "Loss of odour does not mean the gas concentration is safe. Source: Stanford EHS."
         ]
       },
       {
@@ -3375,42 +2439,20 @@
           0
         ],
         "ru": [
-          "Почему аммиачный раствор серебра не хранят?",
-          "В нём образуется взрывчатый осадок",
-          "Он за ночь превращается в зеркало",
-          "Он быстро теряет запах аммиака",
-          "Он притягивает к себе пыль и грязь",
-          "Его готовят перед опытом, а остаток сразу обезвреживают. Источник: Stanford EHS."
+          "Почему нельзя оставлять реактив Толленса на хранение?",
+          "Могут образоваться взрывоопасные соединения серебра",
+          "Он лишь изменит цвет",
+          "Изменится только точность анализа",
+          "Он станет полностью инертным",
+          "При хранении может выпасть взрывоопасный осадок нитрида серебра (Ag₃N). Остатки передают для обработки по инструкции. Если обнаружен старый осадок, не трогайте его и сообщите ответственному. Источник: UTEP · CHEM 2222."
         ],
         "en": [
-          "Why avoid storing ammoniacal silver solution?",
-          "An explosive precipitate forms",
-          "It turns into a mirror overnight",
-          "It quickly loses its ammonia smell",
-          "It attracts dust and dirt",
-          "Prepare it just before the experiment and immediately render any residue harmless. Source: Stanford EHS."
-        ]
-      },
-      {
-        "id": "tb-10-q14",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Почему горячую смесь серной кислоты и перекиси нельзя закрывать крышкой?",
-          "Крышка окрасится в синий",
-          "Смесь перестанет мыть",
-          "Крышка примёрзнет к горлу",
-          "Давление разорвёт бутыль",
-          "Её оставляют открытой до полного остывания, а бутыль берут с отверстием в крышке. Источник: Stanford EHS."
-        ],
-        "en": [
-          "Why must a hot mixture of sulphuric acid and peroxide never be capped?",
-          "The cap turns blue",
-          "The mixture stops cleaning",
-          "The cap freezes to the neck",
-          "Pressure will burst the bottle",
-          "Leave it open until completely cool and use a bottle with a vented cap. Source: Stanford EHS."
+          "Why must Tollens’ reagent not be stored?",
+          "Explosive silver compounds may form",
+          "Only the colour will change",
+          "Only analytical accuracy will change",
+          "It will become completely inert",
+          "Explosive silver nitride (Ag₃N) may precipitate during storage. Follow the lab procedure for residues. Do not disturb old deposits. Alert the person in charge. Source: UTEP · CHEM 2222."
         ]
       },
       {
@@ -3419,20 +2461,20 @@
           2
         ],
         "ru": [
-          "Почему отбеливатель не смешивают с аммиаком?",
-          "Раствор станет густым, как клей",
-          "Отбеливатель начнёт светиться",
-          "Выделятся ядовитые хлорамины",
-          "Из смеси выпадет чистый сахар",
-          "Такое случается и дома, если смешать два чистящих средства. Источник: UC Berkeley EHS."
+          "Почему нельзя смешивать хлорный отбеливатель с аммиаком?",
+          "Выделится только водяной пар",
+          "Смесь станет безопасным солевым раствором",
+          "Могут выделиться токсичные хлорамины",
+          "Аммиак лишь ослабит запах отбеливателя",
+          "Такое случается и дома, если смешать два чистящих средства. Проверьте состав чистящих средств до применения. Аммиак и гипохлоритный отбеливатель нельзя смешивать. Источник: University of Utah · Bleach."
         ],
         "en": [
-          "Why keep bleach and ammonia separate?",
-          "The solution thickens like glue",
-          "Bleach starts glowing",
-          "Toxic chloramines are released",
-          "Pure sugar precipitates",
-          "This can also happen at home when two cleaning products are mixed. Source: UC Berkeley EHS."
+          "Why should chlorine bleach never be mixed with ammonia?",
+          "Only water vapour will form",
+          "The mixture will become harmless salt water",
+          "Toxic chloramines may be released",
+          "Ammonia will only mask the smell",
+          "This can also happen at home when two cleaners are mixed. Check their ingredients before use. Source: University of Utah · Bleach."
         ]
       }
     ],
@@ -3442,28 +2484,6 @@
     "id": "tb-11",
     "ru": "ТБ 11 Сборка прибора",
     "questions": [
-      {
-        "id": "tb-11-q01",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Вы получили стеклянную посуду. Что проверить сначала?",
-          "Нет ли трещин и «звёздочек»",
-          "Совпадает ли цвет стекла",
-          "Есть ли на ней марка завода",
-          "Сколько весит каждая деталь",
-          "Треснувшая колба может лопнуть при нагревании или под вакуумом. Источник: Практикум под ред. Н. С. Зефирова, с. 23."
-        ],
-        "en": [
-          "What should you check first when receiving glassware?",
-          "Cracks and star-shaped fractures",
-          "Matching glass colours",
-          "Manufacturer’s mark",
-          "Weight of each part",
-          "A cracked flask may break under heat or vacuum. Source: Laboratory manual edited by N. S. Zefirov, p. 23."
-        ]
-      },
       {
         "id": "tb-11-q02",
         "correct": [
@@ -3559,41 +2579,19 @@
         ],
         "ru": [
           "Зачем ставить плитку на подъёмный столик?",
-          "Чтобы быстро убрать нагрев",
+          "Чтобы быстро отвести источник тепла от колбы, не разбирая установку",
           "Чтобы прибор стоял выше глаз",
           "Чтобы плитка меньше шумела",
           "Чтобы колба нагревалась сильнее",
-          "Если реакция пойдёт слишком бурно, столик опускают, и нагрев прекращается за несколько секунд. Источник: Практикум под ред. Н. С. Зефирова, с. 23, 26."
+          "Столик позволяет быстро опустить плитку. Реакция и нагрев содержимого могут продолжаться после её удаления. Источник: Практикум под ред. Н. С. Зефирова, с. 23, 26."
         ],
         "en": [
           "Why put a hotplate on a lab jack?",
-          "To remove heat quickly",
+          "To move the heat source away quickly without dismantling the apparatus",
           "To lift equipment above eye level",
           "To reduce hotplate noise",
           "To heat the flask more strongly",
-          "If the reaction becomes too vigorous, lowering the jack stops heating within seconds. Source: Laboratory manual edited by N. S. Zefirov, p. 23, 26."
-        ]
-      },
-      {
-        "id": "tb-11-q07",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Какой штатив выбрать для прибора?",
-          "Самый лёгкий, чтобы быстро переставить",
-          "Самый низкий, даже если он мал",
-          "Любой, прибор держится на колбе",
-          "Высокий, с тяжёлым основанием",
-          "Если штатив упадёт, разобьётся весь прибор вместе с реактивами. Источник: Практикум под ред. Н. С. Зефирова, с. 23."
-        ],
-        "en": [
-          "Which stand should you choose for the apparatus?",
-          "The lightest for quick repositioning",
-          "The shortest even if too small",
-          "Any stand, the flask supports everything",
-          "A tall stand with a heavy base",
-          "If the stand falls, the entire apparatus can break and spill the reagents. Source: Laboratory manual edited by N. S. Zefirov, p. 23."
+          "The jack lets you lower the hot plate quickly. The reaction and heating of the contents may continue after removal. Source: Laboratory manual edited by N. S. Zefirov, p. 23, 26."
         ]
       },
       {
@@ -3616,28 +2614,6 @@
           "Water or glycerol",
           "Nothing, push harder",
           "Without lubrication more force is needed and the glass may break in your hand. Source: Laboratory manual edited by N. S. Zefirov, p. 23."
-        ]
-      },
-      {
-        "id": "tb-11-q09",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Какие шлифы обязательно смазывать?",
-          "Только те, которые видны спереди прибора",
-          "Под вакуумом и при сильном нагреве",
-          "Только на приёмнике, чтобы он не упал",
-          "Никакие, смазка всегда портит продукт",
-          "Ещё смазывают стеклянные краны, чтобы их не заклинило. Источник: Практикум под ред. Н. С. Зефирова, с. 23."
-        ],
-        "en": [
-          "Which ground-glass joints must be greased?",
-          "Only those visible from the front",
-          "Those under vacuum or intense heat",
-          "Only the receiver joint to prevent falls",
-          "None, grease always ruins the product",
-          "Glass stopcocks are also greased to prevent sticking. Source: Laboratory manual edited by N. S. Zefirov, p. 23."
         ]
       },
       {
@@ -3693,17 +2669,17 @@
           "Что проверить у механической мешалки перед опытом?",
           "Блестит ли её вал",
           "Подходит ли её цвет",
-          "Не задевает ли она стекло",
+          "Отключить питание и проверить, не задевают ли лопасти стекло при вращении",
           "Какой длины её провод",
-          "Прокрутите её рукой, потом включите на медленной скорости. Источник: Практикум под ред. Н. С. Зефирова, с. 23."
+          "Если лопасти задевают стенки, стекло может разбиться. Исключите случайный запуск во время проверки. Источник: Практикум под ред. Н. С. Зефирова, с. 23."
         ],
         "en": [
           "What should you check on a mechanical stirrer before an experiment?",
           "Whether the shaft shines",
           "Whether the colour matches",
-          "Whether it touches the glass",
+          "With power disconnected, check that the blades turn freely and clear the glass",
           "Length of its lead",
-          "Turn it by hand, then run it at low speed. Source: Laboratory manual edited by N. S. Zefirov, p. 23."
+          "Contact between the blades and the vessel may break the glass. Prevent accidental startup during inspection. Source: Laboratory manual edited by N. S. Zefirov, p. 23."
         ]
       },
       {
@@ -3729,47 +2705,25 @@
         ]
       },
       {
-        "id": "tb-11-q14",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Зачем на выходе прибора с аргоном ставят промывалку с жидкостью?",
-          "Газ выходит, а воздух не входит",
-          "Чтобы охлаждать реакционную смесь",
-          "Чтобы аргон стал влажным и тяжёлым",
-          "Чтобы было слышно, что газ идёт",
-          "Без выхода давление газа может разорвать прибор. Источник: Практикум под ред. Н. С. Зефирова, с. 27."
-        ],
-        "en": [
-          "Why put a liquid-filled gas wash bottle at the outlet of an argon apparatus?",
-          "Gas escapes but air cannot enter",
-          "To cool the reaction mixture",
-          "To make argon moist and heavy",
-          "To hear the gas flowing",
-          "Without an outlet gas pressure can rupture the apparatus. Source: Laboratory manual edited by N. S. Zefirov, p. 27."
-        ]
-      },
-      {
         "id": "tb-11-q15",
         "correct": [
           3
         ],
         "ru": [
-          "Почему нельзя брать старую хлоркальциевую трубку?",
-          "Она станет слишком лёгкой",
-          "Она окрасит продукт",
-          "Она выделяет хлор",
-          "Она может забиться",
-          "Перед сборкой проверьте, проходит ли через неё воздух. Источник: Практикум под ред. Н. С. Зефирова, с. 19."
+          "Чем опасна забитая осушительная трубка на выходе установки?",
+          "Влияет только на чистоту продукта",
+          "Приводит только к изменению цвета осушителя",
+          "Снижает давление в установке до вакуума",
+          "Газу некуда выходить, давление растёт",
+          "До сборки проверьте проходимость трубки. Забитая трубка может превратить установку в закрытый сосуд. Источник: Практикум под ред. Н. С. Зефирова, с. 19."
         ],
         "en": [
-          "Why avoid an old calcium chloride tube?",
-          "It becomes too light",
-          "It colours the product",
-          "It releases chlorine",
-          "It may be blocked",
-          "Check that air passes through it before assembly. Source: Laboratory manual edited by N. S. Zefirov, p. 19."
+          "Why is a blocked drying tube at the outlet dangerous?",
+          "It only affects product purity",
+          "It only changes the colour of the drying agent",
+          "It creates a vacuum in the apparatus",
+          "Gas cannot escape and pressure builds up",
+          "Check that the tube is clear before assembly. A blockage may turn the apparatus into a sealed vessel. Source: Laboratory manual edited by N. S. Zefirov, p. 19."
         ]
       },
       {
@@ -3778,20 +2732,20 @@
           2
         ],
         "ru": [
-          "С какой скоростью должна крутиться магнитная мешалка?",
-          "С самой большой, так реакция идёт быстрее",
-          "С большой, пока якорь не начнёт стучать",
-          "С самой малой, если смесь мешается",
-          "Скорость нужно всё время резко менять",
-          "На большой скорости якорь срывается и может разбить колбу. Источник: Практикум под ред. Н. С. Зефирова, с. 26."
+          "Как подобрать скорость магнитной мешалки?",
+          "Сразу включить максимальную скорость",
+          "Увеличивать скорость до появления стука",
+          "Добиться равномерного перемешивания без ударов якоря и брызг",
+          "Постоянно менять скорость от минимальной до максимальной",
+          "При слишком высокой скорости якорь может потерять устойчивость и ударить по стенке колбы. Источник: Практикум под ред. Н. С. Зефирова, с. 26."
         ],
         "en": [
-          "How fast should a magnetic stirrer run?",
-          "At maximum speed to accelerate the reaction",
-          "Fast enough to make the bar rattle",
-          "At the lowest speed that still mixes the contents",
-          "Keep changing speed abruptly",
-          "At high speed the stir bar can lose coupling and break the flask. Source: Laboratory manual edited by N. S. Zefirov, p. 26."
+          "How should you select a magnetic stirrer speed?",
+          "Start at maximum speed",
+          "Increase speed until the bar rattles",
+          "Choose steady, even mixing without splashing or the bar hitting the glass",
+          "Constantly alternate between minimum and maximum",
+          "At excessive speed the stir bar may spin out of control and strike the flask. Source: Laboratory manual edited by N. S. Zefirov, p. 26."
         ]
       }
     ],
@@ -3829,20 +2783,20 @@
           3
         ],
         "ru": [
-          "Сколько жидкости наливать в колбу для простой перегонки?",
-          "До самого шлифа",
-          "Примерно девять десятых",
-          "Сколько поместится под пробкой",
-          "Не больше половины объёма",
-          "Если налить больше, при кипении жидкость перебросит в приёмник. Источник: Практикум под ред. Н. С. Зефирова, с. 41."
+          "Почему перегонную колбу нельзя заполнять до горлышка?",
+          "Чтобы растворитель не испарялся",
+          "Чтобы снизить температуру кипения",
+          "Чтобы исключить необходимость охлаждения",
+          "Нужен запас объёма для кипения и пены, чтобы жидкость не попала в приёмник",
+          "При кипении жидкость может вспениться и попасть в приёмник. Допустимое заполнение зависит от смеси и методики. Источник: Cornell EHS · 16.11."
         ],
         "en": [
-          "How full should a simple distillation flask be?",
-          "Up to the joint",
-          "About nine tenths full",
-          "As full as the stopper allows",
-          "No more than half full",
-          "If overfilled, boiling liquid may surge into the receiver. Source: Laboratory manual edited by N. S. Zefirov, p. 41."
+          "Why should a distillation flask never be filled to the neck?",
+          "To prevent evaporation",
+          "To lower the boiling point",
+          "To eliminate the need for cooling",
+          "Allow room for boiling and foam to prevent carryover into the receiver",
+          "Liquid may foam and enter the receiver. The fill limit depends on the mixture and procedure. Source: Cornell EHS · 16.11."
         ]
       },
       {
@@ -3865,72 +2819,6 @@
           "Vapours stop condensing",
           "The reaction stops immediately",
           "Solvent vapours will enter the room and may ignite. Monitor water flow continuously. Source: Laboratory manual edited by N. S. Zefirov, p. 17, 19."
-        ]
-      },
-      {
-        "id": "tb-12-q04",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Почему воду в холодильник пускают несильно?",
-          "Напор может сорвать шланг",
-          "Холодильник покроется льдом",
-          "Продукт растворится в воде",
-          "Пары станут слишком холодными",
-          "Вода на горячей колбе может привести к взрыву. Источник: Практикум под ред. Н. С. Зефирова, с. 17."
-        ],
-        "en": [
-          "Why keep condenser water flow gentle?",
-          "Pressure can dislodge the hose",
-          "Ice will cover the condenser",
-          "The product dissolves in water",
-          "Vapours get too cold",
-          "Water on a hot flask may cause an explosion. Source: Laboratory manual edited by N. S. Zefirov, p. 17."
-        ]
-      },
-      {
-        "id": "tb-12-q05",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Каким холодильником охлаждать пары, если вещество кипит выше 150 °C?",
-          "Прямым с холодной водой",
-          "Шариковым с холодной водой",
-          "Змеевиковым с ледяной водой",
-          "Воздушным",
-          "Водяной холодильник может лопнуть из-за резкой разницы температур. Источник: Практикум под ред. Н. С. Зефирова, с. 16."
-        ],
-        "en": [
-          "Which condenser should cool vapours of a substance boiling above 150 °C?",
-          "Straight condenser with cold water",
-          "Bulb condenser with cold water",
-          "Coil condenser with ice water",
-          "Air condenser",
-          "A water condenser may crack from the abrupt temperature difference. Source: Laboratory manual edited by N. S. Zefirov, p. 16."
-        ]
-      },
-      {
-        "id": "tb-12-q06",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Перегонка с паром закончена. Что сделать до того, как убрать нагрев?",
-          "Закрыть кран холодильника",
-          "Открыть кран тройника",
-          "Долить в колбу холодной воды",
-          "Закрыть предохранительную трубку",
-          "Иначе парообразователь остынет и втянет в себя жидкость из колбы. Источник: Практикум под ред. Н. С. Зефирова, с. 47–48."
-        ],
-        "en": [
-          "Steam distillation is complete. What should you do before removing heat?",
-          "Close the condenser tap",
-          "Open the T-piece tap",
-          "Add cold water to the flask",
-          "Close the safety tube",
-          "Otherwise the steam generator will cool and draw in liquid from the flask. Source: Laboratory manual edited by N. S. Zefirov, p. 47–48."
         ]
       },
       {
@@ -4066,28 +2954,6 @@
         ]
       },
       {
-        "id": "tb-12-q13",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Почему змеевиковый холодильник не ставят как обратный?",
-          "Он слишком тяжёлый для колбы",
-          "Он охлаждает слабее воздушного",
-          "Жидкость может выбросить наружу",
-          "В нём нельзя использовать воду",
-          "В узкой трубке жидкость не успевает стекать навстречу пару. Источник: Практикум под ред. Н. С. Зефирова, с. 17."
-        ],
-        "en": [
-          "Why avoid using a coil condenser for reflux?",
-          "It is too heavy for the flask",
-          "It cools less than an air condenser",
-          "Liquid may be ejected",
-          "It cannot use water",
-          "Liquid cannot drain fast enough against the vapour flow in the narrow tube. Source: Laboratory manual edited by N. S. Zefirov, p. 17."
-        ]
-      },
-      {
         "id": "tb-12-q14",
         "correct": [
           1
@@ -4161,28 +3027,6 @@
         ]
       },
       {
-        "id": "tb-13-q02",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Вакуумная перегонка закончена. Что делать дальше?",
-          "Остудить прибор и снять вакуум",
-          "Сразу впустить воздух в горячую колбу",
-          "Выключить насос, не трогая краны",
-          "Усилить нагрев, чтобы досушить остаток",
-          "Не впускайте воздух или воду в горячую колбу: она может взорваться. Источник: Практикум под ред. Н. С. Зефирова, с. 44."
-        ],
-        "en": [
-          "Vacuum distillation is complete. What next?",
-          "Cool the apparatus and release the vacuum",
-          "Immediately admit air into the hot flask",
-          "Switch off the pump without touching any taps",
-          "Increase heating to dry the residue",
-          "Do not admit air or water into a hot flask. It may explode. Source: Laboratory manual edited by N. S. Zefirov, p. 44."
-        ]
-      },
-      {
         "id": "tb-13-q03",
         "correct": [
           1
@@ -4214,104 +3058,16 @@
           "Нагрев, вакуум, вращение",
           "Вакуум, нагрев, вращение",
           "Нагрев, вращение, вакуум",
-          "Вращение, вакуум, нагрев",
-          "Если сначала нагреть, жидкость резко вскипит, и её выбросит из колбы. Источник: Практикум под ред. Н. С. Зефирова, с. 32."
+          "Вакуум, вращение, нагрев",
+          "Перед запуском закрепите колбу штатной защитной клипсой. На установках, где вакуум должен предшествовать вращению, колба при преждевременном запуске вращения может упасть. Снижайте давление плавно. Сверяйте порядок запуска с инструкцией вашей модели. Источник: University of Windsor · Rotovap."
         ],
         "en": [
           "In what order should you start a rotary evaporator?",
           "Heat, vacuum, rotation",
           "Vacuum, heat, rotation",
           "Heat, rotation, vacuum",
-          "Rotation, vacuum, heat",
-          "Heating first can cause sudden boiling and eject liquid from the flask. Source: Laboratory manual edited by N. S. Zefirov, p. 32."
-        ]
-      },
-      {
-        "id": "tb-13-q05",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Почему нельзя резко впускать воздух в прибор с ртутным манометром?",
-          "Ртуть сразу застынет в трубке",
-          "Воздух окислит ртуть до порошка",
-          "Манометр может разбиться",
-          "Манометр покажет чужое давление",
-          "Ртуть ударит по стеклу. Разбитые манометры — главная причина больших разливов ртути в лаборатории. Источник: Практикум под ред. Н. С. Зефирова, с. 8."
-        ],
-        "en": [
-          "Why avoid admitting air abruptly to apparatus with a mercury manometer?",
-          "Mercury solidifies immediately in the tube",
-          "Air oxidises mercury to powder",
-          "The manometer may break",
-          "The manometer will show an unrelated pressure",
-          "Mercury will strike the glass. Broken manometers are the leading cause of large laboratory mercury spills. Source: Laboratory manual edited by N. S. Zefirov, p. 8."
-        ]
-      },
-      {
-        "id": "tb-13-q06",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Прибор для вакуумной перегонки собран. Что сделать до включения насоса?",
-          "Нагреть колбу до кипения",
-          "Показать его преподавателю",
-          "Налить ещё немного вещества",
-          "Снять термометр и капилляр",
-          "Все операции с вакуумом в практикуме проводят под наблюдением преподавателя. Источник: Практикум под ред. Н. С. Зефирова, с. 44."
-        ],
-        "en": [
-          "Vacuum distillation apparatus is assembled. What should you do before starting the pump?",
-          "Heat the flask to boiling",
-          "Show it to the instructor",
-          "Add a little more material",
-          "Remove the thermometer and capillary",
-          "All vacuum work in the practical course requires instructor supervision. Source: Laboratory manual edited by N. S. Zefirov, p. 44."
-        ]
-      },
-      {
-        "id": "tb-13-q07",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Что надеть перед вакуумной перегонкой?",
-          "Защитные очки или маску",
-          "Тёплые шерстяные перчатки",
-          "Наушники от шума насоса",
-          "Обычную тканевую повязку",
-          "Под вакуумом стекло может лопнуть, и осколки полетят во все стороны. Источник: Практикум под ред. Н. С. Зефирова, с. 44."
-        ],
-        "en": [
-          "What should you wear before vacuum distillation?",
-          "Safety goggles or a protective mask",
-          "Warm woollen gloves",
-          "Ear defenders against pump noise",
-          "An ordinary cloth mask",
-          "Glass can implode under vacuum and send fragments in all directions. Source: Laboratory manual edited by N. S. Zefirov, p. 44."
-        ]
-      },
-      {
-        "id": "tb-13-q08",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Нужно перегнать в вакууме 50 мл жидкости. Какую колбу взять?",
-          "На 50 мл",
-          "На 60 мл",
-          "На 25 мл, в два приёма",
-          "На 100 мл",
-          "В вакууме жидкость сильно пенится и прыгает, поэтому объём колбы вдвое больше. Источник: Практикум под ред. Н. С. Зефирова, с. 43."
-        ],
-        "en": [
-          "Which flask should you use to vacuum distil 50 mL of liquid?",
-          "50 mL",
-          "60 mL",
-          "25 mL in two batches",
-          "100 mL",
-          "Liquid foams and bumps under vacuum, so the flask should hold twice the volume. Source: Laboratory manual edited by N. S. Zefirov, p. 43."
+          "Vacuum, rotation, heat",
+          "Secure the flask with the proper retaining clip before starting. On a unit that requires vacuum before rotation, the flask may fall if rotation starts too soon. Apply vacuum gradually and follow the instructions for your model. Source: University of Windsor · Rotovap."
         ]
       },
       {
@@ -4344,7 +3100,7 @@
         "ru": [
           "Когда можно открыть крышку вакуум-эксикатора?",
           "Сразу после выключения насоса",
-          "Когда давление сравнялось",
+          "Когда давление внутри сравняется с атмосферным",
           "Когда крышка станет тёплой",
           "Когда вещество поменяет цвет",
           "Пока внутри вакуум, крышку держит давление воздуха. Силой её не снимают. Источник: Практикум под ред. Н. С. Зефирова, с. 37."
@@ -4352,10 +3108,10 @@
         "en": [
           "When may you open a vacuum desiccator lid?",
           "Immediately after switching off the pump",
-          "When pressure has equalised",
+          "When the pressure inside equals atmospheric pressure",
           "When the lid feels warm",
           "When the substance changes colour",
-          "Air pressure holds the lid down while the interior is under vacuum. Never force it off. Source: Laboratory manual edited by N. S. Zefirov, p. 37."
+          "External pressure holds the lid in place under vacuum. Never pry it open. Source: Laboratory manual edited by N. S. Zefirov, p. 37."
         ]
       },
       {
@@ -4365,41 +3121,19 @@
         ],
         "ru": [
           "Почему кран вакуум-эксикатора открывают медленно?",
-          "Иначе воздух раздует порошок",
-          "Иначе крышка сразу примёрзнет",
-          "Иначе осушитель загорится",
-          "Иначе вещество снова намокнет",
-          "Порошок может попасть и в шланг, и на соседние вещества. Источник: Практикум под ред. Н. С. Зефирова, с. 37."
+          "Резкий поток входящего воздуха может поднять порошок и загрязнить прибор",
+          "Иначе резко увеличится время сушки",
+          "Иначе изменится калибровка манометра",
+          "Иначе осушитель сразу потеряет активность",
+          "Поднятые частицы могут попасть в шланг и загрязнить прибор. Источник: Практикум под ред. Н. С. Зефирова, с. 37."
         ],
         "en": [
           "Why open a vacuum desiccator stopcock slowly?",
-          "Otherwise air will scatter the powder",
-          "Otherwise the lid freezes shut immediately",
-          "Otherwise the drying agent ignites",
-          "Otherwise the substance gets wet again",
-          "Powder can enter the hose and contaminate neighbouring substances. Source: Laboratory manual edited by N. S. Zefirov, p. 37."
-        ]
-      },
-      {
-        "id": "tb-13-q12",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Зачем в колбу для вакуумной перегонки вставляют тонкий капилляр?",
-          "Чтобы измерять давление в колбе",
-          "Чтобы добавлять растворитель",
-          "Чтобы брать пробу шприцем",
-          "Чтобы жидкость кипела ровно",
-          "Через него идут мелкие пузырьки, и жидкость не выбрасывает рывками. Источник: Практикум под ред. Н. С. Зефирова, с. 42–43."
-        ],
-        "en": [
-          "Why insert a fine capillary into a vacuum distillation flask?",
-          "To measure pressure inside the flask",
-          "To add solvent",
-          "To take a syringe sample",
-          "To keep boiling even",
-          "Small bubbles pass through the capillary, preventing sudden surges of liquid. Source: Laboratory manual edited by N. S. Zefirov, p. 42–43."
+          "A rush of incoming air can disperse powder and contaminate the equipment",
+          "Otherwise drying takes much longer",
+          "Otherwise the gauge calibration will change",
+          "Otherwise the desiccant immediately loses activity",
+          "Airborne particles can enter the hose and contaminate the apparatus. Source: Laboratory manual edited by N. S. Zefirov, p. 37."
         ]
       },
       {
@@ -4485,16 +3219,16 @@
           "Он быстро теряет крепость",
           "Он замерзает на воздухе",
           "Он разъедает стекло и металл",
-          "Он и его пары ядовиты",
-          "Метанол нельзя пить и вдыхать. По виду и запаху он похож на этанол, поэтому склянку нужно подписать. Источник: Практикум под ред. Н. С. Зефирова, с. 193, 318."
+          "Пары метанола ядовиты. Сам метанол также всасывается через кожу",
+          "Вытяжка уменьшает воздействие паров. Чтобы защитить кожу, подберите совместимые с метанолом перчатки. Источник: Практикум под ред. Н. С. Зефирова, с. 193, 318."
         ],
         "en": [
           "Why handle methanol in a fume hood?",
           "It quickly loses strength",
           "It freezes in air",
           "It corrodes glass and metal",
-          "Both liquid and vapour are toxic",
-          "Never drink methanol or inhale its vapour. It looks and smells like ethanol, so label the bottle. Source: Laboratory manual edited by N. S. Zefirov, p. 193, 318."
+          "Methanol vapour is toxic and methanol can also be absorbed through skin",
+          "The hood reduces vapour exposure. Choose gloves compatible with methanol to protect your skin. Source: Laboratory manual edited by N. S. Zefirov, p. 193, 318."
         ]
       },
       {
@@ -4608,28 +3342,6 @@
         ]
       },
       {
-        "id": "tb-14-q08",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Какие ядовитые газы выделяются при диазотировании?",
-          "Пары ртути",
-          "Оксиды азота",
-          "Чистый азот",
-          "Пары йода",
-          "Поэтому диазотируют только под тягой и в защитных очках. Источник: Практикум под ред. Н. С. Зефирова, с. 303."
-        ],
-        "en": [
-          "Which toxic gases are released during diazotisation?",
-          "Mercury vapour",
-          "Nitrogen oxides",
-          "Pure nitrogen",
-          "Iodine vapour",
-          "This is why diazotisation requires a fume hood and safety goggles. Source: Laboratory manual edited by N. S. Zefirov, p. 303."
-        ]
-      },
-      {
         "id": "tb-14-q09",
         "correct": [
           0
@@ -4649,72 +3361,6 @@
           "Heat from your hands ignites it",
           "It instantly turns skin black",
           "It also numbs the skin, so a burn may go unnoticed at first. Source: Laboratory manual edited by N. S. Zefirov, p. 142."
-        ]
-      },
-      {
-        "id": "tb-14-q10",
-        "correct": [
-          3
-        ],
-        "ru": [
-          "Что общего у метанола, гидразина и пиридина?",
-          "Они не горят",
-          "Они твёрдые",
-          "Они без запаха",
-          "Они ядовиты",
-          "С ними работают под тягой и в перчатках. Источник: Практикум под ред. Н. С. Зефирова, с. 144, 193, 294."
-        ],
-        "en": [
-          "What do methanol, hydrazine and pyridine have in common?",
-          "They are non-flammable",
-          "They are solids",
-          "They are odourless",
-          "They are toxic",
-          "Handle them in a fume hood wearing gloves. Source: Laboratory manual edited by N. S. Zefirov, p. 144, 193, 294."
-        ]
-      },
-      {
-        "id": "tb-14-q11",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Чем гасят маленькие остатки натрия?",
-          "Водой, сразу всё",
-          "Соляной кислотой",
-          "Этанолом, понемногу",
-          "Хлороформом",
-          "Спирт добавляют понемногу, подальше от огня: выделяется водород. Источник: Практикум под ред. Н. С. Зефирова, с. 10, 202."
-        ],
-        "en": [
-          "What is used to quench small sodium residues?",
-          "Water, all at once",
-          "Hydrochloric acid",
-          "Ethanol, a little at a time",
-          "Chloroform",
-          "Alcohol is added gradually away from flames because hydrogen is released. Source: Laboratory manual edited by N. S. Zefirov, p. 10, 202."
-        ]
-      },
-      {
-        "id": "tb-14-q12",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Как разлагать смесь с реактивом Гриньяра?",
-          "Быстро вылить в горячую воду",
-          "По каплям, на холоде",
-          "Залить всю воду сразу",
-          "Нагреть до кипения и ждать",
-          "Реакция с водой очень горячая, а в колбе есть эфир. Источник: Практикум под ред. Н. С. Зефирова, с. 244."
-        ],
-        "en": [
-          "How should a mixture containing a Grignard reagent be quenched?",
-          "Pour it quickly into hot water",
-          "Dropwise with cooling",
-          "Add all the water at once",
-          "Heat to boiling and wait",
-          "The reaction with water generates intense heat and the flask contains ether. Source: Laboratory manual edited by N. S. Zefirov, p. 244."
         ]
       },
       {
@@ -4749,16 +3395,16 @@
           "Плотную резиновую пробку",
           "Резиновый шарик побольше",
           "Ничего, газ быстро рассеется",
-          "Поглотитель для газа",
-          "Поглотитель не должен засасывать жидкость обратно в колбу. Источник: Практикум под ред. Н. С. Зефирова, с. 181."
+          "Систему поглощения хлороводорода с защитой от обратного засасывания",
+          "При падении давления раствор из поглотителя может попасть в реакционную колбу. Схема должна предусматривать защиту от обратного тока. Источник: Практикум под ред. Н. С. Зефирова, с. 181."
         ],
         "en": [
           "A reaction releases HCl. What should go on the apparatus outlet?",
           "A tight rubber stopper",
           "A large rubber balloon",
           "Nothing, the gas will disperse quickly",
-          "A gas absorber",
-          "The absorber must not draw liquid back into the flask. Source: Laboratory manual edited by N. S. Zefirov, p. 181."
+          "A hydrogen chloride absorber with protection against backflow",
+          "A pressure drop can draw liquid from the absorber into the reaction flask. The setup must prevent backflow. Source: Laboratory manual edited by N. S. Zefirov, p. 181."
         ]
       },
       {
@@ -4796,20 +3442,20 @@
           1
         ],
         "ru": [
-          "Как хранить газовый баллон?",
+          "Как хранить стандартный баллон со сжатым газом?",
           "Лёжа на полу у стены",
-          "Стоя, закрепив цепью",
+          "Вертикально, закрепив цепью или подходящим ремнём на опоре",
           "Стоя в углу без крепления",
           "Стоя на тележке у двери",
-          "Если баллон упадёт и вентиль отломится, газ вырвется с огромной силой. Источник: Yale University EHS."
+          "Если баллон упадёт и вентиль отломится, газ вырвется с огромной силой. Источник: Cornell EHS · Compressed Gases."
         ],
         "en": [
-          "How should a gas cylinder be stored?",
+          "How should a standard compressed gas cylinder be stored?",
           "Lying on the floor by a wall",
-          "Upright and secured with a chain",
+          "Upright and secured to a support with a chain or suitable strap",
           "Upright in a corner without restraints",
           "Upright on a trolley by the door",
-          "If the cylinder falls and the valve breaks off, gas will escape with tremendous force. Source: Yale University EHS."
+          "If the cylinder falls and its valve breaks off, gas can escape with great force. Source: Cornell EHS · Compressed Gases."
         ]
       },
       {
@@ -4879,28 +3525,6 @@
         ]
       },
       {
-        "id": "tb-15-q05",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Какие перчатки нужны для жидкого азота?",
-          "Тонкие нитриловые, по размеру руки",
-          "Свободные теплоизолирующие",
-          "Тугие латексные в два слоя",
-          "Вязаные шерстяные или хлопковые",
-          "Свободные перчатки легко сбросить, если азот попадёт внутрь. Источник: Cornell University EHS."
-        ],
-        "en": [
-          "Which gloves are needed for liquid nitrogen?",
-          "Thin close-fitting nitrile gloves",
-          "Loose insulating gloves",
-          "Two tight layers of latex",
-          "Knitted wool or cotton gloves",
-          "Loose gloves are easy to shake off if nitrogen gets inside. Source: Cornell University EHS."
-        ]
-      },
-      {
         "id": "tb-15-q06",
         "correct": [
           2
@@ -4932,16 +3556,16 @@
           "Вдвоём, чтобы держать сосуд",
           "С плотно закрытой крышкой",
           "Быстро, задержав дыхание",
-          "Без людей в кабине",
-          "Если азот прольётся в кабине, он вытеснит воздух. На нужном этаже сосуд встречает другой человек. Источник: Cornell University EHS."
+          "Только по инструкции здания, в выделенном для перевозки лифте без пассажиров",
+          "Согласуйте отправку и приём сосуда и исключите посадку пассажиров на промежуточных этажах. При разливе азот вытесняет кислород. Источник: Cornell EHS · 16.10 Cryogenics."
         ],
         "en": [
           "How should a large liquid nitrogen vessel travel in a lift?",
           "With two people holding it",
           "With a tightly sealed lid",
           "Quickly while holding your breath",
-          "With nobody in the lift",
-          "Spilled nitrogen displaces air in the lift. Another person meets the vessel on the destination floor. Source: Cornell University EHS."
+          "Follow building rules and use a designated lift without passengers",
+          "Coordinate dispatch and receipt and prevent passengers from boarding on intermediate floors. A spill can displace oxygen. Source: Cornell EHS · 16.10 Cryogenics."
         ]
       },
       {
@@ -4953,61 +3577,17 @@
           "Жидкий азот попал на кожу и обморозил её. Что делать?",
           "Растереть шерстяной тканью",
           "Погреть феном или у плитки",
-          "Промыть большим количеством воды",
+          "Срочно обратиться к врачу. Осторожно согреть кожу тёплой, не горячей водой",
           "Приложить к коже кусок льда",
-          "Растирать и греть феном нельзя. Потом нужен врач. Источник: Cornell University EHS."
+          "Не растирайте кожу, не грейте её феном и не отрывайте примерзшую одежду. Источник: Cornell EHS · 16.10 Cryogenics."
         ],
         "en": [
           "Liquid nitrogen causes frostbite on your skin. What should you do?",
           "Rub it with wool",
           "Warm it with a hairdryer or hotplate",
-          "Rinse with plenty of water",
+          "Seek urgent medical care. Gently warm the area with warm, not hot, water",
           "Apply ice to the skin",
-          "Do not rub or use a hairdryer. See a doctor afterwards. Source: Cornell University EHS."
-        ]
-      },
-      {
-        "id": "tb-15-q09",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Как наливать жидкий азот?",
-          "Быстро, чтобы он не испарился",
-          "Медленно, ниже уровня груди",
-          "Подняв сосуд выше головы",
-          "До краёв, под самую крышку",
-          "Тёплый сосуд заставляет азот бурно кипеть и брызгать. Источник: Cornell University EHS."
-        ],
-        "en": [
-          "How should you pour liquid nitrogen?",
-          "Quickly to avoid evaporation",
-          "Slowly, below chest level",
-          "With the vessel above your head",
-          "Up to the brim just under the lid",
-          "A warm vessel makes nitrogen boil vigorously and splash. Source: Cornell University EHS."
-        ]
-      },
-      {
-        "id": "tb-15-q10",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Что надеть на лицо, когда наполняете сосуд Дьюара?",
-          "Очки и лицевой щиток",
-          "Обычные очки для зрения",
-          "Тканевую повязку на рот",
-          "Шарф и солнцезащитные очки",
-          "Одних очков мало: брызги могут попасть на щёки и шею. Источник: Cornell University EHS."
-        ],
-        "en": [
-          "What face protection should you wear when filling a Dewar flask?",
-          "Goggles and a face shield",
-          "Ordinary prescription glasses",
-          "A cloth covering over your mouth",
-          "A scarf and sunglasses",
-          "Goggles alone are insufficient because splashes may hit your cheeks and neck. Source: Cornell University EHS."
+          "Do not rub the skin, use a hair dryer or pull off frozen clothing. Source: Cornell EHS · 16.10 Cryogenics."
         ]
       },
       {
@@ -5033,28 +3613,6 @@
         ]
       },
       {
-        "id": "tb-15-q12",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Как искать утечку газа?",
-          "Зажжённой спичкой у вентиля",
-          "Понюхать все соединения",
-          "Раствором для поиска утечек",
-          "Приложить ладонь к вентилю",
-          "Огонь может поджечь газ, а запах есть не у всех газов. Источник: Purdue University EHS."
-        ],
-        "en": [
-          "How should you check for a gas leak?",
-          "Hold a lit match near the valve",
-          "Sniff every connection",
-          "Use leak detection solution",
-          "Put your palm against the valve",
-          "A flame can ignite gas and some gases have no smell. Source: Purdue University EHS."
-        ]
-      },
-      {
         "id": "tb-15-q13",
         "correct": [
           1
@@ -5077,28 +3635,6 @@
         ]
       },
       {
-        "id": "tb-15-q14",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Вы закончили работать с газом. Что закрыть?",
-          "Вентиль на самом баллоне",
-          "Только регулятор на редукторе",
-          "Только кран на шланге прибора",
-          "Ничего, если газ не горючий",
-          "Редуктор не рассчитан на то, чтобы долго держать полное давление. Источник: Purdue University EHS; University of Central Arkansas."
-        ],
-        "en": [
-          "What should you close when finished using gas?",
-          "The valve on the cylinder itself",
-          "Only the regulator control",
-          "Only the tap on the equipment hose",
-          "Nothing if the gas is non-flammable",
-          "A regulator is not designed to withstand full pressure for long periods. Source: Purdue University EHS; University of Central Arkansas."
-        ]
-      },
-      {
         "id": "tb-15-q15",
         "correct": [
           3
@@ -5108,16 +3644,16 @@
           "Положить на пол, он уже безопасен",
           "Открыть вентиль и выставить в коридор",
           "Наполнить его другим газом",
-          "Подписать «Пустой» и закрепить",
-          "В нём ещё остаётся газ, поэтому его крепят, как полный. Источник: University of Illinois DRS; Purdue University EHS."
+          "Закрыть вентиль, сохранить этикетку, пометить «Пустой» и закрепить баллон",
+          "В баллоне может оставаться газ. Не закрывайте отметкой «Пустой» исходную маркировку. Источник: University of Illinois DRS; Purdue University EHS."
         ],
         "en": [
           "A cylinder is empty. What should you do with it?",
           "Lay it on the floor since it is safe now",
           "Open the valve and put it in the corridor",
           "Fill it with another gas",
-          "Label it “Empty” and secure it",
-          "Some gas remains, so secure it like a full cylinder. Source: University of Illinois DRS; Purdue University EHS."
+          "Close the valve, retain the gas label, mark the cylinder empty and secure it",
+          "Residual gas may remain. Do not cover the original gas identification label. Source: University of Illinois DRS; Purdue University EHS."
         ]
       },
       {
@@ -5150,18 +3686,18 @@
         "ru": [
           "Чем опасен сухой лёд в комнате без вентиляции?",
           "Он растает и зальёт пол",
-          "В воздухе накопится CO₂",
+          "В помещении может накопиться углекислый газ",
           "Он загорится от искры",
           "Он выделяет угарный газ",
-          "Сухой лёд превращается в газ, и его концентрация быстро растёт. Источник: Cornell University EHS."
+          "Твёрдый CO₂ переходит непосредственно в газ. Высокая концентрация углекислого газа опасна для дыхания. Источник: Cornell EHS · Dry Ice."
         ],
         "en": [
           "Why is dry ice dangerous in an unventilated room?",
           "It melts and floods the floor",
-          "CO₂ builds up in the air",
+          "Carbon dioxide can build up in the room",
           "A spark ignites it",
           "It releases carbon monoxide",
-          "Dry ice turns into gas and the concentration rises quickly. Source: Cornell University EHS."
+          "Solid CO₂ turns directly into gas. High carbon dioxide levels are hazardous to breathe. Source: Cornell EHS · Dry Ice."
         ]
       }
     ],
@@ -5238,28 +3774,6 @@
         ]
       },
       {
-        "id": "tb-16-q04",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Как стирать смазку со шлифа ваткой с хлороформом?",
-          "Пальцами, но очень быстро",
-          "Пальцами над раковиной",
-          "Пинцетом и под тягой",
-          "Пинцетом над газовой горелкой",
-          "Хлороформ ядовит и раздражает кожу. Источник: Практикум под ред. Н. С. Зефирова, с. 25."
-        ],
-        "en": [
-          "How should you wipe grease off a joint with chloroform-soaked cotton wool?",
-          "With your fingers very quickly",
-          "With your fingers over the sink",
-          "With forceps in a fume hood",
-          "With forceps over a gas burner",
-          "Chloroform is toxic and irritates skin. Source: Laboratory manual edited by N. S. Zefirov, p. 25."
-        ]
-      },
-      {
         "id": "tb-16-q05",
         "correct": [
           1
@@ -5279,28 +3793,6 @@
           "Yes, if tightly closed",
           "Yes, with plenty of added water",
           "Incompatible waste may heat up, release toxic gas or explode. Always label the bottle. Source: Stanford EHS; Duke University."
-        ]
-      },
-      {
-        "id": "tb-16-q06",
-        "correct": [
-          0
-        ],
-        "ru": [
-          "Насколько можно заполнить бутыль для отходов?",
-          "Не больше чем на 90 %",
-          "До самой крышки",
-          "Ровно наполовину",
-          "Сколько поместится",
-          "При нагревании жидкость расширяется, и полную бутыль может разорвать. Источник: George Mason University EHS; Indiana University EHS."
-        ],
-        "en": [
-          "How full can a waste bottle be?",
-          "No more than 90%",
-          "Up to the cap",
-          "Exactly half full",
-          "As full as possible",
-          "Liquid expands when heated and a full bottle may burst. Source: George Mason University EHS; Indiana University EHS."
         ]
       },
       {
@@ -5348,28 +3840,6 @@
         ]
       },
       {
-        "id": "tb-16-q09",
-        "correct": [
-          1
-        ],
-        "ru": [
-          "Куда слить отходы хлороформа?",
-          "В бутыль с гексаном и эфиром",
-          "В бутыль для хлорсодержащих",
-          "В бутыль с водными растворами",
-          "В раковину под сильной струёй",
-          "Растворители с хлором собирают и уничтожают отдельно от гексана, ацетона и спирта. Источник: Youngstown State University EHS."
-        ],
-        "en": [
-          "Where should chloroform waste go?",
-          "In the bottle with hexane and ether",
-          "In the chlorinated waste bottle",
-          "In the aqueous waste bottle",
-          "Down the sink with a strong water flow",
-          "Chlorinated solvents are collected and disposed of separately from hexane, acetone and alcohol. Source: Youngstown State University EHS."
-        ]
-      },
-      {
         "id": "tb-16-q10",
         "correct": [
           0
@@ -5414,28 +3884,6 @@
         ]
       },
       {
-        "id": "tb-16-q12",
-        "correct": [
-          2
-        ],
-        "ru": [
-          "Вы нашли склянку без подписи, и никто не знает, что в ней. Что делать?",
-          "Вылить в раковину и вымыть склянку",
-          "Добавить к ближайшим отходам",
-          "Пометить «Неизвестно» и сообщить",
-          "Поставить обратно и забыть о ней",
-          "Не открывайте её и не нюхайте. Источник: LSU EHS."
-        ],
-        "en": [
-          "You find an unlabelled bottle and nobody knows its contents. What should you do?",
-          "Empty it down the sink and wash it",
-          "Add it to the nearest waste",
-          "Mark it “Unknown” and report it",
-          "Put it back and forget about it",
-          "Do not open or sniff it. Source: LSU EHS."
-        ]
-      },
-      {
         "id": "tb-16-q13",
         "correct": [
           1
@@ -5464,19 +3912,19 @@
         ],
         "ru": [
           "Чем опасен раствор щёлочи в спирте для мытья посуды?",
-          "Он обжигает и может загореться",
+          "Раствор едкий и легковоспламеняющийся",
           "Он быстро растворяет резину и металл",
           "Он выделяет хлор при каждом мытье",
           "Он оставляет на стекле белый налёт",
-          "Доставайте посуду в очках и перчатках, подальше от огня. Источник: Практикум под ред. Н. С. Зефирова, с. 25–26."
+          "Возможны химические ожоги и пожар. Защитите глаза от брызг, подберите перчатки по составу раствора и исключите источники зажигания. Источник: Cornell EHS · Selecting Gloves."
         ],
         "en": [
           "What makes alcoholic alkali glassware cleaning solution dangerous?",
-          "It causes burns and may ignite",
+          "The solution is corrosive and highly flammable",
           "It rapidly dissolves rubber and metal",
           "It releases chlorine with every wash",
           "It leaves white deposits on glass",
-          "Wear goggles and gloves when removing glassware and keep away from flames. Source: Laboratory manual edited by N. S. Zefirov, p. 25–26."
+          "Chemical burns and fire are possible. Protect your eyes against splashes, check glove compatibility with the solution and keep ignition sources away. Source: Cornell EHS · Selecting Gloves."
         ]
       }
     ],

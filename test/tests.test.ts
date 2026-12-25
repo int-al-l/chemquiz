@@ -300,7 +300,7 @@ describe('built-in safety quizzes', () => {
         const headers = {'x-lang': lang};
         const items = (await app.inject({url: '/api/tests', headers})).json().explore.filter((x: {folder?: string}) => x.folder);
         expect(items.map((t: {id: string}) => t.id)).toEqual(books.map(b => b.id));
-        expect(items.map((t: {total: number}) => t.total)).toEqual([14,15,16,15,20,13,14,15,16,15,16,15,14,15,17,14,69]);
+        expect(items.map((t: {total: number}) => t.total)).toEqual([8,8,11,12,17,12,12,9,10,10,12,11,8,11,12,10,69]);
         expect(items[16]).toMatchObject({id: 'tb-17', name: lang === 'ru' ? 'Квиз по органической химии' : 'Organic Chemistry Quiz'});
         expect(items[4]).toMatchObject({name: lang === 'ru' ? 'ТБ 5 Первая помощь' : 'Lab safety 5 First aid'});
       }
@@ -329,6 +329,12 @@ describe('built-in safety quizzes', () => {
           const [text, ...fields] = source[lang], explanation = fields.pop();
           const item = game.questions[i];
           expect(item.prompt.text).toBe(text);
+          if (book.id === 'tb-07') {
+            if (!('image' in source) || typeof source.image !== 'string') throw Error(source.id);
+            expect(item.prompt.image).toBe(source.image);
+            expect(source.image).toMatch(/^\/img\/ghs[0-9a-z-]+\.webp$/);
+            if (lang === 'ru') expect((await app.inject({url: source.image})).statusCode).toBe(200);
+          }
           expect(item.options).toHaveLength(book.id === 'tb-17' ? fields.length : 4);
           expect(item.options.map((o: {text: string}) => o.text).sort()).toEqual([...fields].sort());
           expect(source[lang].join('')).not.toContain('*');
@@ -349,8 +355,8 @@ describe('built-in safety quizzes', () => {
         }
       }
     }
-    expect(ids.size).toBe(313);
-    expect(multi).toEqual(['tb-02-q01','tb-03-q02','tb-04-q06','tb-17-q06','tb-17-q12','tb-17-q19','tb-17-q27','tb-17-q38','tb-17-q67']);
+    expect(ids.size).toBe(242);
+    expect(multi).toEqual(['tb-04-q06','tb-17-q06','tb-17-q12','tb-17-q19','tb-17-q27','tb-17-q38','tb-17-q67']);
   }, 30000);
   it('samples without replacement across the entire bank', async () => {
     const spy = vi.spyOn(Math, 'random').mockReturnValue(0);

@@ -1,3 +1,4 @@
+import {QuizExplanation} from './quiz-explanation.tsx';
 import {ZoomPic} from '../zoom.tsx';
 import {useEffect, useState} from 'react';
 import {Link, Navigate, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
@@ -151,7 +152,7 @@ function Question({q, choice}: {q: SavedQuestion; choice: Choice | null}) {
       </div>;
     })}</div>
     {answer?.description && ![q.prompt.text, q.options.find((_, n) => includes(q.correct, n))?.text].includes(answer.description) && <p className="t">{answer.description}</p>}
-    {q.explanation && <p className="t">{q.explanation}</p>}
+    {q.explanation && <p className="t"><QuizExplanation text={q.explanation} /></p>}
     {answer?.lesson && <LessonNote lesson={answer.lesson} />}
     {info && <AnswerDetail card={{...info, image: info.images[0]}}
       chosen={selected !== null && !includes(q.correct, selected) && includes(choice, selected)} onClose={() => setSelected(null)} />}

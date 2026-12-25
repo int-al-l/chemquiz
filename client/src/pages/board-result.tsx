@@ -1,3 +1,4 @@
+import {QuizExplanation} from './quiz-explanation.tsx';
 import type {ReactNode} from 'react';
 import {useState} from 'react';
 import {Icon} from '@gravity-ui/uikit';
@@ -49,7 +50,7 @@ export function BoardResult({s, next, header}: {header: (extra: ReactNode) => Re
       })}</div>
     </div>
     <div className="res-foot"><div className={`res-about ${length > 270 ? 'small' : length > 120 ? 'mid' : ''}`} aria-live="polite" key={at}>
-      {info ? <>{info.name && <b>{info.name}</b>}{info.description && <p>{info.description}</p>}{info.lesson && <LessonNote lesson={info.lesson} />}</> : s.explanation && <p>{s.explanation}</p>}</div>
+      {info ? <>{info.name && <b>{info.name}</b>}{info.description && <p>{info.description}</p>}{info.lesson && <LessonNote lesson={info.lesson} />}</> : s.explanation && <p><QuizExplanation text={s.explanation} /></p>}</div>
       {advance}</div>
   </main></>;
 }

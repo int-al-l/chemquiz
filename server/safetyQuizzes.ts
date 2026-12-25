@@ -6,7 +6,7 @@ function catalog(lang: 'ru' | 'en') {
     const questions = book.questions.map(item => {
       const [text, ...fields] = item[lang];
       const explanation = fields.pop()!;
-      return testQuestion({id: item.id, text, explanation,
+      return testQuestion({id: item.id, text, image: 'image' in item ? item.image : '', explanation,
         answers: fields.map((answer, i) => testAnswer({text: answer, ok: item.correct.includes(i)}))});
     });
     if (!isReady(book[lang], questions)) throw new Error('Invalid safety quiz: ' + book.id);

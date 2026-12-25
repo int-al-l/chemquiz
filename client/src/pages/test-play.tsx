@@ -1,3 +1,4 @@
+import {QuizExplanation} from './quiz-explanation.tsx';
 import {QuizFolders} from './quiz-folders.tsx';
 // Playing a quiz alone. Questions come without answers; the server checks every answer and only then sends the explanation.
 import {useEffect, useRef, useState} from 'react';
@@ -53,7 +54,7 @@ export function TestQuestionView({live, q, picks, onPicks, send, busy, result, c
     <div className="test-side">
       {(q.prompt.text || (q.multi && !result)) && <div className="test-ask">{q.prompt.text && <h1>{q.prompt.text}</h1>}{q.multi && !result && <p>{tr('Select all that apply', 'Выберите все верные варианты')}</p>}</div>}
       <div className="test-opts">{q.options.map((o, i) => option(o, i))}</div>
-      {result?.explanation && <p className="test-explain">{result.explanation}</p>}
+      {result?.explanation && <p className="test-explain"><QuizExplanation text={result.explanation} /></p>}
       {(children || (q.multi && !result)) && <div className="test-foot">{children ?? <Main disabled={busy || !picks.length} onClick={() => send(picks)}>{tr('Submit', 'Ответить')}</Main>}</div>}
     </div>
   </div>;
