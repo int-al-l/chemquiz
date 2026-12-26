@@ -175,6 +175,60 @@
       "/img/stoppered-bottle-1.webp"
      ],
      "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-pear-shaped-flask",
+     "name": "Pear-shaped flask",
+     "description": "The narrow, rounded bottom collects the last few drops as the solvent evaporates, making them easy to recover with a pipette. Pear-shaped flasks are useful for evaporating or distilling small volumes of liquid.",
+     "images": [
+      "/img/pear-shaped-flask-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-erlenmeyer-flask",
+     "name": "Erlenmeyer flask",
+     "description": "An Erlenmeyer flask has a wide, flat base and a narrow neck. Its shape makes it easy to swirl liquids without splashing, especially during titrations when the solution needs mixing after each drop.",
+     "images": [
+      "/img/erlenmeyer-flask-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-jacketed-reaction-flask",
+     "name": "Jacketed reaction flask",
+     "description": "The space between the two glass walls forms a jacket. Hot or cold fluid flows through it to heat or cool the reaction mixture.",
+     "images": [
+      "/img/jacketed-reaction-flask-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-crystallizing-dish",
+     "name": "Crystallizing dish",
+     "description": "A crystallizing dish has a flat bottom and low sides. Its broad surface allows the solvent to evaporate quickly. Crystals may form as the solution becomes supersaturated.",
+     "images": [
+      "/img/crystallizing-dish-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-jacketed-beaker",
+     "name": "Jacketed beaker",
+     "description": "Fluid flowing between the two walls heats or cools the solution in the beaker. The wide opening makes it easy to stir the solution and add reagents.",
+     "images": [
+      "/img/jacketed-beaker-1.webp"
+     ],
+     "topic": "Flasks & vessels"
+    },
+    {
+     "id": "lab-four-neck-flask",
+     "name": "Four-neck round-bottom flask",
+     "description": "Four necks let several devices share a single flask. A stirrer shaft can pass through the central neck while the side necks hold a condenser, a thermometer and a dropping funnel.",
+     "images": [
+      "/img/four-neck-flask-1.webp"
+     ],
+     "topic": "Flasks & vessels"
     }
    ]
   },
@@ -229,6 +283,42 @@
      "images": [
       "/img/dimroth-condenser-1.webp",
       "/img/dimroth-condenser-2.webp"
+     ],
+     "topic": "Condensers"
+    },
+    {
+     "id": "lab-allihn-condenser",
+     "name": "Allihn condenser",
+     "description": "A series of bulbs in the inner tube increases the surface area available for cooling. As the mixture boils, solvent vapour condenses on the walls of the bulbs and drips back into the flask.",
+     "images": [
+      "/img/allihn-condenser-1.webp"
+     ],
+     "topic": "Condensers"
+    },
+    {
+     "id": "lab-friedrichs-condenser",
+     "name": "Friedrichs condenser",
+     "description": "Solvent vapour follows a spiral groove around a cooled central core and condenses on its surface. This reflux condenser is particularly useful for volatile solvents.",
+     "images": [
+      "/img/friedrichs-condenser-1.webp"
+     ],
+     "topic": "Condensers"
+    },
+    {
+     "id": "lab-cold-finger-condenser",
+     "name": "Cold finger condenser",
+     "description": "A cold finger is a glass tube sealed at one end and cooled from within. Solvent vapour condenses into droplets on the outside. During purification by sublimation, crystals form on the same surface.",
+     "images": [
+      "/img/cold-finger-condenser-1.webp"
+     ],
+     "topic": "Condensers"
+    },
+    {
+     "id": "lab-dewar-condenser",
+     "name": "Dewar condenser",
+     "description": "A dry ice mixture or liquid nitrogen cools the inner vessel. Its cold walls condense vapours that would escape a water-cooled condenser.",
+     "images": [
+      "/img/dewar-condenser-1.webp"
      ],
      "topic": "Condensers"
     }
@@ -308,6 +398,60 @@
       "/img/weighing-funnel-1.webp",
       "/img/weighing-funnel-2.webp",
       "/img/weighing-funnel-3.webp"
+     ],
+     "topic": "Funnels & filtration"
+    },
+    {
+     "id": "lab-pressure-equalizing-funnel",
+     "name": "Pressure-equalizing dropping funnel",
+     "description": "When a conventional dropping funnel is sealed, the pressure above the liquid falls as the funnel drains and the flow may stop. Here a side tube lets air or inert gas from the flask replace the outgoing liquid. Reagent can be added drop by drop without opening the apparatus.",
+     "images": [
+      "/img/pressure-equalizing-funnel-1.webp"
+     ],
+     "topic": "Funnels & filtration"
+    },
+    {
+     "id": "lab-glass-funnel",
+     "name": "Glass funnel",
+     "description": "A glass funnel guides liquid into a narrow-necked vessel. With filter paper in the cone it also separates solids from liquids by gravity. The liquid passes through the paper and the solid stays on it.",
+     "images": [
+      "/img/glass-funnel-1.webp"
+     ],
+     "topic": "Funnels & filtration"
+    },
+    {
+     "id": "lab-addition-funnel",
+     "name": "Graduated addition funnel",
+     "description": "This cylindrical funnel fits into the neck of a flask for gradual addition of a liquid reagent. The stopcock controls the drip rate and the graduations show how much reagent has been delivered.",
+     "images": [
+      "/img/addition-funnel-1.webp"
+     ],
+     "topic": "Funnels & filtration"
+    },
+    {
+     "id": "lab-gooch-crucible",
+     "name": "Fritted Gooch crucible",
+     "description": "Liquid passes through the porous base, leaving the precipitate inside. The solid can be dried and weighed in the same crucible, avoiding losses during transfer. Subtracting the mass of the empty crucible gives the mass of the dry solid.",
+     "images": [
+      "/img/gooch-crucible-1.webp"
+     ],
+     "topic": "Funnels & filtration"
+    },
+    {
+     "id": "lab-hot-filtration-funnel",
+     "name": "Hot-filtration funnel",
+     "description": "Heated walls keep a hot saturated solution from cooling and forming crystals that would clog the filter. The short, wide stem lets the filtrate drain quickly into the receiver.",
+     "images": [
+      "/img/hot-filtration-funnel-1.webp"
+     ],
+     "topic": "Funnels & filtration"
+    },
+    {
+     "id": "lab-filter-paper",
+     "name": "Filter paper",
+     "description": "Filter paper lets liquid through while retaining solid particles. A flat disc fits the base of a Büchner funnel. In a conical glass funnel, pleating the paper increases the area available for filtration.",
+     "images": [
+      "/img/filter-paper-1.webp"
      ],
      "topic": "Funnels & filtration"
     }
@@ -438,6 +582,42 @@
       "/img/three-neck-adapter-2.webp"
      ],
      "topic": "Adapters"
+    },
+    {
+     "id": "lab-ball-socket-adapter",
+     "name": "Ball-socket adapter",
+     "description": "This adapter connects a spherical joint to a tapered joint. The spherical end allows a small change in angle, which is useful when the two glass tubes are slightly out of alignment.",
+     "images": [
+      "/img/ball-socket-adapter-1.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-claisen-adapter",
+     "name": "Claisen distillation adapter",
+     "description": "This glass adapter has two upper sockets and a side arm for a condenser. One socket holds a thermometer. The other can accommodate a capillary for smooth boiling during vacuum distillation or a dropping funnel for adding reagents during synthesis.",
+     "images": [
+      "/img/claisen-adapter-1.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-anti-splash-adapter",
+     "name": "Rotary evaporator bump trap",
+     "description": "The trap fits between the evaporating flask and the vapour duct. If the solution boils suddenly, the trap catches splashes and foam before they reach the condenser and receiving flask.",
+     "images": [
+      "/img/anti-splash-adapter-1.webp"
+     ],
+     "topic": "Adapters"
+    },
+    {
+     "id": "lab-kjeldahl-trap",
+     "name": "Kjeldahl trap",
+     "description": "In the Kjeldahl method, ammonia is distilled from an alkaline solution. This trap intercepts droplets of alkali before they enter the condenser. Alkali reaching the receiver would cause the measured nitrogen content to be too high.",
+     "images": [
+      "/img/kjeldahl-trap-1.webp"
+     ],
+     "topic": "Adapters"
     }
    ]
   },
@@ -541,6 +721,78 @@
      "description": "A fractionating column inside a silvered, evacuated glass jacket, like a Dewar flask. The jacket stops the column losing heat, so it works close to the ideal adiabatic conditions and separates as well as it can.",
      "images": [
       "/img/jacketed-column-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-distilling-head",
+     "name": "Distilling head",
+     "description": "Vapour from the distilling flask flows through the side arm to the condenser. A thermometer fits into the top socket with its sensing element in the vapour stream at the entrance to the side arm.",
+     "images": [
+      "/img/distilling-head-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-concentrator-tube",
+     "name": "Concentrator tube",
+     "description": "This tube attaches to the bottom of a Kuderna–Danish flask. As solvent evaporates, the concentrated extract collects in the tube. Graduations on the narrow section make small volumes easy to read.",
+     "images": [
+      "/img/concentrator-tube-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-column-packing",
+     "name": "Raschig rings",
+     "description": "These short sections of tubing serve as packing in a fractionating column. Liquid runs down the rings as vapour rises through them. The large contact area helps separate liquids with similar boiling points.",
+     "images": [
+      "/img/column-packing-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-extraction-thimble",
+     "name": "Extraction thimble",
+     "description": "A thimble holds the solid sample inside a Soxhlet extractor. Solvent repeatedly washes the sample and extracts soluble compounds. The porous glass base lets the solution drain while retaining solid particles.",
+     "images": [
+      "/img/extraction-thimble-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-hickman-head",
+     "name": "Hickman still head",
+     "description": "A Hickman head collects small volumes of distillate. The central vapour tube projects above the base, forming a circular trough between the tube and the outer wall. Condensate collects in the trough and can be withdrawn with a pipette or syringe.",
+     "images": [
+      "/img/hickman-head-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-empty-column",
+     "name": "Packed distillation column",
+     "description": "The column is shown without its packing. Indentations near the bottom support packing such as Raschig rings. During distillation, liquid flows down the packing and meets rising vapour, helping separate the components of the mixture.",
+     "images": [
+      "/img/empty-column-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-liquid-extractor",
+     "name": "Liquid–liquid extractor",
+     "description": "This extractor reuses the same portion of solvent to extract a compound from a solution. Solvent droplets pass through the solution and carry some of the compound into the flask. The solvent evaporates, condenses and returns to the extractor.",
+     "images": [
+      "/img/liquid-extractor-1.webp"
+     ],
+     "topic": "Distillation"
+    },
+    {
+     "id": "lab-graduated-receiver",
+     "name": "Graduated receiver",
+     "description": "Distillate flows from the condenser into this graduated vessel. Recording the vapour temperature alongside the volume collected allows a distillation curve to be plotted.",
+     "images": [
+      "/img/graduated-receiver-1.webp"
      ],
      "topic": "Distillation"
     }
@@ -695,6 +947,60 @@
       "/img/drying-column-1.webp"
      ],
      "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-bubbler",
+     "name": "Oil bubbler",
+     "description": "Gas leaving the apparatus bubbles through oil. The bubble rate gives an indication of gas flow. The deeper the end of the tube sits in the oil, the more pressure is needed for gas to escape.",
+     "images": [
+      "/img/bubbler-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-gas-dispersion-tube",
+     "name": "Gas dispersion tube",
+     "description": "A gas dispersion tube can saturate a liquid with gas, remove dissolved gases or mix the liquid. The round disc on the bent end is a porous glass frit. With the disc submerged, gas entering the top of the tube emerges as fine bubbles that increase contact with the liquid.",
+     "images": [
+      "/img/gas-dispersion-tube-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-high-vacuum-valve",
+     "name": "High-vacuum valve",
+     "description": "This valve isolates individual sections of a vacuum line. Turning the knob screws a PTFE plug into the valve body to close the gas passage. O-rings provide the seal.",
+     "images": [
+      "/img/high-vacuum-valve-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-desiccator",
+     "name": "Desiccator",
+     "description": "A desiccator dries samples and keeps moisture-sensitive substances dry. A perforated plate holds the samples above a drying agent. A ground-glass lid seals the vessel.",
+     "images": [
+      "/img/desiccator-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-filter-ball",
+     "name": "Sintered filter ball",
+     "description": "A porous glass disc inside the bulb lets gas through while trapping dust and fine powder. This filter can be fitted upstream of a vacuum pump.",
+     "images": [
+      "/img/filter-ball-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
+    },
+    {
+     "id": "lab-autoclave",
+     "name": "Autoclave",
+     "description": "An autoclave is a vessel for reactions under elevated pressure. Thick steel walls and a heavy bolted lid withstand the pressure inside.",
+     "images": [
+      "/img/autoclave-1.webp"
+     ],
+     "topic": "Vacuum & Schlenk"
     }
    ]
   },
@@ -750,6 +1056,33 @@
      "description": "A machine that collects the liquid coming out of a column in a row of tubes, moving on to the next tube after a set number of drops or a set time.",
      "images": [
       "/img/fraction-collector-1.webp"
+     ],
+     "topic": "Chromatography"
+    },
+    {
+     "id": "lab-chromatography-column",
+     "name": "Chromatography column",
+     "description": "A glass column holds an adsorbent such as silica gel. The mixture is applied at the top and solvent flows through the bed. Compounds that bind more strongly travel more slowly, so the components emerge at different times and can be collected separately.",
+     "images": [
+      "/img/chromatography-column-1.webp"
+     ],
+     "topic": "Chromatography"
+    },
+    {
+     "id": "lab-chromatography-reservoir",
+     "name": "Chromatography reservoir",
+     "description": "A wide reservoir that sits on top of a column and holds a large volume of solvent, so the column can run for a long time without being topped up by hand.",
+     "images": [
+      "/img/chromatography-reservoir-1.webp"
+     ],
+     "topic": "Chromatography"
+    },
+    {
+     "id": "lab-flow-control-adapter",
+     "name": "Flash chromatography flow controller",
+     "description": "This adapter fits on top of a chromatography column. Air or nitrogen enters through the side fitting and some gas escapes through the horizontal tube at the top. A valve controls the outflow, adjusting the pressure above the solvent and its flow through the bed.",
+     "images": [
+      "/img/flow-control-adapter-1.webp"
      ],
      "topic": "Chromatography"
     }
@@ -822,6 +1155,15 @@
      "description": "A stopcock with a T-shaped bore and three outlets. Turning it connects any two of them, so one tap can switch an apparatus between a pump and air, or between vacuum and inert gas.",
      "images": [
       "/img/three-way-stopcock-1.webp"
+     ],
+     "topic": "Stoppers & stopcocks"
+    },
+    {
+     "id": "lab-gl-screw-cap",
+     "name": "GL screw cap",
+     "description": "GL identifies a standard round thread on laboratory glassware. The number gives the nominal thread diameter in millimetres. A bottle marked GL 45 takes a GL 45 cap.",
+     "images": [
+      "/img/gl-screw-cap-1.webp"
      ],
      "topic": "Stoppers & stopcocks"
     }
@@ -899,6 +1241,33 @@
      "description": "A stand with rows of holes that holds test tubes upright, so several small reactions can be set up and watched side by side.",
      "images": [
       "/img/test-tube-rack-1.webp"
+     ],
+     "topic": "Tubes, vials & dishes"
+    },
+    {
+     "id": "lab-evaporating-dish",
+     "name": "Evaporating dish",
+     "description": "The shallow bowl spreads the solution into a thin layer so the solvent evaporates quickly when heated. A concentrated solution or dry solid remains. A rounded base and a small pouring lip are typical of porcelain evaporating dishes.",
+     "images": [
+      "/img/evaporating-dish-1.webp"
+     ],
+     "topic": "Tubes, vials & dishes"
+    },
+    {
+     "id": "lab-centrifuge-tube",
+     "name": "Centrifuge tube",
+     "description": "The tube withstands the forces generated during centrifugation. In a conical tube the pellet collects in the narrow tip, making it easy to pipette off the liquid above it.",
+     "images": [
+      "/img/centrifuge-tube-1.webp"
+     ],
+     "topic": "Tubes, vials & dishes"
+    },
+    {
+     "id": "lab-ampoule",
+     "name": "Ampoule",
+     "description": "An ampoule is a small glass vessel with a narrow neck. The neck is sealed after filling to protect the contents from air and moisture. Dark glass protects light-sensitive substances.",
+     "images": [
+      "/img/ampoule-1.webp"
      ],
      "topic": "Tubes, vials & dishes"
     }
@@ -1000,6 +1369,42 @@
      "description": "A machine that spins tubes or cups at a few thousand rpm, so a solid settles firmly at the bottom and the liquid can be poured off. It separates small amounts of solid without loss and helps where a precipitate would clog a filter. Opposite cups must be balanced to the same weight.",
      "images": [
       "/img/centrifuge-1.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-graduated-cylinder",
+     "name": "Graduated cylinder",
+     "description": "A graduated cylinder measures liquid volumes with moderate precision. A small change in volume produces a visible change in liquid level in the narrow cylinder. For water, read the bottom of the meniscus at eye level.",
+     "images": [
+      "/img/graduated-cylinder-1.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-microsyringe",
+     "name": "Microsyringe",
+     "description": "A microsyringe measures and delivers very small volumes of liquid. The scale on the glass barrel is graduated in microlitres.",
+     "images": [
+      "/img/microsyringe-1.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-burette",
+     "name": "Burette",
+     "description": "During a titration the stopcock at the bottom of the burette lets solution enter a flask one drop at a time. The volume delivered is the final reading minus the initial reading.",
+     "images": [
+      "/img/burette-1.webp"
+     ],
+     "topic": "Measuring"
+    },
+    {
+     "id": "lab-mcleod-gauge",
+     "name": "McLeod gauge",
+     "description": "A McLeod gauge measures low gas pressures. Mercury traps a known volume of gas and compresses it in a capillary. The compressed volume and the difference in mercury levels give the original pressure. Condensation during compression causes a low reading.",
+     "images": [
+      "/img/mcleod-gauge-1.webp"
      ],
      "topic": "Measuring"
     }
@@ -1130,6 +1535,60 @@
       "/img/teclu-burner-1.webp"
      ],
      "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-bunsen-burner",
+     "name": "Bunsen burner",
+     "description": "Gas mixes with air in the burner tube. A rotating collar regulates air entering through holes near the base. With little air the flame is yellow and sooty. With enough air it burns hotter and blue.",
+     "images": [
+      "/img/bunsen-burner-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-lab-jack",
+     "name": "Lab jack",
+     "description": "A lab jack supports a heater or bath under a clamped flask. Turning the knob raises or lowers the scissor platform, so the heat source can be moved away without disturbing the flask.",
+     "images": [
+      "/img/lab-jack-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-magnetic-stirrer",
+     "name": "Magnetic stirrer",
+     "description": "A rotating magnetic field spins a coated magnetic stir bar inside the vessel, mixing the liquid. Many stirrers also have a heated top plate.",
+     "images": [
+      "/img/magnetic-stirrer-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-overhead-stirrer",
+     "name": "Overhead stirrer paddle",
+     "description": "A motor above the flask turns a shaft with a paddle immersed in the mixture. This arrangement works well for large volumes and viscous mixtures that resist the motion of a magnetic stir bar.",
+     "images": [
+      "/img/overhead-stirrer-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-cork-ring",
+     "name": "Cork ring",
+     "description": "The curved base of a round-bottom flask rests in the centre of the ring. Soft cork keeps the flask upright, protects the glass from scratches and separates it from the cold bench.",
+     "images": [
+      "/img/cork-ring-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
+    },
+    {
+     "id": "lab-boss-head",
+     "name": "Boss head",
+     "description": "A boss head connects a clamp or ring to a support stand. Its two channels are at right angles. One screw fixes the boss head to the stand at the desired height and the other grips the rod of the clamp or ring.",
+     "images": [
+      "/img/boss-head-1.webp"
+     ],
+     "topic": "Heating, stirring & support"
     }
    ]
   },
@@ -1211,6 +1670,33 @@
       "/img/heat-gun-1.webp"
      ],
      "topic": "Bench tools & safety"
+    },
+    {
+     "id": "lab-mortar-and-pestle",
+     "name": "Mortar and pestle",
+     "description": "A circular grinding motion with the pestle breaks crystals and lumps into a fine powder. A mortar is also useful for blending small portions of powders.",
+     "images": [
+      "/img/mortar-and-pestle-1.webp"
+     ],
+     "topic": "Bench tools & safety"
+    },
+    {
+     "id": "lab-nmr-tube-washer",
+     "name": "NMR tube washer",
+     "description": "NMR tubes fit upside down over narrow wash tubes. A pressure difference draws solvent up the wash tubes to rinse the glass from within, avoiding the need for a brush.",
+     "images": [
+      "/img/nmr-tube-washer-1.webp"
+     ],
+     "topic": "Bench tools & safety"
+    },
+    {
+     "id": "lab-glass-cutter",
+     "name": "Glass cutter",
+     "description": "A diamond or carbide tip scores the surface of glass tubing or an ampoule neck. The glass breaks more easily along the score, which guides the fracture.",
+     "images": [
+      "/img/glass-cutter-1.webp"
+     ],
+     "topic": "Bench tools & safety"
     }
    ]
   },
@@ -1281,6 +1767,24 @@
      "description": "An instrument that shines ultraviolet and visible light through a solution in a cuvette and records how much is absorbed at each wavelength. Double-beam models compare the sample with a reference cell of pure solvent.",
      "images": [
       "/img/uv-vis-spectrometer-1.webp"
+     ],
+     "topic": "Instruments"
+    },
+    {
+     "id": "lab-abbe-refractometer",
+     "name": "Abbe refractometer",
+     "description": "An Abbe refractometer measures the refractive index of a liquid. A few drops go between two prisms. The operator aligns the boundary between the light and dark fields with the crosshairs and reads the scale. Temperature is recorded because it affects the result.",
+     "images": [
+      "/img/abbe-refractometer-1.webp"
+     ],
+     "topic": "Instruments"
+    },
+    {
+     "id": "lab-nmr-spectrometer",
+     "name": "NMR spectrometer",
+     "description": "An NMR spectrometer helps determine molecular structure. The sample sits in a strong magnetic field and receives radiofrequency pulses. Nuclei of the same isotope, such as ¹H, can give signals at different frequencies in different chemical environments. These signals provide clues to how the atoms are connected.",
+     "images": [
+      "/img/nmr-spectrometer-1.webp"
      ],
      "topic": "Instruments"
     }
