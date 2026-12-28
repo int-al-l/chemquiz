@@ -8,10 +8,10 @@ import {useLocation, useNavigate, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import {Check, ChevronDown, Pencil, Undo, Xmark} from '../icons.ts';
 import {KINDS, api, isDown, later, newId, release, takeBack} from '../api.ts';
-import type {Card, DeckFull, Kind, Study as Data, StudyCard} from '../api.ts';
+import type {Card, Kind, Study as Data, StudyCard} from '../api.ts';
 import {say} from '../toast.tsx';
-import {onDemand} from '../part.tsx';
-import {Named, inStudy, LessonCard, CardLeft, CardRight, DeckIcon, Failed, Flip, IconButton, Main, Panel, Pick, Second, Segments, SignInFirst, Steps, Waiting, cards, decksN, useDecks, wholeFolder, useFresh, useHush, useLoad, useSession, useWide, soft} from '../ui.tsx';
+import {CardPanel, saveCard} from './one-card.tsx';
+import {SidesButton, Toggle, useSides, Named, inStudy, LessonCard, CardLeft, CardRight, DeckIcon, Failed, Flip, IconButton, Main, Panel, Pick, Second, Segments, SignInFirst, Steps, Waiting, cards, decksN, useDecks, wholeFolder, useFresh, useHush, useLoad, useSession, useWide, soft} from '../ui.tsx';
 
 const rateOptions = () => [[tr("Again", "Снова"), 'red'], [tr("Hard", "Трудно"), 'orange'], [tr("Good", "Хорошо"), 'green'], [tr("Easy", "Легко"), 'blue']] as const;
 const dayCount = (n: number) => `${n} ${ruPlural(n, 'день', 'дня', 'дней')}`;
@@ -19,7 +19,7 @@ const days = (n: number) => n === 0 ? tr('today', 'сегодня') : n < 31 ? t
   : n < 365 ? `${Math.round(n / 30.4)} ${tr('mo', 'мес.')}` : tr(`${+(n / 365).toFixed(1)} y`, `${+(n / 365).toFixed(1)} г.`);
 
 /** Cards played with mistakes by someone who is not signed in are studied without a schedule. */
-interface Local {cards: Card[]}
+interface Local {cards: (Card & Pick<StudyCard, 'deckId' | 'edit'>)[]}
 
 export function Study() {
   const {user} = useSession();
@@ -38,25 +38,13 @@ export function Study() {
     return load();
   }, key);
   if (!user && !local) return <SignInFirst kind="book" title={tr('Study', 'Учить')} back="/">{tr('Sign in to study decks', 'Войдите, чтобы учить колоды')}</SignInFirst>;
-  if (!l.data) return <Shell>{l.error ? <main><Failed error={l.error} again={l.again} /></main> : <main><Waiting slow={l.slow} /></main>}</Shell>;
+  if (!l.data) return <Shell>{l.error ? <main><Failed list="/decks" error={l.error} again={l.again} /></main> : <main><Waiting slow={l.slow} /></main>}</Shell>;
   return <Session key={key} busy={busy} data={l.data} load={load} free={extra || !!only || !!local} ids={l.data.folder ? l.data.decks ?? [] : ids ? ids.split(',') : null} local={!!local} />;
 }
 
 function Shell({children, mid, count, right, tools, kind = ''}: {kind?: string; children: React.ReactNode; mid?: React.ReactNode; count?: string; right?: React.ReactNode; tools?: React.ReactNode}) {
   const go = useNavigate();
   return <div className={`page focus ${kind}`}><Named title={tr('Study', 'Учить')} /><div className="col"><header className="head"><IconButton label={tr("Close", "Закрыть")} icon={Xmark} onClick={() => retreat(go, lastPlace())} />{mid ?? <span />}{tools ? <span className="study-tools">{tools}</span> : <span className="count side">{right ?? count}</span>}</header>{children}</div></div>;
-}
-const CardPanel = onDemand(() => import('./card-panel.tsx').then((m) => m.CardPanel), {failed: (p) => { p.onClose(); say(tr('No connection', 'Нет соединения')); }});
-/** Changes one card in the middle of Study: the rest of its deck stays as the server has it. */
-async function saveCard(deck: string, c: Card) {
-  const d = await api<DeckFull>(`/api/decks/${deck}`), text = {id: c.id, name: c.name, description: c.description, images: c.images};
-  const now = d.cards.find((x) => x.id === c.id);
-  if (!now) throw new Error('Card not found');
-  if (d.owned && d.groups.length) await api(`/api/decks/${deck}/sync`, 'POST', {set: [{...text, v: (now as Card & {v?: number}).v ?? 1}]});
-  else {
-    const all = d.cards.map((x) => x.id);
-    await api(`/api/decks/${deck}`, 'PUT', {icon: d.icon, name: d.name, cards: d.cards.map((x) => (x.id === c.id ? text : {id: x.id, name: x.name, description: x.description, images: x.images})), since: {seen: all, same: all.filter((x) => x !== c.id), head: true}});
-  }
 }
 const names = (): Record<Kind, string> => ({forgot: tr('forgotten', 'забыто'), learn: tr('learning', 'в работе'), review: tr("to review", "на повторение"), new: tr('new', 'новых')});
 /** Cards left today, in the colours and the order of the buttons. The one on the screen is underlined. */
@@ -70,7 +58,7 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
   const {user, refresh} = useSession();
   const go = useNavigate();
   // All chosen decks go one after another, with no stops between them.
-  const all = () => data.groups.flatMap((g) => g.cards.map((c) => ({...c, deck: g.name, deckId: g.deckId, edit: g.edit && !c.lesson})));
+  const all = () => data.groups.flatMap((g) => g.cards.map((c) => ({...c, deck: g.name, deckId: c.deckId ?? g.deckId, edit: c.edit ?? (g.edit && !c.lesson)})));
   const [queue, setQueue] = useState<StudyCard[]>(all);
   const [done, setDone] = useState<Map<string, number>>(new Map());
   const [shown, setShown] = useState(false);
@@ -81,6 +69,7 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
   const [turned, setTurned] = useState(false); // on a phone an opened card can be turned back
   const [step, setStep] = useState(0);
   const showMs = useRef(0);
+  const [back, setBack] = useSides();
   const card = queue[0];
   const total = data.groups.reduce((n, g) => n + g.cards.length, 0);
   busy.current = !!card && (step > 0 || shown);
@@ -118,6 +107,8 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
   const fix = async (c: Card) => {
     const text = {name: c.name.trim(), description: c.description.trim(), images: c.images}, put = (list: StudyCard[]) => list.map((x) => (x.id === c.id ? {...x, ...text} : x));
     try { await saveCard(edit!.deckId!, {...c, ...text}); } catch (e) { return say(currentLabels().errorText(e as Error)); }
+    // The window has shown the answer, so the card comes back open.
+    if (!shown) showMs.current = Date.now() - t0.current;
     reopen.current = true;
     setQueue(put); setLast((x) => x && {...x, queue: put(x.queue)}); setEdit(null);
   };
@@ -133,7 +124,7 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
   const g = useGuide();
   const choose = <button type="button" className="chooser" data-tour="chooser" onClick={() => setPick(true)}><span>{data.folder ?? (ids ? (ids.length === 1 ? data.name ?? data.groups[0]?.name ?? decksN(1) : decksN(ids.length)) : tr("All decks", "Все колоды"))}</span><Icon data={ChevronDown} size={16} /></button>;
   const chooser = user && !local ? <span className="chooser-row">{choose}<IconButton label={tr('How it works','Как это работает')} icon={CircleInfo} className="info" onClick={() => g.replayOf(['s-modal', 's-all'])} /></span> : choose;
-  const picker = <Chooser open={pick} onClose={() => setPick(false)} ids={ids} onPick={(v, extra, folder) => { setPick(false); go(`/study?${new URLSearchParams({...(folder ? {folder} : {decks: v.join(',')}), ...(extra ? {extra: '1'} : {})})}`); }} />;
+  const picker = <Chooser back={back} onBack={setBack} open={pick} onClose={() => setPick(false)} ids={ids} onPick={(v, extra, folder) => { setPick(false); go(`/study?${new URLSearchParams({...(folder ? {folder} : {decks: v.join(',')}), ...(extra ? {extra: '1'} : {})})}`); }} />;
 
   if (!data.hasDecks) return <Empty kind="A" />;
   if (!data.inStudy && !free) return <Empty kind="C" />;
@@ -147,16 +138,16 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
   }
   const at = Math.min(total, total - queue.length + 1);
   const count = free ? <span className="deck-count">{`${at} / ${total}`}</span> : <Left queue={queue} />;
-  const tools = <>{shown && card.edit && <IconButton label={tr('Edit card', 'Изменить карточку')} icon={Pencil} onClick={() => setEdit(card)} />}
+  const tools = <>{local && !card.lesson && <SidesButton on={back} onChange={setBack} />}{card.edit && <IconButton label={tr('Edit card', 'Изменить карточку')} icon={Pencil} onClick={() => setEdit(card)} />}
     {last && <button type="button" className="icon-btn" aria-label={tr('Take back the last answer', 'Отменить последний ответ')} title={tr('Take back the last answer (Z)', 'Отменить последний ответ (Z)')} onClick={undo}><Icon data={Undo} size={22} /></button>}</>;
   // With one deck, or with mistakes, the name is at the top already.
   const named = !local && ids?.length !== 1;
   return <Shell kind="big study" mid={local ? <b>{tr("Mistakes", "Ошибки")}</b> : chooser} tools={tools}><div className="steps-row"><Steps i={total - queue.length} n={total} />{wide && count}</div>
     <main>{(!wide || named) && <span className="deck-name-small"><span>{named && card.deck}</span>{!wide && count}</span>}
-      {card.lesson ? <LessonCard key={step} card={card} shown={shown} /> : wide ? <article className="hf" aria-live="polite"><CardLeft c={card} />{shown ? <CardRight c={card} /> : <button type="button" className="half" aria-label={tr("Show answer", "Показать ответ")} tabIndex={-1} onClick={show} />}</article>
-        : <Flip key={step} on={turned} onTurn={() => (shown ? setTurned(!turned) : show())} card={card} />}
+      {card.lesson ? <LessonCard key={step} card={card} shown={shown} /> : wide ? <article className="hf" aria-live="polite"><CardLeft c={card} back={back} />{shown ? <CardRight c={card} back={back} /> : <button type="button" className="half" aria-label={tr("Show answer", "Показать ответ")} tabIndex={-1} onClick={show} />}</article>
+        : <Flip key={step} on={turned} onTurn={() => (shown ? setTurned(!turned) : show())} card={card} back={back} />}
     <div className="foot">{shown ? <div className="rates">{rateOptions().map(([n, c], i) => <button type="button" key={n} className={c} title={tr(`Key ${i + 1}`, `Клавиша ${i + 1}`)} onClick={() => rate(i + 1)}><b>{n}</b>{!free && card.intervals.length > 0 && <span>{days(card.intervals[i])}</span>}</button>)}</div> : <Main onClick={show}>{tr("Show answer", "Показать ответ")}</Main>}</div></main>
-    {edit && <CardPanel card={edit} mark={false} onClose={() => setEdit(null)} onDone={(c) => void fix(c)} />}
+    {edit && <CardPanel card={edit} mark={false} onClose={() => setEdit(null)} onAgain={(c) => setEdit(c as StudyCard)} onDone={(c) => void fix(c)} />}
     {picker}</Shell>;
 }
 
@@ -186,7 +177,7 @@ function End({data, load, rates, one, chooser, picker, anyway}: {data: Data; loa
         {error && <p className="error" role="alert">{error}</p>}<Main disabled={busy} onClick={() => void more()}>{tr(`Study ${take} new ${take === 1 ? 'card' : 'cards'}`, `Учить ${take} ${ruPlural(take, 'новую карточку', 'новые карточки', 'новых карточек')}`)}</Main><Second onClick={() => retreat(go, lastPlace())}>{tr("Close", "Закрыть")}</Second></div>}{picker}</Shell>;
 }
 
-function Chooser({open, onClose, ids, onPick}: {open: boolean; onClose: () => void; ids: string[] | null; onPick: (v: string[], extra: boolean, folder?: string) => void}) {
+function Chooser({open, onClose, ids, onPick, back, onBack}: {back: boolean; onBack: (v: boolean) => void; open: boolean; onClose: () => void; ids: string[] | null; onPick: (v: string[], extra: boolean, folder?: string) => void}) {
   const d = useDecks();
   // Only decks in Study.
   const mine = (d.data?.mine ?? []).filter(inStudy), folders = (d.data?.folders ?? []).map((f) => ({...f, decks: f.decks.filter((x) => mine.some((y) => y.id === x))}));
@@ -194,7 +185,7 @@ function Chooser({open, onClose, ids, onPick}: {open: boolean; onClose: () => vo
   const [v, setV] = useState<string[]>([]);
   useEffect(() => { if (open) { d.again(); setV(ids ?? mine.map((x) => x.id)); } }, [open]);
   const due = dueOf(v);
-  return <Panel tall open={open} title={tr("Decks", "Колоды")} onClose={onClose} foot={<Main disabled={!v.length} onClick={() => onPick(v, due === 0, wholeFolder(folders, v)?.id)}>{v.length ? tr('Study ', 'Учить ') + decksN(v.length, true) : tr("Study", "Учить")}</Main>}>
+  return <Panel tall open={open} title={tr("Decks", "Колоды")} onClose={onClose} foot={<><label className="order-line"><span>{tr('Swap the sides of cards', 'Поменять стороны карточек')}</span><Toggle label={tr('Swap the sides of cards', 'Поменять стороны карточек')} checked={back} onChange={onBack} /></label><Main disabled={!v.length} onClick={() => onPick(v, due === 0, wholeFolder(folders, v)?.id)}>{v.length ? tr('Study ', 'Учить ') + decksN(v.length, true) : tr("Study", "Учить")}</Main></>}>
     <Pick all label={tr("Search decks", "Поиск колод")} groups={[{folders, decks: mine}]} value={v} onChange={setV} note={(x) => `${dueOf([x.id])} ${tr("due", "на сегодня")}`} folderNote={(f) => `${dueOf(f.decks)} ${tr("due", "на сегодня")}`} /></Panel>;
 }
 // ---- the screens before Study: A, no decks at all; C, decks but none in Study. Their buttons start the guide.

@@ -4,8 +4,9 @@ import './avatar.css';
 export type Mood = 'thinking' | 'victory' | 'sad';
 type Art = {id: number; src: string; animation?: string; poses?: boolean};
 
-// The WebP portraits are 320 × 320. Keep the frame still and draw only the
-// moving details in the portrait's coordinates, even on the large game board.
+// Every picture is an SVG. Glassware, the cat, the squirrel and the viking move by
+// themselves (`animation`) and have a still copy (`src`). The other portraits are
+// still, in a 320 × 320 grid: only their moving details are drawn over them here.
 type Eye = [x: number, y: number, rx: number, ry: number, angle?: number];
 function Lids({eyes, color}: {eyes: Eye[]; color: string}) {
   return eyes.map(([x, y, rx, ry, angle = 0]) =>
@@ -27,36 +28,18 @@ function Bubbles({x, y}: {x: number; y: number}) {
 }
 
 const details: Record<string, ReactNode> = {
-  '/avatars/axolotl.webp': <><Lids color="#d3d5ee" eyes={[[162,146,20,19],[232,136,11,16,-14]]} /><Bubbles x={237} y={258} /></>,
-  '/avatars/chameleon.webp': <><Lids color="#b4ed12" eyes={[[137,139,24,24],[229,131,9,20,-14]]} /><Glint x={249} y={194} /></>,
-  '/avatars/fox.webp': <><Lids color="#ff871c" eyes={[[164,146,21,20],[223,132,11,17,-16]]} /><Glint x={202} y={84} /></>,
-  '/avatars/hedgehog.webp': <><Lids color="#ffe1c1" eyes={[[165,155,21,21],[230,150,10,17,-8]]} /><Glint x={182} y={134} /></>,
-  '/avatars/moose.webp': <><Lids color="#ba5c25" eyes={[[152,148,20,21],[211,138,10,14,-18]]} /><Glint x={261} y={176} /></>,
-  '/avatars/octopus.webp': <><Lids color="#fc4b54" eyes={[[142,139,23,23],[212,128,14,21,-12]]} /><Bubbles x={101} y={237} /></>,
-  '/avatars/owl.webp': <><Lids color="#e1bef9" eyes={[[159,142,24,24],[228,136,14,21,-8]]} /><Glint x={128} y={118} /></>,
-  '/avatars/penguin.webp': <><Lids color="#fff" eyes={[[138,135,18,21],[206,123,12,19,-12]]} /><Glint x={241} y={185} /></>,
-  '/avatars/pig.webp': <><Lids color="#fca7af" eyes={[[143,142,21,21],[210,133,12,17,-10]]} /><Bubbles x={225} y={274} /></>,
-  '/avatars/rabbit.webp': <><Lids color="#f7f8fb" eyes={[[168,136,20,18],[221,125,9,16,-24]]} /><Glint x={154} y={231} /></>,
-  '/avatars/raccoon.webp': <><Lids color="#332d33" eyes={[[162,141,21,20],[224,133,11,15,-18]]} /><Bubbles x={223} y={273} /></>,
-  '/avatars/apparatus.webp': <><Lids color="#aca7fc" eyes={[[136,150,6,6],[178,150,6,6]]} /><Glint x={125} y={113} /></>,
-  '/avatars/burner.webp': <>
-    <Lids color="#c3e6f4" eyes={[[150,218,5,6],[178,218,5,6]]} />
-    <path className="av-flame" fill="#ffda59" d="M143 111Q138 96 151 78L152 87L160 65Q185 97 174 111L165 117V108H155V117Z"/>
-    <path className="av-core" fill="#fff7c0" d="M151 114Q147 103 160 87Q174 104 168 115L165 116V108H155V116Z"/>
-  </>,
-  '/avatars/mortar.webp': <>
-    <Lids color="#e7f6fc" eyes={[[145,194,5,6],[175,194,5,6]]} />
-    <path fill="#f7bad0" d="M166 114L204 58H242V102L201 122Z" />
-    <path fill="#e7f6fc" stroke="#0d1b2a" strokeWidth="4" d="M165 116Q199 117 221 123L215 129Q200 124 163 124" />
-    <g className="av-grind">
-      <path fill="#e5f5fa" stroke="#0d1b2a" strokeWidth="5" d="M151 146L202 85A18 18 0 1 1 221 98L181 149" />
-      <path fill="#bbd9e6" d="M168 148L213 92Q232 88 228 73Q240 90 219 96L180 149Z" />
-    </g>
-  </>,
-  '/avatars/pipette.webp': <>
-    <Lids color="#e4f5fb" eyes={[[150,159,5,6,32],[172,173,5,6,32]]} />
-    <path className="av-drip" fill="#79d5fa" stroke="#162b42" strokeWidth="2.5" d="M93 260Q80 277 93 277T93 260Z"/>
-  </>,
+  '/avatars/axolotl.svg': <><Lids color="#d3d5ee" eyes={[[162,146,20,19],[232,136,11,16,-14]]} /><Bubbles x={237} y={258} /></>,
+  '/avatars/chameleon.svg': <><Lids color="#b4ed12" eyes={[[137,139,24,24],[229,131,9,20,-14]]} /><Glint x={249} y={194} /></>,
+  '/avatars/fox.svg': <><Lids color="#ff871c" eyes={[[164,146,21,20],[223,132,11,17,-16]]} /><Glint x={202} y={84} /></>,
+  '/avatars/hedgehog.svg': <><Lids color="#ffe1c1" eyes={[[165,155,21,21],[230,150,10,17,-8]]} /><Glint x={182} y={134} /></>,
+  '/avatars/moose.svg': <><Lids color="#ba5c25" eyes={[[152,148,20,21],[211,138,10,14,-18]]} /><Glint x={261} y={176} /></>,
+  '/avatars/octopus.svg': <><Lids color="#fc4b54" eyes={[[142,139,23,23],[212,128,14,21,-12]]} /><Bubbles x={101} y={237} /></>,
+  '/avatars/owl.svg': <><Lids color="#e1bef9" eyes={[[159,142,24,24],[228,136,14,21,-8]]} /><Glint x={128} y={118} /></>,
+  '/avatars/penguin.svg': <><Lids color="#fff" eyes={[[138,135,18,21],[206,123,12,19,-12]]} /><Glint x={241} y={185} /></>,
+  '/avatars/pig.svg': <><Lids color="#fca7af" eyes={[[143,142,21,21],[210,133,12,17,-10]]} /><Bubbles x={225} y={274} /></>,
+  '/avatars/rabbit.svg': <><Lids color="#f7f8fb" eyes={[[168,136,20,18],[221,125,9,16,-24]]} /><Glint x={154} y={231} /></>,
+  '/avatars/raccoon.svg': <><Lids color="#332d33" eyes={[[162,141,21,20],[224,133,11,15,-18]]} /><Bubbles x={223} y={273} /></>,
+  '/avatars/apparatus.svg': <><Lids color="#aca7fc" eyes={[[136,150,6,6],[178,150,6,6]]} /><Glint x={125} y={113} /></>,
 };
 
 function Reaction({mood}: {mood: Mood}) {

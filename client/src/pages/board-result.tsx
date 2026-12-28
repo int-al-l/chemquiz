@@ -1,5 +1,5 @@
 import {QuizExplanation} from './quiz-explanation.tsx';
-import type {KeyboardEvent, ReactNode} from 'react';
+import type {CSSProperties, KeyboardEvent, ReactNode} from 'react';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {Icon} from '@gravity-ui/uikit';
 import {includes} from '../../../shared/test.ts';
@@ -26,6 +26,8 @@ export function BoardResult({s, next, header, everybody}: {header: (extra: React
   const info = about[at];
   const length = info ? info.name.length + info.description.length + (info.lesson?.note.length ?? 0) + (info.lesson?.url ? 120 : 0) : s.explanation?.length ?? 0;
   const people = Math.max(1, s.count), longest = Math.max(...options.map((o) => o.text?.length ?? 0));
+  // Short answers are read from the last desk, as in the question itself.
+  const large = !prompt.image && !pics && options.length <= 4 && longest > 0 && longest <= 90 && (longest <= 40 ? '33px' : '27px');
   const tiles = useFit(view);
   // The keyboard or a presenter's remote goes on too.
   const go = useRef(next);
@@ -52,7 +54,7 @@ export function BoardResult({s, next, header, everybody}: {header: (extra: React
     <h1 ref={title} className={(prompt.text?.length ?? 0) > 200 ? 'long text' : (prompt.text?.length ?? 0) > 70 ? 'long' : ''}>{pics && kind !== 'test' ? tr(`Find: ${prompt.text}`, `Найдите: ${prompt.text}`) : prompt.text ?? (kind === 'test' ? '' : tr('What is this?', 'Что это?'))}</h1>
     <div className="res-main">
       {(!pics || kind === 'test') && prompt.image && <div className="res-pic"><Pic src={prompt.image} /></div>}
-      <div ref={tiles} className={`${optionsClass(options)} ${longest > 200 ? 'longest' : ''}`}>{options.map((o, i) => {
+      <div ref={tiles} className={`${optionsClass(options)} ${longest > 200 ? 'longest' : ''}`} style={large ? {'--say': large} as CSSProperties : undefined}>{options.map((o, i) => {
         const ok = includes(correct, i), name = o.text ?? (about[i]?.name || undefined) ?? `${tr('Picture', 'Фото')} ${i + 1}`;
         const n = <b className="n" aria-label={tr(`${counts[i]} of ${s.count} chose it`, `Выбрали ${counts[i]} из ${s.count}`)}>{counts[i]}</b>, tick = ok && <Icon className="yes" data={Check} size={32} />;
         const body = <><span className="share" style={{width: `${Math.round(counts[i] / people * 100)}%`}} />

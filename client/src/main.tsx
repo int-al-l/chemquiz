@@ -25,6 +25,7 @@ import {MyQuizFolder, QuizFolderPage, Test, Tests, TestsFrame} from './pages/tes
 import {NewTest, TestEditor} from './pages/test-editor.tsx';
 import {Changes, Folder} from './pages/folders.tsx';
 import {Group, Groups, GroupsFrame, JoinPage} from './pages/groups.tsx';
+import {FormulaHint} from './formula-hint.tsx';
 import {Toast} from './toast.tsx';
 import {BackInFrame} from './ui.tsx';
 import {NewAvatar, NewLevel} from './pages/avatars.tsx';
@@ -100,7 +101,7 @@ function App() {
       <Route path="/d/element-names/play/chgk" element={<Navigate to="/q/element-names" replace />} />
       <Route path="/multiplayer" element={<Home multiplayer />} /><Route path="/join" element={<Home multiplayer />} /><Route path="/join/:pin" element={<Join />} />
       <Route path="/host" element={<Host />} /><Route path="/host/:pin" element={<Board />} /><Route path="*" element={<NotFound />} />
-    </Routes></GuideProvider></Net><Toast />
+    </Routes></GuideProvider></Net><Toast /><FormulaHint />
     {lost && <SignedOut other={lost.other} onGuest={() => { asked.current = lost.other; setLost(null); if (!lost.other) refresh(); }} />}
     {s.user && s.fresh.length > 0 && <NewAvatar keys={s.fresh} wait={quiet > 0 || !!s.newLevel} onClose={() => setS((x) => ({...x!, fresh: []}))} />}
     {s.user && !!s.newLevel && <NewLevel {...s.newLevel} wait={quiet > 0} onClose={() => setS((x) => ({...x!, newLevel: null}))} />}</SessionCtx.Provider>;

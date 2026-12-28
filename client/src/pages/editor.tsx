@@ -1,3 +1,4 @@
+import {MAX_CARDS} from '../../../shared/quiz.ts';
 import {ImageSource} from '../ImageSource.tsx';
 import {CircleInfo} from '../icons.ts';
 import {useGot, useGuide} from '../guide.tsx';
@@ -5,10 +6,10 @@ import {CoverPicker} from '../CoverPicker.tsx';
 import {memo, useEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {useLocation, useNavigate, useParams, Navigate} from 'react-router-dom';
-import {Button, Checkbox, Icon} from '@gravity-ui/uikit';
-import {Check, FileArrowDown, Funnel, Grip, Layers, Picture, PicturePlus, Plus, Xmark} from '../icons.ts';
-import {tr, ruPlural, useI18n} from '../i18n.tsx';
-import {api, away, store, matches, newId, spliced} from '../api.ts';
+import {Button, Icon} from '@gravity-ui/uikit';
+import {Check, FileArrowDown, Grip, Layers, Picture, PicturePlus, Plus, Xmark} from '../icons.ts';
+import {tr, useI18n} from '../i18n.tsx';
+import {api, away, store, matches, meant, newId, spliced} from '../api.ts';
 import type {Card, DeckFull} from '../api.ts';
 import type {ApiError} from '../api.ts';
 import {CardPanel, okCard} from './card-panel.tsx';
@@ -19,8 +20,11 @@ import {useDrag} from '../drag.ts';
 import {useSync, mergedText} from '../sync.ts';
 import {since} from '../../../shared/merge.ts';
 import {say, useUndo} from '../toast.tsx';
-import {SEARCH_FROM, GrowingField, fmt, Ask, Failed, IconButton, Main, Page, Panel, Pic, Search, Shut, SignInFirst, Waiting, useHush, useLoad, useSession, useWide, soft} from '../ui.tsx';
+import {SEARCH_FROM, MoreShots, GrowingField, fmt, Ask, Failed, IconButton, Main, Page, Pic, Search, Shut, SignInFirst, Waiting, useHush, useLoad, useSession, soft} from '../ui.tsx';
+import {Shelf} from './shelf.tsx';
 import {retreat, useBackStep} from '../trail.ts';
+import {pastedCards} from '../import.ts';
+import {photoName} from '../photo-name.ts';
 import {Photo, takePhoto, usePhotosIn} from '../photo.tsx';
 
 /** A photo that did not get to the site. The card waits for another one: until then the deck cannot be saved. */
@@ -80,6 +84,8 @@ function Form({deck}: {deck: DeckFull | null}) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState<{cause: Error; file?: string}>();
   const [panel, setPanel] = useState<'' | 'library' | 'import'>('');
+  /** A table or a list pasted into a card. */
+  const [pasted, setPasted] = useState<{text: string | File; card?: string} | null>(null);
   const [edit, setEdit] = useState<Draft | null>(null);
   const opened = useRef<Opened | undefined>(unsaved?.from ?? deck ?? undefined);
   const content = (name: string, cards: Card[]) => JSON.stringify([name, cards.map((c) => [c.id, c.name, c.description, c.images])]);
@@ -142,7 +148,7 @@ function Form({deck}: {deck: DeckFull | null}) {
   const drag = useDrag(rows, (from, to) => { if (to >= 0 && to < list.length) setList((s) => { const next = [...s]; next.splice(to, 0, ...next.splice(from, 1)); return next; }); });
   const focus = useRef('');
   // The rows found stay while they are being changed: only another search hides them.
-  const [q, setQ] = useState('');
+  const [typed, setQ] = useState(''), q = useMemo(() => meant(typed, () => list.map((c) => `${c.name} ${c.description}`)), [typed]);
   const hits = useMemo(() => (q.trim() ? new Set(list.filter((c) => matches(`${c.name} ${c.description}`, q)).map((c) => c.id)) : null), [q]);
   useEffect(() => { const f = (e: BeforeUnloadEvent) => { if (dirty && !shared && !away.on) e.preventDefault(); }; addEventListener('beforeunload', f); return () => removeEventListener('beforeunload', f); }, [dirty]);
   const add = (c: Partial<Draft>[], scroll = true, focusOne = true) => {
@@ -170,9 +176,14 @@ function Form({deck}: {deck: DeckFull | null}) {
   };
   const set = (id: string, o: Partial<Draft>) => setList((s) => s.map((c) => (c.id === id ? {...c, ...o} : c)));
   const [tried, setTried] = useState(false);
+  const over = full.length > MAX_CARDS && t(`A deck holds up to ${fmt(MAX_CARDS)} cards. Extra cards: ${fmt(full.length - MAX_CARDS)}. Put them into another deck`, `В колоде помещается до ${fmt(MAX_CARDS)} карточек. Лишних: ${fmt(full.length - MAX_CARDS)}. Добавьте их в другую колоду`);
   const save = async () => {
+    if (over) return say(over);
     if (!name.trim() || !full.length || !full.every(ok)) {
       setTried(true); setQ('');
+      // Cards that wait for a photo hold the deck back: the button says so, and lets it go on without them.
+      const stuck = full.filter((c) => c.failed).length;
+      if (stuck && name.trim()) undoable(t(`Photos that did not open: ${stuck}. Replace or remove them`, `Фото не открылись: ${stuck}. Замените их или уберите`), () => setList((s) => { const rest = s.flatMap((c) => (!c.failed ? [c] : c.name.trim() || c.description.trim() ? [{...c, failed: undefined}] : [])); return rest.length ? rest : [{id: newId(), name: '', description: '', images: []}]; }), t('Remove', 'Убрать'));
       setTimeout(() => { const el = document.querySelector<HTMLElement>('.editor .bad-name, .editor .lacks, .editor .edit-row.failed'); el?.scrollIntoView({block: 'center', behavior: 'smooth'}); el?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus({preventScroll: true}); });
       return;
     }
@@ -199,7 +210,7 @@ function Form({deck}: {deck: DeckFull | null}) {
   const addPhotos = async (files: File[]) => {
     if (!files.length) return;
     setBusy('photos'); setError(undefined); setBatch([]);
-    for (const f of files) { const [id] = add([await send(f)], true, files.length === 1); setBatch((b) => [...b, id]); }
+    for (const f of files) { const [id] = add([{...await send(f), name: photoName(f.name)}], true, files.length === 1); setBatch((b) => [...b, id]); }
     setBusy('');
   };
   const replacing = useRef('');
@@ -208,14 +219,32 @@ function Form({deck}: {deck: DeckFull | null}) {
     if (!f) return;
     setBusy('photos');
     const got = await send(f);
-    setList((s) => s.map((c) => (c.id === id ? {...c, ...got} : c)));
+    setList((s) => s.map((c) => (c.id === id ? {...c, ...got, name: c.name || (c.description ? '' : photoName(f.name))} : c)));
     setBusy('');
   };
   // A photo pasted into a card without one goes there, any other makes a new card.
-  usePhotosIn(!busy && !edit && !panel && !ask && !history && !shut && !sync.shut && !sync.conflicts.length, (files, at) => {
+  // Dropped right on the photo of a card, it takes its place.
+  const cardAt = (at: Element | null, n: number) => {
     const row = addingImage ? null : at?.closest('.edit-row'), c = row ? list[[...rows.current!.children].indexOf(row)] : undefined;
+    return c && n === 1 && (!c.images.length || at?.closest('.slot')) ? c : undefined;
+  };
+  usePhotosIn(!busy && !edit && !panel && !ask && !history && !shut && !sync.shut && !sync.conflicts.length, (files, at, dropped) => {
+    const c = cardAt(at, files.length), was = c?.images;
     setAddingImage(false);
-    if (c && files.length === 1 && !c.images.length) void resend(c.id, files[0]); else void addPhotos(files);
+    if (!c || (was!.length && !dropped)) return void addPhotos(files);
+    void resend(c.id, files[0]).then(() => { if (was!.length) undoable(t('Photo replaced', 'Фото заменено'), () => set(c.id, {images: was})); });
+  }, {
+    table: (file) => { setPasted({text: file}); setPanel('import'); },
+    text: (text) => { if (!pastedCards(text)) return false; setPasted({text}); setPanel('import'); return true; },
+    spot: (at, n) => { const c = cardAt(at, n); return c ? rows.current!.children[list.indexOf(c)].querySelector('.slot') : document.querySelector('.adds [data-photos-add]'); },
+    // To a card without a photo it moves; two cards with photos exchange them.
+    move: (from, to) => {
+      const a = list.find((c) => c.id === from), b = list.find((c) => c.id === to);
+      if (!a || !b) return;
+      const put = (x: string[], y: string[]) => setList((s) => s.map((c) => (c.id === from ? {...c, images: x} : c.id === to ? {...c, images: y, failed: undefined} : c)));
+      put(b.images.length ? [b.images[0], ...a.images.slice(1)] : a.images.slice(1), [a.images[0], ...b.images.slice(1)]);
+      undoable(b.images.length ? t('Photos exchanged', 'Фото поменялись местами') : t('Photo moved', 'Фото перенесено'), () => put(a.images, b.images));
+    },
   });
   const saveBtn = shared ? <span className={`save-state ${sync.status === 'failed' ? 'error' : ''}`} role="status">{sync.status === 'saved' ? t('Saved', 'Сохранено') : sync.status === 'wait' ? t('Saving…', 'Сохраняем…') : t('Not saved', 'Не сохранено')}</span> : <Main disabled={(!name.trim() && !full.length) || !!busy || !online} onClick={save}>{t('Save', 'Сохранить')}{full.length > 0 && ` ${cards(full.length, true)}`}</Main>;
   const openImport = () => {
@@ -224,18 +253,20 @@ function Form({deck}: {deck: DeckFull | null}) {
     else if (g.step === 'imp-btn' || g.step === 'a-add') g.go('imp-1');
     else if (g.step) g.end();
   };
+  const pasteRows = (c: Draft, text: string, table: boolean) => {
+    if ((table && !/\t/.test(text)) || !pastedCards(text)) return false;
+    setPasted({text, card: c.id}); setPanel('import');
+    return true;
+  };
   const finishImport = (added: boolean) => {
-    setPanel('');
+    setPanel(''); setPasted(null);
     if (!g.step?.startsWith('imp-')) return;
     if (g.replay) return g.end();
     if (added) g.done('import');
     if (g.flow === 'A') g.go(added || full.length ? 'a-ready' : 'a-add');
     else g.end();
   };
-  const addBtn = (t: string, icon: typeof Plus, f: () => void) => <button type="button" className="add" data-tour={icon === FileArrowDown ? "import" : undefined} disabled={!!busy}
-    onDragOver={icon === Picture ? e => e.preventDefault() : undefined}
-    onDrop={icon === Picture ? e => { e.preventDefault(); if (!busy) void addPhotos([...e.dataTransfer.files]); } : undefined}
-    onClick={f}><Icon data={icon} size={20} />{t}</button>;
+  const addBtn = (t: string, icon: typeof Plus, f: () => void) => <button type="button" className="add" data-tour={icon === FileArrowDown ? "import" : undefined} data-photos-add={icon === Picture || undefined} data-table-add={icon === FileArrowDown || undefined} disabled={!!busy} onClick={f}><Icon data={icon} size={20} />{t}</button>;
   const failure = (c: Draft) => {
     const {name: file, reason, again} = c.failed!;
     return <div className="photo-failed"><span className="grow"><b>{file}</b><small className="error">{reason}</small></span>
@@ -244,14 +275,16 @@ function Form({deck}: {deck: DeckFull | null}) {
       {(c.name || c.description) && <Button view="flat" size="xl" onClick={() => set(c.id, {failed: undefined})}>{t('No photo', 'Без фото')}</Button>}</div>;
   };
   const finish = ({added, updated, same, twice, issues: bad}: Imported) => {
+    // The empty card that the list was pasted into is not needed any more.
+    if (pasted && added.length) setList((s) => (s.length > 1 ? s.filter((c) => c.id !== pasted.card || !blank(c)) : s));
     add(added); setIssues(bad);
     if (updated.size) setList((s) => s.map((c) => { const o = updated.get(c.id); return o ? {...c, ...o, wide: !!(o.description ?? c.description)} : c; }));
     setNotice([same > 0 && t(`${cards(same)} already in the deck, not added again.`, `Уже в колоде, повторно не добавлено: ${cards(same)}.`), twiceText(twice)].filter(Boolean).join(' '));
     finishImport(added.length + updated.size > 0);
   };
   // A row that has not changed keeps its old functions, so it calls the newest ones from here.
-  const live = useRef({onward, drop, drag, resend});
-  live.current = {onward, drop, drag, resend};
+  const live = useRef({onward, drop, drag, resend, pasteRows});
+  live.current = {onward, drop, drag, resend, pasteRows};
   return <Page wide className="editor" title={deck ? t('Edit deck', 'Изменить колоду') : t('New deck', 'Новая колода')} back={() => (shared ? !leaving && void leave() : dirty ? setAsk(true) : retreat(go, back, {replace: true}))} right={<div className={shared ? 'save-shown' : 'save-top'}>{saveBtn}</div>} foot={shared ? undefined : <div className="save-bottom">{saveBtn}</div>}>
     <div className={`cover-name ${tried && !name.trim() ? 'bad-name' : ''}`}><CoverPicker value={icon} onChange={setIcon} /><GrowingField oneLine className={`field deck-name ${tried && !name.trim() ? 'bad' : ''}`} invalid={tried && !name.trim()} placeholder={t('Deck name', 'Название колоды')} aria-label={t('Deck name', 'Название колоды')} maxLength={80} value={name} onChange={setName} onEnter={() => { if (g.step === 'a-name') g.got(); }} />
       {!deck && <IconButton label={t('How it works','Как это работает')} icon={CircleInfo} onClick={() => g.replayOf(['a-name','a-add','a-ready'])} />}</div>
@@ -261,17 +294,18 @@ function Form({deck}: {deck: DeckFull | null}) {
     <input ref={other} type="file" accept="image/*" hidden onChange={(e) => { void resend(replacing.current, e.target.files?.[0]); e.target.value = ''; }} />
     {tried && !name.trim() && <p className="error" role="alert">{t('Enter a name', 'Введите название')}</p>}
     {tried && !full.length && <p className="error" role="alert">{t('Add at least one card', 'Добавьте хотя бы одну карточку')}</p>}
+    {over && <p className="error" role="alert">{over}</p>}
     {arrived < last.length && <p className="error photos-n" role="status">{t(`${arrived} of ${last.length} photos added`, `Добавлено ${arrived} из ${last.length} фото`)}</p>}
     {notice && <p className="note" role="status">{notice}</p>}
     {issues.length > 0 && <div className="issues" role="status"><div><b>{issues.length === 1 ? tr("1 row needs a look", "Проверьте одну строку") : tr(`${fmt(issues.length)} rows need a look`, `Проверьте строки (${fmt(issues.length)})`)}</b><IconButton label={t("Close", "Закрыть")} icon={Xmark} onClick={() => setIssues([])} /></div><ul>{issues.slice(0, 50).map((t) => <li key={t}>{t}</li>)}</ul>{issues.length > 50 && <small>+{fmt(issues.length - 50)}</small>}</div>}
     {error && <p className="error" role="alert">{error.file && `${error.file} — `}{errorText(error.cause)}</p>}
-    {list.length > SEARCH_FROM && <Search value={q} onChange={setQ} label={t('Search cards', 'Поиск карточек')} />}
+    {list.length > SEARCH_FROM && <Search value={typed} onChange={setQ} label={t('Search cards', 'Поиск карточек')} near={q !== typed} />}
     {hits && !list.some((c) => hits.has(c.id)) && <p className="nothing">{t('Nothing found', 'Ничего не найдено')}</p>}
     <div className={`edit-list ${drag.on ? 'dragging' : ''} ${hits ? 'found' : ''}`} ref={rows}>{list.map((c, i) => { const bare = c.failed && !c.name && !c.description, lacks = tried && !shared && !c.failed && !blank(c) && !okCard(c), noName = lacks && !c.name.trim(), noText = lacks && !noName, style = drag.style(i); return <Row key={c.id} on={[c, i, drag.held === i, JSON.stringify(style), noName, noText, lacks, busy, lang, list.length > 1, sync.editing, !!hits && !hits.has(c.id)]} draw={() => <div hidden={!!hits && !hits.has(c.id)} className={`edit-row ${c.failed ? 'failed' : ''} ${c.failed && !bare ? 'with-text' : ''} ${drag.held === i ? 'held' : ''}`} data-drag style={style} data-item={shared ? c.id : undefined}>
-      {bare ? <><span className="slot bad" aria-hidden="true">!</span>{failure(c)}</> : <><button type="button" className={c.failed ? 'slot bad' : c.images.length ? 'slot' : 'slot empty'} aria-label={c.images.length ? t(`Open card ${c.name}`, `Открыть карточку «${c.name}»`) : t('Add a picture', 'Добавить фото')} onClick={() => setEdit(c)}>{c.images.length ? <Pic lazy src={c.images[0]} /> : c.failed ? '!' : <Icon data={PicturePlus} size={28} />}</button>
-      <div className={`pair ${c.images.length ? 'has-pic' : ''} ${lacks ? 'lacks' : ''}`}><GrowingField className="card-name" oneLine invalid={noName} placeholder={t('Name', 'Название')} aria-label={t('Card name', 'Название карточки')} maxLength={200} autoFocus={focus.current === c.id} value={c.name} onChange={(name) => set(c.id, {name})} onEnter={(el) => live.current.onward(el, c, 'name')} />
-        {c.wide || noText ? <GrowingField className="descr" invalid={noText} placeholder={t('Description', 'Описание')} aria-label={t('Description', 'Описание')} maxLength={2000} value={c.description} autoFocus={focus.current === `${c.id}d`} onChange={(description) => set(c.id, {description})} onEnter={(el) => live.current.onward(el, c, 'text')} />
-          : <><GrowingField className="descr desk" placeholder={t('Description', 'Описание')} aria-label={t('Description', 'Описание')} maxLength={2000} value={c.description} onChange={(description) => set(c.id, {description})} onEnter={(el) => live.current.onward(el, c, 'text')} />
+      {bare ? <><span className="slot bad" aria-hidden="true">!</span>{failure(c)}</> : <><button type="button" data-photo={c.id} draggable={!!c.images.length} className={c.failed ? 'slot bad' : c.images.length ? 'slot' : 'slot empty'} aria-label={c.images.length ? t(`Open card ${c.name}`, `Открыть карточку «${c.name}»`) : t('Add a picture', 'Добавить фото')} onClick={() => setEdit(c)}>{c.images.length ? <><Pic lazy src={c.images[0]} /><MoreShots n={c.images.length} /></> : c.failed ? '!' : <Icon data={PicturePlus} size={28} />}</button>
+      <div className={`pair ${c.images.length ? 'has-pic' : ''} ${lacks ? 'lacks' : ''}`}><GrowingField className="card-name" oneLine invalid={noName} placeholder={t('Name', 'Название')} aria-label={t('Card name', 'Название карточки')} maxLength={200} autoFocus={focus.current === c.id} value={c.name} onChange={(name) => set(c.id, {name})} onEnter={(el) => live.current.onward(el, c, 'name')} onLines={(text) => live.current.pasteRows(c, text, false)} />
+        {c.wide || noText ? <GrowingField className="descr" invalid={noText} placeholder={t('Description', 'Описание')} aria-label={t('Description', 'Описание')} maxLength={2000} value={c.description} autoFocus={focus.current === `${c.id}d`} onChange={(description) => set(c.id, {description})} onEnter={(el) => live.current.onward(el, c, 'text')} onLines={(text) => live.current.pasteRows(c, text, true)} />
+          : <><GrowingField className="descr desk" placeholder={t('Description', 'Описание')} aria-label={t('Description', 'Описание')} maxLength={2000} value={c.description} onChange={(description) => set(c.id, {description})} onEnter={(el) => live.current.onward(el, c, 'text')} onLines={(text) => live.current.pasteRows(c, text, true)} />
             <button type="button" className="descr more" onClick={() => { focus.current = `${c.id}d`; set(c.id, {wide: true}); }}><Icon data={Plus} size={16} />{t('Description', 'Описание')}</button></>}{lacks && <small className="error">{noName ? t('Enter a name', 'Введите название') : t('Add a description or a picture', 'Добавьте описание или фото')}</small>}<EditingNow marks={sync.editing} item={c.id} /></div></>}
       <span className="row-tools"><IconButton label={t('Delete card', 'Удалить карточку')} icon={Xmark} onClick={() => live.current.drop(c)} />
         {list.length > 1 && <button type="button" className="grip" aria-label={t(`Move card ${i + 1}`, `Переместить карточку ${i + 1}`)} onPointerDown={(e) => live.current.drag.grab(e, i)} onKeyDown={(e) => live.current.drag.key(e, i)}><Icon data={Grip} size={16} /></button>}</span>{c.failed && !bare && failure(c)}</div>} />; })}<div ref={end} /></div>
@@ -279,49 +313,31 @@ function Form({deck}: {deck: DeckFull | null}) {
     <Ask open={ask} title={t('Discard changes?', 'Выйти без сохранения?')} note={shared ? sync.unfinished ? t(`${cards(sync.unfinished)} without a name and a picture or a description`, `Не заполнено: ${cards(sync.unfinished)}`) : t('The last changes are not saved', 'Последние изменения не сохранены') : undefined} yes={t('Discard', 'Выйти')} no={t('Keep editing', 'Остаться')} onNo={() => setAsk(false)} onYes={() => { forget(); retreat(go, back, {replace: true}); }} />
     {sync.conflicts[0] && <ConflictWindow key={sync.conflicts[0].id} c={sync.conflicts[0]} show={showCard} onChoose={(mine) => sync.resolve(sync.conflicts[0], mine)} />}
     {history && <History card={history} onClose={() => setHistory(null)} onDone={() => { setHistory(null); setEdit(null); void sync.pull().catch(() => {}); }} />}
-    <CardPanel mark={shared} onHistory={shared && edit && sync.known(edit.id) ? async () => { if (await sync.flush()) setHistory(edit.id); } : undefined} onDelete={shared && edit ? () => { drop(edit); setEdit(null); } : undefined} card={edit} onClose={() => setEdit(null)} onDone={(c) => { set(c.id, {...c, wide: !!c.description, failed: c.images.length ? undefined : c.failed}); setEdit(null); }} />
-    <Library key={lang} open={panel === 'library'} onClose={() => setPanel('')} onAdd={(c) => { add(c.map(({name: n, description, images}) => ({name: n, description, images}))); setPanel(''); }} />
-    {panel === 'import' && <DeckImport deck={list} onClose={() => finishImport(false)} onDone={finish} />}
+    <CardPanel mark={shared} onHistory={shared && edit && sync.known(edit.id) ? async () => { if (await sync.flush()) setHistory(edit.id); } : undefined} onDelete={shared && edit ? () => { drop(edit); setEdit(null); } : undefined} card={edit} onClose={() => setEdit(null)} onAgain={setEdit} onDone={(c) => { set(c.id, {...c, wide: !!c.description, failed: c.images.length ? undefined : c.failed}); setEdit(null); }} />
+    {panel === 'library' && <Library key={lang} now={deck?.id} onClose={() => setPanel('')} onAdd={(c) => { add(c.map(({name: n, description, images}) => ({name: n, description, images}))); setPanel(''); }} />}
+    {panel === 'import' && <DeckImport start={pasted?.text} deck={list} onClose={() => finishImport(false)} onAgain={(text) => { setPasted({text}); setPanel('import'); }} onDone={finish} />}
   </Page>;
 }
 
 
-type LibCard = Card & {topic: string; otherName?: string};
-function Library({open, onClose, onAdd}: {open: boolean; onClose: () => void; onAdd: (c: LibCard[]) => void}) {
+/** `mine`: a card of the person's own deck, its topic is the name of that deck. */
+type LibCard = Card & {topic: string; otherName?: string; mine?: boolean};
+function Library({now, onClose, onAdd}: {/** The deck that is open: its own cards are not offered. */ now?: string; onClose: () => void; onAdd: (c: LibCard[]) => void}) {
   const {t, cards, lang} = useI18n();
   const {user} = useSession();
   const g = useGuide();
   const hintKey = `library-tip:${user?.id}`;
-  const [hint, setHint] = useState(false);
+  const [hint, setHint] = useState<boolean>(() => g.step === 'a-add' || !store.get(hintKey, false));
   const dismiss = () => { setHint(false); store.set(hintKey, true); };
-  const [all, setAll] = useState<LibCard[]>([]);
-  const [failed, setFailed] = useState(false);
-  const [q, setQ] = useState('');
-  const [on, setOn] = useState<string[]>([]);
-  const [topics, setTopics] = useState<string[]>([]);
-  const [filter, setFilter] = useState<string[] | null>(null);
-  const wide = useWide();
-  const load = () => { setFailed(false); api<{cards: LibCard[]}>('/api/library').then((r) => setAll(r.cards), () => setFailed(true)); };
-  useEffect(() => { if (open) {
-    setHint(g.step === 'a-add' || !store.get(hintKey, false));
-    setOn([]);
-    if (!all.length) load();
-  } else setFilter(null); }, [open]);
-  const names = [...new Set(all.map((c) => c.topic))].sort((a, b) => a.localeCompare(b, lang));
-  const show = all.filter((c) => matches(c.name, q, c.otherName) && (!topics.length || topics.includes(c.topic)));
-  const picked = show.length > 0 && show.every((c) => on.includes(c.id));
-  const title = `${topics.length === 1 ? topics[0] : topics.length ? t(`${topics.length} topics`, `${topics.length} ${ruPlural(topics.length, 'тема', 'темы', 'тем')}`) : t('All topics', 'Все темы')} · ${cards(show.length)}`;
-  return <><Panel tall kind="library" open={open} aside={<IconButton className="info" icon={CircleInfo} label={t('How to use the catalog', 'Как пользоваться каталогом')} onClick={() => { if (hint) dismiss(); else setHint(true); }} />} title={t('Catalog', 'Каталог карточек')} onClose={onClose} foot={<Main disabled={!on.length} onClick={() => onAdd(all.filter((c) => on.includes(c.id)))}>{on.length ? `${t('Add', 'Добавить')} ${cards(on.length, true)}` : t('Add cards', 'Добавить карточки')}</Main>}>
-    {wide && <div className="topics" role="group" aria-label={t('Topics', 'Темы')}><label><span>{t('All topics', 'Все темы')}</span><small>{all.length}</small><Checkbox size="l" checked={!topics.length} onUpdate={() => setTopics([])} /></label>{names.map((t) => <label key={t}><span>{t}</span><small>{all.filter((c) => c.topic === t).length}</small><Checkbox size="l" checked={topics.includes(t)} onUpdate={(v) => setTopics(v ? [...topics, t] : topics.filter((x) => x !== t))} /></label>)}</div>}
-    <div className="lib-main"><div className="with-filter"><Search value={q} onChange={setQ} label={t('Search cards', 'Поиск карточек')} />{!wide && <button type="button" className={`icon-btn filter ${topics.length ? 'on' : ''}`} aria-label={topics.length ? t(`Topics, ${topics.length} selected`, `Выбрано тем: ${topics.length}`) : t('Topics', 'Темы')} onClick={() => setFilter(topics)}><Icon data={Funnel} size={20} />{topics.length > 0 && <i>{topics.length}</i>}</button>}</div>
-    {hint && <div className="library-hint" role="note">
-      <span>{t('Build your own deck from other people’s cards. Search or filter by topic, select the cards you want, then tap Add cards.', 'Соберите свою колоду из карточек других авторов. Найдите их через поиск или выберите тему, отметьте нужные карточки и нажмите «Добавить».')}</span>
+  const l = useLoad(() => api<{cards: LibCard[]}>(`/api/library${now ? `?but=${now}` : ''}`), 'library' + lang);
+  const all = l.data?.cards, own = t('My decks', 'Мои колоды'), ready = t('Ready cards', 'Готовые карточки');
+  const names = useMemo(() => { const part = (mine: boolean) => [...new Set(all?.filter((c) => !!c.mine === mine).map((c) => c.topic))].sort((a, b) => a.localeCompare(b, lang)).map((name) => ({name, part: mine ? own : ready})), a = part(true), b = part(false); return a.length ? [...a, ...b] : b.map(({name}) => ({name})); }, [all, lang]);
+  return <Shelf title={t('Catalog', 'Каталог карточек')} search={t('Search cards', 'Поиск карточек')} all={t('All topics', 'Все темы')} topicsName={t('Topics', 'Темы')} topics={names} topicOf={(c) => c.topic} words={(c) => [c.name, c.otherName]}
+    items={all} failed={!!l.error && !all} again={l.again} count={(n) => cards(n)} button={(n) => (n ? `${t('Add', 'Добавить')} ${cards(n, true)}` : t('Add cards', 'Добавить карточки'))} onClose={onClose} onAdd={onAdd}
+    aside={<IconButton className="info" icon={CircleInfo} label={t('How to use the catalog', 'Как пользоваться каталогом')} onClick={() => { if (hint) dismiss(); else setHint(true); }} />}
+    hint={hint && <div className="library-hint" role="note">
+      <span>{t('Build your deck from ready cards and from cards of your other decks. Search or filter by topic, select the cards you want, then tap Add cards.', 'Соберите колоду из готовых карточек и из карточек других своих колод. Найдите их через поиск или выберите тему, отметьте нужные и нажмите «Добавить».')}</span>
       <button type="button" className="link" onClick={dismiss}>{t('Got it', 'Понятно')}</button>
     </div>}
-    {failed ? <Failed again={load} /> : <><div className="lib-head"><span>{title}</span>{show.length > 0 && <button type="button" className="link" onClick={() => setOn(picked ? on.filter((id) => !show.some((c) => c.id === id)) : [...new Set([...on, ...show.map((c) => c.id)])])}>{picked ? t('Clear', 'Снять выделение') : t('Select all', 'Выбрать все')}</button>}</div>
-      <div className="lib">{show.map((c) => { const s = on.includes(c.id); return <button type="button" key={c.id} aria-pressed={s} onClick={() => setOn(s ? on.filter((x) => x !== c.id) : [...on, c.id])}><span>{c.images[0] ? <Photo className="pic" loading="lazy" src={c.images[0]} /> : c.description}{s && <i><Icon data={Check} size={14} /></i>}</span><b>{soft(c.name)}</b></button>; })}</div>{all.length > 0 && !show.length && <p className="nothing">{t('Nothing found', 'Ничего не найдено')}</p>}</>}</div>
-  </Panel>
-  <Panel open={open && filter !== null} title={t('Topics', 'Темы')} onClose={() => setFilter(null)} foot={<Main onClick={() => { setTopics(filter!); setFilter(null); }}>{t('Done', 'Готово')}</Main>}>
-    <label className="pick-row all"><span>{t('All topics', 'Все темы')}</span><Checkbox size="l" checked={!filter?.length} onUpdate={() => setFilter([])} /></label>
-    <div className="rows">{names.map((t) => <label className="pick-row" key={t}><span className="grow"><b>{t}</b><small>{cards(all.filter((c) => c.topic === t).length)}</small></span><Checkbox size="l" checked={!!filter?.includes(t)} onUpdate={(v) => setFilter(v ? [...filter!, t] : filter!.filter((x) => x !== t))} /></label>)}</div></Panel></>;
+    row={(c, on, tap) => <button type="button" key={c.id} aria-pressed={on} onClick={tap}><span>{c.images[0] ? <Photo className="pic" loading="lazy" src={c.images[0]} /> : c.description}{on && <i><Icon data={Check} size={14} /></i>}</span><b>{soft(c.name)}</b></button>} />;
 }

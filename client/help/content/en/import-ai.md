@@ -1,0 +1,37 @@
+---
+title: Cards and questions with AI
+summary: Ready prompts for ChatGPT, Claude and other AI chats.
+words: chatgpt, claude, gemini, prompt, ai, generate, make questions, gpt, llm, assistant
+---
+
+An AI chat can turn notes, an article or a photo of a page into a ready table. The site reads its reply without any editing.
+
+1. Open {import} in a [deck](import-deck) or a [quiz](import-quiz) and press {copyPrompt}. The same prompts are below.
+2. Paste the prompt into an AI chat. Write the topic, how many cards or questions you need and the level, and attach your notes or photos if you have them.
+3. Download the file or copy the whole reply.
+4. Go back to the {import} window: press {file} or paste the reply.
+5. Check every card and every answer: AI can be wrong.
+
+## Prompt for cards {#deck-prompt}
+
+```
+%deckPrompt%
+```
+
+## Prompt for a quiz {#quiz-prompt}
+
+```
+%quizPrompt%
+```
+
+The prompt is in the language of the site. The AI writes the cards and questions in the language of your topic.
+
+## Ask AI about the site {#ask}
+
+This help center has a version for AI. Give the link to a chat and ask your question:
+
+```
+Read https://quiz.odanchem.org/help/en/llms-full.txt and answer from it: how do I host a game for a class?
+```
+
+The **Copy for AI** button at the top of each article copies its text, in case the chat cannot open links.

@@ -55,6 +55,14 @@ function leftToday(db: DB, u: User, day: number) {
   return n;
 }
 
+/** How a card goes for this person. `hard`: forgotten three times or more and not learned yet. */
+export type Stage = 'done' | 'work' | 'hard';
+export function stages(db: DB, userId: number, deckId: string) {
+  const list = db.prepare('SELECT p.card_id id, p.interval FROM progress p JOIN cards c ON c.id = p.card_id WHERE p.user_id = ? AND c.deck_id = ? AND c.deleted_at IS NULL').all(userId, deckId) as {id: string; interval: number}[];
+  if (!list.length) return new Map<string, Stage>();
+  const slips = new Map((db.prepare('SELECT r.card_id id, COUNT(*) n FROM reviews r JOIN cards c ON c.id = r.card_id WHERE r.user_id = ? AND r.rating = 1 AND c.deck_id = ? GROUP BY r.card_id').all(userId, deckId) as {id: string; n: number}[]).map((r) => [r.id, r.n]));
+  return new Map(list.map((r) => [r.id, r.interval >= LEARNED_DAYS ? 'done' : (slips.get(r.id) ?? 0) >= 3 ? 'hard' : 'work'] as [string, Stage]));
+}
 export function deckStats(db: DB, u: User, deckId: string, day = dayOf(Date.now(), u.tz), plan: Plan = planOf(db, u, day)) {
   const rows = rowsOf(db, u.id, deckId);
   const learned = rows.filter((r) => r.state && r.interval! >= LEARNED_DAYS).length;

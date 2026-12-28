@@ -6,6 +6,8 @@ import {createContext, useCallback, useContext, useEffect, useLayoutEffect, useR
 import type {ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useLocation} from 'react-router-dom';
+import {HelpMore} from './help.tsx';
+import type {HelpTopic} from './help.tsx';
 import {api} from './api.ts';
 import type {Me} from './api.ts';
 import {listExamples, testExamples} from './import-examples.ts';
@@ -184,10 +186,10 @@ const QuizColumns = () => <table className="tip-table columns"><tbody>{[
   [tr('Question', 'Вопрос'), tr('text of the question', 'текст вопроса')],
   [tr('Photo', 'Фото'), tr('in the cell or as a link, optional', 'в ячейке или ссылкой, по желанию')],
   [tr('Explanation', 'Пояснение'), tr('shown after the answer, optional', 'видно после ответа, по желанию')],
-  [tr('Answer 1 … 6', 'Вариант 1 … 6'), tr('from 2 to 6 answers, put * before every correct one', 'от 2 до 6 вариантов, * ставится перед каждым верным')],
+  [tr('Answer 1 … 6', 'Вариант 1 … 6'), tr('from 2 to 6 answers in words or photos, put * before every correct one', 'от 2 до 6 вариантов, текст или фото, * ставится перед каждым верным')],
 ].map(([a, b]) => <tr key={a}><th>{a}</th><td>{b}</td></tr>)}</tbody></table>;
-/** Small samples of a text, side by side. */
-const Examples = ({list}: {list: Example[]}) => <div className="tip-examples">{list.map(({name, text, look}) => { const [a, b] = look ? text.split(look) : [text];
+/** Small samples of a text, side by side. The first line, the same in all of them, may stand above once. */
+const Examples = ({list, first}: {list: Example[]; first?: string}) => <div className="tip-examples">{first && <p>{first}</p>}{list.map(({name, text, look}) => { const own = first ? text.slice(text.indexOf('\n') + 1) : text, [a, b] = look ? own.split(look) : [own];
   return <figure key={name}><figcaption>{name}</figcaption><pre>{a}{look && <><mark>{look}</mark>{b}</>}</pre></figure>; })}</div>;
 /** What can be chosen as a file. */
 const FileKinds = ({rows}: {rows: [string, string][]}) => <table className="tip-table columns"><tbody>{rows.map(([a, b]) => <tr key={a}><th>{a}</th><td>{b}</td></tr>)}</tbody></table>;
@@ -198,8 +200,9 @@ const photoCells = () => tr('Copied rows lose the photos in their cells, so choo
 function AiHelp({prompt, check}: {prompt: (t: typeof tr) => string; check: string}) {
   const [state, setState] = useState<'' | 'copied' | 'failed'>('');
   const copy = async () => setState(await copyText(prompt(tr)) ? 'copied' : 'failed');
-  return <><p>{tr('A prompt is a ready instruction for AI. It describes the table this window can read, so you don’t have to format anything yourself.', 'Промт — это готовая инструкция для ИИ. В нём описано, какую таблицу принимает это окно, поэтому оформлять её вручную не нужно.')}</p>
-    <ol><li>{tr('Copy the prompt and send it to any AI chat.', 'Скопируйте промт и отправьте в любой чат с ИИ.')}</li><li>{tr('Tell it the topic or attach your notes. To have photos in the table, attach them to the prompt.', 'Напишите тему или приложите свой конспект. Чтобы в таблице были фото, приложите их к промту.')}</li><li>{check}</li></ol>
+  return <><p>{tr('A prompt is a ready instruction for AI: it describes the table this window can read.', 'Промт — готовая инструкция для ИИ: в нём описано, какую таблицу принимает это окно.')}</p>
+    <ol><li>{tr('Copy the prompt and send it to any AI chat.', 'Скопируйте промт и отправьте в любой чат с ИИ.')}</li><li>{tr('Tell it the topic or attach your material: notes, photos for the cards, a picture of a page or of a paper test.', 'Напишите тему или приложите материал: конспект, фото для карточек, снимок страницы учебника или бумажного теста.')}</li><li>{check}</li></ol>
+    <blockquote className="prompt-look" lang={tr('en', 'ru')}><span>{prompt(tr).split('\n').filter(Boolean).slice(0, 2).join(' ')}</span></blockquote>
     <button type="button" className="guide-copy" onClick={() => void copy()}>{state === 'copied' ? tr('Copied', 'Скопировано') : tr('Copy prompt', 'Скопировать промт')}</button>
     {state === 'failed' && <p className="error" role="alert">{tr('Could not copy. Allow access to the clipboard and try again.', 'Не удалось скопировать. Разрешите доступ к буферу обмена и повторите.')}</p>}</>;
 }
@@ -215,12 +218,12 @@ function tipOf(step: Step, wide: boolean): Tip | null {
     case 'imp-1': return imp(1, tr('Import adds many cards at once', 'Импорт добавляет сразу много карточек'), <p>{wide ? tr('Paste a list or a table here, or choose a file. The cards appear on the right: check them and add them to the deck.', 'Вставьте сюда список или таблицу либо выберите файл. Справа появятся карточки: проверьте их и добавьте в колоду.') : tr('Paste a list or a table here, or choose a file. The cards appear below: check them and add them to the deck.', 'Вставьте сюда список или таблицу либо выберите файл. Ниже появятся карточки: проверьте их и добавьте в колоду.')}</p>, '.import .paste');
     case 'imp-list': return imp(2, tr('A list', 'Список'), <><p>{tr('A list from notes, Word or PDF is fine. It can look like any of these:', 'Подойдёт список из заметок, Word или PDF. Он может выглядеть так:')}</p><Examples list={listExamples(tr)} /></>, '.import .paste');
     case 'imp-table': return imp(3, tr('A table', 'Таблица'), <><p>{tr('One row is one card. The Photo column may be left out.', 'Одна строка — одна карточка. Столбца «Фото» может не быть.')}</p><Table /><p>{namesRow()}</p></>, '.import .paste');
-    case 'imp-files': return imp(4, tr('Files', 'Файлы'), <><FileKinds rows={[['.docx', tr('a list or a table from Word, without photos', 'список или таблица из Word, без фото')], xlsx(), ['.csv .tsv .txt', tr('a table or a list as plain text', 'таблица или список в виде текста')], ['.apkg .colpkg', tr('an Anki deck with its photos: in Anki choose File, then Export', 'колода Anki вместе с фото: в Anki выберите «Файл», затем «Экспорт»')], ['Quizlet', tr('there is no file: on its website choose Export, then Copy text, and paste the text here', 'файла нет: на сайте выберите Export, затем Copy text и вставьте текст сюда')]]} /><p>{photoCells()}</p></>, '.import .line-btn');
+    case 'imp-files': return imp(4, tr('Files', 'Файлы'), <><FileKinds rows={[['.docx', tr('a list or a table from Word together with its photos', 'список или таблица из Word вместе с фото')], xlsx(), ['.csv .tsv .txt', tr('a table or a list as plain text, also .md from an AI chat', 'таблица или список в виде текста, а также .md из чата с ИИ')], ['.apkg .colpkg', tr('an Anki deck with its photos: in Anki choose File, then Export', 'колода Anki вместе с фото: в Anki выберите «Файл», затем «Экспорт»')], ['Quizlet', tr('there is no file: on its website choose Export, then Copy text, and paste the text here', 'файла нет: на сайте выберите Export, затем Copy text и вставьте текст сюда')]]} /><p>{photoCells()}</p></>, '.import .line-btn');
     case 'imp-ai': return imp(5, tr('Nothing ready? AI can make it', 'Готового списка нет? Его составит ИИ'), <AiHelp prompt={deckPrompt} check={tr('Choose the finished file here or paste the text from the chat. Check the cards: AI can make mistakes.', 'Выберите здесь готовый файл или вставьте текст из чата. Проверьте карточки: ИИ может ошибаться.')} />, '.import .line-btn');
     case 'quiz-1': return imp(1, tr('Import adds many questions at once', 'Импорт добавляет сразу много вопросов'), <p>{wide ? tr('Paste the text of a test or a table here, or choose a file. The questions appear on the right: check them and add them to the quiz.', 'Вставьте сюда текст теста или таблицу либо выберите файл. Справа появятся вопросы: проверьте их и добавьте в квиз.') : tr('Paste the text of a test or a table here, or choose a file. The questions appear below: check them and add them to the quiz.', 'Вставьте сюда текст теста или таблицу либо выберите файл. Ниже появятся вопросы: проверьте их и добавьте в квиз.')}</p>, '.import .paste');
-    case 'quiz-text': return imp(2, tr('The text of a test', 'Текст теста'), <><p>{tr('A test from Word, PDF or an AI chat is fine. Correct answers can be marked in any of these ways:', 'Подойдёт тест из Word, PDF или чата с ИИ. Верные варианты можно отметить так:')}</p><Examples list={testExamples(tr)} /><p>{tr('No marks? Choose the right ones in this window.', 'Отметок нет? Выберите верные прямо в окне.')}</p></>, '.import .paste');
-    case 'quiz-table': return imp(3, tr('A table', 'Таблица'), <><p>{tr('One row is one question. The columns:', 'Одна строка — один вопрос. Столбцы:')}</p><QuizColumns /><p>{namesRow()}</p><p>{tr('Kahoot and Quizizz tables fit as they are.', 'Таблицы Kahoot и Quizizz подходят как есть.')}</p></>, '.import .paste');
-    case 'quiz-files': return imp(4, tr('Files', 'Файлы'), <><FileKinds rows={[['.docx', tr('a test or a table from Word: highlighted answers count, photos do not come', 'тест или таблица из Word: выделение учитывается, фото не переносятся')], xlsx(), ['.csv .tsv .txt', tr('a table or a test as plain text', 'таблица или тест в виде текста')], ['Anki', tr('import it into a deck, then make a quiz from the deck', 'импортируйте в колоду, а из неё сделайте квиз')]]} /><p>{photoCells()}</p></>, '.import .line-btn');
+    case 'quiz-text': return imp(2, tr('The text of a test', 'Текст теста'), <><p>{tr('A test from Word, PDF or an AI chat is fine. Under a question, mark the correct answers in any of these ways:', 'Подойдёт тест из Word, PDF или чата с ИИ. Под вопросом отметьте верные варианты любым способом:')}</p><Examples list={testExamples(tr)} first={testExamples(tr)[0].text.split('\n')[0]} /><p>{tr('No marks? Choose the correct answers right in this window.', 'Отметок нет? Выберите верные варианты прямо в окне.')}</p></>, '.import .paste');
+    case 'quiz-table': return imp(3, tr('A table', 'Таблица'), <><p>{tr('One row is one question. The columns:', 'Одна строка — один вопрос. Столбцы:')}</p><QuizColumns /><p>{namesRow()}</p><p>{tr('Instead of the * you can write “correct” after the answer in its cell or in the name of the column: “Answer 1 — correct”. Kahoot and Quizizz tables fit as they are.', 'Вместо * можно написать «верно» после варианта в ячейке или в названии столбца: «Вариант 1 — верный». Таблицы Kahoot и Quizizz подходят как есть.')}</p></>, '.import .paste');
+    case 'quiz-files': return imp(4, tr('Files', 'Файлы'), <><FileKinds rows={[['.docx', tr('a test or a table from Word with its photos; highlighted answers count as correct', 'тест или таблица из Word вместе с фото; выделенные варианты станут верными')], xlsx(), ['.csv .tsv .txt', tr('a table or a test as plain text, also .md from an AI chat and GIFT from Moodle', 'таблица или тест в виде текста, а также .md из чата с ИИ и GIFT из Moodle')], ['Anki', tr('import it into a deck, then make a quiz from the deck', 'импортируйте в колоду, а из неё сделайте квиз')]]} /><p>{photoCells()}</p></>, '.import .line-btn');
     case 'quiz-ai': return imp(5, tr('Nothing ready? AI can make it', 'Готового теста нет? Его составит ИИ'), <AiHelp prompt={quizPrompt} check={tr('Choose the finished file here or paste the text from the chat. Check the questions: AI can make mistakes.', 'Выберите здесь готовый файл или вставьте текст из чата. Проверьте вопросы: ИИ может ошибаться.')} />, '.import .line-btn');
     case 'imp-wait': return null;
     case 'imp-add': return {targets: [['.import .panel-foot .main-btn']], text: tr("Check the rows and add them as cards", "Проверьте строки и добавьте карточки"), skip: true, dialog: '.import.panel'};
@@ -238,6 +241,10 @@ function tipOf(step: Step, wide: boolean): Tip | null {
     case 's-all': return {targets: [['[data-tour=chooser]']], text: tr("Study cards from several decks at once", "Здесь можно выбрать сразу несколько колод для обучения"), btn: 'Got it'};
   }
 }
+
+/** The article behind the last tip of a guide. Tips of a new person's first steps go without it: they lead on and not away. */
+const helpOf = (step: Step, replay: Step[] | null): HelpTopic | undefined => step === 'imp-ai' ? 'importDeck' : step === 'quiz-ai' ? 'importQuiz'
+  : replay?.at(-1) !== step ? undefined : step.startsWith('lib-') ? 'library' : step === 'a-ready' ? 'deckEditor' : step === 'total' ? 'newCards' : step === 's-all' ? 'study' : undefined;
 
 // ---- the layer: dim with holes, frames and the tip
 interface Box {x: number; y: number; w: number; h: number; r: number}
@@ -258,7 +265,8 @@ function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
   const step = s.step!;
   const base = tipOf(step, wide);
   // In a replay every tip has a button: Next, and Got it on the last one.
-  const tip = base && s.replay && !base.btn ? {...base, btn: (s.replay.at(-1) === step ? 'Got it' : 'Next') as Tip['btn']} : base;
+  const help = helpOf(step, s.replay), named = base && help ? {...base, inline: false} : base;
+  const tip = named && s.replay && !named.btn ? {...named, btn: (s.replay.at(-1) === step ? 'Got it' : 'Next') as Tip['btn']} : named;
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [win, setWin] = useState<Box | null>(null);
   // Everything is measured from this layer and not from the window: when a page is enlarged on a trackpad,
@@ -296,8 +304,8 @@ function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
     tick();
     return () => cancelAnimationFrame(raf);
   }, [step, s.nonce, wide]);
-  // Save is shown for three seconds, and again after every new card.
-  useEffect(() => { if (step !== 'a-ready') return; const t = setTimeout(hide, 3000); return () => clearTimeout(t); }, [step, s.nonce]);
+  // Save is shown for three seconds, and again after every new card. The one asked for waits to be read.
+  useEffect(() => { if (step !== 'a-ready' || s.replay) return; const t = setTimeout(hide, 3000); return () => clearTimeout(t); }, [step, s.nonce]);
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && !blocked()) hide(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [step]);
   if (step === 's-modal') return createPortal(<div className="guide-layer" data-page-guide><button type="button" className="guide-dim plain" aria-label={tr('Hide tip','Скрыть подсказку')} onClick={hide} />
     <section className="guide-modal" role="dialog" aria-modal="true" aria-label={tr('New cards per day','Новых карточек в день')}><h2>{tr("New cards per day", "Новых карточек в день")}</h2><p>{tr("You can change new cards per day for each deck in Library.", "В «Библиотеке» можно изменить число новых карточек в день для каждой колоды.")}</p><button type="button" className="guide-go wide" autoFocus onClick={g.got}>{tr("Got it", "Понятно")}</button></section></div>, document.body);
@@ -310,7 +318,7 @@ function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
   // On a phone two buttons leave no room for the text beside them.
   const inline = !!tip.inline && (wide || !tip.btn);
   const pos: React.CSSProperties = !field ? place(boxes, win, tipSize, size, wide, inline, tip.dialog === '.import.panel')
-    : wide ? {left: field.left + 12, bottom: size.h - field.bottom + 12, width: Math.max(360, field.width - 24)} : {left: 16, right: 16, bottom: 8};
+    : wide ? {left: field.left + 12, bottom: Math.max(8, Math.min(size.h - field.bottom + 12, size.h - 8 - tipSize.h)), width: Math.max(360, field.width - 24)} : {left: 16, right: 16, bottom: 8};
   const hole = ({x, y, w, h, r: R}: Box) => { const r = Math.min(R, w / 2, h / 2); return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };
   const all = `M${-size.w} ${-size.h}H${2 * size.w}V${2 * size.h}H${-size.w}Z`;
   return createPortal(<div ref={root} className="guide-layer" data-page-guide={!tip.dialog || undefined}>
@@ -318,7 +326,7 @@ function Layer({s, g, hide}: {s: State; g: Guide; hide: () => void}) {
     {dim && <svg className="guide-dim" aria-hidden="true"><path fillRule="evenodd" d={`${all}${boxes.map(hole).join('')}`} onClick={hide} /></svg>}
     {boxes.map((b, i) => <div key={i} className="guide-ring" style={{left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: b.r}} />)}
     <div ref={card} className={`guide-tip ${inline ? 'inline' : ''}`} role="status" style={pos}>
-      <b>{tip.text}</b>{tip.body}
+      <b>{tip.text}</b>{tip.body}{help && <HelpMore topic={help} />}
       <div className="guide-row">{tip.skip ? <button type="button" className="guide-skip" onClick={g.skip}>{tr("Skip", "Пропустить")}</button> : <span />}
         {(tip.btn || tip.count) && <span className="guide-end">{tip.count && <span className="guide-count">{tip.count}</span>}{tip.btn && <button type="button" className="guide-go" onClick={g.got}>{tip.btn === 'Next' ? tr('Next','Далее') : tr('Got it','Понятно')}</button>}</span>}</div>
     </div></div>, document.body);

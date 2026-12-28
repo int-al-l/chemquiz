@@ -45,7 +45,7 @@ const TWICE = new Set(['answer', 'next', 'skip', 'start', 'finish', 'shown', 'ag
 /** Nothing has been heard for QUIET_MS: ask whether the line is alive, and wait PONG_MS. After a tap the answer comes sooner. */
 const QUIET_MS = 5000, PONG_MS = 5000, TAP_MS = 3000, OPEN_MS = 10_000;
 /** A connection that repairs itself. `hello` is sent every time the line opens. */
-export function useLive(hello: object | null, onMessage?: (m: {t: string; token?: string; error?: string}) => void) {
+export function useLive(hello: object | null, onMessage?: (m: {t: string; token?: string; error?: string; free?: string}) => void) {
   const [state, setState] = useState<Live | null>(null);
   const [line, setLine] = useState<'wait' | 'open' | 'lost' | 'over'>('wait');
   // The site answers and the game does not: networks of schools and offices often close this kind of connection.

@@ -15,17 +15,6 @@
   42%, 53% { opacity: .8; }
   64%, 100% { opacity: 0; transform: translate(2px, -19px); }
 }
-.av-drip { opacity: 0; transform-origin: 93px 260px; animation: av-drip 6s ease-in infinite; }
-@keyframes av-drip {
-  0%, 26% { opacity: 0; transform: scale(.1); }
-  39%, 43% { opacity: 1; transform: scale(.8); }
-  49%, 100% { opacity: 0; transform: translateY(9px) scale(.7); }
-}
-.av-flame, .av-core { transform-origin: 160px 117px; animation: av-fire 2.4s ease-in-out infinite alternate; }
-.av-core { animation-duration: 1.4s; }
-@keyframes av-fire { 40% { transform: skewX(4deg) scaleY(.88); } 80% { transform: skewX(-4deg) scaleY(1.05); } }
-.av-grind { transform-origin: 158px 154px; animation: av-grind 7s ease-in-out infinite; }
-@keyframes av-grind { 20%, 55% { transform: none; } 32% { transform: rotate(2deg); } 44% { transform: rotate(-1.5deg); } }
 .av-reaction { animation: av-reaction .8s ease-out; }
 @keyframes av-reaction { from { opacity: 0; transform: translateY(6px); } }
 .answer-avatar { position: relative; }

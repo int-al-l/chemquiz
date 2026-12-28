@@ -6,8 +6,8 @@ import type {DeckFull} from '../api.ts';
 import {ChevronDown} from '../icons.ts';
 import {tr} from '../i18n.tsx';
 import type {Mark} from '../sync.ts';
-import {langOf, LessonNote, Pic, soft} from '../ui.tsx';
-import {Viewer, ZoomPic} from '../zoom.tsx';
+import {CardPhotos, langOf, LessonNote, Pic, rich, soft} from '../ui.tsx';
+import {Viewer} from '../zoom.tsx';
 import {EditingNow} from './group-parts.tsx';
 
 /** The cards of a deck on a phone, as names. The description opens in place, so a person can first recall it. A small photo opens in full by itself. */
@@ -21,7 +21,7 @@ export function CardRows({deck, editing, show, q}: {deck: DeckFull; editing: Mar
       <button type="button" className="word-name" disabled={!more} aria-expanded={more ? open : undefined} onClick={() => setPicked({...picked, [c.id]: !open})}>
         <span className="grow"><b lang={langOf(name)}>{soft(name)}</b><EditingNow marks={editing} item={c.id} /></span>{more && <Icon data={ChevronDown} size={18} />}</button>
       {src && !open && <button type="button" className="word-photo" aria-label={tr(`Photo: ${name}`, `Фото: ${name}`)} aria-haspopup="dialog" onClick={() => setPhoto({src, alt: name})}><Pic lazy src={src} /></button>}
-      {open && <div className="word-more">{src && <div className="info-pic"><ZoomPic src={src} alt={name} /></div>}{c.description && <p className="descr" lang={langOf(c.description)}>{soft(c.description)}</p>}{c.lesson && <LessonNote lesson={c.lesson} />}</div>}
+      {open && <div className="word-more">{src && <div className="info-pic"><CardPhotos c={c} alt={name} /></div>}{c.description && <p className="descr" lang={langOf(c.description)}>{rich(c.description)}</p>}{c.lesson && <LessonNote lesson={c.lesson} />}</div>}
     </div>;
   };
   return <><div className="word-rows">{deck.cards.map((c, i) => show(c) && row(c, i))}</div>

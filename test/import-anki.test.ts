@@ -31,5 +31,7 @@ it('chooses fields by their names and cleans the markup', () => {
   expect(noteCards(['7', 'Вода', 'H2O'], ['№', 'Термин', 'Определение'])).toEqual([['Вода', 'H2O', '']]);
   expect(noteCards(['', 'A', '', 'B'], ['x', 'y', 'z', 'w'])).toEqual([['A', 'B', '']]);
   expect(noteCards(['', ''], ['Front', 'Back'])).toEqual([]);
+  // Several photos in one note, the same one only once.
+  expect(noteCards(['Колба<img src="a.jpg"><img src=b.png>', 'Посуда<img src="a.jpg"><img src=\'c.jpg\'>'], ['Front', 'Back'])).toEqual([['Колба', 'Посуда', 'a.jpg', 'b.png', 'c.jpg']]);
   expect(ankiText('<style>b{}</style>SO<sub>4</sub><sup>2-</sup>&nbsp;&#1048;<ul><li>a</li><li>b</li></ul>[sound:a.mp3]')).toBe('SO₄²⁻ И\na\nb');
 });

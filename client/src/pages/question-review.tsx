@@ -4,7 +4,7 @@ import {Icon} from '@gravity-ui/uikit';
 import {Check, CircleInfo} from '../icons.ts';
 import {tr} from '../i18n.tsx';
 import type {Live} from '../live.ts';
-import {LessonNote, OPTION, Panel, langOf, soft} from '../ui.tsx';
+import {LessonNote, OPTION, Panel, langOf, soft, rich} from '../ui.tsx';
 import './question-review.css';
 
 /** Only mounted after the room has closed answers for this question. */
@@ -70,7 +70,7 @@ export function AnswerDetail({card, chosen, onClose}: {
   return <Panel open title={card.name} kind="answer-detail" onClose={onClose}>
     {chosen && <small>{tr('Your answer', 'Ваш ответ')}</small>}
     {card.image && <div className="info-pic"><ZoomPic src={card.image} alt={card.name} /></div>}
-    {card.description && <p className="info-text">{card.description}</p>}
+    {card.description && <p className="info-text">{rich(card.description)}</p>}
     {card.lesson && <LessonNote lesson={card.lesson} />}
   </Panel>;
 }

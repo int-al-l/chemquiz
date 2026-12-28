@@ -4,7 +4,7 @@ import {Fragment, createContext, useCallback, useContext, useEffect, useId, useL
 import type {CSSProperties, ReactNode, TouchEvent} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {Button, Checkbox, Icon, Modal, Popup, Switch, TextInput} from '@gravity-ui/uikit';
-import {Share as ShareIcon, Folder as FolderPic, Sheet, ChevronDown, ChevronRight, Bank, ArrowUpRight, Book, Check, Clock, ChevronLeft, CircleInfo, DiamondExclamation, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, ShieldCheck, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
+import {Sides, Share as ShareIcon, Folder as FolderPic, Sheet, ChevronDown, ChevronRight, Bank, ArrowUpRight, Book, Check, Clock, ChevronLeft, CircleInfo, DiamondExclamation, Display, Droplet, Flag, Flask, Font, Heart, Layers, Magnifier, Molecule, Persons, Planet, Play, ShieldCheck, Star, Thunderbolt, Bulb, Xmark, RoundFlask, Condenser, FilterFunnel, Adapter, Gauge, Column, Stopper, TestTube, Cylinder, Flame, Shield, Spectrum} from './icons.ts';
 import type {IconData} from '@gravity-ui/uikit';
 import {currentLabels, tr, LanguageSwitch, ruPlural, useI18n} from './i18n.tsx';
 import {fmt} from './language.ts';
@@ -12,7 +12,8 @@ import {WARNING_SECONDS} from './playTimer.ts';
 import avatars from '../../shared/avatars.json';
 import {AvatarArt, type Mood} from './AvatarArt.tsx';
 import {levelOf} from '../../shared/level.ts';
-import {api, away, flush, isDown, loginUrl, matches} from './api.ts';
+import {HelpTop} from './help.tsx';
+import {store, api, away, flush, isDown, loginUrl, matches, meant} from './api.ts';
 import type {AllDecks, ApiError, Card, DeckBrief, DeckChoice, FolderBrief, Me, Stats} from './api.ts';
 import {retreat, useBackStep} from './trail.ts';
 import {Photo, PhotoScale} from './photo.tsx';
@@ -166,6 +167,8 @@ export function TopBar() {
       <b>OdanQuiz</b>
     </Link>
     <div className="top-actions">
+      {/* Signed in, Help is in the profile. */}
+      {!user && <HelpTop />}
       <LanguageSwitch />
       {user ? <PlayerSummary user={user} /> : <button className="link" disabled={!online} onClick={() => signIn()}>{t('Sign in', 'Войти')}</button>}
     </div>
@@ -280,7 +283,7 @@ export function CardInfo({card, onClose}: {card: Card | null; onClose: () => voi
   const last = useRef(card);
   if (card) last.current = card;
   const c = last.current;
-  return <Panel open={!!card} title={c?.name ?? ''} onClose={onClose}>{c && <>{c.images[0] && <div className="info-pic"><ZoomPic src={c.images[0]} alt={c.name} /></div>}<p className="info-text">{c.description}</p>{c.lesson && <LessonNote lesson={c.lesson} />}</>}</Panel>;
+  return <Panel open={!!card} title={c?.name ?? ''} onClose={onClose}>{c && <>{c.images[0] && <div className="info-pic"><CardPhotos key={c.id} c={c} alt={c.name} /></div>}<p className="info-text">{rich(c.description)}</p>{c.lesson && <LessonNote lesson={c.lesson} />}</>}</Panel>;
 }
 export function InfoButton({onClick, label}: {onClick: () => void; label?: string}) {
   const {t} = useI18n();
@@ -303,19 +306,25 @@ if (!GROWS && typeof window !== 'undefined') {
   const all = () => { clearTimeout(t); t = window.setTimeout(() => fitFields(document.querySelectorAll<HTMLTextAreaElement>('textarea.growing')), 120); };
   addEventListener('resize', all); void document.fonts?.ready.then(all);
 }
+/** The numbers of a list take one width, so all its lines begin at the same place. */
+export const numbered = (of: number) => ({'--n': String(of).length}) as CSSProperties;
 /** A field that grows with its text. With onEnter, Enter is left to the form: a new line can be pasted, not typed by accident. A name or an answer is oneLine: it wraps, but holds no line breaks. */
-export function GrowingField({value, onChange, className = '', invalid, onEnter, oneLine, ...rest}: {value: string; invalid?: boolean; oneLine?: boolean; onEnter?: (el: HTMLElement) => void; onChange: (v: string) => void; className?: string; placeholder?: string; 'aria-label'?: string; maxLength?: number; autoFocus?: boolean}) {
+export function GrowingField({value, onChange, className = '', invalid, onEnter, onLines, oneLine, ...rest}: {value: string; invalid?: boolean; oneLine?: boolean; /** Several lines or cells are pasted: true when they have been taken as a list. */ onLines?: (text: string, whole: boolean) => boolean; onEnter?: (el: HTMLElement) => void; onChange: (v: string) => void; className?: string; placeholder?: string; 'aria-label'?: string; maxLength?: number; autoFocus?: boolean}) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => { if (!GROWS && ref.current) fitFields([ref.current]); }, [value]);
-  return <textarea {...rest} {...PLAIN} aria-invalid={invalid} ref={ref} rows={1} className={`growing ${className}`} value={value} onChange={(e) => onChange(oneLine ? e.target.value.replace(/\s*\n\s*/g, ' ') : e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (oneLine || (onEnter && !e.shiftKey))) { e.preventDefault(); if (!e.nativeEvent.isComposing) onEnter?.(e.currentTarget); } }} />;
+  return <textarea {...rest} {...PLAIN} aria-invalid={invalid} ref={ref} rows={1} className={`growing ${className}`} value={value} onPaste={(e) => { const text = e.clipboardData.getData('text/plain'), el = e.currentTarget; if (onLines && /[\n\t]/.test(text.trim()) && onLines(text, el.selectionStart === 0 && el.selectionEnd === el.value.length)) e.preventDefault(); }} onChange={(e) => onChange(oneLine ? e.target.value.replace(/\s*\n\s*/g, ' ') : e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (oneLine || (onEnter && !e.shiftKey))) { e.preventDefault(); if (!e.nativeEvent.isComposing) onEnter?.(e.currentTarget); } }} />;
 }
 /** A list of cards longer than this has a search of its own. */
 export const SEARCH_FROM = 20;
-export function Search({value, onChange, label, end}: {value: string; onChange: (v: string) => void; label?: string; end?: ReactNode}) {
+/** `near`: nothing has these words, so the lists show what is close to them (`meant`). */
+export function Search({value, onChange, label, end, near}: {value: string; onChange: (v: string) => void; label?: string; end?: ReactNode; near?: boolean}) {
   const {t} = useI18n();
-  return <TextInput className="search" size="xl" value={value} onUpdate={onChange} placeholder={t('Search', 'Поиск')} controlProps={{'aria-label': label ?? t('Search decks', 'Поиск колод')}} hasClear
-    startContent={<span className="search-icon"><Icon data={Magnifier} size={18} /></span>} endContent={end} />;
+  return <><TextInput className="search" size="xl" value={value} onUpdate={onChange} placeholder={t('Search', 'Поиск')} controlProps={{'aria-label': label ?? t('Search decks', 'Поиск колод')}} hasClear
+    startContent={<span className="search-icon"><Icon data={Magnifier} size={18} /></span>} endContent={end} />
+    {near && <p className="near-note" role="status">{t('No exact match. Similar:', 'Точного совпадения нет. Похожее:')}</p>}</>;
 }
+/** What the lists of decks are searched by. */
+export const deckNames = (...lists: {name: string; otherName?: string; author?: string}[][]) => lists.flat().flatMap((x) => [x.name, x.otherName, x.author]);
 export function Segments<T extends string | number>({label, value, options, onChange, note, custom}: {
   label: string; value: T; options: [T, string][]; onChange: (v: T) => void; note?: string; custom?: {min: number; max: number};
 }) {
@@ -416,24 +425,38 @@ export function Stage({className = '', children, minZoom = 0}: {className?: stri
   useEffect(() => { const s = document.documentElement.style; s.setProperty('--board', String(Math.max(z, .75))); return () => { s.removeProperty('--board'); }; }, [z]);
   return <PhotoScale value={z}><div className="board-box" ref={box}><div className={`board ${className}`} style={{zoom: z, width: v.w / z, height: v.h / z}}>{typeof children === 'function' ? children(v.w / z, v.h / z) : children}</div></div></PhotoScale>;
 }
+/** The other photos of a card, small, above the one that is shown. */
+const Shots = ({images, shot, onShot}: {images: string[]; shot: number; onShot: (i: number) => void}) => images.length > 1 && <span className="shots" role="group" aria-label={tr('Photos', 'Фото')}>{images.map((src, i) =>
+  <button type="button" key={src} aria-pressed={i === shot} aria-label={tr(`Photo ${i + 1} of ${images.length}`, `Фото ${i + 1} из ${images.length}`)} onClick={() => onShot(i)}><Pic src={src} /></button>)}</span>;
+/** The photo of a card with the way to its other photos. */
+export function CardPhotos({c, alt}: {c: Pick<Card, 'images'>; alt?: string}) {
+  const [shot, setShot] = useState(0);
+  return <span className={`card-photos ${c.images.length > 1 ? 'several' : ''}`}><Shots images={c.images} shot={shot} onShot={setShot} /><ZoomPic src={c.images[shot] ?? c.images[0]} alt={alt} /></span>;
+}
+/** How many photos a card has besides the one on its tile. */
+export const MoreShots = ({n}: {n: number}) => n > 1 && <small className="more-shots" title={tr(`${n} photos`, `Фото: ${n}`)}>+{n - 1}</small>;
 /** A card on a phone: a tap turns it over. */
-export function Flip({on, onTurn, card, shot = 0}: {on: boolean; onTurn: () => void; card: Card; shot?: number}) {
+export function Flip({on, onTurn, card: given, back}: {on: boolean; onTurn: () => void; card: Card; /** The answer first. */ back?: boolean}) {
+  const card = back ? otherWay(given) : given;
   const {t} = useI18n();
+  const [shot, setShot] = useState(0);
   const label = t('Turn the card', 'Перевернуть карточку');
   // A single photo stays in place. Only text cards have two different faces.
-  if (card.images.length) return <div className="flip study-photo">
+  if (card.images.length && back && !on && card.name.trim()) return <button type="button" className="flip" aria-label={label} onClick={onTurn}><span className="flip-in"><span className="face-a"><b lang={langOf(card.name)} className={`word ${sizeClass(card.name)}`} style={wordSize(card.name)}>{soft(card.name)}</b></span></span></button>;
+  if (card.images.length) return <div className={`flip study-photo ${card.images.length > 1 ? 'several' : ''}`}>
     <button className="face-a" type="button" aria-label={label} aria-pressed={on} onClick={onTurn}>
       <span className="flip-pic"><Pic src={card.images[shot] ?? card.images[0]} /></span>
       <span lang={langOf(card.name + card.description)} className={`photo-caption ${rows(card.name, 24) + rows(card.description, 40) > 4 ? 'tall' : ''} ${leftward(card.description)}`} style={{visibility: on ? 'visible' : 'hidden'}}>
-        <b className={card.name.length > 40 ? 'long' : ''}>{soft(card.name)}</b>{card.description && <span className="descr">{card.description}</span>}
+        <b className={card.name.length > 40 ? 'long' : ''}>{soft(card.name)}</b>{card.description && <span className="descr">{rich(card.description, true)}</span>}
       </span>
     </button>
+    <Shots images={card.images} shot={shot} onShot={setShot} />
     <ZoomButton src={card.images[shot] ?? card.images[0]} />
   </div>;
   return <button type="button" className={`flip ${on ? 'on' : ''}`} aria-label={label} onClick={onTurn}>
-    <span className="flip-in"><span className="face-a" aria-hidden={on}><b lang={langOf(card.name)} className={`word ${sizeClass(card.name)}`} style={wordSize(card.name)}>{soft(card.name)}</b></span>
-      <span className="face-a back" aria-hidden={!on}><span lang={langOf(card.name)} className={`word-small ${leftward(card.description)}`}>{soft(card.name)}</span>
-        <b lang={langOf(card.description)} className={`${card.description.length > 120 ? 'long' : 'word'} ${sizeClass(card.description)}`}>{soft(card.description)}</b>
+    <span className="flip-in"><span className="face-a" aria-hidden={on}><b lang={langOf(card.name)} className={`word ${sizeClass(card.name)} ${back ? 'pre' : ''}`} style={wordSize(card.name)}>{soft(card.name)}</b></span>
+      <span className={`face-a back ${back && card.name.length > 60 ? 'answer-first' : ''}`} aria-hidden={!on}><span lang={langOf(card.name)} className={`word-small ${leftward(back ? card.name : card.description)} ${back ? 'pre' : ''}`}>{soft(card.name)}</span>
+        <b lang={langOf(card.description)} className={`${card.description.length > 120 ? 'long' : 'word'} ${sizeClass(card.description)}`}>{rich(card.description, true)}</b>
       </span>
     </span>
   </button>;
@@ -449,11 +472,27 @@ export function useSwipe(turn: (by: 1 | -1) => void) {
     },
   };
 }
+/** Two-way learning: the word comes first and its photo is the answer; a card without a photo changes its sides. Kept in this browser, the same for Study and for looking through a deck. */
+export function useSides(): [boolean, (v: boolean) => void] {
+  const [back, setBack] = useState(() => store.get<boolean>('sides', false));
+  return [back, (v) => { store.set('sides', v); setBack(v); }];
+}
+export const SidesButton = ({on, onChange}: {on: boolean; onChange: (v: boolean) => void}) => {
+  const label = tr('Swap the sides of cards', 'Поменять стороны карточек');
+  return <button type="button" className={`icon-btn sides ${on ? 'on' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={() => onChange(!on)}><Icon data={Sides} size={22} /></button>;
+};
+const otherWay = (c: Card): Card => (c.images[0] ? (c.name.trim() ? c : {...c, name: c.description, description: ''}) : c.description.trim() ? {...c, name: c.description, description: c.name} : c);
 /** The same card on a computer: the picture or the word on the left, the answer on the right. */
-export const CardLeft = ({c, shot = 0}: {c: Card; shot?: number}) => (c.images[0] ? <div className="half"><ZoomPic src={c.images[shot] ?? c.images[0]} /></div> : <div lang={langOf(c.name)} className={`half word ${sizeClass(c.name)}`} style={wordSize(c.name)}><span>{soft(c.name)}</span></div>);
-export const CardRight = ({c}: {c: Card}) => <div lang={langOf(c.name + c.description)} className={`half right ${c.description.length > 400 ? 'long' : ''}`}>{c.images[0] ? <div className={leftward(c.description)}><h1 className={c.name.length > 40 ? 'long' : ''} style={wordSize(c.name)}>{soft(c.name)}</h1>{c.description && <p>{soft(c.description)}</p>}</div> : <div className={`${c.description.length > 120 ? '' : 'word'} ${sizeClass(c.description)}`}>{soft(c.description)}</div>}</div>;
+export const CardLeft = ({c: x, back}: {c: Card; back?: boolean}) => { const c = back ? otherWay(x) : x; return c.images[0] && !back ? <div className="half"><CardPhotos key={c.id} c={c} /></div> : <div lang={langOf(c.name)} className={`half word ${sizeClass(c.name)} ${back ? 'pre' : ''}`} style={wordSize(c.name)}><span>{soft(c.name)}</span></div>; };
+export const CardRight = ({c: x, back}: {c: Card; back?: boolean}) => { const c = back ? otherWay(x) : x; return back && c.images[0] ? <div className="half photo-answer"><CardPhotos key={c.id} c={c} />{c.description && <p lang={langOf(c.description)} className={leftward(c.description)}>{rich(c.description)}</p>}</div> : <div lang={langOf(c.name + c.description)} className={`half right ${c.description.length > 400 ? 'long' : ''}`}>{c.images[0] ? <div className={leftward(c.description)}><h1 className={c.name.length > 40 ? 'long' : ''} style={wordSize(c.name)}>{soft(c.name)}</h1>{c.description && <p>{rich(c.description)}</p>}</div> : <div className={`${c.description.length > 120 ? '' : 'word'} ${sizeClass(c.description)}`}>{rich(c.description)}</div>}</div>; };
 /** Words are not divided: one that does not fit goes to the next line as a whole. A long name such as 5-(гидроксиметил)оксолан-2-ол may go on after a bracket, a comma or a hyphen. Copied text stays as it was. */
-export const soft = (text?: string): ReactNode => (!text || !/\S{14}/.test(text) || /https?:/.test(text) ? text : <Whole text={text} />);
+export const soft = (raw?: string): ReactNode => { const text = raw && together(raw); return !text || !/\S{14}/.test(text) ? text : /https?:/.test(text) ? text.replace(ADDRESS, readable) : <Whole text={text} />; };
+/** «10 %», «25 °C» and «200 г» stay in one line. */
+const together = (text: string) => (/\d /.test(text) ? text.replace(UNIT, '$1\u00a0') : text);
+const UNIT = /(\d) (?=(?:[%‰°℃]|(?:[мкМ]?(?:моль|г|л|м|Дж|Па|В|А|Вт|Гц)|[мck]?(?:mol|g|L|m|J|Pa|V|W|Hz)|kg|kJ|kPa|ml|mL|см|мм|км|нм|nm|атм|эВ|eV|К|K|M|н|с|мин|ч|s|min|h)(?![\p{L}\d]))[²³]?)/gu;
+const ADDRESS = /https?:\/\/[^\s<>«»"]+/g;
+/** «%D0%92%D0%BE%D0%B4%D0%B0» of a copied address is «Вода». */
+const readable = (url: string) => { try { const x = decodeURI(url); return /[\s\p{C}<>"]/u.test(x) ? url : x; } catch { return url; } };
 /** Pixels. */
 const SMALLEST = 11, onceMore = new Set<() => void>(), again = () => onceMore.forEach((f) => f());
 addEventListener('resize', again);
@@ -464,7 +503,7 @@ function Whole({text}: {text: string}) {
   useLayoutEffect(() => {
     const el = box.current!, words = [...el.children] as HTMLElement[];
     const fit = () => {
-      if (el.style.fontSize) el.style.fontSize = '';
+      if (el.style.fontSize) el.removeAttribute('style');
       // In a row that ends with an ellipsis words are cut anyway.
       const style = getComputedStyle(el);
       if (style.whiteSpace === 'nowrap') return el.classList.add('cut');
@@ -473,8 +512,12 @@ function Whole({text}: {text: string}) {
       el.classList.add('measure');
       const k = Math.min(...wide.map((w, i) => room[i] / w.scrollWidth));
       el.classList.remove('measure');
-      const size = Math.floor(k * 100 - 1) / 100;
-      if (size > .5 && size * parseFloat(style.fontSize) >= SMALLEST) el.style.fontSize = `${size}em`;
+      const size = Math.floor(k * 100 - 1) / 100, line = parseFloat(style.lineHeight) / parseFloat(style.fontSize);
+      if (size <= .5 || size * parseFloat(style.fontSize) < SMALLEST) return;
+      el.style.fontSize = `${size}em`;
+      // The lines come closer together with the letters. A text cut after some lines has to stay a part of them.
+      const cut = getComputedStyle(el.parentElement!).webkitLineClamp;
+      if (line && (!cut || cut === 'none')) Object.assign(el.style, {display: 'inline-block', verticalAlign: 'top', lineHeight: String(+line.toFixed(3))});
     };
     fit(); onceMore.add(fit);
     let live = true;
@@ -485,14 +528,25 @@ function Whole({text}: {text: string}) {
   return <bdi ref={box} className="whole" lang={langOf(text)}>{parts.map((x, i) => (x === '\u200b' ? <wbr key={i} /> : x.length < 14 ? x : <bdi key={i}>{x}</bdi>))}</bdi>;
 }
 /** Addresses in an explanation open in a new tab. Only the start of a long one is written. */
-export const links = (text: string): ReactNode => text.split(/(https?:\/\/[^\s<>«»"]+)/).map((x, i) => {
-  if (!(i % 2)) return x;
+const URLS = /(https?:\/\/[^\s<>«»"]+)/;
+/** The address without the end of the sentence, and how it is shown. A bracket opened in it is a part of it. */
+const address = (x: string) => {
   let to = x;
-  // The end of a sentence is not a part of the address; a bracket opened in it is.
   while (/[.,;:!?)\]]$/.test(to) && !(to.endsWith(')') && to.split('(').length >= to.split(')').length)) to = to.slice(0, -1);
-  const short = to.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
-  return <Fragment key={i}><a className="url" href={to} target="_blank" rel="noreferrer" title={to} onClick={(e) => e.stopPropagation()}>{short.length > 34 ? `${short.slice(0, 32)}…` : short}</a>{x.slice(to.length)}</Fragment>;
+  const short = readable(to).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+  return {to, short: short.length > 34 ? `${short.slice(0, 32)}…` : short};
+};
+/** `inside`: the text stands in a button, where a real link is not allowed. */
+export const links = (text: string, inside = false): ReactNode => text.split(URLS).map((x, i) => {
+  if (!(i % 2)) return x;
+  const {to, short} = address(x);
+  return <Fragment key={i}>{inside ? <span className="url" title={to} onClick={(e) => { e.stopPropagation(); open(to, '_blank', 'noreferrer'); }}>{short}</span>
+    : <a className="url" href={to} target="_blank" rel="noreferrer" title={to} onClick={(e) => e.stopPropagation()}>{short}</a>}{x.slice(to.length)}</Fragment>;
 });
+/** A description: long words are divided, addresses are links. */
+export const rich = (text: string, inside = false): ReactNode => (URLS.test(text) ? links(text, inside) : soft(text));
+/** In a list, where the whole row is a link: addresses are only made short. */
+export const plainUrls = (text: string) => (URLS.test(text) ? text.split(URLS).map((x, i) => (i % 2 ? address(x).short + x.slice(address(x).to.length) : x)).join('') : text);
 /** The language of a text, not of the site: long words are divided by its rules. */
 export const langOf = (text: string) => (/[а-яё]/i.test(text) ? 'ru' : 'en');
 /** The longer the text, the smaller the type: the first step it fits into, else the last one. */
@@ -503,7 +557,7 @@ const rows = (text: string, n: number) => text.split('\n').reduce((sum, row) => 
 const leftward = (text: string) => text.length > 120 || /^\s*(\d+[.)]|[-–—•*])\s/m.test(text) ? 'leftward' : '';
 const sizeClass = (text: string) => `${byLength(text.length, [[20, 'z1'], [60, 'z2'], [200, 'z3'], [450, 'z4'], [Infinity, 'z5']])} ${leftward(text)}`;
 /** The width of the longest word, in heights of the type: in a narrow half a name gets smaller, so that its words stay whole. */
-const wordSize = (text: string) => {
+export const wordSize = (text: string) => {
   const wide = text.split(/[\s\-–(),[\]]+/).map((w) => (/[а-яё]/i.test(w) ? w.length * .66 : w.length * .57));
   return {'--word': Math.max(3, ...wide)} as CSSProperties;
 };
@@ -530,22 +584,23 @@ const part = (f: FolderBrief, value: string[]) => f.decks.filter((id) => value.i
 /** The folder whose decks are exactly the chosen ones. */
 export const wholeFolder = (folders: FolderBrief[], value: string[]) => folders.find((f) => f.decks.length > 0 && f.decks.length === value.length && part(f, value) === f.decks.length);
 function useChoice(groups: Group[], value: string[], onChange: (v: string[]) => void) {
-  const [q, setQ] = useState('');
+  const [typed, setQ] = useState('');
   const [inside, setInside] = useState('');
+  const q = meant(typed, () => deckNames(...groups.flatMap((g) => [g.folders, g.decks])));
   const idle = !q.trim();
   const all = groups.flatMap((g) => g.decks);
   const open = idle ? groups.flatMap((g) => g.folders).find((f) => f.id === inside) : undefined;
   const shown = open ? [{title: undefined, folders: [], decks: open.decks.flatMap((id) => all.find((d) => d.id === id) ?? [])}]
     : groups.map((g) => ({title: g.title, folders: g.folders.filter((f) => f.decks.length > 0 && matches(f.name, q, f.otherName)), decks: (idle ? loose(g) : g.decks).filter((d) => matches(d.name, q, d.otherName))})).filter((g) => g.folders.length + g.decks.length > 0);
   const flip = (ids: string[]) => onChange(ids.every((id) => value.includes(id)) ? value.filter((id) => !ids.includes(id)) : [...new Set([...value, ...ids])]);
-  return {q, setQ, idle, all, open, shown, flip, enter: setInside, back: () => setInside('')};
+  return {typed, near: q !== typed, setQ, idle, all, open, shown, flip, enter: setInside, back: () => setInside('')};
 }
 export const FolderBack = ({name, onClick}: {name: string; onClick: () => void}) => <button type="button" className="folder-back" onClick={onClick}><Icon data={ChevronLeft} size={20} />{name}</button>;
 /** Decks as tiles, several can be chosen: Play on a computer and Host a game. */
 export function DeckTiles({groups, value, onChange, size, top}: {groups: Group[]; value: string[]; onChange: (v: string[]) => void; size: number; top?: ReactNode}) {
   const c = useChoice(groups, value, onChange);
   const tick = <Icon className="tick" data={Check} size={22} />;
-  return <div className="decks-side">{top}<Search value={c.q} onChange={c.setQ} /><div className="decks-list">{c.shown.map((g, i) => <section key={g.title ?? i}><h2>{c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : g.title}</h2><div className="pick-tiles">
+  return <div className="decks-side">{top}<Search value={c.typed} onChange={c.setQ} near={c.near} /><div className="decks-list">{c.shown.map((g, i) => <section key={g.title ?? i}><h2>{c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : g.title}</h2><div className="pick-tiles">
     {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div key={f.id}><button type="button" aria-pressed={on} className={n ? 'some' : ''} onClick={() => c.flip(f.decks)}><FolderIcon icon={f.icon} size={size} /><span><b>{soft(f.name)}</b><small>{n && !on ? partOf(n, f.decks.length) : decksN(f.decks.length)}</small></span>{on && tick}</button><IconButton label={tr('Open ', 'Открыть ') + f.name} icon={ChevronRight} size={20} onClick={() => c.enter(f.id)} /></div>; })}
     {g.decks.map((d) => { const on = value.includes(d.id); return <div key={d.id}><button type="button" aria-pressed={on} onClick={() => c.flip([d.id])}><DeckIcon icon={d.icon} size={size} /><span><b>{soft(d.name)}</b><small>{cards(d.total)}</small></span>{on && tick}</button></div>; })}</div></section>)}
     {!c.shown.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</div></div>;
@@ -571,12 +626,12 @@ export function Names({list, total}: {list: string[]; total: number}) {
 export function Pick({label, groups, value, onChange, note, folderNote = (f) => decksN(f.decks.length), all = false}: {label: string; groups: Group[]; value: string[]; onChange: (v: string[]) => void; note?: (d: DeckBrief) => string; folderNote?: (f: FolderBrief) => string; all?: boolean}) {
   const c = useChoice(groups, value, onChange);
   const full = c.all.length > 0 && c.all.every((d) => value.includes(d.id));
-  return <div className="pick"><Search value={c.q} onChange={c.setQ} label={label} />
-    {c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : all && c.idle && <label className="pick-row all"><span>{tr('All decks', 'Все колоды')}</span><Checkbox size="l" checked={full} onUpdate={() => onChange(full ? [] : c.all.map((d) => d.id))} /></label>}
+  return <div className="pick"><Search value={c.typed} onChange={c.setQ} label={label} near={c.near} />
+    {c.open ? <FolderBack name={c.open.name} onClick={c.back} /> : all && c.idle && <label className="pick-row all"><span>{tr('All decks', 'Все колоды')}</span><Checkbox size="l" controlProps={{'aria-label': tr('All decks', 'Все колоды')}} checked={full} onUpdate={() => onChange(full ? [] : c.all.map((d) => d.id))} /></label>}
     {c.shown.map((g, i) => <div className="rows" key={g.title ?? i}>{g.title && <h3>{g.title}</h3>}
       {g.folders.map((f) => { const n = part(f, value), on = n === f.decks.length; return <div className="pick-row" key={f.id}><button type="button" className="grow open" aria-label={tr('Open ', 'Открыть ') + f.name} onClick={() => c.enter(f.id)}><FolderIcon icon={f.icon} /><span className="grow"><b>{soft(f.name)}</b><small>{n && !on ? partOf(n, f.decks.length) : folderNote(f)}</small></span><Icon data={ChevronRight} size={18} /></button>
-        <Checkbox size="l" checked={on} indeterminate={n > 0 && !on} onUpdate={() => c.flip(f.decks)} controlProps={{'aria-label': `${f.name}, whole folder`}} /></div>; })}
-      {g.decks.map((d) => <label className="pick-row" key={d.id}><DeckIcon icon={d.icon} /><span className="grow"><b>{soft(d.name)}</b>{note && <small>{note(d)}</small>}</span><Checkbox size="l" checked={value.includes(d.id)} onUpdate={() => c.flip([d.id])} /></label>)}</div>)}
+        <Checkbox size="l" checked={on} indeterminate={n > 0 && !on} onUpdate={() => c.flip(f.decks)} controlProps={{'aria-label': tr(`${f.name}, the whole folder`, `${f.name}, вся папка`)}} /></div>; })}
+      {g.decks.map((d) => <label className="pick-row" key={d.id}><DeckIcon icon={d.icon} /><span className="grow"><b>{soft(d.name)}</b>{note && <small>{note(d)}</small>}</span><Checkbox size="l" controlProps={{'aria-label': d.name}} checked={value.includes(d.id)} onUpdate={() => c.flip([d.id])} /></label>)}</div>)}
     {!c.shown.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</div>;
 }
 
@@ -636,7 +691,12 @@ export function useProgress<T>(path: string, key: string) {
 /** Everything in Library: what is saved is both in My decks and in Explore. */
 export function useLibrary() {
   const {lang} = useI18n();
-  return useProgress<AllDecks>('/api/decks', lang);
+  return useRestored(useProgress<AllDecks>('/api/decks', lang));
+}
+/** A deleted thing has come back by Undo: the open list asks for itself again. */
+export function useRestored<T extends {again: () => void}>(l: T) {
+  useEffect(() => { addEventListener('groups-changed', l.again); return () => removeEventListener('groups-changed', l.again); });
+  return l;
 }
 /** The same for choosing decks: a saved one is there once. */
 export function useDecks() {

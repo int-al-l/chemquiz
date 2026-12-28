@@ -6,6 +6,8 @@ export type Role = 'owner' | 'editor' | 'member';
 export type Kind = 'group' | 'class';
 export interface Group {id: string; code: string; name: string; kind: Kind; join_role: 'editor' | 'member'}
 export interface Place {id: string; name: string; kind: Kind; role: Role}
+/** For lists: the first group, and how many more have it. */
+export const placeName = (all: Place[]) => all[0]?.name.replace(/(\d) /g, '$1\u00a0').concat(all.length > 1 ? `\u00a0+${all.length - 1}` : '');
 
 const inGroup = (group: string) => `EXISTS (SELECT 1 FROM group_members m WHERE m.group_id = ${group} AND m.user_id = @u)`;
 /** A deck shown to a group by its author is not shown to everybody together with a folder of that group. */

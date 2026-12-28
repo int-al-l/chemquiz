@@ -23,7 +23,7 @@
 .archive-list > button > img { width: 42px; height: 46px; object-fit: scale-down; }
 .archive-list small { display: block; font-size: 13px; }
 .archive-list .grow small { margin-top: 3px; }
-.archive-list > button > small:first-child { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.archive-list > button > small:first-child { min-width: calc(var(--n, 2) * 1ch); text-align: right; font-variant-numeric: tabular-nums; }
 .archive-list .grow > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .archive-list .rank { min-width: 42px; padding: 7px; background: #f2f2f2; border-radius: 9px; text-align: center; }
 .archive-list .first { color: #7a4300; background: #ffe9c6; }
@@ -68,3 +68,6 @@
 }
 .response-names button:hover { background: rgba(0,0,0,.06); }
 @media (min-width: 640px) { .archive .col { --w: 760px; } .archive .col > main { width: 100%; max-width: none; } }
+.archive-list > button > small.of { text-align: right; font-variant-numeric: tabular-nums; } .archive-sort { display: flex; justify-content: flex-end; margin: -6px 0; }
+.archive-sort { align-items: center; } .archive-sort .next { margin-right: auto; display: flex; gap: 24px; } .archive-sort .link { font-size: 16px; }
+.hosted .two > * { --g-button-padding: 8px; padding-inline: 8px; }

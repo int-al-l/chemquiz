@@ -107,6 +107,30 @@ describe('library', () => {
     expect((await call(b, 'DELETE', `/api/tests/${id}`)).code).toBe(403);
     expect((await call('', 'POST', '/api/tests', {name: 'x', questions: []})).code).toBe(401);
   });
+  it('a deleted quiz comes back with its results, folder and class', async () => {
+    const a = await signIn('Anna'), b = await signIn('Boris'), id = await make(a, [q(1), q(2)]), g = (await call(a, 'POST', '/api/groups', {name: '9A', kind: 'class'})).id;
+    await call(a, 'POST', `/api/groups/${g}/add`, {kind: 'quiz', item: id, give: false}); await call(a, 'PUT', `/api/tests/${id}/link`, {linked: true}); await call(a, 'PUT', `/api/tests/${id}/folder`, {name: 'Acids'});
+    const p = await call(b, 'POST', `/api/tests/${id}/play`, {}); for (const i of [0, 1]) await call(b, 'POST', `/api/test-plays/${p.id}`, {i, choice: rightOf(p.questions[i])});
+    const before = [(await call(a, 'GET', '/api/tests')).mine, (await call(b, 'GET', `/api/tests/${id}`)).best, (await call(a, 'GET', `/api/groups/${g}`)).quizzes];
+    expect((await call(a, 'DELETE', `/api/tests/${id}`)).code).toBe(200); expect((await call(a, 'GET', '/api/tests')).mine).toEqual([]); expect((await call(a, 'GET', `/api/tests/${id}`)).code).toBe(404);
+    expect((await call(b, 'POST', `/api/tests/${id}/restore`, {})).code).toBe(404); expect((await call('', 'POST', `/api/tests/${id}/restore`, {})).code).toBe(401);
+    expect((await call(a, 'POST', `/api/tests/${id}/restore`, {})).code).toBe(200);
+    expect([(await call(a, 'GET', '/api/tests')).mine, (await call(b, 'GET', `/api/tests/${id}`)).best, (await call(a, 'GET', `/api/groups/${g}`)).quizzes]).toEqual(before); expect(before[1]).toEqual({right: 2, total: 2});
+    expect((await call(a, 'POST', `/api/tests/${id}/restore`, {})).code).toBe(404);
+  });
+  it('a quiz may be opened by its link and stay out of Explore', async () => {
+    const a = await signIn('Anna'), b = await signIn('Boris'), id = await make(a, [q(1), q(2)]), link = (who: string, linked: boolean, x = id) => call(who, 'PUT', `/api/tests/${x}/link`, {linked});
+    expect((await call(a, 'GET', `/api/tests/${id}`)).linked).toBe(false); expect((await call(b, 'GET', `/api/tests/${id}`)).code).toBe(404); expect((await link(b, true)).code).toBe(404);
+    expect((await link(a, true)).code).toBe(200); expect((await call(a, 'GET', `/api/tests/${id}`)).linked).toBe(true);
+    for (const who of [b, '']) {
+      const page = await call(who, 'GET', `/api/tests/${id}`); expect(page).toMatchObject({code: 200, linked: false, public: false, total: 2}); expect(page.body).not.toMatch(/SECRET|yes/);
+      expect((await call(who, 'POST', `/api/tests/${id}/play`, {})).code).toBe(201);
+      expect((await call(who, 'GET', '/api/tests')).explore.some((x: {id: string}) => x.id === id)).toBe(false); expect((await call(who, 'GET', '/api/find?q=Question')).quizzes.some((x: {id: string}) => x.id === id)).toBe(false);
+    }
+    const copy = (await call(b, 'PUT', `/api/tests/${id}/saved`, {})).id; expect(copy).toBeTruthy();
+    expect((await link(a, false)).code).toBe(200); expect((await call('', 'GET', `/api/tests/${id}`)).code).toBe(404); expect((await call(b, 'GET', `/api/tests/${copy}`)).code).toBe(200);
+    const draft = await make(a, []); expect((await link(a, true, draft)).code).toBe(400);
+  });
   it('an unfinished question is skipped, and the quiz goes on without it', async () => {
     const a = await signIn('Anna'), b = await signIn('Boris'), bad = {...q(2), text: 'UNFINISHED', answers: q(2).answers.map((x) => ({...x, ok: false}))};
     const id = await make(a, [q(1)]); await publish(a, id);
@@ -207,6 +231,33 @@ describe('play', () => {
     for (const [i, x] of again.questions.entries()) expect((await call(a, 'POST', `/api/test-plays/${again.id}`, {i, choice: rightOf(x)})).correct).toEqual(rightOf(x));
     expect((await call(a, 'GET', '/api/me')).fresh).not.toContain('perfect');
   });
+  it('tells only those who write the quiz where each question is in the editor', async () => {
+    const a = await signIn('Anna'), b = await signIn('Boris'), id = await make(a, [q(1), {...q(2), answers: []}, q(3), q(4)]);
+    await publish(a, id);
+    const p = await call(a, 'POST', `/api/tests/${id}/play`, {});
+    expect(p).toMatchObject({test: id, places: [1, 3, 4]});
+    for (const i of [0, 1, 2]) await call(a, 'POST', `/api/test-plays/${p.id}`, {i, choice: i ? [] : rightOf(p.questions[0])});
+    expect((await call(a, 'POST', `/api/tests/${id}/play`, {missed: p.id})).places).toEqual([3, 4]);
+    for (const c of [b, '']) { const r = await call(c, 'POST', `/api/tests/${id}/play`, {}); expect(r.code).toBe(201); expect(r.places).toBeUndefined(); }
+  });
+  it('the host of a finished game finds each question in the editor, or its card', async () => {
+    const a = await signIn('Anna'), b = await signIn('Boris'), id = await make(a, [q(1), q(2), q(3)]), uid = (c: string) => call(c, 'GET', '/api/me').then((r) => r.user.id as number);
+    const {id: deck} = await call(a, 'POST', '/api/decks', {name: 'D', cards: [{name: 'Water', description: 'H2O', images: []}, {name: 'Salt', description: 'NaCl', images: []}]});
+    const report = async (c: string, source: string, questions: object[]) => {
+      const set = db.prepare('INSERT INTO game_sets (questions) VALUES (?)').run(JSON.stringify(questions)).lastInsertRowid;
+      const g = db.prepare("INSERT INTO games (user_id, hosted, players, place, at, title, source) VALUES (?, 1, 1, NULL, 1, 'G', ?)").run(await uid(c), source).lastInsertRowid;
+      db.prepare("INSERT INTO game_answers VALUES (?, ?, '[]', ?, 0)").run(g, set, questions.length);
+      return (await call(c, 'GET', `/api/profile/games/${g}?host=1`)).fix;
+    };
+    const asked = [1, 2, 3].map((n) => ({kind: 'test', prompt: {text: `Question ${n}`}, options: [], correct: [0]}));
+    await call(a, 'PUT', `/api/tests/${id}`, {name: 'T', questions: [q(3), q(1)]});
+    expect(await report(a, 'quiz:' + id, asked)).toEqual([`/q/${id}/edit?n=2`, null, `/q/${id}/edit?n=1`]);
+    const word = {kind: 'find', prompt: {text: 'Salt'}, correct: 1, options: [{text: 'H2O', card: {name: 'Water', description: 'H2O', images: []}}, {text: 'NaCl', card: {name: 'Salt', description: 'NaCl', images: []}}]};
+    expect(await report(a, 'decks:' + deck, [word])).toMatchObject([{deck, card: {name: 'Salt', description: 'NaCl'}}]);
+    await publish(a, id);
+    expect(await report(b, 'quiz:' + id, asked)).toBeUndefined();
+    expect(await report(b, 'decks:' + deck, [word])).toBeUndefined();
+  });
   it('gives Perfect quiz from ten questions without a mistake, and no experience', async () => {
     const a = await signIn('Anna'), b = await signIn('Boris');
     const play = async (cookie: string, id: string, {preview = false, miss = false} = {}) => {
@@ -258,6 +309,44 @@ describe('multiplayer', () => {
     expect(await player.until(m => m.phase === 'final')).toMatchObject({n: 2, me: {right: 2}});
     board.ws.terminate(); player.ws.terminate();
   }, 30000);
+  it('keeps the best result of every quiz a person has played: own, ready and saved ones', async () => {
+    const a = await signIn('Anna'), b = await signIn('Boris'), id = await make(a, [q(1), q(2)]); await publish(a, id);
+    const play = async (who: string, t: string, rights: number) => { const g = await call(who, 'POST', `/api/tests/${t}/play`, {}); let r = 0;
+      for (const [i, x] of g.questions.entries()) { const try0 = await call(who, 'POST', `/api/test-plays/${g.id}`, {i, choice: i < rights ? [x.options.findIndex((o: M) => o.text.includes('-yes-'))] : [x.options.findIndex((o: M) => !o.text.includes('-yes-'))]}); r += Number(JSON.stringify(try0.correct) === JSON.stringify(try0.choice)); } return r; };
+    const bestOf = async (who: string, t: string) => (await call(who, 'GET', `/api/tests/${t}`)).best, all = async (who: string) => { const l = await call(who, 'GET', '/api/tests'); return new Map([...l.mine, ...l.groups, ...l.explore].map((x: M) => [x.id, x.best])); };
+    expect(await bestOf(a, id)).toBeUndefined();
+    expect(await play(a, id, 1)).toBe(1); expect(await bestOf(a, id)).toEqual({right: 1, total: 2}); await play(a, id, 2); await play(a, id, 0); expect(await bestOf(a, id)).toEqual({right: 2, total: 2}); expect((await all(a)).get(id)).toEqual({right: 2, total: 2});
+    // Nobody else sees it; a guest has none.
+    expect(await bestOf(b, id)).toBeUndefined(); expect(await bestOf('', id)).toBeUndefined(); expect((await all(b)).get(id)).toBeUndefined();
+    // A ready quiz is not a row of the database.
+    const r = await play(b, 'tb-01', 0); expect(await bestOf(b, 'tb-01')).toEqual({right: r, total: books.find((x) => x.id === 'tb-01')!.questions.length}); expect((await all(b)).get('tb-01')).toBeTruthy();
+    // A saved copy shares the result with its quiz until the person changes it.
+    const copy = (await call(b, 'PUT', `/api/tests/${id}/saved`, {})).id; await play(b, copy, 1); expect(await bestOf(b, copy)).toEqual({right: 1, total: 2}); expect(await bestOf(b, id)).toEqual({right: 1, total: 2});
+    expect((await call(b, 'PUT', `/api/tests/${copy}`, {name: 'Mine', questions: [q(1), q(2), q(3)]})).code).toBe(200); expect(await bestOf(b, copy)).toBeUndefined(); await play(b, copy, 3); expect(await bestOf(b, copy)).toEqual({right: 3, total: 3});
+  });
+  it('a question may have its own time; questions and answers go in any order only when asked to', async () => {
+    const h = await signIn('Host'), many = Array.from({length: 24}, (_, k) => q(k + 1));
+    const id = await make(h, [{...q(1), time: 60}, {...q(2), time: 2}, q(3)]), long = await make(h, many);
+    // Without a time of its own the question is kept as before; too short a time becomes the shortest one.
+    expect((await call(h, 'GET', `/api/tests/${id}`)).questions.map((x: M) => x.time)).toEqual([60, 5, undefined]);
+    expect((await call(h, 'GET', `/api/tests/${id}`)).questions[2]).toEqual(q(3));
+    expect((await call(h, 'PUT', `/api/tests/${id}`, {name: 'T', questions: [{...q(1), time: 9000}]})).code).toBe(400);
+    expect((await call(h, 'POST', `/api/tests/${id}/play`, {})).questions.map((x: M) => x.time)).toEqual([60, 5, undefined]);
+    const order = async (mixed?: boolean) => (await call(h, 'POST', `/api/tests/${long}/play`, {...(mixed !== undefined && {mixed})})).questions.map((x: M) => x.prompt.text), all = many.map((x) => x.text);
+    expect(await order()).toEqual(all); const o = await order(true); expect(o).not.toEqual(all); expect([...o].sort()).toEqual([...all].sort());
+    const mine = await call(h, 'POST', '/api/live', {test: id, seconds: 20}), board = await line({t: 'host', pin: mine.pin, key: mine.key}), player = await line({t: 'join', pin: mine.pin, name: 'Anna'});
+    await board.until((m) => m.count === 1); board.say({t: 'start'});
+    for (const [i, s] of [60, 5, 20].entries()) {
+      const x = await player.until((m) => m.phase === 'question' && m.i === i); expect(x).toMatchObject({totalMs: s * 1000, seconds: s}); expect(x.leftMs).toBeLessThanOrEqual(s * 1000); expect(x.leftMs).toBeGreaterThan(s * 1000 - 3000);
+      player.say({t: 'answer', i, choice: [0]}); await board.until((m) => m.phase === 'result' && m.i === i); board.say({t: 'next', i});
+    }
+    board.ws.terminate(); player.ws.terminate();
+    const other = await call(h, 'POST', '/api/live', {test: long, mixed: true}), b2 = await line({t: 'host', pin: other.pin, key: other.key}), p2 = await line({t: 'join', pin: other.pin, name: 'Anna'});
+    await b2.until((m) => m.count === 1); b2.say({t: 'start'}); const seen: string[] = [];
+    for (let i = 0; i < 4; i++) { const x = await p2.until((m) => m.phase === 'question' && m.i === i); seen.push(x.q.prompt.text); p2.say({t: 'answer', i, choice: [0]}); await b2.until((m) => m.phase === 'result' && m.i === i); b2.say({t: 'next', i}); }
+    expect(seen).not.toEqual(['Question 1', 'Question 2', 'Question 3', 'Question 4']);
+    b2.ws.terminate(); p2.ws.terminate();
+  }, 60000);
   it('a whole quiz: complete answers, host standings and counts, nothing before the end of the round, reconnections', async () => {
     const h = await signIn('Host'), a = await signIn('Anna');
     const id = await make(h, [q(1, 2), q(2)]);

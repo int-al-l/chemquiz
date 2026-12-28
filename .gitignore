@@ -3,3 +3,5 @@ dist
 data/*.db*
 data/uploads
 .env
+client/public/help
+client/public/llms.txt

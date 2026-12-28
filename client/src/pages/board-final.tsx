@@ -7,6 +7,7 @@ import {FINAL} from '../../../shared/proposals.ts';
 import {Xmark} from '../icons.ts';
 import {tr} from '../i18n.tsx';
 import type {Live} from '../live.ts';
+import {useStamp} from '../stamp.ts';
 import {AVATARS, Main, Second, Stage, fmt} from '../ui.tsx';
 import {back, clamp, ease, gridOf, history, mix, outline, pointAt, rnd, rows, tubes, way} from './final-layout.ts';
 import type {History, Point, Rows, Tubes} from './final-layout.ts';
@@ -27,8 +28,8 @@ const GLOW = [20, 16, 12, 8];
 
 function Face({p, size, x = 0}: {p: Player; size: number; x?: number}) {
   // The same rule as in Avatar: only a second copy of an avatar in the room has a number.
-  const r = Math.max(7.75, size * .155), at = x + size * .52 - r, up = r - size * .52;
-  return <><image href={pictureOf(p)} x={x - size / 2} y={-size / 2} width={size} height={size} />
+  const r = Math.max(7.75, size * .155), at = x + size * .52 - r, up = r - size * .52, picture = useStamp(pictureOf(p));
+  return <><image href={picture} x={x - size / 2} y={-size / 2} width={size} height={size} />
     {p.avatarNumber && <g className="fin-face-number"><circle cx={at} cy={up} r={r} fill="#262626" stroke="#fff" strokeWidth="1.5" /><text x={at} y={up + .5} fontSize={r * 1.29} fontWeight="700" fill="#fff" textAnchor="middle">{p.avatarNumber}</text></g>}</>;
 }
 /** The width of the longest name, in heights of its letters. */

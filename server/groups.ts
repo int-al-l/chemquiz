@@ -21,9 +21,12 @@ const newId = () => randomBytes(8).toString('base64url');
 /** A person may look at this many codes a minute: enough for typing mistakes, too few for guessing. */
 const TRIES = 20;
 
-export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need, folders, brief, gone}: {
+type ForGroup = (group: string, id: string, u: User, ru: boolean) => string | null;
+export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need, folders, brief, gone, deckForGroup, quizForGroup}: {
   need: (req: FastifyRequest, reply: FastifyReply) => User | null; folders: ReturnType<typeof folderStore>;
   brief: (id: string, ru: boolean) => Brief; gone: (userId: number) => void;
+  /** Make a copy for the group of what the person has saved in Library; null if it is not there. */
+  deckForGroup: ForGroup; quizForGroup: ForGroup;
 }) {
   const row = db.prepare('SELECT * FROM groups WHERE id = ?');
   const people = db.prepare(`SELECT u.id, u.name, u.avatar, m.role FROM group_members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?
@@ -68,11 +71,11 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
   });
 
   // ---- joining
-  const tries = new Map<number, {n: number; until: number}>();
-  const byCode = (u: User, raw: string, reply: FastifyReply) => {
-    const now = Date.now(), t = tries.get(u.id);
+  const tries = new Map<number | string, {n: number; until: number}>();
+  const byCode = (who: number, raw: string, reply: FastifyReply) => {
+    const now = Date.now(), t = tries.get(who);
     if (tries.size > 5000) tries.clear();
-    if (!t || t.until < now) tries.set(u.id, {n: 1, until: now + 60_000});
+    if (!t || t.until < now) tries.set(who, {n: 1, until: now + 60_000});
     else if (++t.n > TRIES) { reply.code(429).send({error: 'Too many tries. Wait a minute'}); return null; }
     const g = db.prepare('SELECT * FROM groups WHERE code = ?').get(raw.trim().toUpperCase()) as Group | undefined;
     if (!g) reply.code(404).send({error: 'No group with this code'});
@@ -80,31 +83,54 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
   };
   app.get('/api/invites/:code', (req, reply) => {
     const u = need(req, reply); if (!u) return;
-    const g = byCode(u, params(req).code, reply); if (!g) return;
+    const g = byCode(u.id, params(req).code, reply); if (!g) return;
     const owner = (people.all(g.id) as Person[]).find((p) => p.role === 'owner');
     reply.send({id: g.id, name: g.name, kind: g.kind, owner: owner?.name ?? '', people: size(g), joined: !!groups.role(g.id, u.id)});
   });
+  // Before the sign-in: which class it is, and nothing about its people.
+  app.get('/api/invites/:code/name', (req, reply) => {
+    // A whole class opens the link from one address at once, so only wrong codes count here.
+    const now = Date.now(), old = tries.get(`ip ${req.ip}`), t = old && old.until > now ? old : {n: 0, until: now + 60_000};
+    if (t.n >= 5 * TRIES) return reply.code(429).send({error: 'Too many tries. Wait a minute'});
+    const g = db.prepare('SELECT name, kind FROM groups WHERE code = ?').get(params(req).code.trim().toUpperCase()) as Pick<Group, 'name' | 'kind'> | undefined;
+    if (g) return reply.send(g);
+    if (tries.size > 5000) tries.clear();
+    tries.set(`ip ${req.ip}`, {...t, n: t.n + 1}); return reply.code(404).send({error: 'No group with this code'});
+  });
   app.post('/api/invites/:code', (req, reply) => {
     const u = need(req, reply); if (!u) return;
-    const g = byCode(u, params(req).code, reply); if (!g) return;
+    const g = byCode(u.id, params(req).code, reply); if (!g) return;
     db.prepare('INSERT OR IGNORE INTO group_members VALUES (?,?,?,?)').run(g.id, u.id, g.kind === 'class' ? 'member' : g.join_role, Date.now());
     reply.send({id: g.id});
   });
+
+  /** How many students have begun each deck and played each quiz. In a very big class this takes long, so then the answer serves for a minute. */
+  const slow = new Map<string, {until: number; begun: Map<string, number>; played: Map<string, number>}>();
+  const counts = (g: string) => {
+    const start = Date.now(), old = slow.get(g); if (old && old.until > start) return old;
+    const count = (sql: string) => new Map((db.prepare(sql).all({g}) as {id: string; n: number}[]).map((r) => [r.id, r.n]));
+    const begun = count(`SELECT c.deck_id id, COUNT(DISTINCT p.user_id) n FROM cards c JOIN progress p ON p.card_id = c.id JOIN group_members m ON m.user_id = p.user_id AND m.group_id = @g AND m.role = 'member' WHERE c.deleted_at IS NULL AND c.deck_id IN (${DECKS}) GROUP BY c.deck_id`);
+    const played = count(`SELECT r.test_id id, COUNT(*) n FROM quiz_results r JOIN group_members m ON m.user_id = r.user_id AND m.group_id = @g AND m.role = 'member' WHERE r.test_id IN (${QUIZZES}) GROUP BY r.test_id`);
+    slow.delete(g); if (Date.now() - start > 150) { if (slow.size > 500) slow.clear(); slow.set(g, {until: Date.now() + 60_000, begun, played}); }
+    return {begun, played};
+  };
 
   // ---- the group itself
   app.get('/api/groups/:id', (req, reply) => {
     const a = inside(req, reply); if (!a) return;
     const {u, g, role} = a, edit = role !== 'member', ru = req.headers['x-lang'] === 'ru';
-    const authors = new Map((db.prepare(`SELECT d.id, w.name FROM group_shares s JOIN decks d ON d.id = s.item_id JOIN users w ON w.id = d.owner_id WHERE s.group_id = ? AND s.kind = 'deck'`).all(g.id) as {id: string; name: string}[]).map((r) => [r.id, r.name]));
+    const authors = new Map((db.prepare(`SELECT d.id, w.name FROM group_shares s JOIN decks d ON d.id = s.item_id JOIN users w ON w.id = d.owner_id WHERE s.group_id = ? AND s.kind = 'deck' AND d.owner_id != ?`).all(g.id, u.id) as {id: string; name: string}[]).map((r) => [r.id, r.name]));
     // What this person has done with the materials: the teacher sees the same in Progress.
     const mine = new Map((learned.all({u: u.id, g: g.id}) as Done[]).map((r) => [r.deck, r]));
     const best = db.prepare('SELECT correct AS "right", total FROM quiz_results WHERE user_id = ? AND test_id = ?');
+    // For a teacher: how many students have begun a deck and played a quiz.
+    const teaches = g.kind === 'class' && edit, {begun, played} = teaches ? counts(g.id) : {begun: new Map<string, number>(), played: new Map<string, number>()};
     const decks = (db.prepare(`SELECT id FROM (SELECT id, name FROM decks WHERE group_id = @g AND deleted = 0 UNION SELECT d.id, d.name FROM group_shares s JOIN decks d ON d.id = s.item_id
-      WHERE s.group_id = @g AND s.kind = 'deck' AND s.removed_at IS NULL AND d.deleted = 0) ORDER BY by_name(name), id`).all({g: g.id}) as {id: string}[]).map(({id}) => ({...brief(id, ru), by: authors.get(id), known: mine.get(id)?.n ?? 0, working: mine.get(id)?.working ?? 0}));
+      WHERE s.group_id = @g AND s.kind = 'deck' AND s.removed_at IS NULL AND d.deleted = 0) ORDER BY by_name(name), id`).all({g: g.id}) as {id: string}[]).map(({id}) => ({...brief(id, ru), by: authors.get(id), ...(teaches && {students: begun.get(id) ?? 0}), known: mine.get(id)?.n ?? 0, working: mine.get(id)?.working ?? 0}));
     const list = (db.prepare('SELECT * FROM folders WHERE group_id = ? AND deleted = 0 ORDER BY by_name(name), id').all(g.id) as Parameters<typeof folders.decks>[0][]).map((f) => ({id: f.id, name: f.name, icon: f.icon, decks: folders.decks(f, u)}));
     const quizzes = (db.prepare(`SELECT t.id, t.name, t.total, t.good, t.ready, t.group_id, t.owner_id, w.name who FROM tests t LEFT JOIN users w ON w.id = t.owner_id WHERE t.deleted = 0 AND (t.group_id = @g
       OR t.id IN (SELECT item_id FROM group_shares WHERE group_id = @g AND kind = 'quiz' AND removed_at IS NULL)) ORDER BY by_name(t.name), t.id`).all({g: g.id}) as {id: string; name: string; total: number; good: number; ready: number; group_id: string | null; owner_id: number | null; who: string | null}[])
-      .map((t) => ({id: t.id, name: t.name, total: (t.group_id ? edit : t.owner_id === u.id) ? t.total : t.good, ready: !!t.ready, by: t.group_id ? undefined : t.who, ...(g.kind === 'class' && role === 'member' && {best: best.get(u.id, t.id) as {right: number; total: number} | undefined})}));
+      .map((t) => ({id: t.id, name: t.name, total: (t.group_id ? edit : t.owner_id === u.id) ? t.total : t.good, ready: !!t.ready, by: t.group_id || t.owner_id === u.id ? undefined : t.who, ...(teaches && {students: played.get(t.id) ?? 0}), ...(g.kind === 'class' && role === 'member' && {best: best.get(u.id, t.id) as {right: number; total: number} | undefined})}));
     reply.send({id: g.id, name: g.name, kind: g.kind, role, people: size(g), ...(edit && {invite: g.code, joinRole: g.join_role}), folders: list, decks, quizzes,
       members: (people.all(g.id) as Person[]).map((p) => ({...p, you: p.id === u.id}))});
   });
@@ -199,35 +225,59 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
     })();
     reply.code(201).send({id});
   });
-  /** An own deck or quiz comes to the group: shown (its author goes on editing it) or given for good. Ids stay, and so does everybody's progress. */
-  app.post('/api/groups/:id/add', body({kind: {enum: ['deck', 'quiz']}, item: str, give: {type: 'boolean'}, folder: str}, ['kind', 'item', 'give']), (req, reply) => {
-    const a = inside(req, reply, 'editor'); if (!a) return;
-    const {u, g, role} = a, b = req.body as {kind: 'deck' | 'quiz'; item: string; give: boolean; folder?: string}, now = Date.now();
-    const x = db.prepare(`SELECT * FROM ${TABLE[b.kind]} WHERE id = ? AND owner_id = ? AND deleted = 0 ${b.kind === 'quiz' ? 'AND source_id IS NULL' : ''}`).get(b.item, u.id) as {id: string; name: string; public: number; updated_at: number; questions?: string} | undefined;
-    if (!x) return reply.code(404).send({error: b.kind === 'deck' ? 'Deck not found' : 'Quiz not found'});
-    if (!folderHere(g, b.folder, reply)) return;
-    if (b.kind === 'quiz' && b.give && !x.name.trim()) return reply.code(400).send({error: 'Enter a name'});
-    db.transaction(() => {
-      const share = db.prepare('SELECT 1 FROM group_shares WHERE group_id = ? AND kind = ? AND item_id = ? AND removed_at IS NULL').get(g.id, b.kind, x.id);
-      if (!b.give) db.prepare('INSERT INTO group_shares (group_id, kind, item_id, at) VALUES (?,?,?,?) ON CONFLICT (group_id, kind, item_id) DO UPDATE SET at = excluded.at, removed_at = NULL, folder_id = NULL').run(g.id, b.kind, x.id, now);
-      else {
-        // Only the owner of a group shows its things in Explore.
-        db.prepare(`UPDATE ${TABLE[b.kind]} SET owner_id = NULL, group_id = ?, public = ?, edited_by = ? WHERE id = ?`).run(g.id, role === 'owner' ? x.public : 0, u.id, x.id);
-        // It is the group's deck now, not somebody's saved copy.
-        if (b.kind === 'deck') db.prepare('UPDATE decks SET source_id = NULL WHERE id = ?').run(x.id);
-        if (b.kind === 'deck') {
-          folders.takeOut(u.id, x.id); beginHistory(db, x.id, u, x.updated_at);
-          db.prepare('DELETE FROM folder_decks WHERE deck_id = ? AND folder_id IN (SELECT f.id FROM folders f JOIN group_shares s ON s.group_id = f.group_id WHERE s.kind = ? AND s.item_id = ? AND s.group_id != ?)').run(x.id, 'deck', x.id, g.id);
-        } else {
-          const questions = (JSON.parse(x.questions!) as TestQuestion[]).slice(0, MAX_TEST_QUESTIONS).map((q) => ({...q, v: 1, by: u.id}));
-          db.prepare('UPDATE tests SET questions = ?, good = ?, ready = ? WHERE id = ?').run(JSON.stringify(questions), finished(questions).length, isReady(x.name, questions) ? 1 : 0, x.id);
-        }
-        // It is no longer the author's, so other groups that were shown it do not see it.
-        db.prepare('DELETE FROM group_shares WHERE kind = ? AND item_id = ?').run(b.kind, x.id);
+  interface OwnItem {id: string; name: string; public: number; updated_at: number; questions?: string}
+  /** The person's own deck or quiz comes to the group: shown or given for good. */
+  const putOwn = (g: Group, role: Role, kind: 'deck' | 'quiz', x: OwnItem, give: boolean, u: User, now: number, folder?: string) => {
+    const share = db.prepare('SELECT 1 FROM group_shares WHERE group_id = ? AND kind = ? AND item_id = ? AND removed_at IS NULL').get(g.id, kind, x.id);
+    if (!give) db.prepare('INSERT INTO group_shares (group_id, kind, item_id, at) VALUES (?,?,?,?) ON CONFLICT (group_id, kind, item_id) DO UPDATE SET at = excluded.at, removed_at = NULL, folder_id = NULL').run(g.id, kind, x.id, now);
+    else {
+      // Only the owner of a group shows its things in Explore.
+      db.prepare(`UPDATE ${TABLE[kind]} SET owner_id = NULL, group_id = ?, public = ?, edited_by = ? WHERE id = ?`).run(g.id, role === 'owner' ? x.public : 0, u.id, x.id);
+      // It is the group's deck now, not somebody's saved copy.
+      if (kind === 'deck') db.prepare('UPDATE decks SET source_id = NULL WHERE id = ?').run(x.id);
+      if (kind === 'deck') {
+        folders.takeOut(u.id, x.id); beginHistory(db, x.id, u, x.updated_at);
+        db.prepare('DELETE FROM folder_decks WHERE deck_id = ? AND folder_id IN (SELECT f.id FROM folders f JOIN group_shares s ON s.group_id = f.group_id WHERE s.kind = ? AND s.item_id = ? AND s.group_id != ?)').run(x.id, 'deck', x.id, g.id);
+      } else {
+        const questions = (JSON.parse(x.questions!) as TestQuestion[]).slice(0, MAX_TEST_QUESTIONS).map((q) => ({...q, v: 1, by: u.id}));
+        db.prepare('UPDATE tests SET questions = ?, good = ?, ready = ?, linked = 0 WHERE id = ?').run(JSON.stringify(questions), finished(questions).length, isReady(x.name, questions) ? 1 : 0, x.id);
       }
-      if (b.kind === 'deck' && b.folder) putInto(g.id, b.folder, x.id);
-      else if (b.kind === 'deck' && !share) outOfFolders(g.id, x.id);
-    })();
+      // It is no longer the author's, so other groups that were shown it do not see it.
+      db.prepare('DELETE FROM group_shares WHERE kind = ? AND item_id = ?').run(kind, x.id);
+    }
+    if (kind === 'deck' && folder) putInto(g.id, folder, x.id);
+    else if (kind === 'deck' && !share) outOfFolders(g.id, x.id);
+  };
+  /** An own deck or quiz comes to the group: shown (its author goes on editing it) or given for good. Ids stay, and so does everybody's progress.
+   *  What is in Explore or saved from it, one by one or in a folder, comes as a copy that belongs to the group. A folder comes whole: the person's own decks in it are shown or given, the others are copied. */
+  app.post('/api/groups/:id/add', body({kind, item: str, give: {type: 'boolean'}, folder: str}, ['kind', 'item', 'give']), (req, reply) => {
+    const a = inside(req, reply, 'editor'); if (!a) return;
+    const {u, g, role} = a, b = req.body as {kind: Item; item: string; give: boolean; folder?: string}, now = Date.now(), ru = req.headers['x-lang'] === 'ru';
+    if (b.kind === 'folder') {
+      const f = b.folder ? undefined : folders.visible(b.item, u);
+      const own = f?.owner_id === u.id;
+      if (!f || !(own || folders.saved(u, f.id) || f.public)) return reply.code(404).send({error: 'Folder not found'});
+      const {name, icon} = folders.details(f, u, ru), id = newId();
+      db.transaction(() => {
+        db.prepare('INSERT INTO folders (id, group_id, author, name, icon, created_at) VALUES (?,?,?,?,?,?)').run(id, g.id, u.name, name, icon, now);
+        for (const d of folders.decks(f, u)) {
+          const x = own && db.prepare('SELECT * FROM decks WHERE id = ? AND owner_id = ? AND deleted = 0').get(d, u.id) as OwnItem | undefined;
+          if (x) { putOwn(g, role, 'deck', x, b.give, u, now, id); continue; }
+          const copy = deckForGroup(g.id, d, u, ru); if (copy) putInto(g.id, id, copy);
+        }
+        // All its decks are the group's now.
+        if (own && b.give && !folders.decks(f, u).length) db.prepare('UPDATE folders SET deleted = 1 WHERE id = ?').run(f.id);
+      })();
+      return reply.send({ok: true});
+    }
+    const x = db.prepare(`SELECT * FROM ${TABLE[b.kind]} WHERE id = ? AND owner_id = ? AND deleted = 0 ${b.kind === 'quiz' ? 'AND source_id IS NULL' : ''}`).get(b.item, u.id) as OwnItem | undefined;
+    if (!folderHere(g, b.folder, reply)) return;
+    if (!x) {
+      const copy = db.transaction(() => { const id = (b.kind === 'deck' ? deckForGroup : quizForGroup)(g.id, b.item, u, ru); if (id && b.kind === 'deck' && b.folder) putInto(g.id, b.folder, id); return id; })();
+      return copy ? reply.send({ok: true}) : reply.code(404).send({error: b.kind === 'deck' ? 'Deck not found' : 'Quiz not found'});
+    }
+    if (b.kind === 'quiz' && b.give && !x.name.trim()) return reply.code(400).send({error: 'Enter a name'});
+    db.transaction(() => putOwn(g, role, b.kind as 'deck' | 'quiz', x, b.give, u, now, b.folder))();
     reply.send({ok: true});
   });
   const here = (g: Group, k: Item, id: string, deleted: 0 | 1 = 0) => db.prepare(`SELECT * FROM ${TABLE[k]} WHERE id = ? AND group_id = ? AND deleted = ?`).get(id, g.id, deleted) as {id: string} | undefined;

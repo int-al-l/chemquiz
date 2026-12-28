@@ -1,4 +1,6 @@
 // Questions for Play (in the browser) and for Multiplayer (on the server).
+/** Cards in one deck. */
+export const MAX_CARDS = 2000;
 export interface Card {
   id: string; name: string; description: string; images: string[]; topic?: string;
   lesson?: {note: string; ref?: string; url?: string; wrong?: string[]; hazard?: string; easy?: boolean};
@@ -29,16 +31,42 @@ export const norm = (s: string) => s.trim().toLowerCase();
 export const byName = (s: string) => norm(s).replaceAll('ё', 'е').replace(/\d+/g, (n) => n.padStart(9, '0'));
 const one = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
+/** A close-up is made to tell things apart, so a game shows it rather than the other photos of the card. */
+const view = (images: string[]) => { const near = images.filter((x) => /-zoom\.\w+$/.test(x)); return one(near.length ? near : images); };
+
+/** The two texts of a card as they are compared. Kept with the card: in a deck where many cards say the same every card is compared with every other one. */
+const texts = new WeakMap<Card, {name: string; about: string; from: Card['description']; as: string}>();
+const said = (c: Card) => { const name = quizName(c), old = texts.get(c); if (old && old.as === name && old.from === c.description) return old; const now = {name: norm(name), about: norm(c.description), from: c.description, as: name}; texts.set(c, now); return now; };
 /** Whether a card can be a wrong option in a question about another one. `find`: the options are pictures or descriptions. */
 const rival = (card: Card, c: Card, kind: 'name' | 'find') => {
-  if (c.id === card.id || !quizName(c).trim() || norm(quizName(c)) === norm(quizName(card))) return false;
+  const a = said(card), b = said(c);
+  if (c.id === card.id || !b.name || a.name === b.name) return false;
   const pic = card.images.length > 0;
   if (kind === 'find' && c.images.length > 0 !== pic) return false;
   if (pic) return kind === 'name' || c.images.some((x) => !card.images.includes(x));
-  return !c.description || norm(c.description) !== norm(card.description);
+  return !c.description || a.about !== b.about;
 };
 /** A question needs at least two different options. */
-const canAsk = (card: Card, deck: Card[], kind: 'name' | 'find') => !!card.lesson?.wrong || deck.some((c) => rival(card, c, kind));
+const canAsk = (card: Card, deck: Card[], kind: 'name' | 'find') => {
+  if (card.lesson?.wrong) return true;
+  // Usually one of the first cards will do.
+  for (let i = 0; i < deck.length && i < 30; i++) if (rival(card, deck[i], kind)) return true;
+  if (deck.length <= 30) return false;
+  // When none does, the deck repeats the same name, text or photo many times. Cards that differ in the rest are looked for once, and two names among them are enough to know the answer.
+  let seen = names.get(deck); if (!seen) names.set(deck, seen = new Map());
+  const pic = card.images.length > 0, a = said(card), key = `${kind}\n${!pic ? a.about : kind === 'find' ? card.images.join() : ''}\n${pic}`;
+  let found = seen.get(key);
+  if (!found) {
+    seen.set(key, found = []);
+    for (const c of deck) {
+      const n = said(c).name; if (!n || found.includes(n)) continue;
+      if (kind === 'find' && c.images.length > 0 !== pic) continue;
+      if (pic ? kind === 'name' || c.images.some((x) => !card.images.includes(x)) : !c.description || said(c).about !== a.about) { found.push(n); if (found.length === 2) break; }
+    }
+  }
+  return found.some((n) => n !== a.name);
+};
+const names = new WeakMap<Card[], Map<string, string[]>>();
 const kindsOf = (card: Card, deck: Card[], mode: Mode) => (['name', 'find'] as const).filter((k) => (mode === 'mix' || mode === k) && canAsk(card, deck, k));
 
 export interface Playable {/** Cards that can be asked in each mode. */ mix: number; name: number; find: number; noName: number}
@@ -63,7 +91,7 @@ export function makeQuestion(card: Card, deck: Card[], mode: Mode): Question {
   const used = new Set([norm(quizName(card))]);
   const answers = new Set([norm(card.description)]);
   const wrong: Card[] = [];
-  const shot = new Map([[card.id, one(card.images)]]), shots = new Set(shot.values());
+  const shot = new Map([[card.id, view(card.images)]]), shots = new Set(shot.values());
   for (const c of shuffle(deck)) {
     if (wrong.length === 3) break;
     if (c.id === card.id || used.has(norm(quizName(c)))) continue;
@@ -73,14 +101,14 @@ export function makeQuestion(card: Card, deck: Card[], mode: Mode): Question {
       // The same picture cannot be two different answers.
       const free = c.images.filter((x) => !shots.has(x));
       if (!free.length) continue;
-      shot.set(c.id, one(free)); shots.add(shot.get(c.id)!);
+      shot.set(c.id, view(free)); shots.add(shot.get(c.id)!);
     }
     used.add(norm(quizName(c))); answers.add(norm(c.description)); wrong.push(c);
   }
   const list = shuffle([card, ...wrong]);
   return {
     cardId: card.id, kind, correct: list.indexOf(card),
-    prompt: kind === 'find' ? {text: quizName(card)} : pic ? {image: one(card.images)} : {text: card.description},
+    prompt: kind === 'find' ? {text: quizName(card)} : pic ? {image: view(card.images)} : {text: card.description},
     options: list.map((c) => ({cardId: c.id, ...(kind === 'name' ? {text: quizName(c)} : pic ? {image: shot.get(c.id)} : {text: c.description})})),
   };
 }

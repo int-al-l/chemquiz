@@ -85,7 +85,7 @@ export function PlayerLobby({s, exit}: {s: Live; exit: ReactNode}) {
             <button type="button" key={i} className={`opt ${OPTION[i][1]}`} onClick={() => setAnswer(i)}>
               <i><Icon data={OPTION[i][0]} size={28} /></i><span className="grow">{choice}</span>
             </button>)}</div>
-          <p className="note">{t(`In the game, you have ${s.seconds} s per question. Your first tap is final.`, `В игре на ответ ${s.seconds} с. Выбор изменить нельзя.`)}</p>
+          <p className="note">{s.seconds ? t(`In the game, you have ${s.seconds} s per question. Your first tap is final.`, `В игре на ответ ${s.seconds} с. Выбор изменить нельзя.`) : t('In the game, the time is limited. Your first tap is final.', 'В игре время на ответ ограничено. Выбор изменить нельзя.')}</p>
         </>}
       </section>
     </main>

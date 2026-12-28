@@ -5,10 +5,12 @@ export interface Example {name: string; text: string; /** A part shown as highli
 export const testExamples = (tr: Tr): Example[] => {
   const q = tr('Formula of water?', 'Формула воды?'), a = tr('a', 'а'), b = tr('b', 'б');
   return [
-    {name: tr('A star', 'Звёздочка'), text: `1. ${q}\n${a}) *H₂O\n${b}) CO₂`},
+    {name: tr('A star', 'Звёздочка'), text: `${q}\n*H₂O\nCO₂`},
     {name: tr('Plus and minus', 'Плюс и минус'), text: `${q}\n+ H₂O\n− CO₂`},
+    {name: tr('In words', 'Словами'), text: `${q}\nH₂O — ${tr('correct', 'верно')}\nCO₂ — ${tr('incorrect', 'неверно')}`},
+    {name: tr('By number', 'По номеру'), text: `${q}\n${tr('Answer', 'Ответ')} 1: H₂O\n${tr('Answer', 'Ответ')} 2: CO₂\n${tr('Answer 1 — correct', 'Ответ 1 — верный')}`},
     {name: tr('Answers at the end', 'Ответы в конце'), text: `1. ${q}\n${a}) H₂O  ${b}) CO₂\n${tr('Answers', 'Ответы')}: 1-${a}`},
-    {name: tr('Highlight in .docx', 'Выделение в .docx'), text: `1. ${q}\n${a}) H₂O\n${b}) CO₂`, look: 'H₂O'},
+    {name: tr('Color in Word', 'Цвет в Word'), text: `1. ${q}\n${a}) H₂O\n${b}) CO₂`, look: 'H₂O'},
   ];
 };
 export const listExamples = (tr: Tr): Example[] => {

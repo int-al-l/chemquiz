@@ -5,6 +5,7 @@ import {Icon} from '@gravity-ui/uikit';
 import {ArrowUpRight, Check, ChevronRight, Gear, Pencil} from '../icons.ts';
 import {api, flush} from '../api.ts';
 import type {Me, Study} from '../api.ts';
+import {HelpMore, HelpRow} from '../help.tsx';
 import {XP_FIRST, XP_LEARNED, levelOf} from '../../../shared/level.ts';
 import {place} from '../live.ts';
 import {lastPlace, retreat} from '../trail.ts';
@@ -53,7 +54,7 @@ const History = ({g}: {g: Games}) => <div className="stat games"><h2 className="
 // ---- short explanations behind the (i) buttons
 const LevelInfo = ({open, onClose}: {open: boolean; onClose: () => void}) => <Panel open={open} title={tr("Levels", "Уровни")} kind="about" onClose={onClose}>
   <dl><div><dt className="blue">+{XP_FIRST} XP</dt><dd>{tr("First answer to a card in Study", "Первый ответ на карточку при обучении")}</dd></div><div><dt className="blue">+{XP_LEARNED} XP</dt><dd>{tr("The card is learned", "Карточка выучена")}</dd></div></dl>
-  <p>{tr("Level 2 needs 20 XP, and every next level needs 20 XP more than the one before. XP is never taken away.", "Для второго уровня нужно 20 XP, а для каждого следующего — на 20 XP больше. Набранные очки сохраняются.")}</p><p>{tr("Study anyway is only practice, it brings no XP.", "За дополнительную тренировку очки не начисляются.")}</p></Panel>;
+  <p>{tr("Level 2 needs 20 XP, and every next level needs 20 XP more than the one before. XP is never taken away.", "Для второго уровня нужно 20 XP, а для каждого следующего — на 20 XP больше. Набранные очки сохраняются.")}</p><p>{tr("Study anyway is only practice, it brings no XP.", "За дополнительную тренировку очки не начисляются.")}</p><HelpMore topic="level" /></Panel>;
 
 function AccountSettingsLink({className}: {className: string}) {
   const {profileUrl} = useSession();
@@ -100,7 +101,7 @@ export function Profile() {
       <div className="stat"><h2 className="sub row"><span>{tr("Progress", "Прогресс")}</span><small>{p.total ? `${p.learned} / ` : ''}{cards(p.total)}</small></h2>
       <div className="big-bar"><Bar s={p} /></div>
       {p.total > 0 && <div className="legend"><span className="g">{p.learned} {tr("learned", "выучено")}</span><span className="y">{p.learning} {tr("learning", "в работе")}</span><span>{p.total - p.learned - p.learning} {tr("new", "новых")}</span></div>}</div><History g={p.multiplayer} /></>}
-      {wide && <div className="stat sets"><PreferenceSwitches user={user} patch={patch} wide /><WagerLink /></div>}</div>
+      {wide && <div className="stat sets"><PreferenceSwitches user={user} patch={patch} wide /><HelpRow /><WagerLink /></div>}</div>
     <LevelInfo open={levelsOpen} onClose={() => setLevelsOpen(false)} />
     <AvatarPanel open={pick} onClose={() => setPick(false)} /><LogOut open={out} onClose={() => setOut(false)} />
   </Page>;
@@ -118,7 +119,7 @@ export function Settings() {
     <div className="box">
       <div className="line"><span>{tr('Language', 'Язык')}</span><LanguageSwitch full /></div>
       <PreferenceSwitches user={user} patch={patch} /></div>
-    <div className="box"><WagerLink /></div>
+    <div className="box"><HelpRow /><WagerLink /></div>
     <div className="box"><div className="line"><span>{tr("Name", "Имя")}</span><em>{user.name}</em></div>{user.email && <div className="line"><span>{tr("Email", "Электронная почта")}</span><em>{user.email}</em></div>}
       <AccountSettingsLink className="line" /></div>
     <LogOut open={out} onClose={() => setOut(false)} />

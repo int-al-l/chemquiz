@@ -6,12 +6,13 @@ import {Icon} from '@gravity-ui/uikit';
 import {includes, isRight} from '../../../shared/test.ts';
 import type {Choice} from '../../../shared/test.ts';
 import type {GameReview, GameSummary, HostReview, SavedQuestion} from '../../../shared/history.ts';
-import {api} from '../api.ts';
+import {api, matches, meant} from '../api.ts';
+import type {ApiError} from '../api.ts';
 import {ruPlural, tr} from '../i18n.tsx';
 import {ChevronRight} from '../icons.ts';
 import {place} from '../live.ts';
 import {AnswerDetail} from './question-review.tsx';
-import {Failed, InfoButton, LessonNote, Main, Mark, Page, Second, SignInFirst, Segments, Waiting, useLoad, useSession, soft} from '../ui.tsx';
+import {numbered, Search, SEARCH_FROM, Failed, InfoButton, LessonNote, Main, Mark, Page, Second, SignInFirst, Segments, Waiting, useLoad, useSession, soft} from '../ui.tsx';
 import {many} from './home.tsx';
 import {HostReport} from './host-history.tsx';
 import './history.css';
@@ -36,10 +37,13 @@ export function HistoryPage() {
   return <HistoryList key={Number(hosted)} hosted={hosted} change={v => set(v ? {host: '1'} : {}, {replace: true})} />;
 }
 
+/** A link to a game of somebody else, or to one that is no longer kept. */
+const NoGame = ({error, again, hosted}: {error: ApiError; again: () => void; hosted?: boolean}) => (error.status !== 404 ? <Failed error={error} again={again} />
+  : <Failed error={error} again={again} title={tr('This game is not in your history', 'Такой игры нет в вашей истории')} way={{to: path + (hosted ? '?host=1' : ''), text: tr('Game history', 'История игр')}} />);
 function Hosted({id}: {id: string}) {
   const {data, error, slow, again} = useLoad(() => api<HostReview>('/api' + path + '/' + id + '?host=1'), id);
   if (!data) return <Page title={tr('Hosted game', 'Проведённая игра')} back={path + '?host=1'}>
-    {error ? <Failed error={error} again={again} /> : <Waiting slow={slow} />}
+    {error ? <NoGame error={error} again={again} hosted /> : <Waiting slow={slow} />}
   </Page>;
   return <HostReport game={data} name={title(data)} subtitle={time(data.at) + ' · ' + many(data.players, 'player')} />;
 }
@@ -52,7 +56,9 @@ function HistoryList({hosted, change}: {hosted: boolean; change: (v: number) => 
   const suffix = hosted ? '?host=1' : '';
   const {data, error, slow, again} = useLoad(() => api<{items: GameSummary[]; wins: number}>('/api' + path + suffix), path + suffix);
   const months = new Map<string, GameSummary[]>();
-  for (const game of data?.items ?? []) {
+  const [typed, setTyped] = useState(''), long = (data?.items.length ?? 0) > SEARCH_FROM, q = long ? meant(typed, () => data!.items.map((x) => x.title)) : '';
+  const list = (data?.items ?? []).filter((x) => matches(x.title, q));
+  for (const game of list) {
     const month = date(game.at, {month: 'long', year: 'numeric'});
     if (!months.has(month)) months.set(month, []);
     months.get(month)!.push(game);
@@ -65,6 +71,8 @@ function HistoryList({hosted, change}: {hosted: boolean; change: (v: number) => 
         <p className="note">{many(data.items.length, 'game')} · {hosted
           ? many(data.items.reduce((sum, item) => sum + item.players, 0), 'player') : many(data.wins, 'win')}</p>
       </div>}
+      {long && <Search value={typed} onChange={setTyped} label={tr('Search games', 'Поиск игр')} near={q !== typed} />}
+      {long && !list.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}
       {!data.items.length && <div className="center"><h2>{tr('No games yet', 'Пока нет игр')}</h2><Main to={hosted ? '/host' : '/multiplayer'}>{hosted ? tr('Host a game', 'Провести игру') : tr('Multiplayer', 'Мультиплейер')}</Main></div>}
       {[...months].map(([month, games]) => <section key={month}>
         <h3>{month}</h3>
@@ -91,7 +99,7 @@ function Review({id}: {id: string}) {
   const filter: Record<string, string> = errors ? {errors: '1'} : {};
   const index = Number(params.get('q')) - 1;
   useEffect(() => { window.scrollTo(0, 0); }, [index, errors]);
-  if (!data) return <Page title={heading} back={path}>{error ? <Failed error={error} again={again} /> : <Waiting slow={slow} />}</Page>;
+  if (!data) return <Page title={heading} back={path}>{error ? <NoGame error={error} again={again} /> : <Waiting slow={slow} />}</Page>;
   const {questions, choices} = data;
   const total = questions.length, right = data.right ?? 0;
   const indices = questions.map((_, i) => i).filter(i => !errors || !isRight(questions[i].correct, choices[i]));
@@ -119,7 +127,7 @@ function Review({id}: {id: string}) {
     <Segments label={heading} value={errors ? 1 : 0} options={[[0, tr('All questions', 'Все вопросы')], [1, tr('Mistakes', 'Ошибки') + ' · ' + (total - right)]]}
       onChange={v => set(v ? {errors: '1'} : {}, {replace: true})} />
     {!indices.length ? <p className="nothing">{tr('No mistakes', 'Ошибок нет')}</p> :
-      <div className="archive-list">{indices.map(i => {
+      <div className="archive-list" style={numbered(total)}>{indices.map(i => {
         const q = questions[i], choice = choices[i], ok = isRight(q.correct, choice);
         const texts = (c: Choice) => q.options.flatMap((o, n) => (includes(c, n) ? [o.text ?? o.card?.name ?? photoN(n)] : [])).join(', ');
         const photo = q.prompt.image ?? q.options.find((_, n) => includes(q.correct, n))?.image;

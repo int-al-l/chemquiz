@@ -85,3 +85,16 @@ it.each(avatars)('$label has motion and a truly still alternative for each pose'
     }
   }
 });
+
+it('has every picture of an avatar, and a still copy is round and keeps its colours', () => {
+  for (const {src, animation, poses} of avatars as {src: string; animation?: string; poses?: boolean}[]) {
+    for (const path of [src, ...(animation ? ['', ...(poses ? ['-thinking', '-victory', '-sad'] : [])].map((x) => `/avatars/${animation}${x}.svg`) : [])]) expect(asset(path).length).toBeGreaterThan(500);
+    if (!src.endsWith('-still.svg')) continue;
+    const still = String(asset(src)), moving = String(asset(`/avatars/${animation}.svg`));
+    // In the final of a game the picture stands without a round frame around it.
+    expect(still).not.toMatch(/d="M0 0h(\d+)v\1H0z"|<rect[^>]*width="1254" height="1254"/);
+    // A class that paints in the moving picture paints here too.
+    const paints = [...moving.matchAll(/\.([\w-]+)\s*\{[^}]*(?:fill|stroke):/g)].map((m) => m[1]);
+    for (const name of paints) if (new RegExp(`class="[^"]*\\b${name}\\b`).test(still)) expect(still, `${src} .${name}`).toMatch(new RegExp(`\\.${name}\\s*\\{[^}]*(?:fill|stroke):`));
+  }
+});

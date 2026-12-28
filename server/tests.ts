@@ -1,12 +1,14 @@
 import {quizFolders, safetyQuizzes} from './safetyQuizzes.ts';
+import type {undoStore} from './undo.ts';
 import elements from '../data/element-names.json' with {type: 'json'};
 // Quizzes with the author's own questions. They live in their own tables: decks, Study and experience do not know about them.
 import {randomBytes} from 'node:crypto';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
-import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, asked, choiceOf, deal, redeal, sampleQuestions, finished, isReady, isRight, testAnswer, testQuestion} from '../shared/test.ts';
+import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, TIME, asked, choiceOf, deal, redeal, sampleQuestions, finished, isReady, isRight, testAnswer, testQuestion} from '../shared/test.ts';
 import type {TestDealt, TestQuestion} from '../shared/test.ts';
 import {merge, sinceSchema} from '../shared/merge.ts';
 import type {Since} from '../shared/merge.ts';
+import {placeName} from './access.ts';
 import type {Access, Place} from './access.ts';
 import type {DB} from './db.ts';
 import type {SaveStore} from './saves.ts';
@@ -14,7 +16,7 @@ import type {User} from './study.ts';
 
 /** `source_id` is set in a saved copy: it belongs to the person who saved it, and only they can change it. */
 interface Row {folder?: string; id: string; owner_id: number | null; author: string; name: string; source_id: string | null; public: number; ready: number; total: number; questions: string; updated_at: number;
-  group_id: string | null; deleted: number; edited_by: number | null; good: number; edited: number; counted: number}
+  group_id: string | null; deleted: number; edited_by: number | null; good: number; edited: number; counted: number; /** Opened by its link. */ linked?: number}
 /** `by` is the person who wrote the question as it is now; it stays on the server. */
 type Stored = TestQuestion & {by?: number};
 const DAY = 86_400_000;
@@ -38,6 +40,7 @@ function elementQuiz(lang: 'ru' | 'en'): Row {
     public: 1, ready: 1, total: questions.length, questions: JSON.stringify(questions), updated_at: 0, group_id: null, deleted: 0, edited_by: null, good: questions.length, edited: 0, counted: 1};
 }
 const builtIn = {ru: elementQuiz('ru'), en: elementQuiz('en')};
+const isBuiltIn = (id: string) => id === builtIn.en.id || safetyQuizzes.en.has(id);
 const localized = (req: FastifyRequest) => builtIn[req.headers['x-lang'] === 'ru' ? 'ru' : 'en'];
 
 export function testStore(db: DB, groups: Access, saves: SaveStore) {
@@ -52,21 +55,37 @@ export function testStore(db: DB, groups: Access, saves: SaveStore) {
   const inFolder = (id: string, u: User | null) => !!u && quizFolders.some((f) => f.quizzes.includes(id) && !!db.prepare('SELECT 1 FROM saved_quiz_folders WHERE user_id = ? AND folder_id = ?').get(u.id, f.id));
   /** A game leaves out questions with mistakes. */
   const playable = (t: Row) => !!t.name && t.good > 0;
-  return {
+  const store = {
     row, mine, places, canEdit, playable, inFolder,
     /** The author's own quiz, a saved copy, or a quiz in Explore. A quiz without a name or a finished question is not in Explore. */
     visible: (id: string, u: User | null, ru = false) => {
       if (id === builtIn.en.id) return builtIn[ru ? 'ru' : 'en'];
       const safety = safetyQuizzes[ru ? 'ru' : 'en'].get(id);
       if (safety) return safety;
-      const t = row(id); return t && !t.deleted && (mine(t, u) || (t.public && t.ready) || places(t, u).length > 0) ? t : undefined; },
+      const t = row(id); return t && !t.deleted && (mine(t, u) || ((t.public || t.linked) && t.ready) || places(t, u).length > 0) ? t : undefined; },
     copyOf: (id: string, u: User | null) => (u ? (db.prepare('SELECT id FROM tests WHERE owner_id = ? AND source_id = ? AND deleted = 0').get(u.id, id) as {id: string} | undefined)?.id ?? null : null),
     questions: (t: Row) => (JSON.parse(t.questions) as Stored[]).map((q) => testQuestion({...q, answers: q.answers.map(testAnswer)})),
+    /** Every quiz the person sees in Library, with its questions: the search looks inside. A saved copy stands for its original. */
+    all: (u: User | null, ru: boolean) => {
+      const rows = db.prepare(`SELECT * FROM tests WHERE deleted = 0 AND ((public = 1 AND ready = 1) ${u ? `OR owner_id = @u OR group_id IN (SELECT group_id FROM group_members WHERE user_id = @u)
+        OR id IN (SELECT s.item_id FROM group_shares s JOIN group_members m ON m.group_id = s.group_id AND m.user_id = @u WHERE s.kind = 'quiz' AND s.removed_at IS NULL)` : ''}) ORDER BY updated_at DESC`).all(u ? {u: u.id} : {}) as Row[];
+      const copied = new Set(rows.filter((t) => mine(t, u)).map((t) => t.source_id)), lang = ru ? 'ru' : 'en';
+      return [...rows, builtIn[lang], ...safetyQuizzes[lang].values()].filter((t) => !copied.has(t.id)).sort((a, b) => Number(mine(b, u)) - Number(mine(a, u)));
+    },
+    /** A saved quiz or one from Explore comes to a group as a copy; the person's own one stays in Library. */
+    forGroup: (group: string, from: string, u: User, ru: boolean) => {
+      const t = store.visible(from, u, ru);
+      if (!t || !(mine(t, u) || inFolder(t.id, u) || t.public || store.canEdit(t, u) || 'linked' in t && t.linked) || !playable(t)) return null;
+      const id = newId(), now = Date.now(), questions = finished(store.questions(t)).map((q) => ({...q, v: 1, by: u.id}));
+      db.prepare('INSERT INTO tests (id, group_id, author, name, ready, good, total, questions, created_at, updated_at, edited_by) VALUES (?,?,?,?,1,?,?,?,?,?,?)').run(id, group, t.author, t.name, questions.length, questions.length, JSON.stringify(questions), now, now, u.id);
+      return id;
+    },
   };
+  return store;
 }
 export type TestStore = ReturnType<typeof testStore>;
 
-export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need, who, imagePattern, perfect, groups, saves}: {
+export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need, who, imagePattern, perfect, groups, saves, undo}: {undo: ReturnType<typeof undoStore>;
   groups: Access; saves: SaveStore;
   need: (req: FastifyRequest, reply: FastifyReply) => User | null; who: (req: FastifyRequest, reply: FastifyReply) => User | null;
   imagePattern: string; perfect: (u: User, total: number, right: number) => void;
@@ -77,9 +96,14 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
     const edit = tests.canEdit(t as Row, u);
     // Those who do not edit the quiz see it without the questions that are skipped.
     return {folder: t.folder, available: t.good, id: t.id, name: t.name, total: edit ? t.total : t.good, author: t.author, own: !!u && t.owner_id === u.id && !t.source_id, source: t.source_id ?? undefined,
-      ready: tests.playable(t as Row), group: tests.places(t as Row, u)[0]?.name};
+      ready: tests.playable(t as Row), group: placeName(tests.places(t as Row, u))};
   };
-  const COLUMNS = 'id, owner_id, author, name, source_id, public, ready, total, updated_at, group_id, good, deleted, counted';
+  const COLUMNS = 'id, owner_id, author, name, source_id, public, ready, total, updated_at, group_id, good, deleted, counted, edited';
+  /** The best results of a person. That of a saved copy is kept with its quiz until the copy is changed. */
+  const bests = (u: User | null) => {
+    const all = new Map((u ? db.prepare('SELECT test_id id, correct AS "right", total FROM quiz_results WHERE user_id = @u UNION ALL SELECT test_id, correct, total FROM ready_results WHERE user_id = @u').all({u: u.id}) as {id: string; right: number; total: number}[] : []).map(({id, ...r}) => [id, r]));
+    return (t: Pick<Row, 'id' | 'source_id' | 'edited'>) => { const best = (t.source_id && !t.edited ? all.get(t.source_id) : undefined) ?? all.get(t.id); return best && {best}; };
+  };
 
   app.get('/api/tests', (req, reply) => {
     const u = who(req, reply);
@@ -101,7 +125,8 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
       ORDER BY updated_at DESC, rowid DESC`).all({u: u.id}) as Row[]) : [];
     const quiz = localized(req);
     explore.push(quiz, ...safetyQuizzes[ru ? 'ru' : 'en'].values());
-    reply.send({mine: mine.map((t) => brief(t, u)), groups: shared.map((t) => brief(t, u)), explore: explore.map((t) => ({...brief(t), own: false, ...saves.marks('quiz', t), saved: saved.has(t.id)})),
+    const of = bests(u);
+    reply.send({mine: mine.map((t) => ({...brief(t, u), ...of(t)})), groups: shared.map((t) => ({...brief(t, u), ...of(t)})), explore: explore.map((t) => ({...brief(t), ...of(t), own: false, ...saves.marks('quiz', t), saved: saved.has(t.id)})),
       folders: quizFolders.map((f) => folderBrief(f, u, ru))});
   });
   // ---- ready folders of quizzes: saved as a whole, nothing is copied and the quizzes inside keep their own numbers
@@ -127,6 +152,12 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
     for (const id of f.quizzes) db.prepare('UPDATE tests SET deleted = 1 WHERE owner_id = ? AND source_id = ? AND counted = 0').run(u.id, id);
     reply.send({ok: true});
   });
+  /** Finished questions of the quizzes the person can change: another quiz takes them from here. */
+  app.get<{Querystring: {but?: string}}>('/api/questions', (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const rows = db.prepare(`SELECT * FROM tests WHERE deleted = 0 AND id != @but AND (owner_id = @u OR group_id IN (SELECT group_id FROM group_members WHERE user_id = @u AND role != 'member')) ORDER BY updated_at DESC`).all({u: u.id, but: req.query.but ?? ''}) as Row[];
+    reply.send({questions: rows.flatMap((t) => finished(tests.questions(t)).map((q) => ({...q, id: `${t.id}:${q.id}`, quiz: t.name}))).slice(0, 5000)});
+  });
   app.get<{Params: {id: string}; Querystring: {edit?: string}}>('/api/tests/:id', (req, reply) => {
     const u = who(req, reply);
     const t = tests.visible(req.params.id, u, req.headers['x-lang'] === 'ru');
@@ -140,9 +171,8 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
     // A saved copy shows the number and the label of the quiz it was made from, while that quiz is in Explore.
     const original = t.source_id ? tests.visible(t.source_id, u, req.headers['x-lang'] === 'ru') : undefined, from = original ?? t, marks = saves.marks('quiz', from);
     const editor = edit && t.edited_by ? {name: (db.prepare('SELECT name FROM users WHERE id = ?').get(t.edited_by) as {name: string}).name, you: t.edited_by === u?.id} : undefined;
-    // A student sees the best result here as well as in the list of the class.
-    const best = u && places.some((g) => g.kind === 'class' && g.role === 'member') ? db.prepare('SELECT correct AS "right", total FROM quiz_results WHERE user_id = ? AND test_id = ?').get(u.id, t.id) as {right: number; total: number} | undefined : undefined;
-    reply.send({...brief(t, u), own, edit, best, groups: places, owned: !!t.group_id, at: t.updated_at, editedBy: editor, public: !!t.public, inFolder, saved: t.source_id ? t.id : own ? null : copy, saves: from.public ? marks.saves : 0, ours: marks.ours, source: original?.id ?? null,
+    const best = bests(u)(t)?.best;
+    reply.send({...brief(t, u), own, edit, best, groups: places, owned: !!t.group_id, at: t.updated_at, editedBy: editor, public: !!t.public, linked: own && 'linked' in t && !!t.linked, inFolder, saved: t.source_id ? t.id : own ? null : copy, saves: from.public ? marks.saves : 0, ours: marks.ours, source: original?.id ?? null,
       // Only those who write the quiz get the answers. Others see what is asked, and nothing that hints at the answer.
       questions: open ? questions.map(({by: _, ...q}: Stored) => q) : finished(questions).map(({id, text, image}) => ({id, text, image}))});
   });
@@ -150,12 +180,12 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
   const text = {type: 'string', maxLength: DRAFT_TEXT, default: ''}, image = {type: 'string', default: '', pattern: `^$|${imagePattern}`}, yes = {type: 'boolean', default: false};
   const question = {type: 'object', additionalProperties: false, required: ['id', 'answers'], properties: {
       id: {type: 'string', minLength: 1, maxLength: 60}, text, explanation: text, missing: text, photos: yes,
-      image,
+      image, time: {type: 'integer', minimum: 0, maximum: TIME.max},
       answers: {type: 'array', maxItems: MAX_ANSWERS, items: {type: 'object', additionalProperties: false, properties: {
         text, image, description: text, ok: yes}}}}};
   const body = {schema: {body: {type: 'object', required: ['name', 'questions'], properties: {
     name: {type: 'string', maxLength: TEST_NAME}, questions: {type: 'array', maxItems: MAX_TEST_QUESTIONS, items: question}, since: sinceSchema}}}};
-  const clean = (q: TestQuestion): TestQuestion => ({id: q.id, text: q.text.trim(), image: q.image, photos: q.photos, missing: q.missing, explanation: q.explanation.trim(),
+  const clean = (q: TestQuestion): TestQuestion => ({id: q.id, text: q.text.trim(), image: q.image, photos: q.photos, missing: q.missing, explanation: q.explanation.trim(), ...(q.time && {time: Math.max(TIME.min, q.time)}),
     answers: q.answers.map((a) => ({text: a.text.trim(), image: a.image, ok: a.ok, description: a.description.trim()}))});
   /** A draft is kept as it is, with mistakes too. */
   const read = (req: FastifyRequest, now?: Row) => {
@@ -254,10 +284,23 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
     db.prepare('UPDATE tests SET public = ? WHERE id = ?').run(on ? 1 : 0, t.id);
     reply.send({ok: true});
   });
+  /** Not in Explore, but whoever has the link opens the quiz, as with decks. */
+  app.put('/api/tests/:id/link', {schema: {body: {type: 'object', required: ['linked'], properties: {linked: {type: 'boolean'}}}}}, (req: Req, reply) => {
+    const t = own(req, reply); if (!t) return;
+    const on = (req.body as {linked: boolean}).linked;
+    if (on && !t.ready) return reply.code(400).send({error: 'Add a name and finish at least one question'});
+    db.prepare('UPDATE tests SET linked = ? WHERE id = ?').run(on ? 1 : 0, t.id);
+    reply.send({ok: true});
+  });
   /** Copies stay when the author deletes the quiz: nothing links them but `source_id`. */
   app.delete('/api/tests/:id', (req: Req, reply) => {
     const t = own(req, reply, true); if (!t) return;
-    db.transaction(() => { db.prepare("DELETE FROM group_shares WHERE kind = 'quiz' AND item_id = ?").run(t.id); db.prepare('DELETE FROM tests WHERE id = ?').run(t.id); })();
+    db.transaction(() => { undo.keep('quiz', t.id, t.owner_id!); db.prepare("DELETE FROM group_shares WHERE kind = 'quiz' AND item_id = ?").run(t.id); db.prepare('DELETE FROM tests WHERE id = ?').run(t.id); })();
+    reply.send({ok: true});
+  });
+  app.post('/api/tests/:id/restore', (req: Req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    if (!undo.back('quiz', req.params.id, u.id)) return missing(reply);
     reply.send({ok: true});
   });
   app.put('/api/tests/:id/saved', (req: Req, reply) => {
@@ -300,25 +343,26 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
   });
 
   // ---- Play. The questions are dealt here and the answers are checked here.
-  app.post('/api/tests/:id/play', {schema: {body: {type: 'object', properties: {count: {type: 'integer', minimum: 1, maximum: MAX_TEST_QUESTIONS}, preview: {type: 'boolean', default: false}, missed: {type: 'string', maxLength: 40}}}}}, (req: Req, reply) => {
+  app.post('/api/tests/:id/play', {schema: {body: {type: 'object', properties: {count: {type: 'integer', minimum: 1, maximum: MAX_TEST_QUESTIONS}, preview: {type: 'boolean', default: false}, mixed: {type: 'boolean', default: false}, missed: {type: 'string', maxLength: 40}}}}}, (req: Req, reply) => {
     const u = who(req, reply);
     const t = tests.visible(req.params.id, u, req.headers['x-lang'] === 'ru');
     if (!t) return missing(reply);
     const preview = (req.body as {preview: boolean}).preview;
     if (preview && !tests.canEdit(t, u)) return reply.code(403).send({error: 'Not your quiz'});
     if (!preview && !tests.playable(t)) return reply.code(400).send({error: 'Add a name and finish at least one question'});
-    const valid = finished(tests.questions(t)), {missed: after, count} = req.body as {missed?: string; count?: number};
+    const valid = finished(tests.questions(t)), {missed: after, count, mixed} = req.body as {missed?: string; count?: number; mixed: boolean};
     // Practice after a game: only the questions answered wrong in it. Its result is not a result of the quiz.
     const before = after ? db.prepare('SELECT * FROM test_plays WHERE id = ? AND test_id = ?').get(after, t.id) as {user_id: number | null; questions: string; choices: string} | undefined : undefined;
     if (after && (!before || (before.user_id && before.user_id !== u?.id))) return reply.code(404).send({error: 'Game not found'});
     const choices = before && JSON.parse(before.choices) as (number[] | null)[];
-    const questions = before ? (JSON.parse(before.questions) as TestDealt[]).filter((q, i) => !isRight(q.correct, choices![i])).map(redeal)
-      : sampleQuestions(valid, preview ? undefined : count).map(deal);
+    const questions = before ? (JSON.parse(before.questions) as TestDealt[]).filter((q, i) => !isRight(q.correct, choices![i])).map(redeal) : sampleQuestions(valid, preview ? undefined : count, mixed && !preview).map((q) => ({...deal(q), id: q.id}));
     if (!questions.length) return reply.code(400).send({error: 'Add a name and finish at least one question'});
     const id = randomBytes(18).toString('base64url'), now = Date.now();
     db.prepare('DELETE FROM test_plays WHERE at < ?').run(now - DAY);
     db.prepare('INSERT INTO test_plays (id, user_id, preview, questions, choices, at, test_id) VALUES (?,?,?,?,?,?,?)').run(id, u?.id ?? null, preview || before ? 1 : 0, JSON.stringify(questions), JSON.stringify(questions.map(() => null)), now, t.id);
-    reply.code(201).send({id, name: t.name, questions: questions.map(asked)});
+    // Those who write the quiz can open a question in the editor right from the game.
+    const all = tests.canEdit(t, u) ? tests.questions(t).map((q) => q.id) : [];
+    reply.code(201).send({id, name: t.name, questions: questions.map(asked), ...(all.length && {test: t.id, places: questions.map((q) => all.indexOf(q.id ?? '') + 1)})});
   });
   app.post('/api/test-plays/:id', {schema: {body: {type: 'object', required: ['i', 'choice'], properties: {
     i: {type: 'integer', minimum: 0}, choice: {type: 'array', maxItems: MAX_ANSWERS, items: {type: 'integer', minimum: 0}}}}}}, (req: Req, reply) => {
@@ -336,13 +380,18 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
       if (u && !p.preview && choices.every(Boolean)) {
         const right = questions.filter((x, n) => isRight(x.correct, choices[n])).length;
         perfect(u, questions.length, right);
-        const t = p.test_id ? tests.row(p.test_id) : undefined;
-        // The teacher sees the best result of a student and the number of tries; nobody else's results are kept.
-        if (t && tests.places(t, u).some((g) => g.kind === 'class' && g.role === 'member')) {
-          const before = db.prepare('SELECT 1 FROM quiz_results WHERE user_id = ? AND test_id = ?').get(u.id, t.id) ? 1 : 0;
-          db.prepare(`INSERT INTO quiz_results VALUES (?,?,?,?,?) ON CONFLICT (user_id, test_id) DO UPDATE SET
+        const own = p.test_id ? tests.row(p.test_id) : undefined;
+        // A saved copy nobody has changed is the same quiz; a changed one is a quiz of its own.
+        const source = own?.source_id && !own.edited ? own.source_id : undefined, ready = [source, p.test_id].find((x) => !!x && isBuiltIn(x)), t = ready ? undefined : (source ? tests.row(source) : undefined) ?? own;
+        const keep = (table: 'quiz_results' | 'ready_results', id: string) => db.prepare(`INSERT INTO ${table} VALUES (?,?,?,?,?) ON CONFLICT (user_id, test_id) DO UPDATE SET
           correct = CASE WHEN excluded.correct * total > correct * excluded.total THEN excluded.correct ELSE correct END,
-          total = CASE WHEN excluded.correct * total > correct * excluded.total THEN excluded.total ELSE total END, last_at = excluded.last_at`).run(u.id, t.id, right, questions.length, Date.now());
+          total = CASE WHEN excluded.correct * total > correct * excluded.total THEN excluded.total ELSE total END, last_at = excluded.last_at`).run(u.id, id, right, questions.length, Date.now());
+        if (ready) keep('ready_results', ready);
+        // The teacher sees the best result of a student and the number of tries in the quizzes of the class. They are kept for every quiz:
+        // it may come to a class, or the person may join one, after the game. With cards it is the same.
+        if (t) {
+          const before = db.prepare('SELECT 1 FROM quiz_results WHERE user_id = ? AND test_id = ?').get(u.id, t.id) ? 1 : 0;
+          keep('quiz_results', t.id);
           // A result from before the counting is one more time.
           db.prepare('INSERT INTO quiz_tries VALUES (@u, @t, 1 + @before) ON CONFLICT (user_id, test_id) DO UPDATE SET n = n + 1').run({u: u.id, t: t.id, before});
         }

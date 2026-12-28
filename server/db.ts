@@ -2,8 +2,8 @@ import Database from 'better-sqlite3';
 import {mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {byName} from '../shared/quiz.ts';
-import {finished, isReady, testAnswer, testQuestion} from '../shared/test.ts';
-import type {TestQuestion} from '../shared/test.ts';
+import {finished, isReady, isRight, testAnswer, testQuestion} from '../shared/test.ts';
+import type {TestDealt, TestQuestion} from '../shared/test.ts';
 import {LEARNED_DAYS} from './srs.ts';
 
 export type DB = Database.Database;
@@ -153,9 +153,13 @@ export function openDb(file: string): DB {
     id INTEGER PRIMARY KEY, card_id TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
     who TEXT NOT NULL, at INTEGER NOT NULL, version INTEGER, name TEXT NOT NULL, description TEXT NOT NULL, images TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS card_history_card ON card_history(card_id, id);
-  -- The best result of a quiz played alone to the end, only for quizzes of classes.
+  -- The best result of a quiz played alone to the end. It is shown to the teachers of the classes that have the quiz.
   CREATE TABLE IF NOT EXISTS quiz_results (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, test_id TEXT NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
+    correct INTEGER NOT NULL, total INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (user_id, test_id));
+  -- The same for the ready quizzes: they are files of the site, not rows of the table. Only the person sees these.
+  CREATE TABLE IF NOT EXISTS ready_results (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, test_id TEXT NOT NULL,
     correct INTEGER NOT NULL, total INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (user_id, test_id));
   -- How many times it was played to the end. Apart from the results: the version of the site before this one writes only those.
   CREATE TABLE IF NOT EXISTS quiz_tries (
@@ -208,6 +212,9 @@ export function openDb(file: string): DB {
   // counted 0: the copy was made by editing a quiz inside a saved folder.
   add('tests', 'edited', 'INTEGER NOT NULL DEFAULT 0');
   add('tests', 'counted', 'INTEGER NOT NULL DEFAULT 1');
+  // 1: anyone with the link opens the quiz, though it is not in Explore.
+  add('tests', 'linked', 'INTEGER NOT NULL DEFAULT 0');
+  add('games', 'source', 'TEXT');
   const older = !db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog'").get();
   db.exec(`
   -- shown_at: the first showing in Explore. ours: 1 or 0 set by the team, empty means that only ready materials have the label.
@@ -237,6 +244,13 @@ export function openDb(file: string): DB {
   for (const t of db.prepare('SELECT id, name, questions FROM tests WHERE total > 0 AND (good = 0 OR ready = 0)').all() as {id: string; name: string; questions: string}[]) {
     const questions = (JSON.parse(t.questions) as TestQuestion[]).map((q) => testQuestion({...q, answers: q.answers.map(testAnswer)}));
     count.run(finished(questions).length, isReady(t.name, questions) ? 1 : 0, t.id);
+  }
+  // Before, results were kept only while the quiz was in a class of the person. The last games are still here, so those results are added.
+  const result = db.prepare('INSERT OR IGNORE INTO quiz_results VALUES (?,?,?,?,?)');
+  for (const p of db.prepare(`SELECT p.*, COALESCE(t.source_id, t.id) quiz FROM test_plays p JOIN tests t ON t.id = p.test_id JOIN tests o ON o.id = COALESCE(t.source_id, t.id)
+    WHERE p.user_id IS NOT NULL AND p.preview = 0 AND (t.source_id IS NULL OR t.edited = 0) ORDER BY p.at`).all() as {user_id: number; quiz: string; questions: string; choices: string; at: number}[]) {
+    const questions = JSON.parse(p.questions) as TestDealt[], choices = JSON.parse(p.choices) as (number[] | null)[];
+    if (choices.every(Boolean)) result.run(p.user_id, p.quiz, questions.filter((q, i) => isRight(q.correct, choices[i])).length, questions.length, p.at);
   }
   return db;
 }

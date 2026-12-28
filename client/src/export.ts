@@ -8,13 +8,16 @@ import type {Card} from '../../shared/quiz.ts';
 
 const link = (src?: string) => (src ? new URL(src, location.origin).href : '');
 const words = (ru: boolean) => (en: string, other: string) => (ru ? other : en);
-/** A card has one place for a photo in a table: its first one goes there. */
-export const deckRows = (cards: Pick<Card, 'name' | 'description' | 'images'>[], ru: boolean, tr = words(ru)) => [[tr('Name', 'Название'), tr('Description', 'Описание'), tr('Photo', 'Фото')], ...cards.map((c) => [c.name, c.description, link(c.images[0])])];
+/** A photo has a column of its own: «Фото», «Фото 2»… */
+export function deckRows(cards: Pick<Card, 'name' | 'description' | 'images'>[], ru: boolean, tr = words(ru)) {
+  const places = Array.from({length: Math.max(1, ...cards.map((c) => c.images.length))}, (_, i) => i);
+  return [[tr('Name', 'Название'), tr('Description', 'Описание'), ...places.map((i) => tr('Photo', 'Фото') + (i ? ` ${i + 1}` : ''))], ...cards.map((c) => [c.name, c.description, ...places.map((i) => link(c.images[i]))])];
+}
 export function quizRows(questions: TestQuestion[], ru: boolean, tr = words(ru)) {
-  const n = Math.max(2, ...questions.map((q) => q.answers.length)), some = questions.some((q) => q.answers.some((a) => a.description));
+  const n = Math.max(2, ...questions.map((q) => q.answers.length)), some = questions.some((q) => q.answers.some((a) => a.description)), timed = questions.some((q) => q.time);
   const numbers = Array.from({length: Math.min(n, MAX_ANSWERS)}, (_, i) => i);
-  return [[tr('Question', 'Вопрос'), tr('Photo', 'Фото'), tr('Explanation', 'Пояснение'), ...numbers.map((i) => tr(`Answer ${i + 1}`, `Вариант ${i + 1}`)), ...(some ? numbers.map((i) => tr(`About answer ${i + 1}`, `О варианте ${i + 1}`)) : [])],
-    ...questions.map((q) => [q.text, link(q.image), q.explanation, ...numbers.map((i) => { const a = q.answers[i]; return a ? (a.ok ? '*' : '') + (q.photos ? link(a.image) : a.text) : ''; }), ...(some ? numbers.map((i) => q.answers[i]?.description ?? '') : [])])];
+  return [[tr('Question', 'Вопрос'), tr('Photo', 'Фото'), tr('Explanation', 'Пояснение'), ...(timed ? [tr('Seconds', 'Секунд')] : []), ...numbers.map((i) => tr(`Answer ${i + 1}`, `Вариант ${i + 1}`)), ...(some ? numbers.map((i) => tr(`About answer ${i + 1}`, `О варианте ${i + 1}`)) : [])],
+    ...questions.map((q) => [q.text, link(q.image), q.explanation, ...(timed ? [q.time ? String(q.time) : ''] : []), ...numbers.map((i) => { const a = q.answers[i]; return a ? (a.ok ? '*' : '') + (q.photos ? link(a.image) : a.text) : ''; }), ...(some ? numbers.map((i) => q.answers[i]?.description ?? '') : [])])];
 }
 /** Who has answered what in a game: a row for a player, a column for a question. */
 export function gameRows({questions, roster}: Pick<HostReview, 'questions' | 'roster'>, ru: boolean, tr = words(ru)): (string | number)[][] {

@@ -1,6 +1,8 @@
 // The text of a Word document, as it would come by copying: with the numbers of lists, which are not in the text itself, and with tables.
 import {strFromU8, unzipSync} from 'fflate';
 import {sheetText} from './import.ts';
+import {photo, photoKey} from './import-photos.ts';
+import type {Photos} from './import-photos.ts';
 import {parseQuiz} from './import-quiz.ts';
 
 interface Tag {name: string; at: Record<string, string>; kids: (Tag | string)[]}
@@ -47,10 +49,11 @@ const vivid = (c = '') => /^[\da-f]{6}$/i.test(c) && ((x) => Math.max(...x) - Ma
 const on = (t: Tag | undefined) => !!t && !/^(0|false|none|off)$/.test(t.at.val ?? '');
 const lookOf = (p: Tag | undefined) => (on(find(p, 'highlight')) || vivid(find(p, 'shd')?.at.fill) ? LIGHT : 0) | (vivid(val(p, 'color')) ? COLOR : 0) | (on(find(p, 'u')) ? LINE : 0) | (on(find(p, 'b')) ? BOLD : 0);
 
-export interface WordText {text: string; /** What each character of the text looks like. */ looks: number[]; /** How many pictures the document has; they are not in the text. */ photos: number}
+export interface WordText {text: string; /** What each character of the text looks like. */ looks: number[]; /** Pictures by the names that stand in the text in their places. */ files: Photos; /** How many pictures could not be taken: old drawings and objects of other programs. */ photos: number}
 export function docxText(bytes: ArrayBuffer): WordText {
   if (bytes.byteLength > 100 * 1024 ** 2) throw Error('Document too large');
-  const files = unzipSync(new Uint8Array(bytes), {filter: ({name, originalSize}) => { if (!/^(word\/[^/]+\.xml|_rels\/\.rels)$/i.test(name)) return false; if (originalSize > 60 * 1024 ** 2) throw Error('Document too large'); return true; }});
+  let size = 0;
+  const files = unzipSync(new Uint8Array(bytes), {filter: ({name, originalSize}) => { if (!/^(word\/[^/]+\.xml|(?:word\/)?_rels\/[^/]*\.rels|word\/media\/[^/]+)$/i.test(name)) return false; size += originalSize; if (originalSize > 60 * 1024 ** 2 || size > 200 * 1024 ** 2) throw Error('Document too large'); return true; }});
   const main = tags(find(tree(files['_rels/.rels'] ? strFromU8(files['_rels/.rels']) : ''), 'Relationships'), 'Relationship').find((r) => r.at.Type?.endsWith('/officeDocument'))?.at.Target?.replace(/^\//, '') ?? 'word/document.xml';
   const part = (name: string, root: string) => find(files[name] ? tree(strFromU8(files[name])) : undefined, root);
   const body = find(part(main, 'document'), 'body');
@@ -77,7 +80,17 @@ export function docxText(bytes: ArrayBuffer): WordText {
   };
 
   // ---- text
-  let photos = 0;
+  let photos = 0, taken = 0;
+  const pictures: Photos = new Map(), links = new Map(tags(part(main.replace(/([^/]+)$/, '_rels/$1.rels'), 'Relationships'), 'Relationship').map((r) => [r.at.Id, new URL(r.at.Target ?? '', `https://docx.local/${main}`).pathname.slice(1)]));
+  const first = (t: Tag, name: string): Tag | undefined => { for (const k of tags(t)) { const x = k.name === name ? k : first(k, name); if (x) return x; } };
+  /** The name of a picture stands in the text where the picture was. */
+  const pictureOf = (t: Tag) => {
+    const path = links.get(first(t, 'blip')?.at.embed ?? first(t, 'imagedata')?.at.id ?? '') ?? '';
+    if (!/\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(path) || !files[path]) { photos++; return ''; }
+    const name = `Word-${++taken}-${path.split('/').pop()!.replace(/\s/g, '')}`;
+    pictures.set(photoKey(name), photo(files[path], name));
+    return ` ${name} `;
+  };
   const kids = (t: Tag | undefined): string => (t?.kids ?? []).map((k) => (typeof k === 'string' ? '' : inline(k))).join('');
   const inline = (t: Tag): string => {
     switch (t.name) {
@@ -86,7 +99,7 @@ export function docxText(bytes: ArrayBuffer): WordText {
       case 'br': case 'cr': return '\n';
       case 'noBreakHyphen': return '-';
       case 'sym': return symbol(parseInt(t.at.char ?? '', 16), t.at.font);
-      case 'drawing': case 'pict': case 'object': photos++; return '';
+      case 'drawing': case 'pict': case 'object': return pictureOf(t);
       // The same picture for a new Word and for an old one.
       case 'AlternateContent': return kids(tags(t)[0]);
       case 'pPr': case 'rPr': case 'del': case 'moveFrom': case 'instrText': return '';
@@ -115,7 +128,7 @@ export function docxText(bytes: ArrayBuffer): WordText {
   const signed = blocks(body, table).join('\n').replace(/[^\S\n\t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim(), looks: number[] = [];
   let text = '', look = 0;
   for (const c of signed.split('')) { const code = c.charCodeAt(0); if (code >= SIGN && code < SIGN + 16) look = code - SIGN; else { text += c; looks.push(look); } }
-  return {text, looks, photos};
+  return {text, looks, files: pictures, photos};
 }
 
 /** In many tests the right answer is highlighted, coloured, underlined or bold. When nothing else marks the answers, those that stand out get a *. `marked`: the stars were put here. */

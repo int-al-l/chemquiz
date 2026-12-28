@@ -55,22 +55,23 @@ export function ankiText(html: string) {
     .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
     .replace(/[^\S\n]+/g, ' ').replace(/ *\n\s*/g, '\n').trim();
 }
-const imageOf = (html: string) => { const m = /<img\b[^>]*?\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(html); return m ? (m[1] ?? m[2] ?? m[3]).replace(/&amp;/g, '&') : ''; };
+const imagesOf = (html: string) => Array.from(html.matchAll(/<img\b[^>]*?\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi), (m) => (m[1] ?? m[2] ?? m[3] ?? '').replace(/&amp;/g, '&')).filter(Boolean);
 const CLOZE = /\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g;
 
 /** One note is one card; a text with gaps gives a card for every number, as in Anki. */
-export function noteCards(fields: string[], names: string[]): [string, string, string][] {
-  const image = fields.map(imageOf).find(Boolean) ?? '';
+/** Name, description and photos: the first one, then the others if there are any. */
+export function noteCards(fields: string[], names: string[]): string[][] {
+  const [image = '', ...more] = [...new Set(fields.flatMap(imagesOf))].slice(0, 10);
   const gaps = fields.find((f) => new RegExp(CLOZE).test(f));
   if (gaps !== undefined) return [...new Set(Array.from(gaps.matchAll(CLOZE), (m) => m[1]))].map((n) => {
     const answers = [...new Set(Array.from(gaps.matchAll(CLOZE)).filter((m) => m[1] === n).map((m) => ankiText(m[2])))];
-    return [answers.join(', '), ankiText(gaps.replace(CLOZE, (_, k: string, x: string) => (k === n ? '[…]' : x))), image];
+    return [answers.join(', '), ankiText(gaps.replace(CLOZE, (_, k: string, x: string) => (k === n ? '[…]' : x))), image, ...more];
   });
   const words = fields.map(ankiText), at = deckHead(names);
   let [name, about] = at ? [words[at.name] ?? '', words[at.description] ?? ''] : words;
   // An empty front: the first words of the note are the name. So a picture and its name behind it make a card with a photo.
   if (!name) [name = '', about = ''] = words.filter(Boolean);
-  return name || about || image ? [[name ?? '', about ?? '', image]] : [];
+  return name || about || image ? [[name ?? '', about ?? '', image, ...more]] : [];
 }
 
 /** The deck as a table in the import field, and its photos. */
@@ -95,15 +96,16 @@ export async function ankiDeck(file: File, photos: Photos, head: string[], limit
   // Too many rows are refused by the window, so their photos are not needed.
   if (rows.length <= limit) {
     const media = mediaList(files.media, modern), wanted = new Map<string, string>();
-    for (const r of rows) {
-      if (!r[2] || /^https?:/i.test(r[2])) continue;
-      if (!media.has(r[2])) try { const x = decodeURIComponent(r[2]); if (media.has(x)) r[2] = x; } catch { /* a name with a plain % */ }
-      const n = media.get(r[2]);
-      if (n !== undefined) wanted.set(r[2], n);
+    for (const r of rows) for (let k = 2; k < r.length; k++) {
+      if (!r[k] || /^https?:/i.test(r[k])) continue;
+      if (!media.has(r[k])) try { const x = decodeURIComponent(r[k]); if (media.has(x)) r[k] = x; } catch { /* a name with a plain % */ }
+      const n = media.get(r[k]);
+      if (n !== undefined) wanted.set(r[k], n);
     }
     const found = take(new Set(wanted.values()), MAX_DATA);
     let sum = 0;
     for (const [name, n] of wanted) if (found[n]) { const x = modern ? unzstd(found[n], MAX_DATA - sum) : found[n]; sum += x.length; photos.set(photoKey(name), photo(x, name)); }
   }
-  return sheetText([head, ...rows]);
+  const widest = Math.max(...rows.map((r) => r.length));
+  return sheetText([[...head, ...Array.from({length: widest - 3}, (_, i) => `${head[2]} ${i + 2}`)], ...rows]);
 }

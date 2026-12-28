@@ -25,7 +25,8 @@ export function matchPhoto(photos: Photos, name: string) {
 }
 
 // Excel stores floating pictures in drawing anchors and in-cell pictures in rich values.
-export function workbookPhotos(bytes: ArrayBuffer, rows: unknown[][], column = 2): Photos {
+/** `column` is where the photos stand. In a quiz the answers may be photos too: `answers` are their columns; a picture over words is left out there, one over * is a right answer. */
+export function workbookPhotos(bytes: ArrayBuffer, rows: unknown[][], column = 2, answers: number[] = []): Photos {
   const files = unpack(bytes);
   const photos: Photos = new Map();
   const xml = (path: string) => files[path] ? new DOMParser().parseFromString(strFromU8(files[path]), 'application/xml') : undefined;
@@ -40,12 +41,14 @@ export function workbookPhotos(bytes: ArrayBuffer, rows: unknown[][], column = 2
     }
     return map;
   }
-  function attach(row: number, path?: string) {
+  function attach(row: number, col: number, path?: string) {
     if (!path || !image.test(path) || !files[path] || !Number.isInteger(row) || row < 0 || row > 10000) return;
     while (rows.length <= row) rows.push([]);
-    const name = 'Excel-' + (row + 1) + '-' + path.split('/').pop();
-    while (rows[row].length < column) rows[row].push('');
-    rows[row][column] = name;
+    while (rows[row].length < col) rows[row].push('');
+    const was = String(rows[row][col] ?? '').trim();
+    if (col !== column && was && was !== '*') return;
+    const name = 'Excel-' + (row + 1) + (col === column ? '-' : `-${col + 1}-`) + path.split('/').pop();
+    rows[row][col] = (col === column ? '' : was) + name;
     photos.set(photoKey(name), photo(files[path], name));
   }
   const book = 'xl/workbook.xml';
@@ -55,9 +58,10 @@ export function workbookPhotos(bytes: ArrayBuffer, rows: unknown[][], column = 2
   if (drawing) {
     const links = relations(drawing);
     for (const from of nodes(xml(drawing), 'from')) {
-      if (nodes(from, 'col')[0]?.textContent !== String(column)) continue;
+      const col = Number(nodes(from, 'col')[0]?.textContent);
+      if (col !== column && !answers.includes(col)) continue;
       const id = ref(nodes(from.parentElement ?? undefined, 'blip')[0], 'embed');
-      attach(Number(nodes(from, 'row')[0]?.textContent), links.get(id));
+      attach(Number(nodes(from, 'row')[0]?.textContent), col, links.get(id));
     }
   }
   const rich = 'xl/richData/richValueRel.xml';
@@ -71,9 +75,10 @@ export function workbookPhotos(bytes: ArrayBuffer, rows: unknown[][], column = 2
     for (const cell of nodes(doc, 'c')) {
       const addr = ref(cell, 'r');
       const [, letters, line] = /^([A-Z]+)(\d+)$/.exec(addr) ?? [];
-      if (letters !== String.fromCharCode(65 + column) || !ref(cell, 'vm')) continue;
+      const col = letters?.length === 1 ? letters.charCodeAt(0) - 65 : -1;
+      if ((col !== column && !answers.includes(col)) || !ref(cell, 'vm')) continue;
       const i = indices[Number(ref(cell, 'vm')) - 1];
-      attach(Number(line) - 1, values[richIds[i] ?? i]);
+      attach(Number(line) - 1, col, values[richIds[i] ?? i]);
     }
   }
   return photos;

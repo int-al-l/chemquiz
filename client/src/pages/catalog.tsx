@@ -1,8 +1,8 @@
 import squirrel from './squirrel.svg';
 // Explore: the order, the filter, a row with the number of saves and the OdanQuiz label.
-import {useId, useSyncExternalStore, useState} from 'react';
+import {useEffect, useId, useRef, useSyncExternalStore, useState} from 'react';
 import type {ReactNode} from 'react';
-import {Link} from 'react-router-dom';
+import {Link, useLocation, useNavigationType, useSearchParams} from 'react-router-dom';
 import {Icon, Label, Popover, Sheet} from '@gravity-ui/uikit';
 import {Bookmark, ChevronDown, SealCheck} from '../icons.ts';
 import {matches} from '../api.ts';
@@ -42,9 +42,9 @@ export function Sort() {
   return <SortBy value={sort} options={[['popular', tr('Popular', 'Популярные')], ['new', tr('New', 'Новые')]]} onChange={(v) => choose({sort: v})} />;
 }
 /** The list lies over the words, so the arrow always stands right after them. */
-export function SortBy<T extends string>({value, options, onChange}: {value: T; options: [T, string][]; onChange: (v: T) => void}) {
+export function SortBy<T extends string>({value, options, onChange, label = tr('Sort', 'Сортировка')}: {value: T; options: [T, string][]; onChange: (v: T) => void; label?: string}) {
   return <span className="cat-sort"><b>{options.find(([v]) => v === value)![1]}</b><Icon data={ChevronDown} size={16} />
-    <select aria-label={tr('Sort', 'Сортировка')} value={value} onChange={(e) => onChange(e.target.value as T)}>{options.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></span>;
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>{options.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></span>;
 }
 export function OnlyOurs() {
   const {ours} = useChoice();
@@ -68,27 +68,51 @@ export function Badge({still, verified}: {still?: boolean; verified?: string}) {
   return <><button type="button" className="badge" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>{label}</button>
     <Sheet open={open} onOpenChange={setOpen} aria-label={text}><p className="badge-text">{text}</p></Sheet></>;
 }
-/** «12 cards · by Maria»; only team materials omit the byline. */
-export const Facts = ({count, author, verifiedAuthor, ours, saves = 0, still, children}: {count: ReactNode; author?: string; verifiedAuthor?: string; ours?: boolean; saves?: number; still?: boolean; children?: ReactNode}) =>
+/** Words for the search of the Library that came with a link. Going back in the browser does not bring them again. */
+export function useAskedFor(set: (q: string) => void) {
+  const {key, state} = useLocation(), how = useNavigationType();
+  useEffect(() => { if (how !== 'POP' && state?.q) set(state.q); }, [key]);
+}
+/** What is typed into the search of a list on a phone. The address keeps it for the way back, but it follows a moment later:
+ *  the router changes it in its own time, and a field that waited for that lost letters on a slow phone. */
+export function useTyped(): [string, (v: string) => void] {
+  const [p, setP] = useSearchParams(), there = p.get('q') ?? '', [typed, setTyped] = useState(there), known = useRef(there);
+  useEffect(() => { if (there !== known.current) { known.current = there; setTyped(there); } }, [there]);
+  useEffect(() => {
+    if (typed === known.current) return;
+    const t = setTimeout(() => { known.current = typed; setP(typed ? {q: typed} : {}, {replace: true}); }, 250);
+    return () => clearTimeout(t);
+  }, [typed]);
+  return [typed, setTyped];
+}
+/** The same search in the other tab of the Library. */
+export const asked = (q: string) => (q ? `?${new URLSearchParams({q})}` : '');
+/** On the page of a material the author leads to everything of theirs in the Library: the search knows names too. */
+function Author({name, kind}: {name: string; kind: 'decks' | 'quizzes'}) {
+  const wide = useWide(), {pathname, search, state} = useLocation(), beside = wide && /^\/(d|f|q|quizzes)\//.test(pathname);
+  return <Link className="author" title={tr(`Everything by ${name}`, `Всё от автора ${name}`)} {...(beside ? {to: pathname + search, replace: true, state: {...state, q: name}} : wide ? {to: `/${kind}`, state: {q: name}} : {to: `/${kind}?${new URLSearchParams({q: name})}`})}>{name}</Link>;
+}
+/** With `more` the name of the author is a link. Only team materials have no name of the author. */
+export const Facts = ({count, author, verifiedAuthor, more, ours, saves = 0, still, children}: {count: ReactNode; author?: string; verifiedAuthor?: string; more?: 'decks' | 'quizzes'; ours?: boolean; saves?: number; still?: boolean; children?: ReactNode}) =>
   <small className="facts">
     {verifiedAuthor ? <>
       {count && <span className="verified-count">{count}</span>}
-      <span className="verified-byline"><span>by {verifiedAuthor}</span><Badge still={still} verified={verifiedAuthor} /></span>
+      <span className="verified-byline"><span>by {more ? <Author name={verifiedAuthor} kind={more} /> : verifiedAuthor}</span><Badge still={still} verified={verifiedAuthor} /></span>
     </> : <>
-      {(count || author) && <span>{count}{!ours && author && ` · ${tr('by', 'автор')} ${author}`}</span>}
+      {(count || author) && <span>{count}{!ours && author && <> · {tr('by', 'автор')} {more ? <Author name={author} kind={more} /> : author}</>}</span>}
       {ours && <Badge still={still} />}
     </>}
     {children}<Saves n={saves} size={18} />
   </small>;
 
 /** A row of Explore. The link covers the row and the label lies over it, so one button is never inside another. */
-export function CatalogRow({to, icon, name, count, m, on, className = 'side-deck', end, onClick}: {
+export function CatalogRow({to, icon, name, count, m, on, className = 'side-deck', end, onClick, note}: {note?: ReactNode;
   to: string; icon: ReactNode; name: string; count: string; m: Marks & {author: string; verifiedAuthor?: string}; on?: boolean; className?: string; end?: ReactNode; onClick?: () => void;
 }) {
   const id = useId();
   return <div className={`${className} cat-row ${on ? 'on' : ''}`}>
     <Link to={to} className="cat-link" aria-labelledby={id} aria-current={on ? 'page' : undefined} onClick={onClick} />
-    {icon}<span className="grow"><b id={id}>{soft(name)}</b><Facts still count={count} author={m.author} verifiedAuthor={m.verifiedAuthor} ours={m.ours} /></span><Saves n={m.saves} />{end}
+    {icon}<span className="grow"><b id={id}>{soft(name)}</b><Facts still count={count} author={m.author} verifiedAuthor={m.verifiedAuthor} ours={m.ours}>{note}</Facts></span><Saves n={m.saves} />{end}
   </div>;
 }
 export const DeckRow = ({d, ...rest}: {d: ExploreDeck; on?: boolean; className?: string; onClick?: () => void; size?: number}) =>
@@ -96,3 +120,14 @@ export const DeckRow = ({d, ...rest}: {d: ExploreDeck; on?: boolean; className?:
 export const FolderRow = ({f, ...rest}: {f: ExploreFolder; on?: boolean; className?: string; end?: ReactNode; size?: number}) =>
   <CatalogRow to={`/f/${f.id}`} icon={<FolderIcon icon={f.icon} size={rest.size} />} name={f.name} count={decksN(f.decks.length)} m={f} {...rest} />;
 export const inExplore = (d: DeckBrief): d is ExploreDeck => 'saves' in d;
+
+const FIRST_ROWS = 3;
+/** The first rows of a long list and a button with the rest. What is open on the right stays in sight. */
+export function Folded<T>({items, render, limited, now}: {items: T[]; render: (item: T) => ReactNode; limited: boolean; now?: (item: T) => boolean}) {
+  const [all, setAll] = useState(false);
+  // A button instead of one or two rows would save no room.
+  if (!limited || items.length - FIRST_ROWS <= 2) return <>{items.map(render)}</>;
+  const at = now ? items.findIndex(now) : -1, rows = all ? items : items.filter((_, i) => i < FIRST_ROWS || i === at), hidden = items.length - rows.length;
+  return <>{rows.map(render)}<button type="button" className="deck-more" aria-expanded={all} onClick={() => setAll(!all)}>
+    {all ? tr('Show less', 'Свернуть') : tr(`${hidden} more`, `Ещё ${hidden}`)}<Icon data={ChevronDown} size={16} /></button></>;
+}

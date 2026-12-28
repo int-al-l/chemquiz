@@ -1,5 +1,6 @@
 // Folders: one level, a deck is in one own folder or in none. Those who save someone's folder keep the list
 // of decks they have accepted; when the author changes it, they are offered the update.
+import type {undoStore} from './undo.ts';
 import {localFolder} from './catalog.ts';
 import {randomBytes} from 'node:crypto';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
@@ -114,7 +115,7 @@ export function folderStore(db: DB, groups: Access, saves: SaveStore) {
   return {row, member, saved, current, accepted, decks, accept, hide, forget, recall, entries, details, mine, explore, inPublic, movable, takeOut, put, visible, holding};
 }
 
-export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof folderStore>, {need, who, brief, groups, saves}: Tools & {groups: Access; saves: SaveStore}) {
+export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof folderStore>, {need, who, brief, groups, saves, undo}: Tools & {groups: Access; saves: SaveStore; undo: ReturnType<typeof undoStore>}) {
   const idOf = (req: FastifyRequest) => (req.params as {id: string}).id;
   const body = (properties: Record<string, object>, required = Object.keys(properties)) => ({schema: {body: {type: 'object', required, properties}}});
   const name = {type: 'string', minLength: 1, maxLength: 80}, list = {type: 'array', maxItems: 500, items: {type: 'string'}};
@@ -187,8 +188,14 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     // The list of decks waits with the folder in case the person takes it back; the decks stay in the group.
     if (o.x.group_id) { db.prepare('UPDATE folders SET deleted = 1, trashed_at = ? WHERE id = ?').run(Date.now(), o.x.id); return reply.send({ok: true}); }
     const kept = db.prepare('SELECT 1 FROM saved_folders WHERE folder_id = ?').get(o.x.id);
+    undo.keep('folder', o.x.id, o.u.id);
     if (kept) db.transaction(() => { db.prepare('UPDATE folders SET deleted = 1, public = 0 WHERE id = ?').run(o.x.id); db.prepare('DELETE FROM folder_decks WHERE folder_id = ?').run(o.x.id); setFolderPace(db, o.u.id, o.x.id, 0); })();
     else db.prepare('DELETE FROM folders WHERE id = ?').run(o.x.id);
+    reply.send({ok: true});
+  });
+  app.post('/api/folders/:id/restore', (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    if (!undo.back('folder', (req.params as {id: string}).id, u.id)) return reply.code(404).send({error: 'Folder not found'});
     reply.send({ok: true});
   });
   app.put('/api/folders/:id/public', body({public: {type: 'boolean'}}), (req, reply) => {

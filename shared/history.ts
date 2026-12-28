@@ -26,6 +26,10 @@ export interface Participant {
   choices: (Choice | null)[];
 }
 export interface HostReview extends GameSummary {
+  /** The page that hosts the same game again, while its quiz or decks can be opened. */
+  again?: string;
+  /** Where each question can be corrected: the page of the editor, or a card of a deck. Nothing for what is not theirs or is gone. */
+  fix?: (string | {deck: string; card: Card} | null)[];
   questions: SavedQuestion[];
   roster: Participant[];
 }

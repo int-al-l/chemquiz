@@ -29,6 +29,13 @@
 /* Text prompts need room to wrap before the answer controls are laid out. */
 .quiz.side .asked:has(h1) { overflow-y: auto; }
 .quiz.side .asked h1 { font-size: clamp(18px, min(5vw, 5dvh), 26px); line-height: 1.24; }
+/* A formula or a word fills its frame; long texts keep the size above. */
+.quiz.side .asked h1.z1 { font-size: max(18px, min(40px, 8dvh, (100vw - 64px) / var(--word, 3))); line-height: 1.2; }
+.quiz.side .asked h1.z2 { font-size: max(18px, min(28px, 5.5dvh, (100vw - 64px) / var(--word, 3))); }
+@media (min-width: 640px) {
+  .quiz.side .asked h1.z1 { font-size: max(20px, min(56px, 9dvh, (min(100vw, 1100px) / 2 - 90px) / var(--word, 3))); }
+  .quiz.side .asked h1.z2 { font-size: max(20px, min(36px, 6dvh, (min(100vw, 1100px) / 2 - 90px) / var(--word, 3))); }
+}
 .flash.text h1 { font-size: clamp(19px, min(5.5vw, 5.5dvh), 32px); line-height: 1.25; }
 .flash.text .answer p { font-size: clamp(17px, min(4.8vw, 4.8dvh), 22px); line-height: 1.3; }
 @media (max-width: 639px) {

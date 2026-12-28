@@ -17,7 +17,7 @@
   position: relative; min-width: 0; overflow: hidden; padding: 0 22px; border: 3px solid #d0d0d0; border-radius: 16px; background: #fff; color: var(--ink);
   display: flex; align-items: center; gap: 12px; font-size: 28px; line-height: 1.22; font-weight: 600; text-align: left; overflow-wrap: anywhere;
 }
-.board-res .res-opt { border-color: #ddd; color: #444; font-size: 25px; }
+.board-res .res-opt { border-color: #ddd; color: #444; font-size: var(--say, 25px); }
 .board-res .res-opt.ok { border-color: var(--green); background: var(--green-bg); color: var(--green); }
 .board-res .res-opt.on { box-shadow: 0 0 0 4px var(--sel); }
 /* The numbers stand in one line, also where one of the tiles has nothing to open. */
@@ -32,7 +32,7 @@
 /* Long answers have less room, least of all six of them beside a photo. */
 .long-text .res-opt { font-size: 23px; }
 .long-text.n5 .res-opt, .long-text.n6 .res-opt, .res-pic + .long-text .res-opt { font-size: 20px; }
-.board-res .long-text .res-opt { font-size: 21px; }
+.board-res .long-text .res-opt { font-size: var(--say, 21px); }
 .board-res .res-pic + .long-text .res-opt { font-size: 19px; }
 .board-res .res-pic + :is(.long-text.n5, .long-text.n6) .res-opt { font-size: 17px; line-height: 1.16; }
 .board-res.pics .res-opts { grid-template-columns: repeat(4, minmax(0, 1fr)); }

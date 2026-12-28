@@ -13,7 +13,7 @@ import {currentLabels, tr, useI18n} from '../i18n.tsx';
 import {DeckIcon, Failed, Main, Panel, Pic, Pick, Segments, Waiting, cards, groupsOf, useDecks, useSession, useWide, soft} from '../ui.tsx';
 
 const ALL = 9999, WAYS: AskWith[] = ['photo', 'description', 'name'];
-export function QuizFromDecks({start = [], onClose}: {start?: string[]; onClose: () => void}) {
+export function QuizFromDecks({start = [], group, room = MAX_TEST_QUESTIONS, onAdd, onClose}: {start?: string[]; group?: string; /** The questions go to the quiz that is open, as many as it can take. */ onAdd?: (q: TestQuestion[]) => void; room?: number; onClose: () => void}) {
   const {lang, errorText} = useI18n();
   const {online} = useSession();
   const wide = useWide();
@@ -42,12 +42,15 @@ export function QuizFromDecks({start = [], onClose}: {start?: string[]; onClose:
   }, [decks?.map((d) => d.id).join(), lang]);
   // Until the person chooses, the way that suits these cards is on: photos, or descriptions where there are none.
   const by = way ?? (lists && !lists.photo.length && lists.description.length ? 'description' : 'photo');
-  const list = lists?.[by] ?? [], max = Math.min(list.length, MAX_TEST_QUESTIONS), n = Math.min(count, max);
+  const list = lists?.[by] ?? [], max = Math.min(list.length, room), n = Math.min(count, max);
   const total = chosen.reduce((s, d) => s + d.total, 0);
   const create = async () => {
+    if (onAdd) return onAdd(sample(list, n));
     setBusy(true); setError('');
     try {
       const r = await api<{id: string}>('/api/tests', 'POST', {name: chosen.map((d) => d.name).join(', ').slice(0, TEST_NAME).trim(), questions: sample(list, n)});
+      // From a deck of a group: the quiz belongs to the group too.
+      if (group) { await api(`/api/groups/${group}/add`, 'POST', {kind: 'quiz', item: r.id, give: true}); return go(`/groups/${group}/q/${r.id}/edit`); }
       go(`/q/${r.id}/edit`);
     } catch (e) { setError(errorText(e as Error)); setBusy(false); }
   };
@@ -65,8 +68,8 @@ export function QuizFromDecks({start = [], onClose}: {start?: string[]; onClose:
       : lists && chosen.length > 0 && <p className="note">{tr('No questions can be made from these cards', 'Из этих карточек вопросы не составить')}</p>}
   </div>;
   const foot = <>{error && <p className="error" role="alert">{error}{need.length > 0 && <button type="button" className="link" onClick={load}>{tr('Try again', 'Попробовать ещё раз')}</button>}</p>}
-    <Main disabled={!n || busy || !online} onClick={() => void create()}>{tr('Create quiz', 'Создать квиз')}{n > 0 && `, ${currentLabels().questions(n)}`}</Main></>;
-  return <><Panel tall open kind="two-part from-decks" title={tr('Quiz from decks', 'Квиз из колод')} onClose={() => { if (!busy) onClose(); }} foot={foot}>
+    <Main disabled={!n || busy || !online} onClick={() => void create()}>{onAdd ? `${tr('Add', 'Добавить')}${n > 0 ? ` ${currentLabels().questions(n)}` : ''}` : <>{tr('Create quiz', 'Создать квиз')}{n > 0 && `, ${currentLabels().questions(n)}`}</>}</Main></>;
+  return <><Panel tall open kind="two-part from-decks" title={onAdd ? tr('From decks', 'Из колод') : tr('Quiz from decks', 'Квиз из колод')} onClose={() => { if (!busy) onClose(); }} foot={foot}>
     {wide && <div className="part">{pick}</div>}{options}</Panel>
     {!wide && <Panel tall open={choosing} title={tr('Decks', 'Колоды')} onClose={() => setChoosing(false)} foot={<Main disabled={!value.length} onClick={() => setChoosing(false)}>{tr('Done', 'Готово')}</Main>}>{pick}</Panel>}</>;
 }

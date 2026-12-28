@@ -9,8 +9,8 @@ export const TURN_MS = 240_000;
 const SPARE = 9;
 
 export type Box = [left: number, top: number, right: number, bottom: number];
-/** What stands on the board besides the people, from the middle of the board: the cross, the number of people and Start. */
-export const blocks = (w: number, h: number): Box[] => [[-w / 2, -h / 2, -w / 2 + 104, -h / 2 + 88], [w / 2 - 200, -h / 2, w / 2, -h / 2 + 88], [w / 2 - 228, h / 2 - 108, w / 2, h / 2]];
+/** What stands on the board besides the people, from the middle of the board: the cross with the full screen button, the number of people and Start. */
+export const blocks = (w: number, h: number): Box[] => [[-w / 2, -h / 2, -w / 2 + 168, -h / 2 + 88], [w / 2 - 200, -h / 2, w / 2, -h / 2 + 88], [w / 2 - 228, h / 2 - 108, w / 2, h / 2]];
 export const spot = (r: number, angle: number) => { const a = angle * Math.PI / 180; return {x: r * Math.sin(a), y: -r * Math.cos(a)}; };
 export const boxOf = ({x, y}: {x: number; y: number}): Box => [x - FACE.side, y - FACE.up, x + FACE.side, y + FACE.down];
 /** Whether a face at this angle would leave the screen or touch something. */

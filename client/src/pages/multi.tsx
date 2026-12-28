@@ -1,11 +1,11 @@
 import {ZoomChoice} from '../zoom.tsx';
 import {currentLabels, tr} from '../i18n.tsx';
 import {useEffect, useRef, useState} from 'react';
-import {useNavigate, useParams} from 'react-router-dom';
+import {Link, useNavigate, useParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import {AntennaSignal, Check, ChevronRight, Display, Persons, Xmark} from '../icons.ts';
 import {FREE_AVATARS} from '../../../shared/level.ts';
-import {api, beep, guestAvatar, saveGuestAvatar, store} from '../api.ts';
+import {latin, api, beep, guestAvatar, saveGuestAvatar, store} from '../api.ts';
 import type {ApiError} from '../api.ts';
 import {BLOCKED, BLOCKED_NOTE, HERE, MOVED, place, useLeft, useLive} from '../live.ts';
 import type {Live} from '../live.ts';
@@ -49,7 +49,7 @@ export function JoinBox({wide, onEdit}: {wide: boolean; onEdit?: (editing: boole
   const go = useNavigate();
   const {online} = useSession();
   const [pin, setPin] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''), [letters, setLetters] = useState(false);
   const join = async () => { try { const t = store.get(tokenKey(pin), ''); await api(`/api/live/${pin}${t ? `?token=${t}` : ''}`); go(`/join/${pin}`); } catch (e) { if ((e as ApiError).status === 409) go(`/join/${pin}`); else setError(currentLabels().errorText(e as Error)); } };
   const title = tr("Multiplayer", "Мультиплейер");
   const host = tr("Host a game", "Провести игру");
@@ -63,12 +63,17 @@ export function JoinBox({wide, onEdit}: {wide: boolean; onEdit?: (editing: boole
         <input className={`field pin ${error ? 'bad' : ''}`} inputMode="numeric" autoComplete="off" aria-label={label} aria-invalid={!!error} placeholder={label}
           value={pin.length > 3 ? `${pin.slice(0, 3)} ${pin.slice(3)}` : pin}
           onChange={(e) => {
-            const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
+            const typed = e.target.value.trim(), game = /\/join\/(\d{6})/.exec(typed), team = /\/g\/([a-z0-9]{6})/i.exec(typed)?.[1] ?? (/^[a-z0-9]{6}$/i.test(latin(typed)) && /\D/.test(typed) ? latin(typed) : undefined);
+            // The code of a class has letters: a pasted one leads there, and for a typed one the way is told.
+            if (team && !game) return void go(`/g/${team.toUpperCase()}`);
+            const digits = (game?.[1] ?? typed.replace(/\D/g, '')).slice(0, 6);
+            setLetters(/\p{L}/u.test(typed) && !game);
             setPin(digits);
             onEdit?.(!!digits);
             setError('');
           }} />
         {error && <p className="error" role="alert">{error}</p>}
+        {letters && !error && <p className="note" role="status">{tr('A game PIN has six digits.', 'В коде игры шесть цифр.')} <Link to="/groups" state={{join: true}}>{tr('Enter a class code', 'Ввести код класса')}</Link></p>}
         <Main disabled={pin.length < 6 || !online} onClick={() => void join()}>{tr("Join", "Присоединиться")}</Main>
       </form>
       {wide && <Second disabled={!online} onClick={() => go('/host')}><Icon data={Display} size={20} />{host}</Second>}
@@ -105,13 +110,13 @@ export function Join() {
   const [name, setName] = useState(first);
   const [avatar, setAvatar] = useState(() => user ? undefined : guestAvatar());
   const [hello, setHello] = useState<object | null>(saved ? {t: 'join', pin, token: saved} : null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''), [free, setFree] = useState('');
   const [ended, setEnded] = useState(false), [moved, setMoved] = useState(false);
   const live = useLive(hello, (m) => {
     if (m.t === 'joined') { store.set(tokenKey(pin), m.token); setHello({t: 'join', pin, token: m.token}); }
     // The phone was asleep while the host closed the game.
     if (m.t === 'error' && m.error === 'Game not found' && (live.state || saved)) { store.del(tokenKey(pin)); setEnded(true); return; }
-    if (m.t === 'error') { store.del(tokenKey(pin)); setHello(null); setError(currentLabels().errorText({message: m.error!})); if (['Game not found', 'Game is over', 'Game has started'].includes(m.error!)) l.again(); }
+    if (m.t === 'error') { store.del(tokenKey(pin)); setHello(null); setFree(m.free ?? ''); setError(currentLabels().errorText({message: m.error!})); if (['Game not found', 'Game is over', 'Game has started'].includes(m.error!)) l.again(); }
     if (m.t === 'kicked') { store.del(tokenKey(pin)); setHello(null); setName(''); setError(tr('The host has removed you. Choose another name', 'Ведущий удалил вас из игры. Выберите другое имя')); }
     if (m.t === 'ended') { store.del(tokenKey(pin)); setEnded(true); }
     if (m.t === 'moved') setMoved(true);
@@ -131,13 +136,13 @@ export function Join() {
   if (hello && live.line === 'lost') return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><div className="center"><span className="round amber spin"><Icon data={AntennaSignal} size={34} /></span><h2 role="status">{live.blocked ? BLOCKED() : tr("Reconnecting…", "Восстанавливаем связь…")}</h2>{live.blocked && <p className="note">{BLOCKED_NOTE()}</p>}</div></Page>;
   if (!l.data || hello) return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><Waiting slow={l.slow || !!hello} /></Page>;
   const ok = name.trim().length > 0;
-  const enter = () => { if (ok) { setError(''); setHello({t: 'join', pin, name: name.trim(), avatar}); } };
+  const enter = (as = name.trim()) => { if (as) { setError(''); setFree(''); setHello({t: 'join', pin, name: as, avatar}); } };
   return <Page wide title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer" className="nick"><form className="middle" onSubmit={(e) => { e.preventDefault(); enter(); }}><div className="sum"><DeckIcon icon={l.data.icon} size={72} /><b className="t">{soft(l.data.title)}</b></div>
     <div className="fields">
       {avatar !== undefined && <GuestAvatars value={avatar} onChange={id => { setAvatar(id); saveGuestAvatar(id); }} />}
-      <input className={`field pin ${error ? 'bad' : ''}`} autoFocus={!!user || wide} maxLength={15} autoComplete="off" aria-label={tr("Nickname", "Имя в игре")} aria-invalid={!!error} placeholder={tr("Nickname", "Имя в игре")} value={name} onChange={(e) => { setName(e.target.value); setError(''); }} />
-      {error && <p className="error" role="alert">{error}</p>}
-      <Main disabled={!ok} onClick={enter}>{tr("Enter game", "Войти в игру")}</Main>
+      <input className={`field pin ${error ? 'bad' : ''}`} autoFocus={!!user || wide} maxLength={15} autoComplete="off" aria-label={tr("Nickname", "Имя в игре")} aria-invalid={!!error} placeholder={tr("Nickname", "Имя в игре")} value={name} onChange={(e) => { setName(e.target.value); setError(''); setFree(''); }} />
+      {error && <p className="error" role="alert">{error}{free && <> <button type="button" className="link" onClick={() => { setName(free); enter(free); }}>{tr(`Take “${free}”`, `Взять «${free}»`)}</button></>}</p>}
+      <Main disabled={!ok} onClick={() => enter()}>{tr("Enter game", "Войти в игру")}</Main>
     </div></form></Page>;
 }
 

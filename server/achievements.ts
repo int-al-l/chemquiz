@@ -11,7 +11,7 @@ import type {User} from './study.ts';
 
 /** One finished game, as the server of the game reports it. */
 export interface Finished {
-  title: string; hostUser: number | null; total: number;
+  title: string; hostUser: number | null; total: number; /** See Settings.from in live.ts. */ from?: string;
   questions?: SavedQuestion[];
   roster?: Participant[];
   players: {userId: number | null; place: number; score: number; choices?: (Choice | null)[]}[];
@@ -70,6 +70,7 @@ export function achievements(db: DB) {
         const correct = (choices: (Choice | null)[]) => questions?.filter((q, i) => isRight(q.correct, choices[i])).length ?? 0;
         if (g.hostUser) {
           const row = ins.run(1, g.total, null, t, g.title, 0, g.hostUser);
+          if (g.from) db.prepare('UPDATE games SET source = ? WHERE id = ?').run(g.from.slice(0, 4000), row.lastInsertRowid);
           if (row.changes && g.roster?.length) {
             archive(row.lastInsertRowid, g.roster, g.roster.reduce((sum, p) => sum + correct(p.choices), 0));
           }

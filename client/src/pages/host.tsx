@@ -6,7 +6,7 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import type {CSSProperties, ReactNode} from 'react';
 import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
-import {AntennaSignal, ChevronLeft, Persons, Xmark} from '../icons.ts';
+import {AntennaSignal, ChevronLeft, FullScreen, Persons, SmallScreen, Xmark} from '../icons.ts';
 import qrcode from 'qrcode-generator';
 import type {Mode} from '../../../shared/quiz.ts';
 import {api, beep, prepareSound, store} from '../api.ts';
@@ -18,11 +18,12 @@ import {AnswerSymbol, byLength, langOf, soft, Ask, Avatar, Countdown, DeckTiles,
 import {BoardFinal} from './board-final.tsx';
 import {RINGS, TURN_MS, hidden, seating} from './lobby-layout.ts';
 import {BoardResult, optionsClass} from './board-result.tsx';
-import {ChosenQuiz, QuizTiles, TestCount, TestSeconds, usePlayable} from './test-play.tsx';
+import {ChosenQuiz, LeftOut, QuizTiles, TestCount, TestOrder, TestSeconds, usePlayable} from './test-play.tsx';
 import type {LibraryKind} from '../ui.tsx';
 import {Wager} from './wager.tsx';
 import {ChosenDecks, ModePicker, NameInstruction, PlayCount, PlayNote, playCheck} from './play.tsx';
 import {useBackStep} from '../trail.ts';
+import {Missing} from './missing.tsx';
 
 const ALL = 9999;
 export function Host() {
@@ -34,7 +35,7 @@ export function Host() {
   const small = !useWide();
   // From Play: the deck or the quiz has been chosen there already.
   const [p] = useSearchParams(), quiz = p.get('quiz'), asked = p.get('decks')?.split(',').filter(Boolean);
-  const [s, setS] = useState(() => ({...store.get<{decks: string[]; mode: Mode; count: number; seconds: number; kind?: LibraryKind; test?: string}>('host', {decks: [], mode: 'mix', count: 10, seconds: 20}),
+  const [s, setS] = useState(() => ({...store.get<{decks: string[]; mode: Mode; count: number; seconds: number; kind?: LibraryKind; test?: string; mixed?: boolean}>('host', {decks: [], mode: 'mix', count: 10, seconds: 20}),
     ...(quiz ? {kind: 'tests' as const, test: quiz} : asked && {kind: 'decks' as const, decks: asked})}));
   const tests = usePlayable(quiz);
   const [busy, setBusy] = useState(false);
@@ -43,7 +44,7 @@ export function Host() {
   const title = tr("Host a game", "Провести игру");
   useEffect(() => { setTitle(title); }, [title]);
   if (small) {
-    const link = `${location.origin}/host`;
+    const link = `${location.origin}/host${location.search}`;
     return <Page title={tr("Multiplayer", "Мультиплейер")} back="/multiplayer"><div className="center"><Tile kind="host" size={96} /><h2>{tr("Open on a big screen", "Откройте игру на большом экране")}</h2><input className="field" readOnly aria-label={tr("Link", "Ссылка")} value={link} onFocus={(e) => e.target.select()} />
       <Main onClick={async () => { try { if (navigator.share) await navigator.share({title: 'OdanQuiz', url: link}); else await copyAndSay(link); } catch { /* closed by the person */ } }}>{tr("Send link", "Отправить ссылку")}</Main></div></Page>;
   }
@@ -54,19 +55,19 @@ export function Host() {
   const picker = chosen.length > 0 && <CardPicker key={key} decks={chosen} value={subset} change={setSelection} />;
   const check = playCheck(subset?.briefs ?? chosen, s.mode), total = check.can;
   const quizzes = tests.lists ? [...tests.lists.mine, ...tests.lists.groups, ...tests.lists.explore] : [];
-  const test = s.kind === 'tests' ? quizzes.find((x) => x.id === s.test) ?? quizzes[0] : undefined;
+  const lost = tests.lost?.id === s.test ? tests.lost : undefined, test = s.kind === 'tests' ? quizzes.find((x) => x.id === s.test) ?? (lost ? undefined : quizzes[0]) : undefined;
   const create = async () => {
     setBusy(true);
     try {
       store.set('host', s);
-      const r = await api<{pin: string; key: string}>('/api/live', 'POST', test ? {test: test.id, count: quizCount || undefined, seconds: s.seconds} : {only: subset?.ids, decks: chosen.map((d) => d.id), mode: s.mode, count: s.count === ALL ? total : Math.min(s.count, total), seconds: s.seconds});
+      const r = await api<{pin: string; key: string}>('/api/live', 'POST', test ? {test: test.id, count: quizCount || undefined, mixed: !!s.mixed, seconds: s.seconds} : {only: subset?.ids, decks: chosen.map((d) => d.id), mode: s.mode, count: s.count === ALL ? total : Math.min(s.count, total), seconds: s.seconds});
       store.set(`host-${r.pin}`, r.key); go(`/host/${r.pin}`);
     } catch (e) { setError(currentLabels().errorText(e as Error)); setBusy(false); }
   };
   const tabs = <KindTabs value={s.kind ?? 'decks'} onChange={(kind) => { setError(''); setS({...s, kind}); }} />;
   const start = <div className="create">{error ? <p className="error" role="alert">{error}</p> : s.kind !== 'tests' && !chosen.length && !!l.data && <p className="note">{tr('Choose at least one deck', 'Выберите хотя бы одну колоду')}</p>}<Main disabled={!(test ?? total) || !online || busy} onClick={() => void create()}>{tr("Create game", "Создать игру")}</Main></div>;
   return <Stage className="host-setup" minZoom={1}><header><IconButton label={tr("Back", "Назад")} icon={ChevronLeft} size={28} onClick={() => go('/multiplayer')} /><h1>{tr("Host a game", "Провести игру")}</h1><LanguageSwitch /></header>{s.kind === 'tests' ? <main><QuizTiles l={tests} value={test} onChange={(id) => { setQuizCount(0); setS({...s, test: id}); }} size={64} top={tabs} />
-    {test && <div className="setup"><div className="host-options"><section className="host-check"><ChosenQuiz test={test} /></section><TestCount test={test} value={quizCount} onChange={setQuizCount} /><TestSeconds value={s.seconds} onChange={(seconds) => setS({...s, seconds})} /></div>{start}</div>}</main> : l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <main>
+    {lost && <div className="setup"><Missing lost={lost} /></div>}{test && <div className="setup"><div className="host-options"><section className="host-check"><ChosenQuiz test={test} /><LeftOut test={test} /></section><TestCount test={test} value={quizCount} onChange={setQuizCount} /><TestOrder answers test={test} mixed={!!s.mixed} onChange={(mixed) => setS({...s, mixed})} /><TestSeconds value={s.seconds} onChange={(seconds) => setS({...s, seconds})} /></div>{start}</div>}</main> : l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <main>
     <DeckTiles groups={groupsOf(l.data)} value={s.decks} onChange={(decks) => { setError(''); setS({...s, decks}); }} size={64} top={tabs} />
     <div className="setup"><div className="host-options">{chosen.length > 0 && <section className="host-check"><ChosenDecks chosen={chosen} folders={[...l.data.folders, ...l.data.exploreFolders]}><PlayCount c={check} /></ChosenDecks><PlayNote c={check} /></section>}{picker}<ModePicker chosen={chosen} mode={s.mode} onChange={(mode) => setS({...s, mode})} />
       <section><h2>{tr("Questions", "Вопросы")}</h2><Segments key={total} label={tr("Questions", "Вопросы")} value={total && s.count >= total ? ALL : s.count} options={[...[10, 20].filter((n) => !total || n < total).map((n): [number, string] => [n, String(n)]), [ALL, tr("All", "Все")] as [number, string]]} custom={{min: 1, max: Math.max(total, 1)}} onChange={(count) => setS({...s, count})} /></section>
@@ -88,7 +89,7 @@ const quizSize = (q: NonNullable<Live['q']>) => {
 const shortAnswers = (q: NonNullable<Live['q']>) => (!q.prompt.image && q.options.length <= 4 && q.options.every((o) => o.text && o.text.length <= 14) ? 'short' : '');
 
 export function Board() {
-  const {user, refresh} = useSession();
+  const {user, refresh} = useSession(), narrow = !useWide();
   // The big screen is for everybody: the host sees a new avatar after leaving the game.
   useHush(true);
   useEffect(() => () => { if (user) refresh(); }, []);
@@ -102,6 +103,7 @@ export function Board() {
   const route = useLocation();
   const wager = s ? 'wager' in s : !!route.state?.wager;
   useBackStep(!!s && !wager && !gone && s.phase !== 'final', () => setAsk(true));
+  useEffect(() => () => { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); }, []);
   const left = useLeft(wager ? null : s);
   const secondsLeft = Math.ceil(left / 1000);
   // The tubes belong to a game that ended on this screen. After a reload the leaderboard opens at once.
@@ -122,6 +124,8 @@ export function Board() {
   if (gone && gone === MOVED()) { const here = <Main onClick={() => { setGone(''); live.here(); }}>{HERE()}</Main>;
     return wager ? <Page title={tr('All in', 'Ва-банк')} back="/settings"><div className="center"><h2>{gone}</h2>{here}</div></Page> : <Stage><div className="board-mid"><h1>{gone}</h1>{here}</div></Stage>; }
   if (gone && wager) return <Page title={tr('All in', 'Ва-банк')} back="/settings"><div className="center"><h2>{gone}</h2><Main to="/settings">{tr('Close', 'Закрыть')}</Main></div></Page>;
+  // The board is drawn for a big screen: on a phone its only button would be as small as a word.
+  if (gone && narrow) return <Page title={tr('Multiplayer', 'Мультиплейер')} back="/multiplayer"><div className="center"><h2>{gone}</h2><Main to="/multiplayer">{tr('Multiplayer', 'Мультиплейер')}</Main></div></Page>;
   if (gone) return <Stage><div className="board-mid"><h1>{gone}</h1><Main to="/host">{tr("Host a game", "Провести игру")}</Main></div></Stage>;
   const lost = live.line === 'lost', back = tr("Reconnecting…", "Восстанавливаем связь…");
   // A wager room shows a lost line itself once it has been drawn.
@@ -210,6 +214,13 @@ function PeopleButton({s, kick}: {s: Live; kick: (p: Row) => void}) {
   return <><button type="button" className="people-btn" aria-label={tr(`${s.players!.length} players, show everybody`, `Игроков: ${s.players!.length}, показать всех`)} onClick={() => setOpen(true)}><Icon data={Persons} size={28} />{s.players!.length}</button>
     <Everybody s={s} open={open} onClose={() => setOpen(false)} kick={kick} out={out} setOut={setOut} /></>;
 }
+/** The board without the tabs of the browser. It stays so until the end of the game. */
+function WholeScreen() {
+  const [on, setOn] = useState(!!document.fullscreenElement);
+  useEffect(() => { const f = () => setOn(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f); }, []);
+  const name = on ? tr('Exit full screen', 'Выйти из полноэкранного режима') : tr('Full screen', 'На весь экран');
+  return document.fullscreenEnabled ? <button type="button" className="cross plain" aria-label={name} title={name} onClick={() => void (on ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})}><Icon data={on ? SmallScreen : FullScreen} size={26} /></button> : null;
+}
 function Lobby({s, start, close, kick}: {s: Live; start: () => void; close: () => void; kick: (p: Row) => void}) {
   const [out, setOut] = useState<Row | null>(null);
   const {user} = useSession();
@@ -228,7 +239,7 @@ function Lobby({s, start, close, kick}: {s: Live; start: () => void; close: () =
         {moreAt?.ring === k && <Seat {...{r, w, h, still}} angle={moreAt.angle}><button type="button" className="face more" aria-label={tr(`${more} more, show everybody`, `Ещё ${more}, показать всех`)} onClick={() => setEverybody(true)}>+{more}</button></Seat>}</Ring>)}</div>;
   };
   return <Stage className="lobby-board">{(w: number, h: number) => <>{orbits(w, h)}
-    <header><button type="button" className="cross plain" aria-label={tr("Leave game", "Выйти из игры")} onClick={close}><Icon data={Xmark} size={28} /></button><button type="button" className="people" disabled={!s.count} aria-label={tr(`${s.count} players, show everybody`, `Игроков: ${s.count}, показать всех`)} onClick={() => setEverybody(true)}><Icon data={Persons} size={34} /> {s.count}</button></header>
+    <header><span className="corner"><button type="button" className="cross plain" aria-label={tr("Leave game", "Выйти из игры")} onClick={close}><Icon data={Xmark} size={28} /></button><WholeScreen /></span><button type="button" className="people" disabled={!s.count} aria-label={tr(`${s.count} players, show everybody`, `Игроков: ${s.count}, показать всех`)} onClick={() => setEverybody(true)}><Icon data={Persons} size={34} /> {s.count}</button></header>
     <button type="button" className="qr" aria-label={tr("Show the QR code full screen", "Показать QR-код на весь экран")} onClick={() => setBig(true)}><span dangerouslySetInnerHTML={{__html: svg}} /><small>{location.host}/join</small><b>{pin}</b></button>
     <div className="start"><Main disabled={!s.count} onClick={start}>{tr("Start", "Начать")}</Main></div>
     <Everybody s={s} open={everybody} onClose={() => setEverybody(false)} kick={kick} out={out} setOut={setOut} />

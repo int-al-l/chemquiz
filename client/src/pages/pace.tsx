@@ -1,5 +1,6 @@
 import {ZoomPic} from '../zoom.tsx';
 import {useGot, useGuide} from '../guide.tsx';
+import {HelpMore} from '../help.tsx';
 // New cards per day: the explanation of Study, the choice of a number for a deck or a folder, and the decks of a folder one by one.
 import {tr, ruPlural} from '../i18n.tsx';
 import {useEffect, useState} from 'react';
@@ -49,7 +50,7 @@ export function HowPages({page}: {page: 1 | 2}) {
     <div className="keys">{keys().map(([t, c, note], i) => <div key={t}><button type="button" className={`${c} ${k === i ? 'on' : ''}`} aria-pressed={k === i} onClick={() => setK(i)}>{t}</button><span>{note}</span></div>)}</div>
     <div className="track" aria-hidden="true"><i />{ticks().map(([d, t]) => <span key={t} style={{left: `${at(d)}%`}}>{t}</span>)}<b style={{left: `${at(NEXT_TIME[k][0])}%`}} /></div>
     <p className="next-time" aria-live="polite">{tr('Next time: ' + NEXT_TIME[k][1], 'Следующий повтор ' + ['сегодня', 'через 2 дня', 'через неделю', 'через месяц'][k])}</p>
-    <p>{tr("The better you know a card, the less often you see it.", "Чем лучше вы знаете карточку, тем реже она появляется.")}</p></>;
+    <p>{tr("The better you know a card, the less often you see it.", "Чем лучше вы знаете карточку, тем реже она появляется.")}</p><HelpMore topic="study" /></>;
 }
 const Dots = ({page}: {page: 1 | 2}) => <span className="dots" aria-hidden="true"><i className={page === 1 ? 'on' : ''} /><i className={page === 2 ? 'on' : ''} /></span>;
 /** The window by itself, from an (i): Done on the second page closes it. */

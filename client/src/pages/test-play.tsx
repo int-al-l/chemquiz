@@ -4,19 +4,21 @@ import {QuizFolders, filed} from './quiz-folders.tsx';
 import {useEffect, useRef, useState} from 'react';
 import type {ApiError} from '../api.ts';
 import type {ReactNode} from 'react';
-import {useLocation, useNavigate} from 'react-router-dom';
+import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
 import {TEST_ICON, includes, isRight} from '../../../shared/test.ts';
 import type {TestAsked, TestKey} from '../../../shared/test.ts';
-import {Check, ChevronRight, Xmark} from '../icons.ts';
-import {api, beep, fetchPhotos, guestAvatar, isDown, matches} from '../api.ts';
+import {Check, ChevronRight, Pencil, Xmark} from '../icons.ts';
+import {api, beep, fetchPhotos, guestAvatar, isDown, matches, meant} from '../api.ts';
 import type {TestBrief} from '../api.ts';
-import {tr, useI18n} from '../i18n.tsx';
-import {AnswerSymbol, OPTION, langOf, soft, Ask, Avatar, DeckIcon, Failed, FolderBack, FolderIcon, IconButton, Main, Page, Panel, Pic, Search, Second, Segments, Steps, TimeUp, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {ruPlural, tr, useI18n} from '../i18n.tsx';
+import {Toggle, AnswerSymbol, OPTION, langOf, soft, Ask, Avatar, DeckIcon, Failed, FolderBack, FolderIcon, IconButton, Main, Page, Panel, Pic, Search, Second, Segments, Steps, TimeUp, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {HostThis, PlayTimer} from './play.tsx';
 import {insideOf, ownQuizzes, questionsN, quizzesN, testName, useTests} from './tests.tsx';
 import {lastPlace, retreat, useBackStep} from '../trail.ts';
 import {hold, letGo} from '../resume.ts';
+import {Missing} from './missing.tsx';
+import type {Lost} from './missing.tsx';
 import './tests.css';
 
 type Shown = Pick<TestAsked, 'prompt' | 'options'> & {multi?: boolean};
@@ -74,20 +76,20 @@ export function TestQuestionView({live, q, picks, onPicks, send, busy, result, c
   </div>;
 }
 
-interface Started {id: string; name: string; questions: TestAsked[]}
+interface Started {id: string; name: string; questions: TestAsked[]; /** For an author: the quiz and the numbers of the questions in it. */ test?: string; places?: number[]}
 type Answered = TestKey & {choice: number[]};
 /** A quiz that was being played when the page was reloaded. */
 export interface HeldTest {g: Started; seconds: number; i: number; answers: Answered[]}
-export function TestGame({id, count, seconds, preview = false, back, exit}: {id: string; count?: number; seconds: number; preview?: boolean; back?: HeldTest; exit: () => void}) {
+export function TestGame({id, count, mixed = false, seconds, preview = false, back, exit, onEdit}: {/** From a preview back to the editor, to this question. */ onEdit?: (n: number) => void; id: string; count?: number; mixed?: boolean; seconds: number; preview?: boolean; back?: HeldTest; exit: () => void}) {
   const {errorText} = useI18n();
   const [round, setRound] = useState<{n: number; missed?: string}>({n: 0});
   const kept = round.n ? undefined : back;
-  const l = useLoad(() => kept ? Promise.resolve(kept.g) : api<Started>(`/api/tests/${id}/play`, 'POST', {preview, count: count || undefined, missed: round.missed}), `${id}/${round.n}`);
+  const l = useLoad(() => kept ? Promise.resolve(kept.g) : api<Started>(`/api/tests/${id}/play`, 'POST', {preview, count: count || undefined, mixed, missed: round.missed}), `${id}/${round.n}`);
   if (!l.data) return <Page back={exit} title="">{l.error ? <Failed error={l.error} title={l.error.status === 400 ? errorText(l.error) : undefined} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
-  return <Game key={l.data.id} g={l.data} seconds={seconds} preview={preview} back={kept} exit={exit} again={(missed) => setRound({n: round.n + 1, missed})} />;
+  return <Game key={l.data.id} g={l.data} seconds={seconds} preview={preview} back={kept} exit={exit} onEdit={onEdit} again={(missed) => setRound({n: round.n + 1, missed})} />;
 }
 
-function Game({g, seconds, preview, back, exit, again}: {g: Started; seconds: number; preview: boolean; back?: HeldTest; exit: () => void; again: (missed?: string) => void}) {
+function Game({g, seconds, preview, back, exit, again, onEdit}: {onEdit?: (n: number) => void; g: Started; seconds: number; preview: boolean; back?: HeldTest; exit: () => void; again: (missed?: string) => void}) {
   const {user, refresh} = useSession();
   const {errorText} = useI18n();
   const go = useNavigate();
@@ -142,9 +144,10 @@ function Game({g, seconds, preview, back, exit, again}: {g: Started; seconds: nu
   }
   return <div className="page focus test-game"><div className="col">
     <header className="head"><IconButton label={preview ? tr('Close', 'Закрыть') : tr('Quit quiz', 'Выйти из игры')} icon={Xmark} onClick={() => (preview ? exit() : setQuit(true))} />
-      {seconds > 0 && !done && <PlayTimer key={i} seconds={seconds} paused={quit || !!waiting} onExpire={() => void send([])} />}
+      {seconds > 0 && !done && <PlayTimer key={i} seconds={x.time ?? seconds} paused={quit || !!waiting} onExpire={() => void send([])} />}
       {done && !done.choice.length && <TimeUp />}
-      <Steps i={i + 1} n={n} /><span className="count">{`${i + 1}/${n}`}</span></header>
+      <Steps i={i + 1} n={n} /><span className="count">{`${i + 1}/${n}`}</span>
+      {done && !!g.places?.[i] && <IconButton label={tr('Edit question', 'Изменить вопрос')} icon={Pencil} onClick={() => { const at = g.places![i]; if (onEdit) onEdit(at); else go(`/q/${g.test}/edit?n=${at}`, {state: {fromList: true}}); }} />}</header>
     <main><TestQuestionView key={i} q={x} picks={picks} onPicks={setPicks} send={(c) => void send(c)} busy={!!waiting} result={done}>
       {done ? <Main onClick={next}>{tr('Next', 'Далее')}</Main> : error ? <><p className="error" role="alert">{error}</p><Main onClick={() => void send(waiting!)}>{tr('Try again', 'Попробовать ещё раз')}</Main></> : undefined}</TestQuestionView></main>
     <Ask open={quit} title={tr('Quit quiz?', 'Выйти из игры?')} yes={tr('Quit', 'Выйти')} no={tr('Stay', 'Остаться')} onYes={exit} onNo={() => setQuit(false)} /></div></div>;
@@ -155,22 +158,24 @@ type Lists = Record<'mine' | 'groups' | 'explore', TestBrief[]>;
 /** Quizzes that can be played: the person's own and saved ones, then Explore. `extra` was opened by its link. */
 export function usePlayable(extra: string | null) {
   const l = useTests();
-  const more = useLoad(() => (extra ? api<TestBrief>(`/api/tests/${extra}`).catch(() => null) : Promise.resolve(null)), String(extra) + useI18n().lang);
-  const loaded = l.data && more.data !== undefined;
+  const more = useLoad(() => (extra ? api<TestBrief & {edit?: boolean}>(`/api/tests/${extra}`).catch((e: ApiError) => { if (e.status !== 404) throw e; return null; }) : Promise.resolve(null)), String(extra) + useI18n().lang);
+  const loaded = l.data && (more.data !== undefined || !!more.error);
   // A saved folder stands among the person's own, with their copies in place of the originals.
   const saved = (l.data?.folders ?? []).filter((x) => x.saved), inside = new Set(saved.flatMap((x) => x.quizzes));
   const mine = [...ownQuizzes(l.data), ...saved.flatMap((x) => insideOf(x, l.data!).map((y) => ({...y, folder: x.name})))].filter((x) => x.ready), groups = (l.data?.groups ?? []).filter((x) => x.ready), explore: TestBrief[] = (l.data?.explore ?? []).filter((x) => !x.saved && !inside.has(x.id));
   const x = more.data;
   if (x && x.ready && ![...mine, ...groups, ...explore].some((y) => y.id === x.id)) explore.unshift(x);
   const lists: Lists | undefined = loaded ? {mine, groups, explore} : undefined;
-  return {...l, lists};
+  // The quiz of the link cannot be played: the page says why and starts no other one by itself.
+  const lost: Lost | undefined = lists && extra && ![...mine, ...groups, ...explore].some((y) => y.id === extra) ? {id: extra, what: 'quiz', ...(x ? {draft: {name: x.name, edit: !!x.edit}} : more.data === undefined && {unsure: true})} : undefined;
+  return {...l, lists, lost};
 }
 export function TestChoice({lists, value, onChange}: {lists: Lists; value?: TestBrief; onChange: (id: string) => void}) {
-  const [q, setQ] = useState('');
+  const [typed, setQ] = useState('');
   const row = (x: TestBrief) => <button type="button" role="radio" aria-checked={x.id === value?.id} key={x.id} onClick={() => onChange(x.id)}>
     <DeckIcon icon={TEST_ICON} size={48} /><span className="grow"><b>{soft(testName(x.name))}</b><small>{questionsN(x.available ?? x.total)}{!x.own && (x.group ? ` · ${x.group}` : ` · ${tr('by', 'автор')} ${x.author}`)}</small></span><i /></button>;
   if (!lists.mine.length && !lists.groups.length && !lists.explore.length) return <p className="nothing">{tr('No quizzes yet', 'Пока нет квизов')}</p>;
-  const all = [...lists.mine, ...lists.groups, ...lists.explore], search = all.length > 8 && <Search value={q} onChange={setQ} label={tr('Search quizzes', 'Поиск квизов')} />;
+  const all = [...lists.mine, ...lists.groups, ...lists.explore], q = meant(typed, () => all.flatMap((x) => [testName(x.name), x.folder])), search = all.length > 8 && <Search value={typed} onChange={setQ} label={tr('Search quizzes', 'Поиск квизов')} near={q !== typed} />;
   if (q.trim()) {
     const found = all.filter((x) => matches(testName(x.name), q, x.folder ?? undefined));
     return <div className="test-choice">{search}<div className="test-choice" role="radiogroup" aria-label={tr('Quizzes', 'Квизы')}>{found.map(row)}</div>{!found.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</div>;
@@ -188,20 +193,25 @@ export function TestCount({test, value, onChange}: {test: TestBrief; value: numb
     <Segments<number> key={test.id} label={label} value={value >= total ? 0 : value}
       options={[...choices, [0, tr('All', 'Все')]]} custom={{min: 1, max: total}} onChange={onChange} /></section>;
 }
+/** `answers`: on the big screen they stand in the order of the author, unless they are mixed too. */
+export const TestOrder = ({test, mixed, answers, onChange}: {test: TestBrief; mixed: boolean; answers?: boolean; onChange: (v: boolean) => void}) => {
+  const label = answers ? tr('Shuffle questions and answers', 'Перемешать вопросы и варианты') : tr('Shuffle questions', 'Перемешать вопросы');
+  return (test.available ?? test.total) > 1 || answers ? <label className="order-line"><span>{label}</span><Toggle label={label} checked={mixed} onChange={onChange} /></label> : null;
+};
 export function TestSeconds({value, onChange, off}: {value: number; onChange: (n: number) => void; off?: boolean}) {
   const label = tr('Seconds per question', 'Секунд на вопрос');
   return <section><h2>{label}</h2><Segments label={label} value={value} options={[...(off ? [[0, tr('Off', 'Выкл.')] as [number, string]] : []), [10, '10'], [20, '20'], [30, '30']]} custom={{min: 5, max: 120}} onChange={onChange} /></section>;
 }
 /** The same tiles as for decks. Only one quiz is chosen, so a folder just opens. */
 export function QuizTiles({l, value, onChange, size, top}: {l: ReturnType<typeof usePlayable>; value?: TestBrief; onChange: (id: string) => void; size: number; top: ReactNode}) {
-  const [q, setQ] = useState(''), [open, setOpen] = useState<{part: string; name: string} | null>(null);
+  const [typed, setQ] = useState(''), [open, setOpen] = useState<{part: string; name: string} | null>(null);
   const tile = (x: TestBrief) => { const on = x.id === value?.id; return <div key={x.id}><button type="button" aria-pressed={on} onClick={() => onChange(x.id)}>
     <DeckIcon icon={TEST_ICON} size={size} /><span><b>{soft(testName(x.name))}</b><small>{questionsN(x.available ?? x.total)}{!x.own && (x.group ? ` · ${x.group}` : ` · ${tr('by', 'автор')} ${x.author}`)}</small></span>{on && <Icon className="tick" data={Check} size={22} />}</button></div>; };
   const parts = !l.lists ? [] : ([[tr('My quizzes', 'Мои квизы'), l.lists.mine], [tr('Groups', 'Группы'), l.lists.groups], [tr('Explore', 'Каталог'), l.lists.explore]] as [string, TestBrief[]][]).map(([title, items]) => ({title, ...filed(items), items}));
-  const folder = open && parts.find((x) => x.title === open.part)?.folders.find(([name]) => name === open.name), find = q.trim();
+  const folder = open && parts.find((x) => x.title === open.part)?.folders.find(([name]) => name === open.name), q = meant(typed, () => parts.flatMap((x) => x.items).flatMap((x) => [testName(x.name), x.folder])), find = q.trim();
   const shown = folder ? [{title: '', folders: [] as typeof parts[number]['folders'], loose: folder[1]}]
     : parts.map((x) => (find ? {...x, folders: [], loose: x.items.filter((y) => matches(testName(y.name), q, y.folder ?? undefined))} : x)).filter((x) => x.loose.length + x.folders.length);
-  return <div className="decks-side">{top}<Search value={q} onChange={(v) => { setQ(v); setOpen(null); }} label={tr('Search quizzes', 'Поиск квизов')} /><div className="decks-list">
+  return <div className="decks-side">{top}<Search value={typed} onChange={(v) => { setQ(v); setOpen(null); }} label={tr('Search quizzes', 'Поиск квизов')} near={q !== typed} /><div className="decks-list">
     {l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.lists ? <Waiting slow={l.slow} /> : shown.map((x) => <section key={x.title}><h2>{folder ? <FolderBack name={folder[0]} onClick={() => setOpen(null)} /> : x.title}</h2><div className="pick-tiles">{x.loose.map(tile)}
       {x.folders.map(([name, list]) => <div key={name}><button type="button" className={`enter ${list.some((y) => y.id === value?.id) ? 'some' : ''}`} onClick={() => setOpen({part: x.title, name})}><FolderIcon size={size} /><span><b>{soft(name)}</b><small>{quizzesN(list.length)}</small></span><Icon className="go" data={ChevronRight} size={20} /></button></div>)}</div></section>)}
     {l.lists && !shown.length && <p className="nothing">{find ? tr('Nothing found', 'Ничего не найдено') : tr('No quizzes yet', 'Пока нет квизов')}</p>}</div></div>;
@@ -209,23 +219,28 @@ export function QuizTiles({l, value, onChange, size, top}: {l: ReturnType<typeof
 /** The chosen quiz over the settings of a game. */
 export const ChosenQuiz = ({test}: {test: TestBrief}) => <div className="chosen-top"><span className="icons"><DeckIcon icon={TEST_ICON} size={56} /></span><span><b>{soft(testName(test.name))}</b><small>{questionsN(test.available ?? test.total)}</small></span></div>;
 
-export function TestPlaySetup({tabs, asked, back, seconds, onSeconds, chosen, onChoose, start}: {
-  tabs: ReactNode; asked: string | null; back: () => void; seconds: number; onSeconds: (n: number) => void; chosen: string; onChoose: (id: string) => void; start: (id: string, count: number) => void;
+/** Unfinished questions stay out of a game. The author is told how many, as with the cards of a deck. */
+export function LeftOut({test}: {test: TestBrief}) {
+  const n = test.total - (test.available ?? test.total);
+  return n > 0 ? <p className="play-note" role="status">{tr(`${questionsN(n)} will be skipped: ${n === 1 ? 'it is' : 'they are'} not finished.`, `${ruPlural(n, 'Не войдёт', 'Не войдут', 'Не войдут')} в игру ${questionsN(n)}: ${ruPlural(n, 'в нём ошибка', 'в них ошибки', 'в них ошибки')}.`)} <Link to={`/q/${test.id}/edit`}>{tr('Fix', 'Исправить')}</Link></p> : null;
+}
+export function TestPlaySetup({tabs, asked, back, seconds, onSeconds, mixed, onMixed, chosen, onChoose, start}: {
+  tabs: ReactNode; asked: string | null; back: () => void; seconds: number; onSeconds: (n: number) => void; mixed: boolean; onMixed: (v: boolean) => void; chosen: string; onChoose: (id: string) => void; start: (id: string, count: number) => void;
 }) {
   const [count, setCount] = useState(0), [open, setOpen] = useState(false);
   const l = usePlayable(asked);
   const {online} = useSession();
   const wide = useWide();
   const all = l.lists ? [...l.lists.mine, ...l.lists.groups, ...l.lists.explore] : [];
-  const test = all.find((x) => x.id === chosen) ?? all[0];
+  const lost = l.lost?.id === chosen ? l.lost : undefined, test = all.find((x) => x.id === chosen) ?? (lost ? undefined : all[0]);
   const title = tr('Play', 'Играть');
   const list = l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.lists ? <Waiting slow={l.slow} /> : <TestChoice lists={l.lists} value={test} onChange={id => {setCount(0); setOpen(false); onChoose(id);}} />;
-  const pick = test && <><TestCount test={test} value={count} onChange={setCount} /><TestSeconds off value={seconds} onChange={onSeconds} /></>;
+  const pick = test && <><TestCount test={test} value={count} onChange={setCount} /><TestOrder test={test} mixed={mixed} onChange={onMixed} /><TestSeconds off value={seconds} onChange={onSeconds} /></>;
   const go = <Main disabled={!test || !online} onClick={() => start(test!.id, count)}>{tr('Start', 'Начать')}</Main>;
   // On a phone the settings would stand under the whole list, so the list opens in a window, as with decks.
   if (!wide) return <Page className="setup" title={title} back={back} foot={go}>{tabs}
-    {!l.lists || !test ? list : <><button type="button" className="chosen" onClick={() => setOpen(true)}><DeckIcon icon={TEST_ICON} size={52} /><span className="grow"><b>{soft(testName(test.name))}</b><small>{questionsN(test.available ?? test.total)}</small></span><Icon data={ChevronRight} size={18} /></button>{pick}</>}
+    {lost && <Missing lost={lost} />}{!l.lists || !test ? list : <><button type="button" className="chosen" onClick={() => setOpen(true)}><DeckIcon icon={TEST_ICON} size={52} /><span className="grow"><b>{soft(testName(test.name))}</b><small>{questionsN(test.available ?? test.total)}</small></span><Icon data={ChevronRight} size={18} /></button><LeftOut test={test} />{pick}</>}
     <Panel tall open={open} title={tr('Quizzes', 'Квизы')} onClose={() => setOpen(false)}>{list}</Panel></Page>;
   return <Page wide className="setup" title={title} back={back}><QuizTiles l={l} value={test} onChange={(id) => { setCount(0); onChoose(id); }} size={56} top={tabs} />
-    {test && <div className="opts-side"><ChosenQuiz test={test} />{pick}<div className="create">{go}<HostThis query={`quiz=${test.id}`} /></div></div>}</Page>;
+    {lost && <div className="opts-side"><Missing lost={lost} /></div>}{test && <div className="opts-side"><ChosenQuiz test={test} /><LeftOut test={test} />{pick}<div className="create">{go}<HostThis query={`quiz=${test.id}`} /></div></div>}</Page>;
 }

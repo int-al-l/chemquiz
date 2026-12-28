@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" role="img" aria-label="OdanQuiz"><title>OdanQuiz</title>
+<path fill="#FFB125" d="M13 78 1 32Q-1 24 8 20L32 12Q26 16 25 24L15 79Q15 84 13 78Z"/>
+<g transform="rotate(10 57 53)">
+<rect x="25" y="13" width="65" height="80" rx="12" fill="#EB6305"/>
+<path d="M25 25A12 12 0 0 1 37 13H78A12 12 0 0 1 90 25V34Q74 24 54 41Q40 52 25 52Z" fill="#FF8A0B"/>
+<circle cx="57.5" cy="52" r="18.8" fill="none" stroke="#FFFFFF" stroke-width="9"/>
+<path fill="none" stroke="white" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="m58 53 18 18"/>
+</g></svg>

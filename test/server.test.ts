@@ -126,6 +126,15 @@ describe('study', () => {
     await call(me, 'POST', '/api/study/answers', {answers: [answer(b, 1)]});
     expect((await kinds())[b]).toBe('forgot');
   });
+  it('says on the page of a deck which cards are new, in work and hard', async () => {
+    const [a, b] = await today(), own = (await call(me, 'GET', '/api/decks')).mine[0].id;
+    const at = async () => { const d = await call(me, 'GET', `/api/decks/${own}`); return [a, b].map((id) => d.cards.find((c: {id: string}) => c.id === id).stage); };
+    expect(await at()).toEqual([undefined, undefined]);
+    await call(me, 'POST', '/api/study/answers', {answers: [answer(a, 1), answer(b, 3)]});
+    expect(await at()).toEqual(['work', 'work']);
+    await call(me, 'POST', '/api/study/answers', {answers: [answer(a, 1), answer(a, 1)]});
+    expect(await at()).toEqual(['hard', 'work']);
+  });
   it('counts what is left today in all decks, whatever decks are chosen', async () => {
     const other = (await call(me, 'POST', '/api/decks', {name: 'Other', cards: words(2)})).id; await pace(other, 5);
     const q = (await call(me, 'GET', `/api/study?decks=${other}`));
@@ -141,6 +150,9 @@ describe('study', () => {
     const state = (db.prepare('SELECT 1').get(), (await import('../server/srs.ts')).grade(null, 3, 20000).state);
     db.prepare('INSERT INTO progress SELECT ?, id, ?, 20003, 3, NULL, 20000, 20000 FROM cards WHERE deck_id = ?').run(u, state, big); await pace(big, 1);
     expect((await call(me, 'GET', `/api/study?decks=${big}`)).groups[0].cards).toHaveLength(80);
+    // A deck that is gone is said to be gone, not «nothing to study»; next to one that is there it is just left out.
+    expect((await app.inject({url: '/api/study?decks=gone', headers: {cookie: me}})).statusCode).toBe(404);
+    expect((await call(me, 'GET', `/api/study?decks=gone,${big}`)).groups[0].cards).toHaveLength(80);
   });
   it('a phone with a wrong clock studies like any other', async () => {
     const [id] = await today(), day = 86_400_000;
@@ -428,6 +440,36 @@ describe('decks', () => {
     expect((await call('', 'GET', `/api/decks/${id}`)).code).toBe(404);
     expect((await call(a, 'GET', '/api/decks')).mine).toEqual([]);
   });
+  it('Undo brings a deleted deck back whole: cards, progress, folder, class and those who saved it', async () => {
+    const a = await signIn('Anna'), b = await signIn('Boris'), tables = ['decks', 'cards', 'progress', 'saved', 'folder_decks', 'deck_pace', 'group_shares', 'card_history'];
+    // `opened` changes with every look, so it is not compared.
+    const all = () => tables.map((t) => [t, db.prepare(`SELECT * FROM ${t} ORDER BY 1, 2`).all()]);
+    for (const savedByOther of [false, true]) {
+      const {id} = await call(a, 'POST', '/api/decks', {name: 'Mine', cards: words(3)}), g = (await call(a, 'POST', '/api/groups', {name: '9A', kind: 'class'})).id;
+      await call(a, 'POST', '/api/folders', {name: 'Set', deck: id}); await call(a, 'POST', `/api/groups/${g}/add`, {kind: 'deck', item: id, give: false}); await call(a, 'PUT', `/api/decks/${id}/pace`, {n: 5});
+      const cards = (await call(a, 'GET', `/api/decks/${id}`)).cards.map((c: {id: string}) => c.id); await call(a, 'POST', '/api/study/answers', {answers: [answer(cards[0], 3), answer(cards[1], 1)]});
+      if (savedByOther) await call(b, 'PUT', `/api/decks/${id}/saved`);
+      const before = all(); expect(db.prepare('SELECT COUNT(*) n FROM progress WHERE card_id IN (SELECT id FROM cards WHERE deck_id = ?)').get(id)).toEqual({n: 2});
+      expect((await call(a, 'DELETE', `/api/decks/${id}`)).code).toBe(200); expect((await call(a, 'GET', '/api/decks')).mine.map((d: {id: string}) => d.id)).not.toContain(id); expect(all()).not.toEqual(before);
+      expect((await call(b, 'POST', `/api/decks/${id}/restore`, {})).code).toBe(404);
+      expect((await call(a, 'POST', `/api/decks/${id}/restore`, {})).code).toBe(200); expect(all()).toEqual(before);
+      expect((await call(a, 'POST', `/api/decks/${id}/restore`, {})).code).toBe(404);
+      // The folder went in the meantime: the deck comes back without it.
+      if (!savedByOther) { await call(a, 'DELETE', `/api/decks/${id}`); db.prepare('DELETE FROM folders').run(); expect((await call(a, 'POST', `/api/decks/${id}/restore`, {})).code).toBe(200); expect((await call(a, 'GET', `/api/decks/${id}`)).cards.length).toBe(3); }
+      // A day later there is nothing to put back.
+      await call(a, 'DELETE', `/api/decks/${id}`); db.prepare('UPDATE undo SET at = at - 90000000').run(); expect((await call(a, 'POST', `/api/decks/${id}/restore`, {})).code).toBe(404);
+    }
+  });
+  it('Undo brings a deleted folder back with its decks and its number', async () => {
+    const a = await signIn('Anna'), b = await signIn('Boris'), one = (await call(a, 'POST', '/api/decks', {name: 'A', cards: words(2)})).id, two = (await call(a, 'POST', '/api/decks', {name: 'B', cards: words(2)})).id;
+    const f = (await call(a, 'POST', '/api/folders', {name: 'Set', deck: one})).id; await call(a, 'PUT', `/api/folders/${f}/decks`, {decks: [one, two]}); await call(a, 'PUT', `/api/folders/${f}/pace`, {n: 7});
+    for (const saved of [false, true]) {
+      if (saved) { await call(a, 'PUT', `/api/folders/${f}/public`, {public: true}); await call(b, 'PUT', `/api/folders/${f}/saved`, {}); }
+      const look = async () => { const x = await call(a, 'GET', `/api/folders/${f}`); return [x.code, x.name, x.public, x.pace, x.decks?.map((d: {id: string}) => d.id)]; }, before = await look(); expect(before[4]).toEqual([one, two]);
+      expect((await call(a, 'DELETE', `/api/folders/${f}`)).code).toBe(200); expect((await call(a, 'GET', '/api/decks')).folders.filter((x: {own?: boolean}) => x.own)).toEqual([]);
+      expect((await call(b, 'POST', `/api/folders/${f}/restore`, {})).code).toBe(404); expect((await call(a, 'POST', `/api/folders/${f}/restore`, {})).code).toBe(200); expect(await look()).toEqual(before);
+    }
+  });
   it('cards of another deck cannot be taken over', async () => {
     const a = await signIn('Anna');
     await call(a, 'POST', '/api/decks', {name: 'x', cards: [{id: 'verb-go', name: 'hacked', description: 'x'}]});
@@ -678,6 +720,8 @@ describe('multiplayer', () => {
     const {items} = await call(h, 'GET', '/api/profile/games?host=1');
     const review = await call(h, 'GET', '/api/profile/games/' + items[0].id + '?host=1');
     expect(review.roster).toMatchObject([{name: 'Guest', choices: [2]}]);
+    // The same decks can be hosted once more.
+    expect(review.again).toMatch(/^\/host\?(decks|quiz)=/); expect(review).not.toHaveProperty('source');
     expect(review.questions).toHaveLength(1);
     expect((await call(h, 'GET', '/api/profile/games')).items).toEqual([]);
   }, 10_000);
@@ -719,7 +763,7 @@ describe('multiplayer', () => {
     const a = await line({t: 'join', pin, name: 'Anna'}), b = await line({t: 'join', pin, name: 'Boris'});
     const token = (await b.until((m) => m.t === 'joined')).token;
     const same = await line({t: 'join', pin, name: 'anna'});
-    expect((await same.until((m) => m.t === 'error')).error).toBe('Name is taken');
+    expect(await same.until((m) => m.t === 'error')).toMatchObject({error: 'Name is taken', free: 'anna 2'});
     await board.until((m) => m.count === 2); board.say({t: 'start'});
     const c = await a.until((m) => m.phase === 'countdown');
     expect(c).toMatchObject({i: 0, n: 1, totalMs: 3000, q: null});

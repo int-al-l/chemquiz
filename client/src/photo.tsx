@@ -28,29 +28,67 @@ export function Photo({src, alt = '', className = '', ...rest}: Omit<ComponentPr
 /** Sends a photo to the site. A very small one is taken too, with a warning. */
 export const takePhoto = (file: File) => uploadPhoto(file, false, () => say(tr('This photo is small and may look blurry.', 'Фото маленькое и может выглядеть размытым.')));
 
+/** A photo of the page itself on its way to another place. */
+const MOVED = 'application/x-odanquiz-photo';
+interface Places {
+  /** A table or a document: it goes to the import. */ table?: (file: File) => void;
+  /** The same as text; true when it is a list. */ text?: (text: string) => boolean;
+  /** The place that will take what is over this element: it is marked while a photo is held above the page. `n` is the number of photos. */ spot: (at: Element | null, n: number) => Element | null | undefined;
+  /** A photo dragged from one place of the page to another. Places have `data-photo` with their names; those with a photo are draggable. */ move?: (from: string, to: string) => void;
+}
 /** Photos copied somewhere and pasted, or dragged to the page. `at` is the field with the cursor or the place under the mouse. */
-export function usePhotosIn(on: boolean, take: (files: File[], at: Element | null) => void) {
-  const now = useRef(take);
-  now.current = take;
+export function usePhotosIn(on: boolean, take: (files: File[], at: Element | null, dropped: boolean) => void, places?: Places) {
+  const now = useRef({take, places});
+  now.current = {take, places};
   useEffect(() => {
     if (!on) return;
+    const page = document.documentElement;
+    let marked: Element | null = null;
+    const mark = (el: Element | null) => { if (el === marked) return; marked?.classList.remove('photo-here'); marked = el; el?.classList.add('photo-here'); };
+    const clear = () => { mark(null); delete page.dataset.photos; };
     const photos = (d: DataTransfer | null) => [...d?.files ?? []].filter((f) => f.type.startsWith('image/'));
     const paste = (e: ClipboardEvent) => {
-      const files = photos(e.clipboardData);
+      const files = photos(e.clipboardData), text = e.clipboardData?.getData('text/plain') ?? '';
+      // A table pasted when no field is open.
+      if (text.trim() && !e.defaultPrevented && !document.activeElement?.matches('input, textarea, [contenteditable]') && now.current.places?.text?.(text)) return e.preventDefault();
       // Cells of Excel come both as words and as their picture: the words are meant.
       if (!files.length || e.clipboardData!.types.includes('text/plain') || document.querySelector('.sketch')) return;
       e.preventDefault();
-      now.current(files, document.activeElement);
+      now.current.take(files, document.activeElement, false);
     };
-    const over = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); };
+    const start = (e: DragEvent) => {
+      const from = (e.target as Element).closest?.('[data-photo][draggable=true]');
+      if (!from || !now.current.places?.move) return;
+      e.dataTransfer!.setData(MOVED, from.getAttribute('data-photo')!);
+      e.dataTransfer!.effectAllowed = 'move';
+      // The marks change the page, and a page changed in this very moment ends the drag.
+      setTimeout(() => { page.dataset.photos = 'move'; });
+    };
+    const over = (e: DragEvent) => {
+      const d = e.dataTransfer, moved = !!d?.types.includes(MOVED), at = e.target as Element;
+      if (!moved && !d?.types.includes('Files')) return;
+      const n = Math.max(1, [...d!.items ?? []].filter((x) => x.kind === 'file').length), table = !moved && n === 1 && !!now.current.places?.table && !!d?.items?.[0] && !d.items[0].type.startsWith('image/');
+      const spot = moved ? at.closest?.('[data-photo]') : table ? document.querySelector('[data-table-add]') : now.current.places?.spot(at, n);
+      if (!moved || spot) { e.preventDefault(); d!.dropEffect = moved ? 'move' : 'copy'; }
+      page.dataset.photos ??= table ? 'table' : 'file';
+      mark(spot ?? null);
+    };
+    const leave = (e: DragEvent) => { if (!e.relatedTarget) clear(); };
     const drop = (e: DragEvent) => {
-      const files = photos(e.dataTransfer);
-      if (!files.length || e.defaultPrevented) return;
-      e.preventDefault();
-      now.current(files, e.target as Element);
+      const from = e.dataTransfer?.getData(MOVED), files = photos(e.dataTransfer);
+      clear();
+      if (e.defaultPrevented) return;
+      if (from) {
+        const to = (e.target as Element).closest?.('[data-photo]')?.getAttribute('data-photo');
+        e.preventDefault();
+        if (to && to !== from) now.current.places?.move?.(from, to);
+      } else if (files.length) { e.preventDefault(); now.current.take(files, e.target as Element, true); }
+      else if (now.current.places?.table && e.dataTransfer?.files.length === 1 && /\.(xlsx|csv|tsv|txt|md|gift|docx|apkg|colpkg)$/i.test(e.dataTransfer.files[0].name)) { e.preventDefault(); now.current.places.table(e.dataTransfer.files[0]); }
+      else if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); say(tr('Only photos can be dropped here. For a table or a text use Import.', 'Сюда можно перетащить только фото. Для таблицы или текста есть «Импорт».')); }
     };
-    document.addEventListener('paste', paste); document.addEventListener('dragover', over); document.addEventListener('drop', drop);
-    return () => { document.removeEventListener('paste', paste); document.removeEventListener('dragover', over); document.removeEventListener('drop', drop); };
+    const all: [string, (e: never) => void][] = [['paste', paste], ['dragstart', start], ['dragover', over], ['dragleave', leave], ['drop', drop], ['dragend', clear]];
+    for (const [name, f] of all) document.addEventListener(name, f as EventListener);
+    return () => { clear(); for (const [name, f] of all) document.removeEventListener(name, f as EventListener); };
   }, [on]);
 }
 /** A file dropped past its place must not open instead of the site: what is on the page would be gone. */

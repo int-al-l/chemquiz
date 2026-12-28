@@ -1294,7 +1294,7 @@
      "name": "Graduated pipette",
      "description": "A straight glass tube marked with a scale along its length, so it can deliver any volume up to its capacity. Less accurate than a volumetric pipette, but one pipette covers many volumes. Filled with a pipette bulb or filler, never by mouth.",
      "images": [
-      "/img/graduated-pipette-1.webp"
+      "/img/graduated-pipette-2-zoom.webp"
      ],
      "topic": "Measuring"
     },
@@ -1321,7 +1321,7 @@
      "name": "Thermometer",
      "description": "A sealed glass tube with a bulb of liquid at the bottom and a temperature scale up the stem. The liquid expands as it warms and climbs the scale; in the lab it measures baths, reactions and the vapour in a distillation head. When part of the mercury column sticks out of the heated liquid, the reading needs an emergent-stem correction.",
      "images": [
-      "/img/thermometer-1.webp"
+      "/img/thermometer-2-zoom.webp"
      ],
      "topic": "Measuring"
     },

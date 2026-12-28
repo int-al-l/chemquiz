@@ -9,7 +9,7 @@ import type {Plugin} from 'vite';
 const packed = (dir: string): Plugin => ({name: 'packed', apply: 'build', closeBundle() {
   for (const name of readdirSync(dir, {recursive: true, encoding: 'utf8'})) {
     const file = join(dir, name);
-    if (!/\.(js|css|html|svg)$/.test(name) || statSync(file).size < 1400) continue;
+    if (!/\.(js|css|html|svg|md|txt|json)$/.test(name) || statSync(file).size < 1400) continue;
     const data = readFileSync(file);
     writeFileSync(file + '.gz', gzipSync(data, {level: 9}));
     // The best quality takes minutes on the drawing editor.

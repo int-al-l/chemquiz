@@ -9,7 +9,7 @@ import type {Card, Mode, Question} from '../shared/quiz.ts';
 import {RESULT_SECONDS} from '../shared/proposals.ts';
 import {finalTimes} from '../shared/final.ts';
 import type {SavedQuestion} from '../shared/history.ts';
-import {TEST_ICON, asked, choiceOf, dealInOrder, sampleQuestions, includes, isRight} from '../shared/test.ts';
+import {TEST_ICON, asked, choiceOf, deal, dealInOrder, sampleQuestions, includes, isRight} from '../shared/test.ts';
 import type {Choice, TestDealt, TestQuestion} from '../shared/test.ts';
 import {makeWagerBoard} from '../shared/wagerBoard.ts';
 import {PICKS, WagerGame, type Action} from '../shared/wagerGame.ts';
@@ -29,8 +29,10 @@ const playerInfo = ({id, name, avatar, avatarNumber, score}: Player) => ({id, na
 const rankingRow = (p: Player) => ({...playerInfo(p), place: p.place});
 type Phase = 'lobby' | 'countdown' | 'question' | 'result' | 'final';
 
-export interface Settings {only?: string[]; mode: Mode; count: number; seconds: number; wager?: {ru: boolean}; /** A quiz instead of decks, as it was when the game was created. */ test?: {name: string; questions: TestQuestion[]}}
+export interface Settings {only?: string[]; mode: Mode; count: number; seconds: number; wager?: {ru: boolean}; /** A quiz instead of decks, as it was when the game was created. */ test?: {name: string; questions: TestQuestion[]; /** Questions and answers in any order. */ mixed?: boolean}; /** Where the questions are from, to host the same game again: quiz:ID or decks:ID,ID. */ from?: string}
 export interface Source {id: string; name: string; icon: number | string; cards: Card[]}
+/** Two people called Olya in one class: the second is offered “Olya 2”. */
+const numbered = (name: string, n: number) => `${name.slice(0, 14 - String(n).length).trim()} ${n}`;
 
 export class Room {
   players = new Map<string, Player>();
@@ -148,7 +150,7 @@ export class Room {
     return avatarNumber === 1 ? {avatar} : {avatar, avatarNumber};
   }
 
-  join(ws: WebSocket, m: {token?: string; name?: string; avatar?: unknown}, user: {id: number; avatar: number} | null): {token: string} | {error: string} {
+  join(ws: WebSocket, m: {token?: string; name?: string; avatar?: unknown}, user: {id: number; avatar: number} | null): {token: string} | {error: string; /** A name nobody has. */ free?: string} {
     let p = m.token ? this.players.get(m.token) : undefined;
     if (!p && user) {
       const mine = [...this.players.values()].find((x) => x.userId === user.id);
@@ -162,7 +164,11 @@ export class Room {
     if (!p) {
       if (!this.open) return {error: this.phase === 'final' ? 'Game is over' : 'Game has started'};
       if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(name) || badName(name) || this.refused.has(name.toLowerCase())) return {error: 'Choose another name'};
-      if ([...this.players.values()].some(same)) return {error: 'Name is taken'};
+      if ([...this.players.values()].some(same)) {
+        const names = new Set([...this.players.values()].map((x) => x.name.toLowerCase()));
+        let n = 2; while (names.has(numbered(name, n).toLowerCase())) n++;
+        return {error: 'Name is taken', free: numbered(name, n)};
+      }
       p = {token: randomBytes(18).toString('base64url'), id: this.nextId++, name, ...this.gameAvatar(user?.avatar ?? starterAvatar(m.avatar)), userId: user?.id ?? null,
         ws: null, score: 0, streak: 0, right: 0, gained: 0, choice: null, place: 0, wrong: [], choices: [], gains: [], from: 0};
       this.players.set(p.token, p);
@@ -223,7 +229,7 @@ export class Room {
     const picked = q.kind === 'test' ? choiceOf(choice, q.options.length) : choiceOf([choice], q.options.length)?.[0];
     if (picked === undefined || picked === null || (Array.isArray(picked) && !picked.length)) return;
     p.choice = picked;
-    if (isRight(q.correct, p.choice)) p.gained = points(this.remaining, this.settings.seconds * 1000, p.streak + 1);
+    if (isRight(q.correct, p.choice)) p.gained = points(this.remaining, this.seconds * 1000, p.streak + 1);
     this.checkAll();
     this.push(p);
   }
@@ -249,7 +255,7 @@ export class Room {
       this.push();
       return;
     }
-    this.questions = this.settings.test ? sampleQuestions(this.settings.test.questions, this.settings.count).map(dealInOrder) : makeQuiz(this.decks.map((d) => d.cards), this.settings.mode, this.settings.count, this.settings.only);
+    this.questions = this.settings.test ? sampleQuestions(this.settings.test.questions, this.settings.count, this.settings.test.mixed).map(this.settings.test.mixed ? deal : dealInOrder) : makeQuiz(this.decks.map((d) => d.cards), this.settings.mode, this.settings.count, this.settings.only);
     this.i = -1; this.revealed = false;
     this.next();
   }
@@ -261,9 +267,11 @@ export class Room {
     this.run(COUNTDOWN_MS, () => this.ask());
     this.push();
   }
+  /** For the question on the screen: its own time or that of the game. */
+  private get seconds() { const q = this.questions[this.i]; return (q?.kind === 'test' && q.time) || this.settings.seconds; }
   private ask() {
     this.phase = 'question';
-    this.run(this.settings.seconds * 1000, () => this.result());
+    this.run(this.seconds * 1000, () => this.result());
     this.push();
   }
   private checkAll() {
@@ -309,7 +317,7 @@ export class Room {
     if (!early) {
       const players = this.active.map(({userId, place, score, choices}) => ({userId, place, score, choices}));
       this.report({
-        title: this.title.slice(0, 200), hostUser: this.hostUser, total: this.players.size, players,
+        title: this.title.slice(0, 200), hostUser: this.hostUser, total: this.players.size, players, from: this.settings.from,
         // Include guests and disconnected players, just like the final standings.
         roster: this.hostUser ? this.sorted().map(({name, avatar, avatarNumber, choices}) =>
           ({name, avatar, avatarNumber, choices})) : undefined,
@@ -412,8 +420,10 @@ export class Room {
     return {
       t: 'state', phase: this.phase, ...this.info, count: participants.length, paused: this.paused, leftMs: this.remaining,
       ...(this.settings.wager && {wager: null}),
-      totalMs: this.phase === 'question' ? this.settings.seconds * 1000 : this.phase === 'countdown' ? COUNTDOWN_MS : 0,
-      i: this.i, n: this.questions.length, answered: participants.filter((p) => p.choice !== null).length, seconds: this.settings.seconds,
+      totalMs: this.phase === 'question' ? this.seconds * 1000 : this.phase === 'countdown' ? COUNTDOWN_MS : 0,
+      i: this.i, n: this.questions.length, answered: participants.filter((p) => p.choice !== null).length,
+      // Before the start 0 means that questions have times of their own.
+      seconds: this.phase === 'lobby' && this.settings.test?.questions.some((q) => q.time) ? 0 : this.seconds,
       // Neither the answer nor the explanation leaves the server before the result.
       ...(this.phase === 'result' ? {correct: q.correct, ...(q.kind === 'test' ? {explanation: q.explanation} : {review: this.review(q.cardId)})} : {}),
       // While the numbers are counted down the phones fetch the photos, so on a slow network the time does not start before them. Neither the text nor the right one is sent.
@@ -458,7 +468,7 @@ export class Rooms {
   private map = new Map<string, Room>();
   private readonly report: (g: Finished) => void;
   constructor(report: (g: Finished) => void = () => {}) { this.report = report; }
-  create(hostUser: number | null, decks: Source[], s: {mode?: unknown; count?: unknown; seconds?: unknown}, kind: Pick<Settings, 'wager' | 'test' | 'only'> = {}) {
+  create(hostUser: number | null, decks: Source[], s: {mode?: unknown; count?: unknown; seconds?: unknown}, kind: Pick<Settings, 'wager' | 'test' | 'only' | 'from'> = {}) {
     let pin: string;
     do pin = String(randomInt(100_000, 1_000_000)); while (this.map.has(pin));
     const mode = modeOf(s.mode);
@@ -498,7 +508,7 @@ export class Rooms {
         if (m.t === 'host' && (m.key === room.key || (user && user.id === room.hostUser))) { role = 'host'; room.attachHost(ws); }
         else if (m.t === 'join') {
           const r = room.join(ws, {token: m.token as string, name: m.name as string, avatar: m.avatar}, user);
-          if ('error' in r) return send(ws, {t: 'error', error: r.error});
+          if ('error' in r) return send(ws, {t: 'error', ...r});
           role = 'player'; token = r.token; send(ws, {t: 'joined', token});
         } else send(ws, {t: 'error', error: 'Game not found'});
       } else if (role === 'host') {

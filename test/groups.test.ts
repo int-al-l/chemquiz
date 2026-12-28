@@ -62,6 +62,9 @@ describe('people', () => {
     expect(a.invite).toMatch(/^[A-Z2-9]{6}$/);
     expect(await call(out, 'GET', `/api/invites/${a.invite.toLowerCase()}`)).toEqual({code: 200, id: g, name: 'Lab', kind: 'group', owner: 'Ann', people: 1, joined: false});
     expect((await app.inject(`/api/invites/${a.invite}`)).statusCode).toBe(401);
+    // Before the sign-in only the name and the kind. A class opens the link from one address at once: right codes are not counted, wrong ones are.
+    for (let i = 0; i < 150; i++) expect((await app.inject(`/api/invites/${a.invite.toLowerCase()}/name`)).json()).toEqual({name: 'Lab', kind: 'group'});
+    let miss = 0; for (let i = 0; i < 101; i++) miss = (await app.inject('/api/invites/ZZZZZZ/name')).statusCode; expect(miss).toBe(429);
     await call(max, 'POST', `/api/invites/${a.invite}`, {}); await call(max, 'POST', `/api/invites/${b.invite}`, {});
     expect((await call(max, 'GET', `/api/groups/${g}`)).role).toBe('editor');
     expect(await call(max, 'GET', `/api/groups/${c}`)).toMatchObject({role: 'member', people: 1});
@@ -115,7 +118,7 @@ describe('access', () => {
       ['POST', '/api/presence', {kind: 'deck', id: d, page: 'p'}], ['POST', '/api/live', {test: t}],
     ] as ['GET', string, object?][]) expect((await call(out, method, url, body)).code, `${method} ${url}`).toBe(404);
     expect((await call(out, 'POST', '/api/live', {decks: [d]})).code).toBe(400);
-    expect((await call(out, 'GET', `/api/study?decks=${d}&extra=1`)).groups).toEqual([]);
+    expect((await call(out, 'GET', `/api/study?decks=${d}&extra=1`)).code).toBe(404);
     // Publishing makes the deck available for personal copies. Group members still use the shared deck.
     await call(ann, 'PUT', `/api/decks/${d}/public`, {public: true});
     expect(await call(sam, 'PUT', `/api/decks/${d}/saved`, {})).toMatchObject({code: 200, id: d});
@@ -351,6 +354,10 @@ describe('a class', () => {
     const hers = await call(sam, 'GET', `/api/groups/${g}`);
     expect(hers.decks).toMatchObject([{id: d, known: 1, working: 1}]); expect(hers.quizzes).toMatchObject([{id: t, best: {right: 2, total: 2}}]);
     expect((await call(max, 'GET', `/api/groups/${g}`)).quizzes[0].best).toBeUndefined();
+    // A teacher sees next to every deck and quiz how many students have begun it. The author's own name is not told to the author.
+    for (const who of [ann, max]) { const x = await call(who, 'GET', `/api/groups/${g}`); expect([x.decks[0].students, x.quizzes[0].students], who).toEqual([1, 1]); }
+    expect(hers.decks[0]).not.toHaveProperty('students'); expect(hers.quizzes[0]).not.toHaveProperty('students');
+    const [by] = (await call(ann, 'GET', `/api/groups/${g}`)).decks; expect(by.by).toBeUndefined();
     for (const who of [ann, max]) {
       const r = await call(who, 'GET', `/api/groups/${g}/progress`);
       expect(r).toMatchObject({cards: 2, quizzes: 1, students: [{name: 'Sam', learned: 1, working: 1, passed: 1}]}); expect(r.students[0].last).toBeGreaterThan(0);
@@ -365,6 +372,16 @@ describe('a class', () => {
     db.prepare('DELETE FROM quiz_tries').run(); const tries = async () => (await call(ann, 'GET', `/api/groups/${g}/progress/${idOf('Sam')}`)).quizzes[0].best.tries; expect(await tries()).toBe(1); await play(1); expect(await tries()).toBe(2);
     for (const url of [`/api/groups/${g}/progress`, `/api/groups/${g}/progress/all`, `/api/groups/${g}/progress/${idOf('Sam')}`]) { expect((await call(sam, 'GET', url)).code).toBe(403); expect((await call(out, 'GET', url)).code).toBe(404); }
     expect(JSON.stringify(await call(sam, 'GET', `/api/groups/${g}`))).not.toContain('learned');
+  });
+  it('what belongs to one group goes to another as a copy, by those who edit it; a quiz with an open link too', async () => {
+    const g = await team('class'), other = (await call(ann, 'POST', '/api/groups', {name: '9B', kind: 'class'})).id, quiz = async (name: string) => (await call(ann, 'POST', '/api/tests', {name, questions: [q(1)]})).id as string;
+    const d = await own(ann), t = await quiz('Test'); expect((await add(ann, g, 'deck', d, true)).code).toBe(200); expect((await add(ann, g, 'quiz', t, true)).code).toBe(200);
+    expect((await add(ann, other, 'deck', d, false)).code).toBe(200); expect((await add(ann, other, 'quiz', t, false)).code).toBe(200);
+    const b = await call(ann, 'GET', `/api/groups/${other}`); expect(b.decks).toMatchObject([{name: 'Own', total: 3}]); expect(b.quizzes).toMatchObject([{name: 'Test'}]); expect(b.decks[0].id).not.toBe(d); expect(b.quizzes[0].id).not.toBe(t);
+    // A student cannot take the materials of the class away to a group of their own.
+    const mine = (await call(sam, 'POST', '/api/groups', {name: 'Mine', kind: 'group'})).id; expect((await add(sam, mine, 'deck', d, false)).code).toBe(404); expect((await add(sam, mine, 'quiz', t, false)).code).toBe(404);
+    const open = await quiz('Open'); expect((await add(sam, mine, 'quiz', open, false)).code).toBe(404);
+    await call(ann, 'PUT', `/api/tests/${open}/link`, {linked: true}); expect((await add(sam, mine, 'quiz', open, false)).code).toBe(200);
   });
   it('a group has no progress for anybody', async () => {
     const g = await team();
@@ -393,4 +410,155 @@ it('opens a database made before groups and loses nothing', async () => {
     expect(now.pragma('foreign_keys', {simple: true})).toBe(1);
     now.close();
   }
+});
+
+describe('things saved in Library', () => {
+  it('a saved folder, a deck of it and a saved quiz come to the group as copies', async () => {
+    const f = ((await call(ann, 'GET', '/api/decks')).exploreFolders as {id: string; name: string; decks: string[]}[])[0], g = await team('class');
+    await call(ann, 'PUT', `/api/folders/${f.id}/saved`, {});
+    expect((await call(ann, 'POST', `/api/groups/${g}/add`, {kind: 'folder', item: f.id, give: true})).code).toBe(200);
+    const v = await call(sam, 'GET', `/api/groups/${g}`), before = await call(ann, 'GET', `/api/decks/${f.decks[0]}`);
+    expect(v.folders).toMatchObject([{name: f.name}]); expect(v.folders[0].decks).toHaveLength(f.decks.length); expect(v.decks).toHaveLength(f.decks.length);
+    expect(v.folders[0].decks.some((d: string) => f.decks.includes(d))).toBe(false);
+    // One deck, into the folder of the group; the editors can change it and the person's Library stays as it was.
+    const deep = await make(g, 'folder', 'Mine');
+    expect((await add(ann, g, 'deck', f.decks[0], true, deep)).code).toBe(200);
+    const id = (await call(max, 'GET', `/api/groups/${g}`)).folders.find((x: {id: string}) => x.id === deep).decks[0], d = await call(max, 'GET', `/api/decks/${id}`);
+    expect(d).toMatchObject({name: before.name, author: before.author, edit: true, owned: true}); expect(d.cards).toHaveLength(before.cards.length);
+    expect((await sync(max, id, {set: [{id: d.cards[0].id, v: d.cards[0].v, name: 'Changed', description: 'x'}]})).code).toBe(200);
+    expect((await call(ann, 'GET', `/api/decks/${f.decks[0]}`)).cards).toEqual(before.cards);
+    expect((await call(ann, 'GET', `/api/folders/${f.id}`)).decks.map((x: {id: string}) => x.id)).toEqual(f.decks);
+    // Quizzes: one saved by itself and one of a ready folder.
+    const all = await call(ann, 'GET', '/api/tests'), ready = all.folders[0];
+    await call(ann, 'PUT', `/api/quiz-folders/${ready.id}/saved`, {});
+    expect((await add(ann, g, 'quiz', ready.quizzes[0], true)).code).toBe(200);
+    const copy = (await call(ann, 'PUT', '/api/tests/element-names/saved', {})).id;
+    expect((await add(ann, g, 'quiz', copy, true)).code).toBe(200);
+    const quizzes = (await call(max, 'GET', `/api/groups/${g}`)).quizzes as {id: string; ready: boolean}[];
+    expect(quizzes).toHaveLength(2); expect(quizzes.every((t) => t.ready && t.id !== copy)).toBe(true);
+    expect((await call(max, 'GET', `/api/tests/${quizzes[0].id}`)).edit).toBe(true);
+    expect((await call(sam, 'POST', `/api/groups/${g}/add`, {kind: 'folder', item: f.id, give: true})).code).toBe(403);
+  });
+});
+
+describe('results from before the class', () => {
+  const quiz = async () => { const t = (await call(ann, 'POST', '/api/tests', {name: 'Quiz', questions: [q(1), q(2)]})).id as string; await call(ann, 'PUT', `/api/tests/${t}/public`, {public: true}); return t; };
+  /** Sam answers everything wrong. */
+  const fail = async (t: string) => { const p = await call(sam, 'POST', `/api/tests/${t}/play`, {}); for (const [i, x] of p.questions.entries()) await call(sam, 'POST', `/api/test-plays/${p.id}`, {i, choice: [x.options.findIndex((o: {text: string}) => o.text.startsWith('no'))]}); };
+  const passed = async (g: string) => (await call(ann, 'GET', `/api/groups/${g}/progress`)).students[0].passed;
+  it('a quiz passed with nothing right is seen, whenever it came to the class', async () => {
+    const t = await quiz(), g = await team('class');
+    await fail(t); expect(await passed(g)).toBe(0);
+    await add(ann, g, 'quiz', t, false); expect(await passed(g)).toBe(1);
+    expect((await call(ann, 'GET', `/api/groups/${g}/progress/${idOf('Sam')}`)).quizzes).toMatchObject([{best: {right: 0, total: 2, tries: 1}}]);
+  });
+  it('a saved copy counts until the person changes it', async () => {
+    const t = await quiz(), u = await quiz(), g = await team('class');
+    const [a, b] = [(await call(sam, 'PUT', `/api/tests/${t}/saved`, {})).id, (await call(sam, 'PUT', `/api/tests/${u}/saved`, {})).id];
+    await call(sam, 'PUT', `/api/tests/${b}`, {name: 'Quiz', questions: [q(1)]});
+    for (const x of [t, u]) await add(ann, g, 'quiz', x, false);
+    await fail(a); await fail(b); expect(await passed(g)).toBe(1);
+  });
+});
+
+describe('things of Explore', () => {
+  it('a public deck, a folder of decks and a public quiz come to a group as copies; hidden ones do not', async () => {
+    const g = await team(), d = await own(out), hidden = await own(out);
+    const f = (await call(out, 'POST', '/api/folders', {name: 'Set', deck: await own(out)})).id as string;
+    const t = (await call(out, 'POST', '/api/tests', {name: 'Quiz', questions: [q(1)]})).id as string, secret = (await call(out, 'POST', '/api/tests', {name: 'Secret', questions: [q(2)]})).id as string;
+    await call(out, 'PUT', `/api/decks/${d}/public`, {public: true}); await call(out, 'PUT', `/api/folders/${f}/public`, {public: true}); await call(out, 'PUT', `/api/tests/${t}/public`, {public: true});
+    expect((await add(max, g, 'deck', d, false)).code).toBe(200);
+    expect((await call(max, 'POST', `/api/groups/${g}/add`, {kind: 'folder', item: f, give: false})).code).toBe(200);
+    expect((await add(max, g, 'quiz', t, false)).code).toBe(200);
+    expect((await add(max, g, 'quiz', secret, false)).code).toBe(404);
+    expect((await add(max, g, 'deck', hidden, false)).code).toBe(404);
+    const here = await call(sam, 'GET', `/api/groups/${g}`);
+    expect(here.quizzes.map((x: {name: string}) => x.name)).toEqual(['Quiz']);
+    expect(here.folders.map((x: {name: string}) => x.name)).toEqual(['Set']);
+    expect(here.decks.some((x: {id: string}) => x.id === d)).toBe(false);
+    // Nothing appears in the Library of the person who added them.
+    expect((await call(max, 'GET', '/api/decks')).mine.filter((x: {group?: unknown}) => !x.group)).toEqual([]);
+  });
+});
+
+describe('a deck made from a quiz', () => {
+  it('goes to the Library of the person; that of a quiz of a group stays in the group; a student gets none', async () => {
+    const t = (await call(ann, 'POST', '/api/tests', {name: 'Acids', questions: [q(1), q(2)]})).id as string, c = await team('class');
+    const mine = await call(ann, 'POST', `/api/tests/${t}/deck`, {});
+    expect(mine).toMatchObject({code: 201, cards: 2, group: null});
+    const made = await call(ann, 'GET', `/api/decks/${mine.id}`);
+    expect(made).toMatchObject({name: 'Acids', own: true});
+    expect(made.cards[0]).toMatchObject({name: 'Question 1', description: 'yes1\n\nSECRET-1'});
+    expect((await call(max, 'POST', `/api/tests/${t}/deck`, {})).code).toBe(404);
+    await add(ann, c, 'quiz', t, true);
+    const inClass = (await call(max, 'GET', `/api/groups/${c}`)).quizzes[0].id;
+    expect(await call(max, 'POST', `/api/tests/${inClass}/deck`, {})).toMatchObject({code: 201, group: c});
+    expect((await call(sam, 'POST', `/api/tests/${inClass}/deck`, {})).code).toBe(403);
+    expect((await call(sam, 'GET', `/api/groups/${c}`)).decks).toHaveLength(1);
+  });
+  it('a quiz with nothing finished makes no deck', async () => {
+    const t = (await call(ann, 'POST', '/api/tests', {name: 'Empty', questions: [q(1, false)]})).id as string;
+    expect((await call(ann, 'POST', `/api/tests/${t}/deck`, {})).code).toBe(400);
+  });
+});
+
+describe('an own folder', () => {
+  const setup = async () => {
+    const a = await own(ann), b = await own(ann), f = (await call(ann, 'POST', '/api/folders', {name: 'Mine', deck: a})).id as string;
+    const all = await call(ann, 'GET', '/api/decks'), ready = all.explore[0].id as string;
+    await call(ann, 'PUT', `/api/decks/${ready}/saved`, {});
+    await call(ann, 'PUT', `/api/folders/${f}/decks`, {decks: [a, b, ready]});
+    return {a, b, f, ready, inside: (await call(ann, 'GET', `/api/folders/${f}`)).decks.map((x: {id: string}) => x.id) as string[]};
+  };
+  it('is shown to the group: own decks stay with their author, saved ones come as copies', async () => {
+    const {a, f, ready, inside} = await setup(), g = await team();
+    expect(inside).toContain(a);
+    expect((await call(ann, 'POST', `/api/groups/${g}/add`, {kind: 'folder', item: f, give: false})).code).toBe(200);
+    const v = await call(sam, 'GET', `/api/groups/${g}`);
+    expect(v.folders).toMatchObject([{name: 'Mine'}]); expect(v.folders[0].decks).toHaveLength(inside.length); expect(v.folders[0].decks).toContain(a); expect(v.folders[0].decks).not.toContain(ready);
+    expect((await call(ann, 'GET', `/api/decks/${a}`)).own).toBe(true); expect((await call(ann, 'GET', `/api/folders/${f}`)).code).toBe(200);
+    expect((await call(max, 'POST', `/api/groups/${g}/add`, {kind: 'folder', item: f, give: false})).code).toBe(404);
+  });
+  it('is given to the group for good', async () => {
+    const {a, f} = await setup(), g = await team();
+    expect((await call(ann, 'POST', `/api/groups/${g}/add`, {kind: 'folder', item: f, give: true})).code).toBe(200);
+    expect(await call(max, 'GET', `/api/decks/${a}`)).toMatchObject({edit: true});
+    expect((await call(ann, 'GET', `/api/groups/${g}`)).folders[0].decks).toContain(a);
+  });
+});
+
+it('a deck is started over: its cards are new again for this person only, the experience stays', async () => {
+  const g = await team('class'), d = await own(ann); await add(ann, g, 'deck', d, true);
+  const {cards} = await call(sam, 'GET', `/api/decks/${d}`);
+  for (const who of [sam, max]) {
+    await call(who, 'PUT', `/api/decks/${d}/pace`, {n: 10});
+    await call(who, 'POST', '/api/study/answers', {answers: [{id: `a-${who.slice(-8)}`, cardId: cards[0].id, rating: 3, at: Date.now()}]});
+  }
+  const learning = async (who: string) => (await call(who, 'GET', `/api/decks/${d}`)).stats.learning;
+  expect([await learning(sam), await learning(max)]).toEqual([1, 1]);
+  const xp = (await call(sam, 'GET', '/api/me')).user.xp;
+  expect((await call(sam, 'DELETE', `/api/decks/${d}/progress`, {})).code).toBe(200);
+  expect([await learning(sam), await learning(max)]).toEqual([0, 1]);
+  expect((await call(sam, 'GET', '/api/me')).user.xp).toBe(xp);
+  expect((await call(out, 'DELETE', `/api/decks/${d}/progress`, {})).code).toBe(404);
+});
+
+it('the catalogue of cards holds the ready cards and those of the own decks, and nothing of other groups', async () => {
+  const cards = async (who: string, but = '') => (await call(who, 'GET', `/api/library?but=${but}`)).cards as {id: string; name: string; topic: string; mine?: boolean}[];
+  const ready = (await cards(out)).length, g = await team(), d = await own(ann);
+  await add(ann, g, 'deck', 'flasks', false);
+  const copy = (await call(ann, 'GET', `/api/groups/${g}`)).decks[0].id, first = (await call(ann, 'GET', `/api/decks/${copy}`)).cards[0];
+  await sync(ann, copy, {set: [{id: first.id, v: first.v, name: 'Secret flask', description: 'x'}]});
+  const theirs = await cards(out); expect(theirs).toHaveLength(ready); expect(theirs.some((c) => c.name === 'Secret flask')).toBe(false);
+  const mine = (await cards(ann)).filter((c) => c.mine);
+  expect(new Set(mine.map((c) => c.topic))).toEqual(new Set(['Own', first.topic && (await call(ann, 'GET', `/api/decks/${copy}`)).name]));
+  expect((await cards(ann, d)).some((c) => c.topic === 'Own')).toBe(false);
+  expect((await cards(sam)).some((c) => c.name === 'Secret flask')).toBe(true);
+});
+it('questions are taken only from quizzes the person can change', async () => {
+  const a = (await call(ann, 'POST', '/api/tests', {name: 'A', questions: [q(1), q(2, false)]})).id as string, b = (await call(ann, 'POST', '/api/tests', {name: 'B', questions: [q(3)]})).id as string, g = await team();
+  await call(ann, 'PUT', `/api/tests/${a}/public`, {public: true}); await add(ann, g, 'quiz', b, true);
+  const list = async (who: string, but = '') => ((await call(who, 'GET', `/api/questions?but=${but}`)).questions as {quiz: string; text: string}[]).map((x) => `${x.quiz}: ${x.text}`).sort();
+  expect(await list(ann)).toEqual(['A: Question 1', 'B: Question 3']); expect(await list(ann, a)).toEqual(['B: Question 3']);
+  expect(await list(max)).toEqual(['B: Question 3']); expect(await list(sam)).toEqual([]); expect(await list(out)).toEqual([]);
 });

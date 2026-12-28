@@ -4,7 +4,7 @@ import {parseRows, sheetRows, sheetText} from '../client/src/import.ts';
 import {deckRows, gameRows, quizRows, workbook} from '../client/src/export.ts';
 import {diffImport} from '../client/src/import-diff.ts';
 import type {Known} from '../client/src/import-diff.ts';
-import {looksLikeQuiz, parseList, parseQuiz, photoColumn} from '../client/src/import-quiz.ts';
+import {answerColumns, looksLikeQuiz, parseList, parseQuiz, photoColumn} from '../client/src/import-quiz.ts';
 import {fromDecks, sample} from '../shared/fromDecks.ts';
 import type {AskWith} from '../shared/fromDecks.ts';
 import type {Card} from '../shared/quiz.ts';
@@ -45,6 +45,34 @@ describe('a test written as text', () => {
     expect(show('1) Вода?\nа) H₂O\nб) CO₂\n2) Ион?\nа) Na+\nб) K+\nОтветы: 1-а, 2-б')).toEqual([['Вода?', '', '*H₂O', 'CO₂'], ['Ион?', '', 'Na+', '*K+']]);
     for (const t of ['1) Вода\n2) Газ\n3) Соль', '[1] Вода\n[2] Газ']) expect(parseList(t)).toBeNull();
   });
+  it('reads the plainest way: a question, its answers line by line, an empty line', () => {
+    const said = (t: string) => parseList(t)?.map((r) => `${r.text} ${r.answers.map((x) => (x.ok ? '*' : '') + x.text).join('|')}`);
+    const two = ['Газ? *Гелий|Медь|Соль', 'Металл? Гелий|*Медь|Соль'];
+    expect(said('1. Газ?\n*Гелий\nМедь\nСоль\n\n2. Металл?\nГелий\n*Медь\nСоль')).toEqual(two);
+    expect(said('1. Газ?\n*Гелий\nМедь\nСоль\n2. Металл?\nГелий\n*Медь\nСоль')).toEqual(two);
+    expect(said('Газ?\nГелий +\nМедь\nСоль\n\nМеталл?\nГелий\nМедь (верно)\nСоль')).toEqual(two);
+    expect(said('Газ?\nГелий\nМедь\nСоль\nОтвет: Гелий\n\nМеталл?\nГелий\nМедь\nСоль\nОтвет: 2')).toEqual(two);
+    expect(said('Газ?\nГелий\nМедь\nСоль\n\nМеталл?\nГелий\nМедь\nСоль')).toEqual(['Газ? Гелий|Медь|Соль', 'Металл? Гелий|Медь|Соль']);
+    // Words with a meaning of two lines are a deck.
+    expect(said('Вода\nH₂O\nЖидкость\n\nСоль\nNaCl\nБелый порошок')).toBeUndefined();
+    expect(said('Вода\nH₂O\n\nСоль\nNaCl')).toBeUndefined();
+  });
+  it('reads answers in the line of the question, a list after a word, bold and crossed ones', () => {
+    const said = (t: string) => parseQuiz(t).map((r) => `${r.text} ${r.answers.map((x) => (x.ok ? '*' : '') + x.text).join('|')}`), two = ['Газ? *Гелий|Медь', 'Металл? Гелий|*Медь'];
+    expect(said('1. Газ? а) Гелий б) Медь\n2. Металл? а) Гелий б) Медь\nОтветы: 1-а, 2-б')).toEqual(two);
+    expect(said('Газ? а) *Гелий б) Медь\nМеталл? а) Гелий б) *Медь')).toEqual(two);
+    expect(said('Вопрос: Газ?\nВарианты: Гелий, Медь\nОтвет: Гелий\n\nВопрос: Металл?\nВарианты: Гелий, Медь\nОтвет: Медь')).toEqual(two);
+    expect(said('1. Газ?\n**Гелий**\nМедь\n\n2. Металл?\nГелий\n**Медь**')).toEqual(two);
+    expect(said('**1. Газ?**\nа) **Гелий**\nб) Медь\n\n**2. Металл?**\nа) Гелий\nб) **Медь**')).toEqual(two);
+    expect(said('1. Газ?\n✅ Гелий\n❌ Медь\n\n2. Металл?\n❌ Гелий\n✅ Медь')).toEqual(two);
+    expect(said('Вопрос 1\nГаз?\nГелий*\nМедь\n\nВопрос 2\nМеталл?\nГелий\nМедь*')).toEqual(two);
+  });
+  it('reads the GIFT format of Moodle', () => {
+    const rows = parseQuiz('// банк\n$CATEGORY: Химия\n\n::В1:: Газ? {=Гелий#лёгкий ~Медь}\n\n::В2::[html]<p>Чётные?</p> {\n~%50%2\n~%50%4\n~%-100%3\n}\n\nФормула соли {=NaCl ~H\\=O ~HCl} верна.');
+    expect(rows.map((r) => [r.text, r.answers.map((a) => (a.ok ? '*' : '') + a.text)])).toEqual([['Газ?', ['*Гелий', 'Медь']], ['Чётные?', ['*2', '*4', '3']], ['Формула соли ___ верна.', ['*NaCl', 'H=O', 'HCl']]]);
+    expect(rows[0].answers[0].description).toBe('лёгкий');
+    expect(parseQuiz('Формула {a=b}').length).toBe(1);
+  });
   it('reads tables made for Kahoot and Quizizz: the right answers have a column with their numbers', () => {
     const want = [['Water?', '', '*H₂O', 'CO₂', 'O₂'], ['Noble gases?', '', '*He', '*Ne', 'N₂']];
     expect(show('Quiz template\t\t\n\tAdd questions, at least two answer alternatives\n\tQuestion - max 120 characters\tAnswer 1 - max 75 characters\tAnswer 2 - max 75 characters\tAnswer 3 - max 75 characters\tAnswer 4 - max 75 characters\tTime limit (sec) – 5, 10, 20 secs\tCorrect answer(s) - choose at least one\n1\tWater?\tH₂O\tCO₂\tO₂\t\t20\t1\n2\tNoble gases?\tHe\tNe\tN₂\t\t20\t1,2\n3\n4')).toEqual(want);
@@ -61,6 +89,19 @@ describe('a test written as text', () => {
     expect(cards('1\tВодород\n2\tГелий')).toEqual([['1', 'Водород'], ['2', 'Гелий']]);
     expect(cards('Закон: Ома, U = IR\nЗакон: Гука, F = kx')).toEqual([['Закон: Ома', 'U = IR'], ['Закон: Гука', 'F = kx']]);
     expect(cards('question\tвопрос\nanswer\tответ')).toHaveLength(2);
+  });
+  it('reads cards of several lines, labels, headings, arrows and wide spaces', () => {
+    const cards = (t: string) => parseRows(t).map((r) => [r.name, r.description]), want = [['Вода', 'H₂O'], ['Соль', 'NaCl']];
+    for (const t of ['Вода → H₂O\nСоль → NaCl', 'Вода -> H₂O\nСоль -> NaCl', 'Вода | H₂O\nСоль | NaCl', 'Вода :: H₂O\nСоль :: NaCl', 'Вода    H₂O\nСоль     NaCl', '**Вода:** H₂O\n**Соль:** NaCl',
+      'Термин: Вода\nОпределение: H₂O\n\nТермин: Соль\nОпределение: NaCl', 'Q: Вода\nA: H₂O\nQ: Соль\nA: NaCl', '### Вода\nH₂O\n\n### Соль\nNaCl', '# Химия\n\n## Вода\n\nH₂O\n\n## Соль\n\nNaCl', '1. **Вода**\n   - H₂O\n2. **Соль**\n   - NaCl', 'Вещества, 8 класс\n\nВода — H₂O\nСоль — NaCl'])
+      expect(cards(t), t).toEqual(want);
+    expect(cards('Вода\nH₂O\nЖидкость\n\nСоль\nNaCl')).toEqual([['Вода', 'H₂O\nЖидкость'], ['Соль', 'NaCl']]);
+    expect(cards('Алканы — насыщенные углеводороды\nс одинарными связями\nАлкены — с двойной связью')[0]).toEqual(['Алканы', 'насыщенные углеводороды с одинарными связями']);
+    // Equations are names, not pairs; words one under another are words.
+    expect(cards('2H₂ + O₂ → 2H₂O\nC + O₂ → CO₂')).toEqual([['2H₂ + O₂ → 2H₂O', ''], ['C + O₂ → CO₂', '']]);
+    expect(cards('Вода\nСоль\nСпирт')).toHaveLength(3);
+    // The remark about a row names its line in the text.
+    expect(parseRows('Вода\nH₂O\nЖидкость\n\nСоль\nNaCl').map((r) => r.line)).toEqual([1, 5]);
   });
   it('leaves tables and lists of words alone', () => {
     for (const t of ['Формула воды?;*H₂O;CO₂', 'Экстракция — извлечение\nВозгонка — переход', 'Что это?\tКолба\tСтакан', 'Вопрос\nСтрока', '- раз\n- два']) expect(parseList(t)).toBeNull();
@@ -206,4 +247,28 @@ describe('a table that the site has made', () => {
     expect(more).toEqual([]); expect(r).toMatchObject({text: q.text, explanation: q.explanation});
     expect(r.answers.map((a) => [a.text, a.ok])).toEqual([['Ртуть', true], ['Вода', false], ['1/2', false]]);
   });
+});
+
+it('takes the time of a question from its own column: that of Kahoot, of Quizizz and of the table of this site', () => {
+  const of = (head: string, cell: string) => parseQuiz(`Question\tAnswer 1\tAnswer 2\t${head}\tCorrect answer\nFormula of water?\tH2O\tCO2\t${cell}\t1`)[0];
+  expect(of('Time limit (sec) – 5, 10, 20, 30, 60, 90, 120, or 240 secs', '60')).toMatchObject({time: 60, answers: [{text: 'H2O', ok: true}, {text: 'CO2', ok: false}]});
+  expect(of('Time in seconds', '45').time).toBe(45); expect(of('Time', '2').time).toBe(5); expect(of('Time', '')).not.toHaveProperty('time');
+  const ru = parseQuiz('Вопрос\tФото\tПояснение\tСекунд\tВариант 1\tВариант 2\nСчёт?\t\t\t90\t*4\t5\nЦвет?\t\t\t\t*синий\tзелёный');
+  expect(ru.map((r) => r.time)).toEqual([90, undefined]); expect(ru[1].answers.map((a) => a.text)).toEqual(['синий', 'зелёный']);
+});
+
+describe('a table that the site gives comes back whole', () => {
+  const table = (rows: string[][]) => rows.map((r) => r.join('\t')).join('\n');
+  it('reads photos in place of answers and descriptions of answers', () => {
+    const [words, photos] = parseQuiz(table([['Вопрос', 'Фото', 'Пояснение', 'Секунд', 'Вариант 1', 'Вариант 2', 'Вариант 3', 'О варианте 1', 'О варианте 2', 'О варианте 3'],
+      ['Кислота?', '', '', '90', '*Соляная', 'Серная', '', 'HCl', '', ''], ['Где бюретка?', '', '', '', 'https://a.b/1.webp', '*https://a.b/2.webp', '', 'Пипетка', 'Бюретка', '']]));
+    expect(words).toMatchObject({time: 90, answers: [{text: 'Соляная', ok: true, description: 'HCl'}, {text: 'Серная', ok: false, description: ''}]}); expect(words.photos).toBeUndefined();
+    expect(photos).toMatchObject({photos: true, answers: [{text: '', image: 'https://a.b/1.webp', ok: false, description: 'Пипетка'}, {image: 'https://a.b/2.webp', ok: true, description: 'Бюретка'}]});
+  });
+  it('leaves words when a picture has slipped over the answers', () => {
+    const [q] = parseQuiz(table([['Question', 'Photo', 'Answer 1', 'Answer 2', 'Answer 3'], ['What?', '', '*A', 'B', 'Excel-2-5-image1.png']]));
+    expect(q.answers.map((a) => a.text)).toEqual(['A', 'B']); expect(q.photos).toBeUndefined();
+  });
+  it('takes links that are not pictures as words', () => { expect(parseQuiz(table([['Question', 'Answer 1', 'Answer 2'], ['Which site?', '*https://a.b/', 'https://c.d/']]))[0].answers[0].text).toBe('https://a.b/'); });
+  it('knows where pictures may be answers', () => { expect(answerColumns([['Question', 'Photo', 'Answer 1', 'Answer 2']])).toEqual([2, 3]); expect(answerColumns([['What?', '', '', '*a', 'b']])[0]).toBe(3); });
 });

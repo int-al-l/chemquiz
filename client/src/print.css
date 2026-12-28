@@ -9,3 +9,20 @@
   .words span, .words .descr, .picture-card b { display: block !important; -webkit-line-clamp: none !important; max-height: none !important; overflow: visible !important; }
   * { box-shadow: none !important; }
 }
+/* A quiz for a student and the cards of a deck: see pages/print-test.tsx, pages/print-deck.tsx. */
+.print-test { position: fixed; left: -9999px; top: 0; width: 700px; visibility: hidden; }
+@media print {
+  html.printing-test #root, html.printing-test body > :not(.print-test) { display: none !important; }
+  html.printing-test .print-test { position: static; width: auto; visibility: visible; color: #000; font-size: 12pt; line-height: 1.4; }
+  .print-test h1 { font-size: 18pt; line-height: 1.25; margin: 0 0 12px; } .print-test h2 { font-size: 14pt; margin: 0 0 8px; } .print-test ol, .print-test p { list-style: none; margin: 0; padding: 0; }
+  .print-test .who-line { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 20px; } .print-test .who-line i { flex: 1; border-bottom: 1px solid #000; } .print-test .who-line i.date { flex: 0 0 30%; }
+  .print-test li { display: flex; gap: 10px; break-inside: avoid; margin-bottom: 16px; } .print-test li > b { min-width: calc(var(--n, 1) * 1ch + 1ch); } .print-test li > div { flex: 1; min-width: 0; white-space: pre-line; overflow-wrap: anywhere; } .print-test li > div > p { font-weight: 600; } .print-test small { font-size: 10pt; font-weight: 400; color: #444; }
+  /* The photo of a question stands on the right, its answers on the left: a sheet holds more questions. */
+  .print-test li > div:has(> .asked-pic) { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; column-gap: 20px; } .print-test li > div:has(> .asked-pic) > :not(.asked-pic) { grid-column: 1; align-content: start; }
+  .print-test .asked-pic { grid-area: 1 / 2 / span 2; max-width: 7cm; max-height: 5cm; }
+  .print-test .options { display: grid; gap: 5px 24px; margin-top: 6px; } .print-test .options.two { grid-template-columns: 1fr 1fr; } .print-test .asked-pic + .options.two { grid-template-columns: 1fr; } .print-test .options.pics { grid-template-columns: repeat(3, 1fr); } .print-test .options.pics:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, 1fr); column-gap: 12px; } .print-test .asked-pic + .options.pics:has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr; } .print-test .options.pics span { display: flex; align-items: flex-start; gap: 6px; } .print-test .options.pics img { min-width: 0; max-width: calc(100% - 22px); max-height: 3.6cm; object-fit: contain; }
+  .print-test section { break-before: page; } .print-test .key { columns: 4; } .print-test .key li { margin-bottom: 4px; gap: 6px; }
+  .strip { display: grid; grid-template-columns: 1fr 1fr; min-height: 50mm; break-inside: avoid; border: 1px solid #999; margin-top: -1px; } .strip > div { min-width: 0; padding: 4mm; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2mm; text-align: center; overflow-wrap: anywhere; } .strip > div + div { border-left: 1px dashed #bbb; }
+  .strip img { max-width: 100%; max-height: 42mm; object-fit: contain; } .strip b { font-size: 18pt; line-height: 1.25; font-weight: 600; } .strip p { font-size: 14pt; line-height: 1.35; white-space: pre-line; } .strip .small { font-size: 12pt; } .strip .tiny { font-size: 9.5pt; text-align: left; }
+  .print-test table { width: 100%; border-collapse: collapse; } .print-test tr { break-inside: avoid; } .print-test td { padding: 2.5mm 3mm; border: 1px solid #999; vertical-align: top; white-space: pre-line; overflow-wrap: anywhere; } .print-test td:not(.shot) { width: 40%; } .print-test td.shot { width: 30mm; } .print-test td img { display: block; max-width: 24mm; max-height: 24mm; margin: auto; object-fit: contain; }
+}
