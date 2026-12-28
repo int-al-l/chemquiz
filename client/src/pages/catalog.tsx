@@ -55,30 +55,30 @@ export function Saves({n, size = 16}: {n: number; size?: number}) {
   return n > 0 ? <span className="saves" role="img" aria-label={currentLabels().saves(n)}><Icon data={Bookmark} size={size} />{currentLabels().fmt(n)}</span> : null;
 }
 /** The label says who made the material. On its own page a press explains it; in a list (`still`) the whole row opens the material. */
-export function Badge({still}: {still?: boolean}) {
+export function Badge({still, verified}: {still?: boolean; verified?: boolean}) {
   const [open, setOpen] = useState(false);
   const wide = useWide();
-  const text = tr('Created by the OdanQuiz team.', 'Материал создан командой OdanQuiz.');
-  const label = <Label theme="info" size="s" icon={<Icon data={SealCheck} size={14} />}>OdanQuiz</Label>;
+  const text = verified ? tr('Verified author', 'Подтверждённый автор') : tr('Created by the OdanQuiz team.', 'Материал создан командой OdanQuiz.');
+  const label = <Label theme="info" size="s" icon={<Icon data={SealCheck} size={14} />}>{verified ? tr('Verified', 'Проверен') : 'OdanQuiz'}</Label>;
   useBackStep(open, () => setOpen(false));
   if (still) return <span className="badge">{label}</span>;
   if (wide) return <Popover trigger="click" placement="bottom" open={open} onOpenChange={setOpen} content={<p className="badge-text">{text}</p>} aria-label={text}>
     <button type="button" className="badge">{label}</button></Popover>;
   return <><button type="button" className="badge" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>{label}</button>
-    <Sheet open={open} onOpenChange={setOpen} aria-label="OdanQuiz"><p className="badge-text">{text}</p></Sheet></>;
+    <Sheet open={open} onOpenChange={setOpen} aria-label={text}><p className="badge-text">{text}</p></Sheet></>;
 }
 /** «12 cards · by Maria»; the label stands instead of the author. */
-export const Facts = ({count, author, ours, saves = 0, still, children}: {count: ReactNode; author?: string; ours?: boolean; saves?: number; still?: boolean; children?: ReactNode}) =>
-  <small className="facts">{(count || author) && <span>{count}{!ours && author && ` · ${tr('by', 'автор')} ${author}`}</span>}{ours && <Badge still={still} />}{children}<Saves n={saves} size={18} /></small>;
+export const Facts = ({count, author, verifiedAuthor, ours, saves = 0, still, children}: {count: ReactNode; author?: string; verifiedAuthor?: string; ours?: boolean; saves?: number; still?: boolean; children?: ReactNode}) =>
+  <small className="facts">{(count || author || verifiedAuthor) && <span>{count}{verifiedAuthor ? `${count ? ' · ' : ''}by ${verifiedAuthor}` : !ours && author && ` · ${tr('by', 'автор')} ${author}`}</span>}{(ours || verifiedAuthor) && <Badge still={still} verified={!!verifiedAuthor} />}{children}<Saves n={saves} size={18} /></small>;
 
 /** A row of Explore. The link covers the row and the label lies over it, so one button is never inside another. */
 export function CatalogRow({to, icon, name, count, m, on, className = 'side-deck', end, onClick}: {
-  to: string; icon: ReactNode; name: string; count: string; m: Marks & {author: string}; on?: boolean; className?: string; end?: ReactNode; onClick?: () => void;
+  to: string; icon: ReactNode; name: string; count: string; m: Marks & {author: string; verifiedAuthor?: string}; on?: boolean; className?: string; end?: ReactNode; onClick?: () => void;
 }) {
   const id = useId();
   return <div className={`${className} cat-row ${on ? 'on' : ''}`}>
     <Link to={to} className="cat-link" aria-labelledby={id} aria-current={on ? 'page' : undefined} onClick={onClick} />
-    {icon}<span className="grow"><b id={id}>{soft(name)}</b><Facts still count={count} author={m.author} ours={m.ours} /></span><Saves n={m.saves} />{end}
+    {icon}<span className="grow"><b id={id}>{soft(name)}</b><Facts still count={count} author={m.author} verifiedAuthor={m.verifiedAuthor} ours={m.ours} /></span><Saves n={m.saves} />{end}
   </div>;
 }
 export const DeckRow = ({d, ...rest}: {d: ExploreDeck; on?: boolean; className?: string; onClick?: () => void; size?: number}) =>

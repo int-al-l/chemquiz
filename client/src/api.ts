@@ -6,7 +6,7 @@ import {FREE_AVATARS, starterAvatar} from '../../shared/level.ts';
 import {isPale} from './pale.ts';
 
 export interface Me {studyGuideDone: boolean; importGuideDone: boolean; id: number; name: string; email: string; avatar: number; sound: boolean; avatarAnimations: boolean; xp: number}
-export interface DeckBrief {id: string; name: string; otherName?: string; icon: number | string; total: number; /** How many cards can be asked, by mode. */ play: Playable}
+export interface DeckBrief {verifiedAuthor?: string; id: string; name: string; otherName?: string; icon: number | string; total: number; /** How many cards can be asked, by mode. */ play: Playable}
 /** pace: the deck's own number of new cards per day; ruled: a folder's number counts instead. */
 export interface Stats {total: number; learned: number; learning: number; due: number; pace: number; ruled: boolean}
 export interface Pace {n: number; folder: {id: string; name: string; n: number} | null; /** New cards a day from all decks. */ perDay: number}

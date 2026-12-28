@@ -120,10 +120,11 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     counted.set(key, {at: d.updated_at, play});
     return play;
   };
+  const verified = db.prepare('SELECT 1 FROM verified_authors WHERE user_id = ?');
   const brief = (d: Deck, ru: boolean) => {
     const total = (db.prepare('SELECT COUNT(*) c FROM cards WHERE deck_id = ? AND deleted_at IS NULL').get(d.id) as {c: number}).c;
     const name = deckName(d, ru), otherName = deckName(d, !ru);
-    return {id: d.id, name, icon: d.icon, total, play: playOf(d, ru), ...(otherName !== name && {otherName})};
+    return {id: d.id, name, icon: d.icon, total, ...(d.public && d.owner_id && !d.source_id && !d.group_id && verified.get(d.owner_id) ? {verifiedAuthor: d.author} : {}), play: playOf(d, ru), ...(otherName !== name && {otherName})};
   };
 
   // ---- person

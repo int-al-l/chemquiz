@@ -12,6 +12,7 @@ import {FREE_AVATARS} from '../shared/level.ts';
 import avatars from '../shared/avatars.json' with {type: 'json'};
 import {makeQuestion} from '../shared/quiz.ts';
 import type {Card} from '../shared/quiz.ts';
+import {publishFirstDay} from '../server/firstDay.ts';
 import {seed} from '../server/seed.ts';
 import {buildApp} from '../server/app.ts';
 
@@ -1363,4 +1364,28 @@ describe('guides and import', () => {
     const me = await signIn('Ola');
     expect((await call(me, 'POST', '/api/import/images', {urls: ['http://127.0.0.1:1/a.png', 'http://169.254.169.254/x.png']})).images).toEqual([null, null]);
   });
+});
+
+
+
+it('verifies only the selected account and publishes an editable first day deck once', async () => {
+  const cookie = await signIn('Denis Chusov');
+  const owner = (await call(cookie, 'GET', '/api/me')).user.id;
+  expect(() => publishFirstDay(db, owner)).toThrow();
+  db.prepare("UPDATE users SET sub='odan:selected' WHERE id=?").run(owner);
+  db.prepare("INSERT INTO users(sub,name,created_at) VALUES ('odan:other','Denis Chusov',1)").run();
+  publishFirstDay(db, owner);
+  const id = 'first-day-in-the-lab';
+  const page = await call(cookie, 'GET', '/api/decks/' + id);
+  expect(page).toMatchObject({own:true, edit:true, public:true, total:20, verifiedAuthor:'Denis Chusov', ours:false});
+  expect(page.cards.every((c: Card) => c.images.length)).toBe(true);
+  expect((await call(cookie,'GET','/api/decks')).mine).toContainEqual(expect.objectContaining({id, verifiedAuthor:'Denis Chusov'}));
+  expect((await call('','GET','/api/decks')).explore).toContainEqual(expect.objectContaining({id, verifiedAuthor:'Denis Chusov'}));
+  db.exec("INSERT INTO decks(id,owner_id,author,name,public,created_at,updated_at) SELECT sub,id,name,'Next',1,1,1 FROM users");
+  expect(await call('', 'GET', '/api/decks/odan:selected')).toMatchObject({verifiedAuthor:'Denis Chusov'});
+  expect(await call('', 'GET', '/api/decks/odan:other')).not.toHaveProperty('verifiedAuthor');
+  expect(db.prepare('SELECT * FROM verified_authors').all()).toEqual([{user_id:owner}]);
+  db.prepare("UPDATE decks SET name='Edited', public=0 WHERE id=?").run(id);
+  publishFirstDay(db, owner);
+  expect(await call(cookie,'GET','/api/decks/'+id)).toMatchObject({name:'Edited',public:false,total:20});
 });
