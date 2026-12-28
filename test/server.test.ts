@@ -527,10 +527,16 @@ describe('multiplayer', () => {
     const {token} = await guest.until((m) => m.t === 'joined');
     expect((await guest.until((m) => m.me)).me.avatar).toBe(23);
     expect((await board.until((m) => m.count === 1)).players[0].avatar).toBe(23);
+    expect(board.got.filter((m) => m.t === 'player-joined')).toHaveLength(1);
     const back = await line({t: 'join', pin, token, avatar: 24});
     expect((await back.until((m) => m.me)).me.avatar).toBe(23);
     const other = await line({t: 'join', pin, name: 'Other', avatar: 34});
     expect(FREE_AVATARS).toContain((await other.until((m) => m.me)).me.avatar);
+    await board.until((m) => m.count === 2);
+    expect(board.got.filter((m) => m.t === 'player-joined')).toHaveLength(2);
+    await back.until((m) => m.count === 2);
+    expect(back.got.some((m) => m.t === 'player-joined')).toBe(false);
+    expect(other.got.some((m) => m.t === 'player-joined')).toBe(false);
     const cookie = await signIn('Anna');
     await call(cookie, 'PATCH', '/api/me', {avatar: 15});
     const player = await line({t: 'join', pin, name: 'Anna', avatar: 21}, cookie);

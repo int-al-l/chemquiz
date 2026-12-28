@@ -9,7 +9,7 @@ import {Icon} from '@gravity-ui/uikit';
 import {AntennaSignal, ChevronLeft, FullScreen, Persons, SmallScreen, Xmark} from '../icons.ts';
 import qrcode from 'qrcode-generator';
 import type {Mode} from '../../../shared/quiz.ts';
-import {api, beep, prepareSound, store} from '../api.ts';
+import {api, beep, playPlayerJoin, prepareSound, store} from '../api.ts';
 import {WARNING_SECONDS} from '../playTimer.ts';
 import {BLOCKED, BLOCKED_NOTE, HERE, MOVED, useLeft, useLive} from '../live.ts';
 import type {Live, Row} from '../live.ts';
@@ -28,7 +28,7 @@ import {Missing} from './missing.tsx';
 const ALL = 9999;
 export function Host() {
   const go = useNavigate();
-  const {online} = useSession();
+  const {online, user} = useSession();
   const l = useDecks();
   const [selection, setSelection] = useState<Selection>();
   // Not innerWidth: Safari makes it smaller when the page is enlarged on a trackpad.
@@ -57,6 +57,7 @@ export function Host() {
   const quizzes = tests.lists ? [...tests.lists.mine, ...tests.lists.groups, ...tests.lists.explore] : [];
   const lost = tests.lost?.id === s.test ? tests.lost : undefined, test = s.kind === 'tests' ? quizzes.find((x) => x.id === s.test) ?? (lost ? undefined : quizzes[0]) : undefined;
   const create = async () => {
+    if (user?.sound ?? true) prepareSound();
     setBusy(true);
     try {
       store.set('host', s);
@@ -98,7 +99,12 @@ export function Board() {
   const key = store.get(`host-${pin}`, '');
   const [gone, setGone] = useState('');
   const [ask, setAsk] = useState(false);
-  const live = useLive({t: 'host', pin, key}, (m) => { if (m.t === 'moved') setGone(MOVED()); if (m.t === 'error' || m.t === 'ended') setGone(tr("The game is over", "Игра окончена")); });
+  const sound = user?.sound ?? true;
+  const live = useLive({t: 'host', pin, key}, (m) => {
+    if (m.t === 'player-joined' && sound) playPlayerJoin();
+    if (m.t === 'moved') setGone(MOVED());
+    if (m.t === 'error' || m.t === 'ended') setGone(tr("The game is over", "Игра окончена"));
+  });
   const s = live.state;
   const route = useLocation();
   const wager = s ? 'wager' in s : !!route.state?.wager;
@@ -109,7 +115,6 @@ export function Board() {
   // The tubes belong to a game that ended on this screen. After a reload the leaderboard opens at once.
   const played = useRef(false);
   if (s && s.phase !== 'final') played.current = s.phase !== 'lobby';
-  const sound = user?.sound ?? true;
   const lastTick = useRef(WARNING_SECONDS + 1);
   useEffect(() => {
     if (s?.phase !== 'question') {

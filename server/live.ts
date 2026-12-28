@@ -182,6 +182,7 @@ export class Room {
     // Without a word the other tab would connect again and close this one, and so on.
     if (p.ws && p.ws !== ws) { send(p.ws, {t: 'moved'}); p.ws.close(); }
     p.ws = ws; p.left = false;
+    if (fresh && this.host && !this.settings.wager) send(this.host, {t: 'player-joined'});
     this.wager?.sync(this.active.map(x => x.id), !this.host);
     // A phone that has only lost the line for a moment changes nothing for the others.
     this.push(this.phase === 'question' && !fresh ? p : undefined);

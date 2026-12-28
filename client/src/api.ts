@@ -208,12 +208,28 @@ export async function uploadPhoto(file: File, cover = false, small?: () => void,
 }
 
 let ctx: AudioContext | null = null;
-/** Unlock Web Audio during the host's Start click, before the first timed sound. */
+/** Unlock Web Audio during a user gesture, before the first game sound. */
 export function prepareSound() {
   try {
     ctx ??= new AudioContext();
     if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   } catch { /* audio is optional */ }
+}
+
+export function playPlayerJoin(volume = 0.35) {
+  if (ctx?.state !== 'running' || volume <= 0) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(420, now);
+  osc.frequency.exponentialRampToValueAtTime(680, now + 0.085);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(Math.min(volume, 1), now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.15);
 }
 
 /** Short sounds made in the browser, no files needed. */
