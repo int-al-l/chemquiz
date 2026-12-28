@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048" width="2048" height="2048">
   <title>Белка</title>
-  <path fill="#7994FE" d="
+  <defs>
+    <linearGradient id="amber" x2="0" y2="1">
+      <stop stop-color="#e8a33d"/>
+      <stop offset="1" stop-color="#8f3a00"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#amber)" d="
     M284 818
     C234 771 212 698 212 622
     C212 366 474 170 746 170

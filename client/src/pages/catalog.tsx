@@ -59,8 +59,8 @@ export function Saves({n, size = 16}: {n: number; size?: number}) {
 export function Badge({still, verified}: {still?: boolean; verified?: string}) {
   const [open, setOpen] = useState(false);
   const wide = useWide();
-  const text = verified ? tr('Verified author', 'Подтверждённый автор') : tr('Created by the OdanQuiz team.', 'Материал создан командой OdanQuiz.');
-  const label = verified === 'Denis Chusov' ? <img src={squirrel} width={23} height={23} alt={text} title={text} /> : <Label theme="info" size="s" icon={<Icon data={SealCheck} size={14} />}>{verified ? tr('Verified', 'Проверен') : 'OdanQuiz'}</Label>;
+  const text = verified === 'Denis Chusov' ? 'Doctor of Sciences Denis Chusov' : verified ? tr('Verified author', 'Подтверждённый автор') : tr('Created by the OdanQuiz team.', 'Материал создан командой OdanQuiz.');
+  const label = verified === 'Denis Chusov' ? <img src={squirrel} width={23} height={23} alt={text} title={still ? text : undefined} /> : <Label theme="info" size="s" icon={<Icon data={SealCheck} size={14} />}>{verified ? tr('Verified', 'Проверен') : 'OdanQuiz'}</Label>;
   useBackStep(open, () => setOpen(false));
   if (still) return <span className="badge">{label}</span>;
   if (wide) return <Popover trigger="click" placement="bottom" open={open} onOpenChange={setOpen} content={<p className="badge-text">{text}</p>} aria-label={text}>
@@ -70,7 +70,16 @@ export function Badge({still, verified}: {still?: boolean; verified?: string}) {
 }
 /** «12 cards · by Maria»; only team materials omit the byline. */
 export const Facts = ({count, author, verifiedAuthor, ours, saves = 0, still, children}: {count: ReactNode; author?: string; verifiedAuthor?: string; ours?: boolean; saves?: number; still?: boolean; children?: ReactNode}) =>
-  <small className="facts">{(count || author || verifiedAuthor) && <span>{count}{verifiedAuthor ? `${count ? ' · ' : ''}by ${verifiedAuthor}` : !ours && author && ` · ${tr('by', 'автор')} ${author}`}</span>}{(ours || verifiedAuthor) && <Badge still={still} verified={verifiedAuthor} />}{children}<Saves n={saves} size={18} /></small>;
+  <small className="facts">
+    {verifiedAuthor ? <>
+      {count && <span className="verified-count">{count}</span>}
+      <span className="verified-byline"><span>by {verifiedAuthor}</span><Badge still={still} verified={verifiedAuthor} /></span>
+    </> : <>
+      {(count || author) && <span>{count}{!ours && author && ` · ${tr('by', 'автор')} ${author}`}</span>}
+      {ours && <Badge still={still} />}
+    </>}
+    {children}<Saves n={saves} size={18} />
+  </small>;
 
 /** A row of Explore. The link covers the row and the label lies over it, so one button is never inside another. */
 export function CatalogRow({to, icon, name, count, m, on, className = 'side-deck', end, onClick}: {

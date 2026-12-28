@@ -16,6 +16,13 @@
 .cat-row > .icon-btn { position: relative; z-index: 1; }
 .facts { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; min-height: 24px; overflow-wrap: anywhere; }
 .facts > span:first-child { min-width: 0; }
+.verified-byline { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
+.verified-byline > span:first-child { min-width: 0; text-wrap: balance; }
+.verified-count { flex-basis: 100%; }
+@media (min-width: 640px) {
+  .deck-title .verified-count { flex-basis: auto; }
+  .deck-title .verified-count::after { content: ' ·'; }
+}
 .saves { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--soft); font-size: 14px; line-height: 20px; white-space: nowrap; }
 .facts > .saves { font-size: inherit; line-height: inherit; }
 /* Seen as 24 px, pressed as 44 px on a phone. */
