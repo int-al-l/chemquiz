@@ -1,3 +1,4 @@
+import squirrel from './squirrel.svg';
 // Explore: the order, the filter, a row with the number of saves and the OdanQuiz label.
 import {useId, useSyncExternalStore, useState} from 'react';
 import type {ReactNode} from 'react';
@@ -55,11 +56,11 @@ export function Saves({n, size = 16}: {n: number; size?: number}) {
   return n > 0 ? <span className="saves" role="img" aria-label={currentLabels().saves(n)}><Icon data={Bookmark} size={size} />{currentLabels().fmt(n)}</span> : null;
 }
 /** The label says who made the material. On its own page a press explains it; in a list (`still`) the whole row opens the material. */
-export function Badge({still, verified}: {still?: boolean; verified?: boolean}) {
+export function Badge({still, verified}: {still?: boolean; verified?: string}) {
   const [open, setOpen] = useState(false);
   const wide = useWide();
   const text = verified ? tr('Verified author', 'Подтверждённый автор') : tr('Created by the OdanQuiz team.', 'Материал создан командой OdanQuiz.');
-  const label = <Label theme="info" size="s" icon={<Icon data={SealCheck} size={14} />}>{verified ? tr('Verified', 'Проверен') : 'OdanQuiz'}</Label>;
+  const label = verified === 'Denis Chusov' ? <img src={squirrel} width={23} height={23} alt={text} title={text} /> : <Label theme="info" size="s" icon={<Icon data={SealCheck} size={14} />}>{verified ? tr('Verified', 'Проверен') : 'OdanQuiz'}</Label>;
   useBackStep(open, () => setOpen(false));
   if (still) return <span className="badge">{label}</span>;
   if (wide) return <Popover trigger="click" placement="bottom" open={open} onOpenChange={setOpen} content={<p className="badge-text">{text}</p>} aria-label={text}>
@@ -67,9 +68,9 @@ export function Badge({still, verified}: {still?: boolean; verified?: boolean}) 
   return <><button type="button" className="badge" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>{label}</button>
     <Sheet open={open} onOpenChange={setOpen} aria-label={text}><p className="badge-text">{text}</p></Sheet></>;
 }
-/** «12 cards · by Maria»; the label stands instead of the author. */
+/** «12 cards · by Maria»; only team materials omit the byline. */
 export const Facts = ({count, author, verifiedAuthor, ours, saves = 0, still, children}: {count: ReactNode; author?: string; verifiedAuthor?: string; ours?: boolean; saves?: number; still?: boolean; children?: ReactNode}) =>
-  <small className="facts">{(count || author || verifiedAuthor) && <span>{count}{verifiedAuthor ? `${count ? ' · ' : ''}by ${verifiedAuthor}` : !ours && author && ` · ${tr('by', 'автор')} ${author}`}</span>}{(ours || verifiedAuthor) && <Badge still={still} verified={!!verifiedAuthor} />}{children}<Saves n={saves} size={18} /></small>;
+  <small className="facts">{(count || author || verifiedAuthor) && <span>{count}{verifiedAuthor ? `${count ? ' · ' : ''}by ${verifiedAuthor}` : !ours && author && ` · ${tr('by', 'автор')} ${author}`}</span>}{(ours || verifiedAuthor) && <Badge still={still} verified={verifiedAuthor} />}{children}<Saves n={saves} size={18} /></small>;
 
 /** A row of Explore. The link covers the row and the label lies over it, so one button is never inside another. */
 export function CatalogRow({to, icon, name, count, m, on, className = 'side-deck', end, onClick}: {
