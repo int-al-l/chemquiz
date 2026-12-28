@@ -179,13 +179,13 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
 
   const text = {type: 'string', maxLength: DRAFT_TEXT, default: ''}, image = {type: 'string', default: '', pattern: `^$|${imagePattern}`}, yes = {type: 'boolean', default: false};
   const question = {type: 'object', additionalProperties: false, required: ['id', 'answers'], properties: {
-      id: {type: 'string', minLength: 1, maxLength: 60}, text, explanation: text, missing: text, photos: yes,
+      id: {type: 'string', minLength: 1, maxLength: 60}, text, explanation: text, missing: text, photos: yes, allowAll: {type: 'boolean'},
       image, time: {type: 'integer', minimum: 0, maximum: TIME.max},
       answers: {type: 'array', maxItems: MAX_ANSWERS, items: {type: 'object', additionalProperties: false, properties: {
         text, image, description: text, ok: yes}}}}};
   const body = {schema: {body: {type: 'object', required: ['name', 'questions'], properties: {
     name: {type: 'string', maxLength: TEST_NAME}, questions: {type: 'array', maxItems: MAX_TEST_QUESTIONS, items: question}, since: sinceSchema}}}};
-  const clean = (q: TestQuestion): TestQuestion => ({id: q.id, text: q.text.trim(), image: q.image, photos: q.photos, missing: q.missing, explanation: q.explanation.trim(), ...(q.time && {time: Math.max(TIME.min, q.time)}),
+  const clean = (q: TestQuestion): TestQuestion => ({id: q.id, text: q.text.trim(), image: q.image, photos: q.photos, ...(q.allowAll && {allowAll: true}), missing: q.missing, explanation: q.explanation.trim(), ...(q.time && {time: Math.max(TIME.min, q.time)}),
     answers: q.answers.map((a) => ({text: a.text.trim(), image: a.image, ok: a.ok, description: a.description.trim()}))});
   /** A draft is kept as it is, with mistakes too. */
   const read = (req: FastifyRequest, now?: Row) => {

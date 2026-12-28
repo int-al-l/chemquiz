@@ -12,6 +12,7 @@ export interface TestAnswer {text: string; image: string; ok: boolean; descripti
 export interface TestQuestion {
   id: string; text: string; image: string; photos: boolean; answers: TestAnswer[]; explanation: string;
   /** The name of a photo that was in a table but could not be found or loaded. */ missing: string;
+  /** Explicitly allow a multiple-choice question with no distractors. */ allowAll?: boolean;
   /** Seconds for this question; without them the time of the game counts. */ time?: number;
   /** The version of a question in a quiz of a group; personal quizzes do without it. */ v?: number;
 }
@@ -38,7 +39,7 @@ export function problemOf(q: TestQuestion): Problem | null {
   if (!q.photos && texts.some((t) => t.length > TEXT.answer)) return 'longAnswer';
   if (new Set(texts).size < texts.length) return 'same';
   if (!right) return 'none';
-  if (right === texts.length) return 'all';
+  if (right === texts.length && !q.allowAll) return 'all';
   return q.explanation.trim().length > TEXT.explanation || q.answers.some((a) => a.description.trim().length > TEXT.description) ? 'longMore' : null;
 }
 export const finished = (questions: TestQuestion[]) => questions.filter((q) => !problemOf(q));

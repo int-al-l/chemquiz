@@ -172,7 +172,7 @@ describe('library', () => {
     await call(a, 'PUT', `/api/tests/${id}`, {name: 'T', questions: [bad]});
     expect((await call('', 'GET', '/api/tests')).explore.filter((x: {folder?: string}) => !x.folder)).toMatchObject([{id: 'element-names'}]); expect((await call('', 'GET', `/api/tests/${id}`)).code).toBe(404);
     await call(a, 'PUT', `/api/tests/${id}`, {name: 'T', questions: [q(1)]});
-    expect((await call('', 'GET', '/api/tests')).explore).toHaveLength(19);
+    expect((await call('', 'GET', '/api/tests')).explore).toHaveLength(3);
   });
   it('a saved copy does not follow the author: not with edits, not when the quiz is deleted; its owner can change it', async () => {
     const a = await signIn('Anna'), b = await signIn('Boris');
@@ -287,7 +287,7 @@ describe('multiplayer', () => {
     ws.send(JSON.stringify(hello));
     return {ws, got, say: (m: object) => ws.send(JSON.stringify(m)), until: (f: (m: M) => boolean): Promise<M> => vi.waitFor(() => { const m = got.findLast(f); if (!m) throw new Error('waiting'); return m; }, {timeout: 9000, interval: 15})};
   };
-  it.each(['tb-05', 'tb-17'])('finishes a guest game of %s with a random subset and fixed answer positions', async (id) => {
+  it.each(['tb-lab'])('finishes a guest game of %s with a random subset and fixed answer positions', async (id) => {
     const {pin, key} = await call('', 'POST', '/api/live', {test: id, count: 2});
     const board = await line({t: 'host', pin, key});
     const player = await line({t: 'join', pin, name: 'Anna'});
@@ -319,7 +319,7 @@ describe('multiplayer', () => {
     // Nobody else sees it; a guest has none.
     expect(await bestOf(b, id)).toBeUndefined(); expect(await bestOf('', id)).toBeUndefined(); expect((await all(b)).get(id)).toBeUndefined();
     // A ready quiz is not a row of the database.
-    const r = await play(b, 'tb-01', 0); expect(await bestOf(b, 'tb-01')).toEqual({right: r, total: books.find((x) => x.id === 'tb-01')!.questions.length}); expect((await all(b)).get('tb-01')).toBeTruthy();
+    const r = await play(b, 'tb-lab', 0); expect(await bestOf(b, 'tb-lab')).toEqual({right: r, total: books.find((x) => x.id === 'tb-lab')!.questions.length}); expect((await all(b)).get('tb-lab')).toBeTruthy();
     // A saved copy shares the result with its quiz until the person changes it.
     const copy = (await call(b, 'PUT', `/api/tests/${id}/saved`, {})).id; await play(b, copy, 1); expect(await bestOf(b, copy)).toEqual({right: 1, total: 2}); expect(await bestOf(b, id)).toEqual({right: 1, total: 2});
     expect((await call(b, 'PUT', `/api/tests/${copy}`, {name: 'Mine', questions: [q(1), q(2), q(3)]})).code).toBe(200); expect(await bestOf(b, copy)).toBeUndefined(); await play(b, copy, 3); expect(await bestOf(b, copy)).toEqual({right: 3, total: 3});
@@ -409,7 +409,7 @@ describe('multiplayer', () => {
     expect(r.about.every((x: M) => x.name && x.description)).toBe(true);
   }, 15_000);
   it('the host removes a player from the lobby; the name is refused, another one is fine', async () => {
-    const {pin, key} = await call('', 'POST', '/api/live', {test: 'tb-05', count: 1});
+    const {pin, key} = await call('', 'POST', '/api/live', {test: 'tb-lab', count: 1});
     const board = await line({t: 'host', pin, key}), rude = await line({t: 'join', pin, name: 'Rude'}), anna = await line({t: 'join', pin, name: 'Anna'});
     const two = await board.until((m) => m.count === 2), id = two.players.find((p: M) => p.name === 'Rude').id;
     anna.say({t: 'kick', id});
@@ -435,7 +435,7 @@ describe('multiplayer', () => {
 });
 
 describe('built-in safety quizzes', () => {
-  it('lists the same 17 quizzes after restarting and preserves saved copies and folders', async () => {
+  it('lists one safety quiz after restarting and preserves saved copies and folders', async () => {
     const home = mkdtempSync(tmpdir() + '/quiz-restart-');
     const path = home + '/test.db';
     let cookie = '', copy = '', snapshot = '';
@@ -448,12 +448,12 @@ describe('built-in safety quizzes', () => {
         const headers = {'x-lang': lang};
         const items = (await app.inject({url: '/api/tests', headers})).json().explore.filter((x: {folder?: string}) => x.folder);
         expect(items.map((t: {id: string}) => t.id)).toEqual(books.map(b => b.id));
-        expect(items.map((t: {total: number}) => t.total)).toEqual([8,8,11,12,17,12,12,9,10,10,12,11,8,11,12,10,69]);
-        expect(items[16]).toMatchObject({id: 'tb-17', name: lang === 'ru' ? 'Квиз по органической химии' : 'Organic Chemistry Quiz'});
-        expect(items[4]).toMatchObject({name: lang === 'ru' ? 'ТБ 5 Первая помощь' : 'Lab safety 5 First aid'});
+        expect(items.map((t: {total: number}) => t.total)).toEqual([23]);
+        expect(items[0]).toMatchObject({id: 'tb-lab', name: lang === 'ru' ? 'Техника безопасности в химической лаборатории' : 'Chemical lab safety'});
+        expect((await app.inject({url: '/api/tests/tb-17', headers})).statusCode).toBe(404);
       }
       if (!run) {
-        copy = (await call(cookie, 'PUT', '/api/tests/tb-03/saved', {})).id;
+        copy = (await call(cookie, 'PUT', '/api/tests/tb-lab/saved', {})).id;
         expect((await call(cookie, 'PUT', '/api/tests/' + copy + '/folder', {name: 'Lab'})).code).toBe(200);
         snapshot = JSON.stringify(db.prepare('SELECT * FROM tests WHERE id=?').get(copy));
       }
@@ -477,17 +477,10 @@ describe('built-in safety quizzes', () => {
           const [text, ...fields] = source[lang], explanation = fields.pop();
           const item = game.questions[i];
           expect(item.prompt.text).toBe(text);
-          if (book.id === 'tb-07') {
-            if (!('image' in source) || typeof source.image !== 'string') throw Error(source.id);
-            expect(item.prompt.image).toBe(source.image);
-            expect(source.image).toMatch(/^\/img\/ghs[0-9a-z-]+\.webp$/);
-            if (lang === 'ru') expect((await app.inject({url: source.image})).statusCode).toBe(200);
-          }
-          expect(item.options).toHaveLength(book.id === 'tb-17' ? fields.length : 4);
+          expect(item.options).toHaveLength(fields.length);
           expect(item.options.map((o: {text: string}) => o.text).sort()).toEqual([...fields].sort());
           expect(source[lang].join('')).not.toContain('*');
-          if (book.id === 'tb-17') expect(explanation?.trim()).toBeTruthy();
-          else expect(explanation).toContain(lang === 'ru' ? 'Источник:' : 'Source:');
+          expect(explanation?.trim()).toBeTruthy();
           const choice = item.options.flatMap((o: {text: string}, j: number) => source.correct.includes(fields.indexOf(o.text)) ? [j] : []);
           expect(choice.length).toBe(source.correct.length);
           const r = await call('', 'POST', '/api/test-plays/' + game.id, {i, choice});
@@ -498,18 +491,18 @@ describe('built-in safety quizzes', () => {
             expect(item.multi).toBe(true);
             for (const n of choice) expect(isRight(r.correct, [n])).toBe(false);
             for (const n of choice) expect(isRight(r.correct, choice.filter((v: number) => v !== n))).toBe(false);
-            expect(isRight(r.correct, fields.map((_, n) => n))).toBe(false);
+            expect(isRight(r.correct, fields.map((_, n) => n))).toBe(source.allowAll === true);
           }
         }
       }
     }
-    expect(ids.size).toBe(242);
-    expect(multi).toEqual(['tb-04-q06','tb-17-q06','tb-17-q12','tb-17-q19','tb-17-q27','tb-17-q38','tb-17-q67']);
+    expect(ids.size).toBe(23);
+    expect(multi).toEqual(["tb-short-02","tb-short-03","tb-short-06","tb-short-09","tb-short-10","tb-short-11","tb-short-12","tb-short-13","tb-short-19","tb-short-23"]);
   }, 30000);
   it('samples without replacement across the entire bank', async () => {
     const spy = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      const game = await call('', 'POST', '/api/tests/tb-01/play', {count: 5});
+      const game = await call('', 'POST', '/api/tests/tb-lab/play', {count: 5});
       expect(game.questions.map((x: {prompt: {text: string}}) => x.prompt.text)).toEqual(books[0].questions.slice(1,6).map(q => q.en[0]));
     } finally { spy.mockRestore(); }
   });

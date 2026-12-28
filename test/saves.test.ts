@@ -145,11 +145,11 @@ describe('saves', () => {
     expect(await folder()).toMatchObject({id: 'lab-safety', name: 'Lab safety', ours: true, saves: 0, saved: false});
     await Promise.all([call(b, 'PUT', url), call(b, 'PUT', url)]);
     expect(await folder()).toMatchObject({saves: 1, saved: true});
-    expect((await inQuizzes(b, 'tb-01'))).toMatchObject({saves: 0, saved: false, ours: true});
-    await call(b, 'PUT', '/api/tests/tb-01/saved');
+    expect((await inQuizzes(b, 'tb-lab'))).toMatchObject({saves: 0, saved: false, ours: true});
+    await call(b, 'PUT', '/api/tests/tb-lab/saved');
     await call(b, 'DELETE', url);
     expect(await folder()).toMatchObject({saves: 0, saved: false});
-    expect((await inQuizzes(b, 'tb-01')).saves).toBe(1);
+    expect((await inQuizzes(b, 'tb-lab')).saves).toBe(1);
     expect((await call('', 'PUT', url)).code).toBe(401);
     expect((await call(b, 'PUT', '/api/quiz-folders/x/saved')).code).toBe(404);
   });
@@ -167,27 +167,27 @@ describe('saves', () => {
   });
   it('quizzes of a saved folder are saved with it and can be changed: the folder gets the copy, the number of saves stays', async () => {
     const b = await signIn('B'), folder = '/api/quiz-folders/lab-safety/saved', get = (id: string, more = '') => call(b, 'GET', `/api/tests/${id}${more}`);
-    expect(await get('tb-01')).toMatchObject({inFolder: false, edit: false});
-    expect((await call(b, 'PUT', '/api/tests/tb-01', {name: 'X', questions: []})).code).toBe(404);
+    expect(await get('tb-lab')).toMatchObject({inFolder: false, edit: false});
+    expect((await call(b, 'PUT', '/api/tests/tb-lab', {name: 'X', questions: []})).code).toBe(404);
     await call(b, 'PUT', folder);
-    const before = await get('tb-01');
+    const before = await get('tb-lab');
     expect(before).toMatchObject({inFolder: true, edit: true, saved: null});
     expect(before.questions[0].answers).toBeUndefined();
-    const {questions} = await get('tb-01', '?edit=1');
+    const {questions} = await get('tb-lab', '?edit=1');
     expect(questions[0].answers.length).toBeGreaterThan(1);
-    const [x, y] = await Promise.all([call(b, 'PUT', '/api/tests/tb-01', {name: 'My rules', questions}), call(b, 'PUT', '/api/tests/tb-01', {name: 'My rules', questions})]);
-    expect(x.id).toBe(y.id); expect(x.id).not.toBe('tb-01');
+    const [x, y] = await Promise.all([call(b, 'PUT', '/api/tests/tb-lab', {name: 'My rules', questions}), call(b, 'PUT', '/api/tests/tb-lab', {name: 'My rules', questions})]);
+    expect(x.id).toBe(y.id); expect(x.id).not.toBe('tb-lab');
     expect(await get(x.id)).toMatchObject({name: 'My rules', saved: x.id, inFolder: true});
-    expect((await call(b, 'GET', '/api/tests')).mine).toMatchObject([{id: x.id, source: 'tb-01'}]);
-    expect(await inQuizzes(b, 'tb-01')).toMatchObject({saves: 0, saved: false});
+    expect((await call(b, 'GET', '/api/tests')).mine).toMatchObject([{id: x.id, source: 'tb-lab'}]);
+    expect(await inQuizzes(b, 'tb-lab')).toMatchObject({saves: 0, saved: false});
     // It leaves with the folder and comes back with it.
     await call(b, 'DELETE', folder);
     expect((await call(b, 'GET', '/api/tests')).mine).toEqual([]);
     await call(b, 'PUT', folder);
     expect((await call(b, 'GET', '/api/tests')).mine).toMatchObject([{id: x.id, name: 'My rules'}]);
     // Saved on its own it stays without the folder, and is counted.
-    await call(b, 'PUT', '/api/tests/tb-01/saved');
-    expect((await inQuizzes(b, 'tb-01')).saves).toBe(1);
+    await call(b, 'PUT', '/api/tests/tb-lab/saved');
+    expect((await inQuizzes(b, 'tb-lab')).saves).toBe(1);
     await call(b, 'DELETE', folder);
     expect((await call(b, 'GET', '/api/tests')).mine).toMatchObject([{id: x.id}]);
   });
@@ -245,9 +245,9 @@ describe('the OdanQuiz label', () => {
     await call(a, 'PUT', `/api/folders/${f}/public`, {public: true});
     expect(setBadge(db, `https://quiz.odanchem.org/f/${f}?x=1`, true)).toBe('F');
     expect([(await inFolders('', f)).ours, (await inDecks('', d)).ours]).toEqual([true, false]);
-    setBadge(db, '/d/flasks', false); setBadge(db, '/q/tb-01', false); setBadge(db, '/quizzes/f/lab-safety', false);
+    setBadge(db, '/d/flasks', false); setBadge(db, '/q/tb-lab', false); setBadge(db, '/quizzes/f/lab-safety', false);
     await app.close(); await start();
-    expect([(await inFolders('', f)).ours, (await inDecks('', 'flasks')).ours, (await inQuizzes('', 'tb-01')).ours, (await inQuizzes('', 'tb-02')).ours]).toEqual([true, false, false, true]);
+    expect([(await inFolders('', f)).ours, (await inDecks('', 'flasks')).ours, (await inQuizzes('', 'tb-lab')).ours, (await inQuizzes('', 'element-names')).ours]).toEqual([true, false, false, true]);
     expect((await call('', 'GET', '/api/tests')).folders[0].ours).toBe(false);
     expect(() => setBadge(db, '/d/none', true)).toThrow('не найден');
     expect(readLink('/profile')).toBeNull();
@@ -261,7 +261,7 @@ it('New goes by the first showing, not by the last one or the day it was made', 
   await call(a, 'PUT', `/api/decks/${first}/public`, {public: false}); await call(a, 'PUT', `/api/decks/${first}/public`, {public: true});
   expect((await inDecks('', first)).shownAt).toBe(at);
   expect((await inDecks('', second)).shownAt).toBeGreaterThan(at);
-  expect((await inQuizzes('', 'tb-01')).shownAt).toBe(0);
+  expect((await inQuizzes('', 'tb-lab')).shownAt).toBe(0);
 });
 it('a database from before the counter: old saves count, shown materials get a date, ready ones come last in New', async () => {
   const [a, b] = [await signIn('A'), await signIn('B')], d = await deck(a), t = await quiz(a);
