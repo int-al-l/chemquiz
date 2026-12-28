@@ -12,7 +12,7 @@ import {FREE_AVATARS} from '../shared/level.ts';
 import avatars from '../shared/avatars.json' with {type: 'json'};
 import {makeQuestion} from '../shared/quiz.ts';
 import type {Card} from '../shared/quiz.ts';
-import {publishFirstDay} from '../server/firstDay.ts';
+import {importFirstDay, publishFirstDay} from '../server/firstDay.ts';
 import {seed} from '../server/seed.ts';
 import {buildApp} from '../server/app.ts';
 
@@ -1388,4 +1388,27 @@ it('verifies only the selected account and publishes an editable first day deck 
   db.prepare("UPDATE decks SET name='Edited', public=0 WHERE id=?").run(id);
   publishFirstDay(db, owner);
   expect(await call(cookie,'GET','/api/decks/'+id)).toMatchObject({name:'Edited',public:false,total:20});
+});
+
+it('binds the single existing Odan author once and preserves subsequent edits and withdrawal', () => {
+  db.exec("INSERT INTO users(sub,name,created_at) VALUES ('odan:a','Denis Chusov',1),('demo:b','Denis Chusov',1)");
+  importFirstDay(db);
+  const deck = db.prepare("SELECT owner_id, public FROM decks WHERE id='first-day-in-the-lab'");
+  expect(deck.get()).toEqual({owner_id:1, public:1});
+  expect(db.prepare('SELECT user_id FROM verified_authors').get()).toEqual({user_id:1});
+  db.exec("UPDATE decks SET public=0 WHERE owner_id=1; UPDATE users SET name='Renamed' WHERE id=1");
+  importFirstDay(db);
+  expect(deck.get()).toEqual({owner_id:1, public:0});
+});
+
+it.each(['absent', 'duplicate', 'late'])('skips an %s match permanently', (scenario) => {
+  const add = db.prepare("INSERT INTO users(sub,name,created_at) VALUES (?, 'Denis Chusov', ?)");
+  if (scenario === 'duplicate') { add.run('odan:b', 1); add.run('odan:c', 1); }
+  if (scenario === 'late') add.run('odan:d', Date.parse('2026-12-29'));
+  importFirstDay(db);
+  db.exec("UPDATE users SET name='Other'");
+  add.run('odan:a', 1);
+  importFirstDay(db);
+  expect(db.prepare('SELECT * FROM verified_authors').all()).toEqual([]);
+  expect(db.prepare("SELECT 1 FROM decks WHERE id='first-day-in-the-lab'").get()).toBeUndefined();
 });

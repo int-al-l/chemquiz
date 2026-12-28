@@ -31,6 +31,23 @@ export function publishFirstDay(db: DB, owner: number) {
   }).immediate();
 }
 
+// One-time production import. Bind the existing SSO account by ID, never by display name on later logins.
+export function importFirstDay(db: DB) {
+  return db.transaction(() => {
+    db.exec('CREATE TABLE IF NOT EXISTS completed_imports (key TEXT PRIMARY KEY)');
+    const key = 'first-day-in-the-lab';
+    if (!db.prepare('INSERT OR IGNORE INTO completed_imports VALUES (?)').run(key).changes) return;
+    if (db.prepare('SELECT 1 FROM decks WHERE id=?').get(key)) return;
+    const matches = db.prepare("SELECT id, created_at FROM users WHERE sub LIKE 'odan:%' AND trim(name)=? COLLATE NOCASE")
+      .all(author) as {id: number; created_at: number}[];
+    if (matches.length !== 1 || matches[0].created_at >= Date.parse('2026-12-28T09:40:00Z')) {
+      console.warn('First Day import skipped: existing Odan account not uniquely identified');
+      return;
+    }
+    publishFirstDay(db, matches[0].id);
+  }).immediate();
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const file = process.env.DB_FILE;
   if (!file || !existsSync(file)) throw new Error('Укажите DB_FILE');
