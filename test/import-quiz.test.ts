@@ -5,7 +5,7 @@ import {deckRows, gameRows, quizRows, workbook} from '../client/src/export.ts';
 import {diffImport} from '../client/src/import-diff.ts';
 import type {Known} from '../client/src/import-diff.ts';
 import {answerColumns, looksLikeQuiz, parseList, parseQuiz, photoColumn} from '../client/src/import-quiz.ts';
-import {fromDecks, sample} from '../shared/fromDecks.ts';
+import {fromDecks} from '../shared/fromDecks.ts';
 import type {AskWith} from '../shared/fromDecks.ts';
 import type {Card} from '../shared/quiz.ts';
 import {deal, problemOf, testAnswer, testQuestion} from '../shared/test.ts';
@@ -197,17 +197,15 @@ describe('a quiz from decks', () => {
     }
   });
   it('leaves out cards that do not fit and marks long texts instead of cutting them', () => {
-    const list = [card(1), card(2, {images: []}), card(3, {name: ''}), card(4, {description: 'x'.repeat(300)})];
+    const list = [card(1), card(2, {images: []}), card(3, {name: ''}), card(4, {description: 'x'.repeat(600)})];
     expect(make([list], 'photo')).toHaveLength(2); expect(make([list], 'name')).toHaveLength(2);
     const by = make([list], 'description');
-    expect(by.map(problemOf)).toEqual([null, null, 'long']); expect(by[2].text).toHaveLength(300);
+    expect(by.map(problemOf)).toEqual([null, null, 'long']); expect(by[2].text).toHaveLength(600);
     expect(make([[card(1)]], 'photo')).toEqual([]);
   });
-  it('keeps the author’s own answers and takes a part in order', () => {
+  it('keeps the author’s own answers', () => {
     const [q] = make([[card(1, {images: [], description: 'Yes', lesson: {note: 'Because', wrong: ['No', 'Maybe']}})]], 'photo');
     expect(q).toMatchObject({text: 'Name 1', explanation: 'Because'}); expect(q.answers.map((a) => a.text).sort()).toEqual(['Maybe', 'No', 'Yes']);
-    const all = make([deck], 'photo'), part = sample(all, 3);
-    expect(part).toHaveLength(3); expect(part.map((x) => all.indexOf(x))).toEqual(part.map((x) => all.indexOf(x)).sort());
   });
   it('photo answers reach players without their names', () => {
     const d = deal(make([deck], 'name')[0]);

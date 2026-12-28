@@ -96,12 +96,12 @@ button.test-opt:has(> .grow)::after { content: ''; flex: none; width: 24px; }
   .many .test-opts { gap: 8px; }
   .many .test-opt { min-height: 50px; padding-block: 6px; }
   .many .test-pic { flex: none; height: clamp(110px, 100dvh - 600px, 230px); min-height: 0; }
-  .dense .test-ask h1 { font-size: 20px; }
 }
+/* Sizes and the place of a question depend on the window only, never on how long the text is: inside one quiz nothing jumps. */
 @media (min-width: 640px) {
   .test-game .col { padding-bottom: 0; }
   .test-game .col > main { padding: 24px 0 0; }
-  .test-q { width: min(640px, 100%); margin: 0 auto; }
+  .test-q { width: min(720px, 100%); margin: 0 auto; padding-top: clamp(0px, 20dvh - 120px, 120px); }
   .test-q.with-pic { width: 100%; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
   .test-pic { max-height: none; margin-bottom: 40px; }
   .test-side { min-height: 0; flex: 1; gap: 12px; overflow-y: auto; padding: 0 2px; }
@@ -110,7 +110,7 @@ button.test-opt:has(> .grow)::after { content: ''; flex: none; width: 24px; }
   .test-ask h1 { font-size: 28px; }
   .test-ask p { margin-top: 6px; }
   .test-opts { gap: 12px; }
-  .test-opt { min-height: 60px; font-size: 17px; line-height: 23px; }
+  .test-opt { min-height: 64px; font-size: 20px; line-height: 26px; }
   .test-explain { font-size: 16px; }
   .test-foot { padding-bottom: 40px; }
 }
@@ -119,20 +119,20 @@ button.test-opt:has(> .grow)::after { content: ''; flex: none; width: 24px; }
   .test-ask { margin-bottom: 4px; }
   .test-ask h1 { font-size: 24px; }
   .test-opts { gap: 8px; }
-  .test-opt { min-height: 48px; padding-block: 6px; }
+  .test-opt { min-height: 54px; padding-block: 6px; }
   .test-foot { padding-bottom: 20px; }
   .test-pic { margin-bottom: 20px; }
   .test-explain { padding: 10px 14px; }
 }
-@media (min-width: 640px) and (max-height: 760px) {
-  .dense .test-ask h1 { font-size: 20px; }
-  .dense .test-opts { gap: 6px; }
-  .dense .test-opt { min-height: 44px; padding-block: 4px; font-size: 16px; line-height: 20px; }
+@media (min-width: 640px) and (max-height: 620px) {
+  .test-ask h1 { font-size: 20px; }
+  .test-opts { gap: 6px; }
+  .test-opt { min-height: 44px; padding-block: 4px; font-size: 17px; line-height: 22px; }
 }
 @media (min-width: 640px) and (max-width: 899px) {
   .test-q.with-pic { gap: 20px; }
   .test-ask h1 { font-size: 22px; }
-  .test-opt { padding-inline: 12px; gap: 10px; font-size: 16px; line-height: 20px; }
+  .test-opt { padding-inline: 12px; gap: 10px; font-size: 17px; line-height: 22px; }
 }
 
 /* ---- the editor */
@@ -163,7 +163,7 @@ button.test-opt:has(> .grow)::after { content: ''; flex: none; width: 24px; }
 .asked-edit textarea { flex: none; min-height: 100px; max-height: 40dvh; overflow-y: auto; font-size: 17px; line-height: 24px; font-weight: 500; }
 .test-photo { position: relative; flex: none; height: 148px; border: 1px solid var(--line); border-radius: 12px; }
 .test-photo .pic { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); }
-.test-photo .icon-btn { position: absolute; top: 0; right: 0; border-radius: 12px; }
+.test-photo-box { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .test-photo.none { height: 64px; padding: 0; background: #fff; border-style: dashed; border-color: rgba(0, 0, 0, .45); color: var(--soft); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; font-size: 16px; }
 .answer-edit { margin: 0 -10px; display: flex; align-items: flex-start; }
 .answer-edit .icon-btn { margin-top: 2px; color: var(--soft); }
@@ -205,7 +205,8 @@ button.test-opt:has(> .grow)::after { content: ''; flex: none; width: 24px; }
   .test-form { gap: 14px; }
   .asked-edit { flex-direction: row; gap: 16px; align-items: flex-start; }
   .asked-edit textarea { flex: 1; min-width: 0; min-height: 168px; max-height: 320px; padding: 14px 16px; border-radius: 12px; font-size: 20px; line-height: 28px; }
-  .test-photo, .test-photo.none { width: min(220px, 36%); height: 168px; }
+  .test-photo-box, .test-photo.none { width: min(220px, 36%); }
+  .test-photo, .test-photo.none { height: 168px; }
   .test-photo.none { flex-direction: column; }
   .answer-edit { gap: 4px; }
   .add-answer { margin-left: 38px; }
@@ -247,6 +248,7 @@ button.test-opt:has(> .grow)::after { content: ''; flex: none; width: 24px; }
 .photo-answer .tick-box span { background: #fff; }
 .photo-answer .tick-box[aria-pressed=true] span { background: var(--green); }
 .photo-answer .icon-btn { position: absolute; right: 0; top: 0; color: var(--soft); }
+.photo-answer .icon-btn.near { top: auto; bottom: 0; color: var(--ink); }
 .answer-photos .about { padding-inline: 12px; font-size: 14px; }
 .add-photos { padding: 8px; font-weight: 500; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .test-opts:has(> .test-opt > .pic) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -284,11 +286,6 @@ div.test-opt > .pic ~ i:not(:empty) { width: 30px; height: 30px; border-radius: 
 /* Two photos on a phone stand one under the other: each is twice as large. */
 @media (max-width: 639px) and (min-height: 560px) { .test-q.n2.photos:not(.with-pic) .test-opts { grid-template-columns: 1fr; } }
 @media (max-width: 639px) { .photos .test-opt:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); } }
-/* A question of words with a few short answers does not stick to the top of a big window. */
-@media (min-width: 640px) and (min-height: 521px) {
-  .test-q:not(.with-pic, .photos, .many, .dense) { width: min(720px, 100%); padding-top: 12dvh; }
-  .test-q:not(.with-pic, .photos, .many, .dense) .test-opt { min-height: 68px; font-size: 20px; line-height: 26px; }
-}
 
 /* ---- import of a quiz */
 .quiz-rows { min-height: 160px; border: 1px solid var(--line); border-radius: 12px; overflow-y: auto; }
@@ -308,29 +305,6 @@ div.test-opt > .pic ~ i:not(:empty) { width: 30px; height: 30px; border-radius: 
 .quiz-rows .tap[aria-pressed=true] { color: var(--green); } .quiz-rows .tap[aria-pressed=true] i { border-color: var(--green); background: var(--green); }
 .quiz-rows .mini { flex: none; display: grid; place-items: center; color: var(--soft); }
 .quiz-rows .mini .pic, .photo-change .mini .pic { object-fit: scale-down; }
-.from-options h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
-
-/* ---- a quiz from decks */
-.from-options { min-height: 0; display: flex; flex-direction: column; gap: 20px; }
-.from-options section { display: flex; flex-direction: column; gap: 8px; }
-.from-options .chosen { flex: none; }
-.from-example { padding: 14px; border: 1px solid var(--line); border-radius: 12px; display: flex; gap: 14px; }
-.from-example > .pic-box { position: relative; width: 108px; min-height: 120px; flex: none; border: 1px solid var(--line); border-radius: 8px; }
-.from-example .pic-box .pic { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
-.from-example .grow { min-width: 0; }
-.from-example b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 16px; line-height: 21px; font-weight: 600; overflow-wrap: anywhere; }
-.from-example .grow > div { margin-top: 8px; display: grid; gap: 6px; }
-.from-example .grow > div > span { min-height: 32px; padding: 5px 10px; border: 1px solid #ddd; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
-.from-example .grow > div > .ok { border-color: var(--green); background: var(--green-bg); color: var(--green); font-weight: 500; }
-.from-example .grow > .photos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.from-example .grow > .photos > span { position: relative; height: 92px; padding: 0; }
-.from-example .photos .pic { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
-.from-example .photos .g-icon { position: absolute; right: 4px; top: 4px; }
-.from-decks .panel-foot .error { margin: 0 auto 0 0; align-self: center; }
-@media (min-width: 640px) {
-  .from-decks .part, .from-options { overflow-y: auto; padding: 2px; }
-  .panel.from-decks .panel-foot .g-button { width: auto; min-width: 260px; }
-}
 
 /* ---- check before a game */
 .play-note { padding: 12px 14px; border-radius: 10px; background: #fff3e2; color: var(--ink); font-size: 15px; line-height: 21px; }

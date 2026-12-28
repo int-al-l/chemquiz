@@ -15,7 +15,7 @@ import websocket from '@fastify/websocket';
 import {MAX_CARDS, playable} from '../shared/quiz.ts';
 import {merge, sinceSchema} from '../shared/merge.ts';
 import type {Since} from '../shared/merge.ts';
-import {finished} from '../shared/test.ts';
+import {MAX_TEST_QUESTIONS, chosenOnly, finished} from '../shared/test.ts';
 import {undoStore} from './undo.ts';
 import {around, matches, meant, searchText} from '../shared/search.ts';
 import {toDeck} from '../shared/toDeck.ts';
@@ -36,7 +36,9 @@ import {beginHistory, deckSync} from './deckSync.ts';
 import {groupRoutes} from './groups.ts';
 import {presence} from './presence.ts';
 import {folderRoutes, folderStore} from './folders.ts';
-import {saveStore} from './saves.ts';
+import {saveStore, showing} from './saves.ts';
+import type {Showing} from './saves.ts';
+import {tagsOf} from '../shared/tags.ts';
 import {testRoutes, testStore} from './tests.ts';
 import {Rooms} from './live.ts';
 import type {Source} from './live.ts';
@@ -219,7 +221,8 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
       .filter((d) => !u || (d.owner_id !== u.id && !groups.places('deck', d, u.id).length)).map(shown).sort((a, b) => b.saves - a.saves);
     const myFolders = u ? folders.mine(u, inRussian(req)) : [], other = folders.explore(u);
     // A folder of Explore can hold decks that are not there one by one.
-    for (const id of new Set(other.flatMap((f) => f.decks))) if (!explore.some((d) => d.id === id)) explore.push(shown(deckRow(id)!));
+    // Nobody picked subjects for them, so they have those of the folder.
+    for (const id of new Set(other.flatMap((f) => f.decks))) if (!explore.some((d) => d.id === id)) explore.push({...shown(deckRow(id)!), tags: tagsOf(other.filter((f) => f.decks.includes(id)).flatMap((f) => f.tags))});
     reply.send({mine, explore, perDay: plan?.perDay ?? 0, folders: myFolders, exploreFolders: other.map((f) => localFolder(f, inRussian(req)))});
   });
   /** The person learns a deck from the beginning. Experience stays: a card brings it only once. */
@@ -267,7 +270,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const mine = !!u && (own || member || has(u, d.id));
     const going = mine ? stages(db, u!.id, d.id) : null;
     if (u) db.prepare('INSERT INTO opened VALUES (?,?,?) ON CONFLICT (user_id, deck_id) DO UPDATE SET at = excluded.at').run(u.id, d.id, Date.now());
-    reply.send({...brief(d, inRussian(req)), author: d.author, own, edit: own || edit || personalEdit, groups: places, owned: !!d.group_id, at: d.updated_at, editedBy: editor, saved, saves: d.public || !source ? number(d) : number(source), ours: marks.ours, source: source?.id ?? null, libraryId, inFolder, folder: folders.holding(d.id, u), public: !!d.public, cards: cardsOf(d.id, inRussian(req)).map((c) => ({...c, ...(full && {v: full.get(c.id)}), ...(going?.has(c.id) && {stage: going.get(c.id)})})), stats: mine ? deckStats(db, u!, d.id) : null, pace: mine ? paceOf(u!, d.id) : null});
+    reply.send({...brief(d, inRussian(req)), author: d.author, own, edit: own || edit || personalEdit, groups: places, owned: !!d.group_id, at: d.updated_at, editedBy: editor, saved, saves: d.public || !source ? number(d) : number(source), ours: marks.ours, tags: saves.tags('deck', d), source: source?.id ?? null, libraryId, inFolder, folder: folders.holding(d.id, u), public: !!d.public, cards: cardsOf(d.id, inRussian(req)).map((c) => ({...c, ...(full && {v: full.get(c.id)}), ...(going?.has(c.id) && {stage: going.get(c.id)})})), stats: mine ? deckStats(db, u!, d.id) : null, pace: mine ? paceOf(u!, d.id) : null});
   });
 
   const paceOf = (u: User, id: string) => { const p = planOf(db, u); return {n: p.own.get(id) ?? 0, folder: p.ruler.get(id) ?? null, perDay: p.perDay}; };
@@ -314,7 +317,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     }));
   };
   // Saved decks keep their original card IDs until a personal edit needs its own storage.
-  const storePersonalDeck = db.transaction((d: Deck, u: User, ru: boolean, edit?: Body) => {
+  const storePersonalDeck = db.transaction((d: Deck, u: User, ru: boolean, edit?: Body, /** Filled with the new ids of the cards. */ went?: Map<string, string>) => {
     const existing = inLibrary(u, d.id);
     if (existing && !edit) { db.prepare('UPDATE decks SET counted = 1 WHERE id = ?').run(existing); return existing; }
     // Saved again: the same copy comes back with its cards and progress.
@@ -335,6 +338,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
       db.prepare('DELETE FROM saved WHERE user_id = ? AND deck_id = ?').run(u.id, d.id);
     }
     if (edit) writeCards(id, edit.cards.map((c) => ({...c, id: c.id ? cardIds.get(c.id) : undefined})));
+    if (went) for (const [old, now] of cardIds) went.set(old, now);
     return id;
   });
   const emptyLibrary = (u: User) => myDeckIds(db, u.id).length === 0;
@@ -368,7 +372,8 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     if (!personal && (!has(u, d.id) || groups.places('deck', d, u.id).length)) return reply.code(403).send({error: 'Not your deck'});
     const b = req.body as Body;
     if (wrong(b)) return reply.code(400).send({error: 'Every card needs a name and a picture or a description'});
-    if (!personal) return reply.send({id: storePersonalDeck.immediate(d, u, inRussian(req), b)});
+    // The first change of a saved deck makes a copy. Whoever has its cards open, in Study or in a game, goes on with the new ones.
+    if (!personal) { const cards = new Map<string, string>(), id = storePersonalDeck.immediate(d, u, inRussian(req), b, cards); return reply.send({id, cards: Object.fromEntries(cards)}); }
     const more = db.transaction(() => {
       const now = b.since && cardsOf(d.id, inRussian(req)).map(({id, name, description, images}) => ({id, name, description, images}));
       const {list, more} = now ? merge(now, b.cards, b.since!, cardKey) : {list: b.cards, more: false};
@@ -399,12 +404,13 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     if (!undo.back('deck', (req.params as {id: string}).id, u.id)) return reply.code(404).send({error: 'Deck not found'});
     reply.send({ok: true});
   });
-  app.put('/api/decks/:id/public', {schema: {body: {type: 'object', required: ['public'], properties: {public: {type: 'boolean'}}}}}, (req, reply) => {
+  app.put('/api/decks/:id/public', showing, (req, reply) => {
     const u = need(req, reply); if (!u) return;
     const g = deckRow((req.params as {id: string}).id);
     if (g?.group_id && visible(g.id, u) && groups.role(g.group_id, u.id) !== 'owner') return reply.code(403).send({error: 'Only the owner can do this'});
     const d = g?.group_id && visible(g.id, u) ? g : own(req, reply); if (!d) return;
-    db.prepare('UPDATE decks SET public = ? WHERE id = ?').run((req.body as {public: boolean}).public ? 1 : 0, d.id);
+    const b = req.body as Showing;
+    db.transaction(() => { saves.setTags('deck', d.id, b.tags); db.prepare('UPDATE decks SET public = ? WHERE id = ?').run(b.public ? 1 : 0, d.id); })();
     reply.send({ok: true});
   });
   /** Takes the save back, by the id of the deck or of its copy. The copy is hidden and not erased: what was learned and changed waits in it. */
@@ -441,14 +447,14 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   }});
   deckSync(app, db, groups, {need, imagePattern, maxCards: MAX_CARDS});
   /** A new deck made from a quiz. The deck of a group's quiz stays in the group. A student does not get the answers of a quiz of the class. */
-  app.post('/api/tests/:id/deck', (req, reply) => {
+  app.post('/api/tests/:id/deck', {schema: {body: {type: 'object', properties: {only: {...ids(MAX_TEST_QUESTIONS), minItems: 1}}}}}, (req, reply) => {
     const u = need(req, reply); if (!u) return;
     const t = tests.visible((req.params as {id: string}).id, u, inRussian(req));
     if (!t) return reply.code(404).send({error: 'Quiz not found'});
     const edit = tests.canEdit(t, u);
     if (!edit && tests.places(t, u).length) return reply.code(403).send({error: 'Not your quiz'});
-    const cards = toDeck(tests.questions(t));
-    if (!cards.length) return reply.code(400).send({error: 'Add a name and finish at least one question'});
+    const cards = toDeck(chosenOnly(tests.questions(t), (req.body as {only?: string[]}).only));
+    if (!cards.length) return reply.code(400).send({error: 'Add a quiz name and finish at least one question'});
     const id = randomBytes(8).toString('base64url'), now = Date.now(), group = edit ? t.group_id : null, name = t.name.trim() || (inRussian(req) ? 'Новая колода' : 'New deck');
     db.transaction(() => {
       if (group) db.prepare('INSERT INTO decks (id, group_id, author, name, icon, created_at, updated_at, edited_by) VALUES (?,?,?,?,?,?,?,?)').run(id, group, u.name, name, id.charCodeAt(0) % ICONS, now, now, u.id);
@@ -517,6 +523,22 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     db.prepare('INSERT INTO drawings (image, owner_id, ket) VALUES (?, ?, ?)').run(image, u.id, ket);
     return reply.code(201).send({image});
   });
+  // A photo with a close-up remembers its original and where the glass stood: later it is moved or taken off. The name of the picture is known only to those who see the card.
+  const part = {type: 'number', minimum: 0, maximum: 1};
+  app.post('/api/closeups', {schema: {body: {type: 'object', additionalProperties: false, required: ['image', 'from', 'look'], properties: {
+    image: {type: 'string', pattern: '^/uploads/[a-f0-9-]{36}-zoom\\.(webp|jpg|png)$'}, from: {type: 'string', pattern: imagePattern},
+    look: {type: 'object', additionalProperties: false, required: ['x', 'y', 'zoom', 'corner'], properties: {x: part, y: part, zoom: {type: 'number', minimum: 1, maximum: 20}, corner: {type: 'integer', minimum: 0, maximum: 3}}}}}}}, (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const {image, from, look} = req.body as {image: string; from: string; look: object};
+    // The first word stands: nobody changes the original of a picture that is on cards already.
+    db.prepare('INSERT OR IGNORE INTO closeups (image, source, look) VALUES (?,?,?)').run(image, from, JSON.stringify(look));
+    reply.code(201).send({ok: true});
+  });
+  app.get<{Params: {name: string}}>('/api/closeups/:name', (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const row = db.prepare('SELECT source, look FROM closeups WHERE image = ?').get('/uploads/' + req.params.name) as {source: string; look: string} | undefined;
+    reply.header('Cache-Control', 'no-store').send(row ? {from: row.source, look: JSON.parse(row.look)} : {from: null});
+  });
   app.post('/api/uploads', async (req, reply) => {
     const u = need(req, reply); if (!u) return reply;
     const b = req.body as Buffer;
@@ -536,13 +558,16 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const q = req.query as {decks?: string; folder?: string; extra?: string; cards?: string};
     const folder = q.folder ? folders.visible(q.folder, u) : undefined;
     if (q.folder && !folder) return reply.code(404).send({error: 'Folder not found'});
-    const decks = folder ? folders.decks(folder, u) : q.decks ? q.decks.split(',').filter((id) => visible(id, u)) : null;
+    // The address of a page may still hold the deck that has become a personal copy since then.
+    const decks = folder ? folders.decks(folder, u) : q.decks ? [...new Set(q.decks.split(',').filter((id) => visible(id, u)).map((id) => (has(u, id) ? id : inLibrary(u, id) ?? id)))] : null;
     if (q.decks && !decks!.length) return reply.code(404).send({error: 'Deck not found'});
     const r = studyQueue(db, u, decks, q.extra === '1', q.cards ? q.cards.split(',') : undefined);
     const ru = inRussian(req);
     reply.send({...r, folder: folder && folders.details(folder, folders.member(folder, u) ? null : u, ru).name, name: decks?.length === 1 ? deckName(deckRow(decks[0])!, ru) : undefined, decks, groups: r.groups.map((g) => {
       const d = deckRow(g.deckId)!;
-      return {...g, edit: (d.owner_id === u.id && !d.group_id) || groups.canEdit(d.group_id, u.id), name: deckName(d, ru), icon: d.icon, cards: g.cards.map((c) => localCard(c, ru))};
+      // A saved deck is changed too: that makes a personal copy of it, and the author's stays as it is.
+      const copies = d.owner_id !== u.id && !groups.places('deck', d, u.id).length && has(u, d.id);
+      return {...g, edit: (d.owner_id === u.id && !d.group_id) || groups.canEdit(d.group_id, u.id) || copies, ...(copies && {copies}), name: deckName(d, ru), icon: d.icon, cards: g.cards.map((c) => localCard(c, ru))};
     })});
   });
   app.post('/api/study/more', {schema: {body: {type: 'object', required: ['count'], properties: {count: {type: 'integer', minimum: 1, maximum: 999}}}}}, (req, reply) => {
@@ -601,8 +626,10 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     if (b.test !== undefined) {
       const t = tests.visible(b.test, u, inRussian(req));
       if (!t) return reply.code(404).send({error: 'Quiz not found'});
-      if (!tests.playable(t)) return reply.code(400).send({error: 'Add a name and finish at least one question'});
-      const r = rooms.create(u?.id ?? null, [], b, {test: {name: t.name, questions: finished(tests.questions(t)), mixed: b.mixed === true}, from: `quiz:${t.id}`});
+      if (!tests.playable(t)) return reply.code(400).send({error: 'Add a quiz name and finish at least one question'});
+      const questions = chosenOnly(finished(tests.questions(t)), b.only);
+      if (!questions.length) return reply.code(400).send({error: 'Choose at least one question'});
+      const r = rooms.create(u?.id ?? null, [], b, {test: {name: t.name, questions, mixed: b.mixed === true}, from: `quiz:${t.id}`});
       return reply.code(201).send({pin: r.pin, key: r.key});
     }
     // Freeze the host's question language for the entire room, including reconnects.

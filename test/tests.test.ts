@@ -58,7 +58,7 @@ describe('photo answers and drafts', () => {
     expect(problemOf(pics(3, {missing: 'a.jpg'}))).toBe('missing');
     expect(problemOf(pics(2, {answers: [testAnswer({image: '/img/a.webp', ok: true}), testAnswer({text: 'words'})]}))).toBe('noPhoto');
     expect(problemOf(pics(2, {answers: [testAnswer({image: '/img/a.webp', ok: true}), testAnswer({image: '/img/a.webp'})]}))).toBe('same');
-    expect(problemOf(q(1))).toBeNull(); expect(problemOf({...q(1), text: 'x'.repeat(201)})).toBe('long');
+    expect(problemOf(q(1))).toBeNull(); expect(problemOf({...q(1), text: 'x'.repeat(501)})).toBe('long');
   });
   it('a player gets only the photos until the answer', async () => {
     const a = await signIn('Anna'), id = await make(a, [pics(4)]);

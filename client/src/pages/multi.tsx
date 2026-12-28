@@ -14,6 +14,7 @@ import {Asked, NameInstruction} from './play.tsx';
 import {OtherAnswers, QuestionReview} from './question-review.tsx';
 import {POINTS_BETWEEN} from '../../../shared/proposals.ts';
 import {TestQuestionView} from './test-play.tsx';
+import {AnswerRows, quizRow} from './game-result.tsx';
 import {Wager} from './wager.tsx';
 import {PlayerLobby} from './player-lobby.tsx';
 import {useBackStep} from '../trail.ts';
@@ -150,7 +151,7 @@ function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object)
   const {user, refresh} = useSession();
   const go = useNavigate();
   const wide = useWide();
-  const [table, setTable] = useState(false);
+  const [table, setTable] = useState(false), [missedOpen, setMissed] = useState(false);
   const me = s.me!;
   const over = s.phase === 'final' && !!s.revealed;
   // A tap is seen at once, also on a slow network. What the server says next is what counts.
@@ -240,13 +241,14 @@ function Game({s, lost, send, leave}: {s: Live; lost: boolean; send: (m: object)
   </div><p className="wait-host">{tr("Waiting for host…", "Ждём ведущего…")}</p></>;
   else if (!s.revealed) body = <div className="center"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={120} /><h2>{me.name}</h2></div>;
   else { body = <div className="center"><div className="sum"><Avatar n={me.avatar} avatarNumber={me.avatarNumber} size={120} mood={me.right * 2 >= s.n ? 'victory' : 'sad'} /><b>{me.name}</b></div><div className="fin"><strong className="score place">{place(me.place)}</strong>{!!s.table?.length && <p className="note">{tr(`place of ${s.table.length}`, `место из ${s.table.length}`)}</p>}<Points n={me.score} size={24} /><p className="note"><Icon data={Check} size={16} /> {`${me.right} / ${s.n}`}</p></div></div>;
-    foot = <>{s.wrong!.length > 0 && <Main onClick={() => go('/study', {state: {local: {cards: s.wrong}}})}>{tr("Study mistakes", "Разобрать ошибки")}</Main>}<Second onClick={() => setTable(true)}>{leaderboard}</Second></>; }
+    foot = <>{s.wrong!.length > 0 && <Main onClick={() => go('/study', {state: {local: {cards: s.wrong}}})}>{tr("Study mistakes", "Разобрать ошибки")}</Main>}{!!s.missed?.length && <Main onClick={() => setMissed(true)}>{tr("Review mistakes", "Разобрать ошибки")}</Main>}<Second onClick={() => setTable(true)}>{leaderboard}</Second></>; }
   const size = s.phase === 'final' && s.revealed ? 'big res game-res' : !playing && s.phase !== 'countdown' ? 'big calm-game' : playing && s.q!.options.some((o) => o.image) ? 'mid' : playing ? 'big side' : 'big';
   const testView = test && !lost && !s.paused && (playing || (s.phase === 'result' && !me.waits));
   return <div className={`page focus ${testView ? 'test-game' : `quiz game ${lost || s.paused ? 'big calm-game' : size}`}`}><div className="col">{header}
     {!test && playing && !lost && !s.paused && <NameInstruction q={s.q!} />}
     <main>{body}</main>{foot && <div className="foot stack">{foot}</div>}
     {dialog}
+    {!!s.missed?.length && <Panel tall open={missedOpen} title={tr('Mistakes', 'Ошибки')} onClose={() => setMissed(false)}><AnswerRows rows={s.missed.map((x) => quizRow(x.i, x.q, x.q.correct, x.choice, false, x.q.explanation))} /></Panel>}
     <Panel tall open={tableOpen} title={leaderboard} onClose={() => setTable(false)}>
       {s.table?.length ? <ol className="table">{s.table.map((p) => <li key={p.id} ref={p.id === me.id ? row : undefined} className={p.id === me.id ? 'me' : ''} aria-current={p.id === me.id ? 'true' : undefined}><span>{p.place}</span><Avatar n={p.avatar} avatarNumber={p.avatarNumber} size={34} /><b className="grow">{p.name}</b><Points n={p.score} size={16} /></li>)}</ol>
         : <p className="note">{tr("The leaderboard will appear after the first question.", "Рейтинг появится после первого вопроса.")}</p>}

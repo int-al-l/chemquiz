@@ -1,24 +1,34 @@
 import {useEffect, useRef, useState} from 'react';
-import {uploadPhoto} from './api.ts';
+import {api, uploadPhoto} from './api.ts';
 import {ZOOM, centred, drawCloseup, freeCorner, glass, layout} from './closeup.ts';
 import type {Look} from './closeup.ts';
 import {useI18n} from './i18n.tsx';
-import {Failed, Main, Panel, Waiting} from './ui.tsx';
+import {Failed, Main, Panel, Second, Waiting} from './ui.tsx';
 
-/** Photos with a close-up made since the page was opened: such a photo is changed from its original and not marked twice. */
-const made = new Map<string, {from: string; look: Look}>();
+/** Photos with a close-up and what they were made of: such a photo is changed from its original and not marked twice. null: made before the site began to remember it. */
+interface Made {from: string; look: Look}
+const made = new Map<string, Made | null>();
+export const isCloseup = (image: string) => /-zoom\.\w+$/.test(image);
+export async function originalOf(image: string): Promise<Made | null> {
+  if (!isCloseup(image)) return null;
+  if (!made.has(image)) { const r = await api<Made | {from: null}>(`/api/closeups/${image.split('/').pop()}`); made.set(image, r.from ? r as Made : null); }
+  return made.get(image)!;
+}
 
 export function Closeup({image, onClose, onDone}: {image: string; onClose: () => void; onDone: (image: string) => void}) {
   const {t, errorText} = useI18n();
-  const first = made.get(image), src = first?.from ?? image;
+  const [first, setFirst] = useState<Made | null | undefined>(() => (isCloseup(image) ? made.get(image) : null)), src = first === undefined ? undefined : first?.from ?? image;
   const [img, setImg] = useState<HTMLImageElement>();
   const [look, setLook] = useState<Look>();
   const [failed, setFailed] = useState(0), [turn, setTurn] = useState(0);
   const [busy, setBusy] = useState(false), [error, setError] = useState<Error>();
   const canvas = useRef<HTMLCanvasElement>(null), held = useRef<'' | 'spot' | 'glass'>(''), tap = useRef<{x: number; y: number} | null>(null);
   /** The corner was chosen by the person and stays. */
-  const fixed = useRef(!!first);
+  const fixed = useRef(false);
+  useEffect(() => { if (first === undefined) void originalOf(image).then(setFirst, () => setFailed(turn + 1)); }, [image, turn]);
   useEffect(() => {
+    if (!src) return;
+    fixed.current = !!first;
     const i = new Image(); i.src = src;
     i.decode().then(() => { const start = {x: 0.5, y: 0.5, zoom: 4}; setImg(i); const corner = freeCorner(i, i.naturalWidth, i.naturalHeight, start); setLook(first?.look ?? {...start, ...centred(i, i.naturalWidth, i.naturalHeight, {...start, corner}), corner}); }, () => setFailed(turn + 1));
   }, [src, turn]);
@@ -50,10 +60,10 @@ export function Closeup({image, onClose, onDone}: {image: string; onClose: () =>
       const blob = await new Promise<Blob | null>((ok) => canvas.current!.toBlob(ok, 'image/jpeg', 0.95));
       if (!blob) throw new Error('This photo cannot be opened');
       const done = await uploadPhoto(new File([blob], 'photo.jpg', {type: 'image/jpeg'}), false, undefined, true);
-      made.set(done, {from: src, look: look!}); onDone(done); onClose();
+      made.set(done, {from: src!, look: look!}); void api('/api/closeups', 'POST', {image: done, from: src, look}).catch(() => {}); onDone(done); onClose();
     } catch (e) { setError(e as Error); setBusy(false); }
   };
-  return <Panel open tall kind="closeup" title={t('Close-up', 'Крупный план')} onClose={onClose} foot={<>{error && <p className="error" role="alert">{errorText(error)}</p>}<Main disabled={!look || busy} onClick={() => void save()}>{t('Done', 'Готово')}</Main></>}>
+  return <Panel open tall kind="closeup" title={t('Close-up', 'Крупный план')} onClose={onClose} foot={<>{error && <p className="error" role="alert">{errorText(error)}</p>}{first && <Second onClick={() => { onDone(first.from); onClose(); }}>{t('Remove the close-up', 'Убрать крупный план')}</Second>}<Main disabled={!look || busy} onClick={() => void save()}>{t('Done', 'Готово')}</Main></>}>
     {failed > turn ? <Failed again={() => setTurn(failed)} /> : !look ? <Waiting slow /> : <>
       <p className="note">{t('Tap the part to enlarge. Drag the glass to move it to another corner.', 'Нажмите на деталь, которую нужно увеличить. Лупу можно перетащить в другой угол.')}</p>
       <div className="closeup-box"><canvas ref={canvas} tabIndex={0} role="img" aria-label={t('Photo with a close-up. Arrow keys move the part', 'Фото с крупным планом. Стрелки сдвигают деталь')} onKeyDown={key}

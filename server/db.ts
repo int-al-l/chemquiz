@@ -23,6 +23,7 @@ export function openDb(file: string): DB {
   CREATE TABLE IF NOT EXISTS drawings (
     image TEXT PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     ket TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS closeups (image TEXT PRIMARY KEY, source TEXT NOT NULL, look TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS sessions (
     hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS decks (
@@ -230,6 +231,8 @@ export function openDb(file: string): DB {
   CREATE INDEX IF NOT EXISTS saved_deck ON saved(deck_id);
   CREATE INDEX IF NOT EXISTS saved_folders_folder ON saved_folders(folder_id);
   CREATE INDEX IF NOT EXISTS tests_source ON tests(source_id) WHERE source_id IS NOT NULL`);
+  // Subjects picked by the author, as JSON. Empty: nobody has picked them, see shared/tags.ts.
+  add('catalog', 'tags', 'TEXT');
   for (const [table, kind] of [['decks', 'deck'], ['folders', 'folder'], ['tests', 'quiz']]) {
     // Nobody wrote the first showing down before, so those already in Explore have the day they were made.
     // Ready materials have no such day: they come last in New.

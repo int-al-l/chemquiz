@@ -57,6 +57,17 @@ export function Seg(x, y, w, h, list, on = 0, o = {}) {
   const k = (w - 8) / list.length
   return R(x, y, w, h, { fill: '#efefef' }) + `<rect x="${x + 4 + k * on}" y="${y + 4}" width="${k}" height="${h - 8}" rx="8" fill="#fff" stroke="#d5d5d5"/>` + list.map((s, i) => T(x + 4 + k * i + k / 2, y + h / 2 + (o.size ?? 16) * .35, s, { size: o.size ?? 16, w: i === on ? 600 : 500, mid: true, fit: k - 8 })).join('')
 }
+/** Buttons in lines as long as `w`; the first `on` of them are pressed. */
+export function Chips(x, y, w, list, on = 0) {
+  let left = x, top = y, out = ''
+  list.forEach((s, i) => {
+    const wide = Math.ceil(width(s, 14, true)) + 26
+    if (left + wide > x + w) { left = x; top += 42 }
+    out += R(left, top, wide, 34, i < on ? { fill: '#fff5e6', stroke: '#e8a33d' } : { stroke: '#c4c4c4' }) + T(left + 13, top + 22, s, { size: 14, w: 500 })
+    left += wide + 8
+  })
+  return out
+}
 export const Input = (x, y, w, h, s, o = {}) => R(x, y, w, h, { stroke: o.focus ? C.link : '#c4c4c4', sw: o.focus ? 2.5 : 1.5, r: 9 }) + (o.icon ? I(o.icon, x + 11, y + h / 2 - 9, 18, C.soft) : '') + T(o.mid ? x + w / 2 : x + (o.icon ? 36 : 13), y + h / 2 + (o.size ?? 16) * .35, s, { size: o.size ?? 16, fill: o.ph ? '#777' : C.ink, mid: o.mid, w: o.w ?? 400, fit: w - 26 })
 export const Toggle = (x, y, on) => `<rect x="${x}" y="${y}" width="44" height="25" rx="12.500" fill="${on ? '#b86e00' : '#8c8c8c'}"/><circle cx="${on ? x + 31 : x + 13}" cy="${y + 12.5}" r="9.500" fill="#fff"/>`
 export const Bar = (x, y, w, ok = 0, mid = 0, h = 6) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="#e4e4e4"/>` + (ok + mid ? `<rect x="${x}" y="${y}" width="${w * (ok + mid)}" height="${h}" rx="${h / 2}" fill="${mid ? '#ffb347' : '#2c9a63'}"/>` : '') + (ok && mid ? `<rect x="${x}" y="${y}" width="${w * ok}" height="${h}" rx="${h / 2}" fill="#2c9a63"/>` : '')

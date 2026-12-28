@@ -128,8 +128,8 @@ export const sayDeleted = (text: string, url: string) => say(text, () => run(() 
 export function useGroupsChanged(f: () => void) {
   useEffect(() => { addEventListener('groups-changed', f); return () => removeEventListener('groups-changed', f); });
 }
-/** A line with a switch inside the menu: only for the owner of the group. */
-export function ExploreLine({url, on, disabled, onChange, again}: {url: string; on: boolean; disabled?: boolean; onChange: (v: boolean) => void; again: () => void}) {
+/** A line with a switch inside the menu: only for the owner of the group. Tags are picked first, in a window. */
+export function ExploreLine({url, on, disabled, onAsk, onOff, again}: {url: string; on: boolean; disabled?: boolean; onAsk: () => void; onOff: () => void; again: () => void}) {
   const label = tr('Show in Explore', 'Показывать в каталоге');
-  return <label className="explore-line"><span>{label}</span><Toggle label={label} checked={on} disabled={disabled} onChange={async (v) => { onChange(v); if (!await run(() => api(`${url}/public`, 'PUT', {public: v}))) again(); }} /></label>;
+  return <label className="explore-line"><span>{label}</span><Toggle label={label} checked={on} disabled={disabled} onChange={async (v) => { if (v) return onAsk(); onOff(); if (!await run(() => api(`${url}/public`, 'PUT', {public: false}))) again(); }} /></label>;
 }

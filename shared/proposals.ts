@@ -7,7 +7,7 @@ export const POINTS_BETWEEN = false;
 /** The field Description under every answer in the quiz editor. */
 export const ANSWER_DESCRIPTIONS = true;
 /** Characters. */
-export const TEXT = {question: 200, answer: 80, description: 200, explanation: 500};
+export const TEXT = {question: 500, answer: 80, description: 200, explanation: 500};
 
 /** The end of a multiplayer game on the big screen: tubes, then the leaderboard. */
 export const FINAL = {

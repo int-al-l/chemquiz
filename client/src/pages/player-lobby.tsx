@@ -39,16 +39,13 @@ export function PlayerLobby({s, exit}: {s: Live; exit: ReactNode}) {
   const again = () => { setAnswer(null); setOpen(true); };
   const avatar = {n: me.avatar, avatarNumber: me.avatarNumber};
   if (!open) return <>
-    <header className="head">{exit}<span className="count here"><Icon data={Persons} size={18} /> {s.count}</span></header>
+    <header className="head">{exit}<span className="count here" role="img" aria-label={t(`${s.count} players`, `Игроков: ${s.count}`)}><Icon data={Persons} size={18} /> {s.count}</span></header>
     <main><div className="lobby">
       <div className="sum">
         <Avatar {...avatar} size={120} /><h2>{me.name}</h2><p className="note">{t('Waiting for host…', 'Ждём ведущего…')}</p>
         <button type="button" className="link" onClick={again}><Icon data={CircleQuestion} size={20} />{t('How to play', 'Как играть?')}</button>
       </div>
-      <div className="others">
-        <div className="total" aria-label={t(`${s.count} players`, `Игроков: ${s.count}`)}><Icon data={Persons} size={52} />{s.count}</div>
-        <Names list={s.others!} total={s.count - 1} />
-      </div>
+      {s.count > 1 && <div className="others"><Names list={s.others!} total={s.count - 1} /></div>}
     </div></main>
   </>;
 

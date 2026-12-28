@@ -1,13 +1,14 @@
 import {useEffect, useMemo, useState, type CSSProperties} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Icon} from '@gravity-ui/uikit';
+import {copyAndSay} from '../copy.ts';
 import qrcode from 'qrcode-generator';
 import type {WagerClue} from '../../../shared/wagerBoard.ts';
 import {OPENING_SCORE, PICKS, STEP, WagerGame, wagerLimit} from '../../../shared/wagerGame.ts';
 import type {Action, WagerView} from '../../../shared/wagerGame.ts';
 import {api, beep, prepareSound, store} from '../api.ts';
 import {currentLabels, tr} from '../i18n.tsx';
-import {Check, ChevronLeft, CircleQuestion, DiamondExclamation, Flag, Molecule, Persons, RoundFlask, ShieldCheck, Xmark} from '../icons.ts';
+import {Check, ChevronLeft, CircleQuestion, Copy, DiamondExclamation, Flag, Molecule, Persons, RoundFlask, ShieldCheck, Xmark} from '../icons.ts';
 import {Ask, Avatar, Failed, IconButton, Main, OPTION, Page, Panel, Points, Second, Waiting, fmt, setTitle, useHush, useLoad, useSession, soft} from '../ui.tsx';
 import {Asked} from './play.tsx';
 import {QuestionReview} from './question-review.tsx';
@@ -138,7 +139,7 @@ function Lobby({room: {s, host, send}}: {room: WagerRoom}) {
     </> : <>
       <h2>{tr('Join on your phone', 'Подключайтесь с телефона')}</h2>
       <div className="stake-qr" dangerouslySetInnerHTML={{__html: qr}} />
-      <span className="note">{location.host}/join</span>
+      <button type="button" className="link" aria-label={tr('Copy the link to the game', 'Скопировать ссылку на игру')} title={tr('Copy the link to the game', 'Скопировать ссылку на игру')} onClick={() => void copyAndSay(url)}>{location.host}/join<Icon data={Copy} size={18} /></button>
     </>}
     <strong className="stake-amount">{s.pin!.slice(0, 3)} {s.pin!.slice(3)}</strong>
     <div className="stake-seats">{s.players!.map(p => <span key={p.id}><Avatar n={p.avatar} avatarNumber={p.avatarNumber} size={32} />{p.name}</span>)}</div>

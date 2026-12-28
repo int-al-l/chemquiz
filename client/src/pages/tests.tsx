@@ -2,7 +2,8 @@ import {FileQuiz, filed} from './quiz-folders.tsx';
 import {ShareWindow} from './folders.tsx';
 import {ToGroup, ToGroupLine} from './to-group.tsx';
 import {PrintTest} from './print-test.tsx';
-import {asked, useAskedFor, useTyped, CatalogRow, Facts, Folded, OnlyOurs, Sort, exploreTests, useChoice} from './catalog.tsx';
+import {asked, useAskedFor, useTyped, CatalogRow, Facts, Folded, Filters, Sort, exploreTests, narrowed, testTags, useChoiceAmong} from './catalog.tsx';
+import {TagsWindow} from './tags.tsx';
 import type {TestItem} from './catalog.tsx';
 // Quizzes with the author's own questions: the list in Library and the page of one quiz.
 import {createContext, useContext, useEffect, useState} from 'react';
@@ -25,6 +26,7 @@ import {say} from '../toast.tsx';
 import {problemOf, testQuestion} from '../../../shared/test.ts';
 import type {TestQuestion} from '../../../shared/test.ts';
 import {problemText} from './test-problems.ts';
+import {ChooseQuestions} from './question-choice.tsx';
 import './tests.css';
 
 export const useTests = () => useRestored(useFresh(useLoad(() => api<AllTests>('/api/tests'), 'tests' + useI18n().lang)));
@@ -77,7 +79,7 @@ function MyFolder({name, list, id, now, opens}: {name: string; list: TestBrief[]
     {opens && <IconButton label={tr('Quizzes of ', 'Квизы в папке ') + name} icon={open ? ChevronDown : ChevronRight} size={18} onClick={() => setOpen(!open)} />}</div>
     {opens && open && list.map((x) => <Row key={x.id} x={x} on={x.id === id} sub />)}</div>;
 }
-const hasExplore = (all: AllTests | undefined, q: string, found: TestItem[], ours: boolean) => !!all && (!q.trim() || ours || found.length > 0);
+const hasExplore = (all: AllTests | undefined, q: string, found: TestItem[], filtered: boolean) => !!all && (!q.trim() || filtered || found.length > 0);
 
 /** On a computer the list stays on the left, as with decks. */
 export function TestsFrame() { return useWide() ? <Frame /> : <Outlet />; }
@@ -87,10 +89,10 @@ function Frame() {
   const {user} = useSession();
   const go = useNavigate();
   const id = useMatch('/q/:id')?.params.id, fid = useMatch('/quizzes/f/:id')?.params.id, own = useMatch('/quizzes/my/:name')?.params.name;
-  const choice = useChoice();
+  const tags = testTags(l.data), choice = useChoiceAmong(tags);
   const loc = useLocation(), [typed, setQ] = useState<string>(() => loc.state?.q ?? ''), q = meant(typed, () => quizNames(l.data)), inside = useInside(typed);
   useAskedFor(setQ);
-  const mine = filed(ownQuizzes(l.data, q)), shared = found(l.data?.groups ?? [], q), explore = l.data ? exploreTests(l.data, q, choice) : [], folders = savedFolders(l.data, q), shown = hasExplore(l.data, q, explore, choice.ours);
+  const mine = filed(ownQuizzes(l.data, q)), shared = found(l.data?.groups ?? [], q), explore = l.data ? exploreTests(l.data, q, choice) : [], folders = savedFolders(l.data, q), shown = hasExplore(l.data, q, explore, narrowed(choice));
   const row = (x: TestBrief) => <Row key={x.id} x={x} on={x.id === id} />;
   /** What is open on the right, or the folder it is in. */
   const isNow = (x: QuizFolder | TestBrief | [string, TestBrief[]]) => (Array.isArray(x) ? x[0] === own || x[1].some((y) => y.id === id) : x.id === (fid ?? id) || ('quizzes' in x && insideOf(x, l.data!).some((y) => y.id === id)));
@@ -101,9 +103,9 @@ function Frame() {
     <div className="side-rows">{l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.data ? <Waiting slow={l.slow} /> : <>
       {user ? (!q.trim() || folders.length + mine.folders.length + mine.loose.length > 0) && <><div className="side-title" data-tour="quizzes"><h2><Link to="/quizzes">{tr('My quizzes', 'Мои квизы')}</Link></h2><NewQuiz /></div><Folded limited={!q.trim()} now={isNow} items={[...folders, ...mine.folders, ...mine.loose]} render={(x) => (Array.isArray(x) ? <MyFolder key={x[0]} name={x[0]} list={x[1]} id={id} now={own} opens /> : 'quizzes' in x ? <ReadyFolder key={x.id} f={x} all={l.data!} mine id={id} fid={fid} opens={!q.trim()} /> : row(x))} /></> : <SignInRow />}
       {shared.length > 0 && <><div className="side-title"><h2><Link to="/groups">{tr('Groups', 'Группы')}</Link></h2></div><Folded limited={!q.trim()} now={isNow} items={shared} render={row} /></>}
-      {shown && <><div className="side-title" data-tour="shared-quizzes"><h2><Link to={catalogUrl}>{tr('Explore', 'Каталог')}</Link></h2><Sort /></div><OnlyOurs />
+      {shown && <><div className="side-title" data-tour="shared-quizzes"><h2><Link to={catalogUrl}>{tr('Explore', 'Каталог')}</Link></h2><Sort /></div><Filters tags={tags} />
         <Folded limited={!q.trim()} now={(x) => isNow('f' in x ? x.f : x.x)} items={explore} render={(x) => ('f' in x ? <ReadyFolder key={x.f.id} f={x.f} all={l.data!} id={id} fid={fid} opens={!q.trim()} /> : <ExploreRow key={x.x.id} x={x.x} on={x.x.id === id && !x.x.saved} />)} />
-        {choice.ours && !explore.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</>}
+        {narrowed(choice) && !explore.length && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}</>}
       {!!q.trim() && !shown && !(mine.folders.length + mine.loose.length + shared.length + folders.length + inside.quizzes.length) && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}
       <Inside kind="quizzes" d={inside} q={typed} /></>}</div></nav>
     <InFrame.Provider value><List.Provider value={l}><Outlet context={{q, inside, typed}} /></List.Provider></InFrame.Provider></div></div>;
@@ -129,7 +131,7 @@ function QuizOverview() {
   const {q, inside, typed} = useOutletContext<{q: string; inside: Found; typed: string}>();
   const {data, error, slow, again} = useContext(List)!;
   const catalog = !user || params.get('view') === 'catalog';
-  const choice = useChoice();
+  const choice = useChoiceAmong(testTags(data));
   const explore = catalog && data ? exploreTests(data, q, choice) : [], folders = catalog ? [] : savedFolders(data, q);
   const quizzes = filed(catalog ? [] : ownQuizzes(data, q)), shared = catalog ? [] : found(data?.groups ?? [], q);
   const tile = (x: TestBrief) => <Link className="deck-tile quiz-tile" key={x.id} to={`/q/${x.id}`}>
@@ -155,7 +157,7 @@ function QuizOverview() {
     {!data ? (error ? <Failed error={error} again={again} /> : <Waiting slow={slow} />) : <>
       {none ? <div className="no-items"><h2>{tr('No quizzes yet', 'Здесь пока нет квизов')}</h2>{browse}</div> : <>
       {quizzes.folders.length + quizzes.loose.length + explore.length + folders.length === 0 && !(q.trim() && shared.length + other.length + inside.quizzes.length) && <p>{q.trim() ? tr('Nothing found', 'Ничего не найдено')
-        : catalog ? (choice.ours ? tr('Nothing found', 'Ничего не найдено') : tr('The catalog is empty', 'Каталог пока пуст')) : tr('No quizzes yet', 'Здесь пока нет квизов')}</p>}
+        : catalog ? (narrowed(choice) ? tr('Nothing found', 'Ничего не найдено') : tr('The catalog is empty', 'Каталог пока пуст')) : tr('No quizzes yet', 'Здесь пока нет квизов')}</p>}
       <div className="deck-tiles">
         {tiles(explore)}
         {folders.map((f) => <Link className="deck-tile quiz-tile" key={f.id} to={`/quizzes/f/${f.id}`}><span className="tile-head"><FolderIcon /><small className="saved-mark"><Icon data={BookmarkFill} size={15} />{tr('Saved', 'Сохранено')}</small></span><b>{soft(f.name)}</b><small>{quizzesN(f.quizzes.length)}</small></Link>)}
@@ -176,8 +178,8 @@ function PhoneList() {
   const {user} = useSession();
   const go = useNavigate();
   const [typed, setTyped] = useTyped();
-  const q = meant(typed, () => quizNames(l.data)), choice = useChoice(), inside = useInside(typed);
-  const mine = filed(ownQuizzes(l.data, q)), shared = found(l.data?.groups ?? [], q), explore = l.data ? exploreTests(l.data, q, choice) : [], folders = savedFolders(l.data, q), shown = hasExplore(l.data, q, explore, choice.ours);
+  const q = meant(typed, () => quizNames(l.data)), tags = testTags(l.data), choice = useChoiceAmong(tags), inside = useInside(typed);
+  const mine = filed(ownQuizzes(l.data, q)), shared = found(l.data?.groups ?? [], q), explore = l.data ? exploreTests(l.data, q, choice) : [], folders = savedFolders(l.data, q), shown = hasExplore(l.data, q, explore, narrowed(choice));
   const rows = (list: TestBrief[]) => <div className="test-rows"><Folded limited={!q.trim()} items={list} render={(x) => <Row key={x.id} x={x} />} /></div>, own = mine.folders.length + mine.loose.length + folders.length > 0;
   return <Page className="tests" title={tr('Library', 'Библиотека')} back={() => retreat(go, before('library'))} right={user && <InfoButton label={tr('How it works', 'Как это работает')} onClick={() => { setTyped(''); g.replayOf(libraryTips('tests', !!l.data?.explore.length)); }} />}>
     <KindTabs value="tests" onChange={() => go({pathname: '/decks', search: asked(typed)}, {replace: true})} />
@@ -188,9 +190,9 @@ function PhoneList() {
       {user && !q.trim() && <NewQuiz place="phone" />}
       {own && <div className="test-rows"><Folded limited={!q.trim()} items={[...folders, ...mine.folders, ...mine.loose]} render={(x) => (Array.isArray(x) ? <MyFolder key={x[0]} name={x[0]} list={x[1]} /> : 'quizzes' in x ? <ReadyFolder key={x.id} f={x} all={l.data!} mine /> : <Row key={x.id} x={x} />)} /></div>}
       {shared.length > 0 && <><h2 className="section">{tr('Groups', 'Группы')}</h2>{rows(shared)}</>}
-      {shown && <><div className="explore-head" data-tour="shared-quizzes"><h2 className="section">{tr('Explore', 'Каталог')}</h2><Sort /></div><OnlyOurs />
+      {shown && <><div className="explore-head" data-tour="shared-quizzes"><h2 className="section">{tr('Explore', 'Каталог')}</h2><Sort /></div><Filters tags={tags} />
         {explore.length ? <div className="test-rows"><Folded limited={!q.trim()} items={explore} render={(x) => ('f' in x ? <ReadyFolder key={x.f.id} f={x.f} all={l.data!} /> : <ExploreRow key={x.x.id} x={x.x} />)} /></div>
-          : <p className="nothing">{choice.ours ? tr('Nothing found', 'Ничего не найдено') : tr('No new quizzes in the catalog', 'В каталоге пока нет новых квизов')}</p>}</>}
+          : <p className="nothing">{narrowed(choice) ? tr('Nothing found', 'Ничего не найдено') : tr('No new quizzes in the catalog', 'В каталоге пока нет новых квизов')}</p>}</>}
       {!!q.trim() && !shown && !(mine.folders.length + mine.loose.length + shared.length + folders.length + inside.quizzes.length) && <p className="nothing">{tr('Nothing found', 'Ничего не найдено')}</p>}
       <Inside kind="quizzes" d={inside} q={typed} /></>}
   </Page>;
@@ -272,7 +274,7 @@ export function Test() {
   const {errorText} = useI18n();
   const go = useNavigate();
   const [p, setP] = useSearchParams();
-  const [panel, setPanel] = useState<'' | 'menu' | 'delete' | 'remove' | 'signin' | 'file' | 'share' | 'group' | 'print' | 'places'>('');
+  const [panel, setPanel] = useState<'' | 'menu' | 'delete' | 'remove' | 'signin' | 'file' | 'share' | 'group' | 'print' | 'places' | 'tags' | 'deck'>('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [typed, setTyped] = useState(''), [answers, setAnswers] = useState<TestQuestion[] | null>(null);
@@ -312,8 +314,8 @@ export function Test() {
   const copy = d.saved === d.id, filing = d.own || copy;
   const move = filing && <button type="button" onClick={() => setPanel('file')}>{tr('Move to folder', 'Переместить в папку')}</button>;
   // The question and its right answer make a card. A student does not get the answers of a quiz of the class.
-  const toDeck = async () => { setPanel(''); await run(async () => { const x = await api<{id: string; group: string | null; cards: number}>(`/api/tests/${d.id}/deck`, 'POST', {}); say(tr(`Deck created, ${cards(x.cards)}`, `Колода создана, ${cards(x.cards)}`)); go(`${x.group ? `/groups/${x.group}` : ''}/d/${x.id}`); }); };
-  const deck = d.total > 0 && !!user && (d.own || copy || (d.owned && here) || !place) && <button type="button" disabled={busy || !online} onClick={() => void toDeck()}>{tr('Create a deck', 'Создать колоду')}</button>;
+  const toDeck = async (only: string[]) => { await run(async () => { const x = await api<{id: string; group: string | null; cards: number}>(`/api/tests/${d.id}/deck`, 'POST', {only}); setPanel(''); say(tr(`Deck created, ${cards(x.cards)}`, `Колода создана, ${cards(x.cards)}`)); go(`${x.group ? `/groups/${x.group}` : ''}/d/${x.id}`); }); };
+  const deck = d.total > 0 && !!user && (d.own || copy || (d.owned && here) || !place) && <button type="button" disabled={busy || !online} onClick={() => setPanel('deck')}>{tr('Create a deck', 'Создать колоду')}</button>;
   const group = d.total > 0 && !!user && (d.own || copy || !place || (d.owned && here)) && (d.own || d.ready) && <ToGroupLine onClick={() => setPanel('group')} />;
   const copyLine = d.total > 0 && <CopyLine kind="quiz" name={d.name} body={{questions: d.questions.map((q) => testQuestion({...q, id: newId()}))}} onDone={() => { setPanel(''); list?.again(); }} />;
   const printed = <button type="button" onClick={() => setPanel('print')}>{tr('Print', 'Распечатать')}</button>;
@@ -326,7 +328,7 @@ export function Test() {
   const link = !d.own && !place && <LinkLine path={`/q/${d.source ?? d.id}`} onDone={() => setPanel('')} />;
   const menu = (d.own || here || copy || deck || link) && <span className="menu-wrap"><IconButton label={tr('More', 'Ещё')} icon={Ellipsis} onClick={() => setPanel('menu')} />
     {panel === 'menu' && <><Veil onClose={() => setPanel('')} /><nav className={`menu ${place ? 'wide-menu' : ''}`} aria-label={tr('Quiz menu', 'Меню квиза')}>{d.own || copy ? <>{link}{move}{group}{deck}{d.own && copyLine}{d.own && d.total > 0 && <TableLine name={d.name} rows={(x, ru) => x.quizRows(d.questions as TestQuestion[], ru)} onDone={() => setPanel('')} />}{d.own && d.ready && printed}{taken}{d.own && d.groups.length > 0 && <OwnerLines kind="quiz" id={d.id} places={d.groups} onClose={() => setPanel('')} onDone={again} onMany={() => setPanel('places')} />}{d.own && <button type="button" className="danger" onClick={() => setPanel('delete')}>{tr('Delete', 'Удалить')}</button>}</>
-      : d.owned ? <>{group}{deck}{here && copyLine}{!!place && here && d.total > 0 && <TableLine name={d.name} rows={(x, ru) => x.quizRows(d.questions as TestQuestion[], ru)} onDone={() => setPanel('')} />}{here && d.ready && printed}{place.role === 'owner' && <ExploreLine url={`/api/tests/${d.id}`} on={d.public} disabled={!d.public && !d.ready} onChange={(v) => l.setData({...d, public: v})} again={l.again} />}
+      : d.owned ? <>{group}{deck}{here && copyLine}{!!place && here && d.total > 0 && <TableLine name={d.name} rows={(x, ru) => x.quizRows(d.questions as TestQuestion[], ru)} onDone={() => setPanel('')} />}{here && d.ready && printed}{place.role === 'owner' && <ExploreLine url={`/api/tests/${d.id}`} on={d.public} disabled={!d.public && !d.ready} onAsk={() => setPanel('tags')} onOff={() => l.setData({...d, public: false})} again={l.again} />}
           <button type="button" className="danger" onClick={() => gone(tr('Quiz deleted', 'Квиз удалён'))}>{tr('Delete', 'Удалить')}</button></>
         : !place ? <>{link}{group}{deck}{taken}</> : <button type="button" className="danger" onClick={() => gone()}>{place.kind === 'class' ? tr('Remove from the class', 'Убрать из класса') : tr('Remove from the group', 'Убрать из группы')}</button>}</nav></>}</span>;
   return <Page wide className="test-page" back={() => retreat(go, above(location.pathname, home))} right={(d.own || menu) && <span className="acts">{d.own && <button type="button" className="link" title={tr('Share', 'Поделиться')} onClick={() => setPanel('share')}><Icon data={Share} size={18} /><span className="act-word">{tr('Share', 'Поделиться')}</span></button>}{menu}</span>}
@@ -339,7 +341,7 @@ export function Test() {
       {(d.edit || d.saved) && <Second to={`${base}/q/${d.edit ? d.id : d.saved}/edit`}><Icon data={Pencil} size={20} />{tr('Edit', 'Изменить')}</Second>}
       {/* A copy that outlived its quiz cannot be saved again, so there the person is asked first. */}
       {!d.own && !d.owned && !member && <SaveButton saved={!!d.saved || d.inFolder} label={d.inFolder ? tr('Saved with the folder', 'Сохранено вместе с папкой') : undefined} disabled={!online || busy || d.inFolder} onClick={() => (!user ? setPanel('signin') : d.saved === d.id && !d.source ? setPanel('remove') : void save(!d.saved))} />}</div>}
-    {d.own && d.total > 0 && !d.ready && <p className="note">{d.name.trim() ? tr('Finish at least one question to play', 'Чтобы играть, закончите хотя бы один вопрос') : tr('Add a name to play', 'Чтобы играть, добавьте название')}</p>}
+    {d.own && d.total > 0 && !d.ready && <p className="note">{d.name.trim() ? tr('Finish at least one question to play', 'Чтобы играть, закончите хотя бы один вопрос') : tr('Add a quiz name to play', 'Чтобы играть, добавьте название квиза')}</p>}
     {error && <p className="error" role="alert">{error}</p>}
     {here && member && !d.owned && <OnlyAuthor name={d.author} />}
     {!d.total && <div className="center"><h2>{tr('No questions yet', 'Пока нет вопросов')}</h2>{d.edit && <Main to={`${base}/q/${d.id}/edit`}>{tr('Add questions', 'Добавить вопросы')}</Main>}</div>}
@@ -348,7 +350,9 @@ export function Test() {
     {d.total > 0 && <ol className="test-questions" tabIndex={0} style={numbered(d.total)}>{d.questions.map((q, i) => show(q) && <li key={q.id}><span>{i + 1}</span><div className="grow">{d.edit && (d.own || d.owned) ? <b><Link to={`${base}/q/${d.id}/edit?n=${i + 1}`}>{soft(q.text || (q.image ? tr('Image question', 'Вопрос с фото') : tr('New question', 'Новый вопрос')))}</Link></b> : q.text ? <b>{soft(q.text)}</b> : !q.image && <span className="note">{tr('New question', 'Новый вопрос')}</span>}{(d.owned || d.own) && d.edit && problemOf(q as TestQuestion) && <small className="error">{problemText(problemOf(q as TestQuestion)!, q as TestQuestion)}{d.ready && `. ${tr('Skipped in games', 'В играх пропускается')}`}</small>}
       {q.photos ? <span className="ok-line">{q.answers?.filter((a) => a.ok && a.image).map((a) => <span className="mini" key={a.image}><Pic lazy src={a.image} alt={a.description} /></span>)}</span>
         : q.answers?.filter((a) => a.ok && a.text).map((a, n) => <span className="ok-line" key={n}><Icon data={Check} size={16} />{a.text}</span>)}</div>{q.image && <span className="mini"><Pic lazy src={q.image} /></span>}</li>)}</ol>}
-    {d.own && <ShareWindow open={panel === 'share'} kind="quiz" ready={d.ready} path={`/q/${d.id}`} api={`/api/tests/${d.id}`} isPublic={d.public} linked={d.linked} inGroups={d.groups.length > 0} onLinked={(v) => l.setData({...d, linked: v})} onClose={() => setPanel('')} onChange={(v) => l.setData({...d, public: v})} again={again} />}
+    {d.own && <ShareWindow open={panel === 'share'} kind="quiz" ready={d.ready} path={`/q/${d.id}`} api={`/api/tests/${d.id}`} isPublic={d.public} tags={d.tags} linked={d.linked} inGroups={d.groups.length > 0} onLinked={(v) => l.setData({...d, linked: v})} onClose={() => setPanel('')} onChange={(v, tags) => l.setData({...d, public: v, tags})} again={again} />}
+    {d.owned && <TagsWindow open={panel === 'tags'} url={`/api/tests/${d.id}`} tags={d.tags} onClose={() => setPanel('')} onDone={(tags) => { l.setData({...d, public: true, tags}); setPanel(''); }} />}
+    {panel === 'deck' && <ChooseQuestions id={d.id} busy={busy} title={tr('Deck from a quiz', 'Колода из квиза')} button={(n) => `${tr('Create a deck', 'Создать колоду')}${n ? `, ${cards(n)}` : ''}`} onClose={() => setPanel('')} onDone={(ids) => void toDeck(ids)} />}
     <Ask open={panel === 'delete'} title={tr('Delete quiz?', 'Удалить квиз?')} note={questionsN(d.total)} yes={tr('Delete', 'Удалить')} no={tr('Cancel', 'Отмена')} onNo={() => setPanel('')} onYes={() => remove(d.id)} />
     <Ask open={panel === 'remove'} title={tr('Remove from My quizzes?', 'Убрать из «Моих квизов»?')} yes={tr('Remove', 'Убрать')} no={tr('Cancel', 'Отмена')} onNo={() => setPanel('')} onYes={() => remove(d.saved!)} />
     <Panel open={panel === 'signin'} title={tr('Sign in to save quizzes', 'Войдите, чтобы сохранять квизы')} onClose={() => setPanel('')}><Main disabled={!online} onClick={() => signIn(`/q/${d.id}?save=1`)}>{tr('Continue with Odan', 'Войти через Odan')}</Main></Panel>

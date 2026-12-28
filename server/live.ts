@@ -453,6 +453,8 @@ export class Room {
       others: this.phase === 'lobby' ? this.active.filter((x) => x !== p).slice(-60).map((x) => x.name) : [],
       revealed: this.revealed,
       wrong: over ? this.mistakes(p) : [],
+      // After a quiz there are no cards to study: the questions themselves come with their answers.
+      ...(over && this.settings.test && {missed: this.questions.flatMap((q, i) => (i < p.from || isRight(q.correct, p.choices[i]) ? [] : [{i, q: this.snapshot(q), choice: p.choices[i] ?? null}]))}),
     };
   }
   private mistakes(p: Player): Card[] {

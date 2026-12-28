@@ -7,7 +7,8 @@ import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
 import type {DB} from './db.ts';
 import {FOR_ALL, IN_FOLDER, OPEN_DECK, OPEN_FOLDER} from './access.ts';
 import type {Access, Place} from './access.ts';
-import type {SaveStore} from './saves.ts';
+import {showing} from './saves.ts';
+import type {SaveStore, Showing} from './saves.ts';
 import {dropFolderDecks, setDeckPace, setFolderPace} from './pace.ts';
 import {deckStats, planOf} from './study.ts';
 import type {User} from './study.ts';
@@ -143,12 +144,12 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     const sum = () => has.reduce((n, d) => n + ((plan!.ruler.get(d)?.id ?? x.id) === x.id ? plan!.own.get(d) ?? 0 : 0), 0);
     const pace = mine ? {n: [...plan!.ruler.values()].find((r) => r.id === x.id)?.n ?? 0, sum: sum(), perDay: plan!.perDay} : null;
     const first = has.length ? db.prepare('SELECT id, name, description, images FROM cards WHERE deck_id = ? ORDER BY position LIMIT 1').get(has[0]) as {images: string} | undefined : undefined;
-    reply.send({...f.details(x, saved ? u : null, ru), author: x.author, own: isOwn, group, saved, public: !!x.public, ours: marks.ours, saves: x.public ? marks.saves : 0, decks: has.map(full), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
+    reply.send({...f.details(x, saved ? u : null, ru), author: x.author, own: isOwn, group, saved, public: !!x.public, ours: marks.ours, saves: x.public ? marks.saves : 0, tags: saves.tags('folder', x), decks: has.map(full), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
   });
   app.post('/api/folders', body({name, icon: iconSchema, deck: {type: 'string'}}, ['name']), (req, reply) => {
     const u = need(req, reply); if (!u) return;
     const b = req.body as {name: string; icon?: number | string; deck?: string};
-    if (!b.name.trim()) return reply.code(400).send({error: 'Enter a name'});
+    if (!b.name.trim()) return reply.code(400).send({error: 'Enter a folder name'});
     const id = randomBytes(8).toString('base64url'), t = Date.now();
     db.transaction(() => {
       db.prepare('INSERT INTO folders (id, owner_id, author, name, icon, created_at) VALUES (?,?,?,?,?,?)').run(id, u.id, u.name, b.name.trim(), b.icon ?? 29, t);
@@ -162,12 +163,12 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     const u = need(req, reply); if (!u) return;
     const x = f.visible(idOf(req), u);
     if (x && !f.member(x, u) && f.saved(u, x.id)) {
-      if (!n) return reply.code(400).send({error: 'Enter a name'});
+      if (!n) return reply.code(400).send({error: 'Enter a folder name'});
       db.prepare('UPDATE saved_folders SET name = ?, icon = COALESCE(?, icon) WHERE user_id = ? AND folder_id = ?').run(n, icon ?? null, u.id, x.id);
       return reply.send({ok: true});
     }
     const o = own(req, reply); if (!o) return;
-    if (!n) return reply.code(400).send({error: 'Enter a name'});
+    if (!n) return reply.code(400).send({error: 'Enter a folder name'});
     db.prepare('UPDATE folders SET name = ?, icon = ? WHERE id = ?').run(n, icon ?? o.x.icon, o.x.id);
     reply.send({ok: true});
   });
@@ -198,10 +199,11 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     if (!undo.back('folder', (req.params as {id: string}).id, u.id)) return reply.code(404).send({error: 'Folder not found'});
     reply.send({ok: true});
   });
-  app.put('/api/folders/:id/public', body({public: {type: 'boolean'}}), (req, reply) => {
+  app.put('/api/folders/:id/public', showing, (req, reply) => {
     const o = own(req, reply); if (!o) return;
     if (o.x.group_id && groups.role(o.x.group_id, o.u.id) !== 'owner') return reply.code(403).send({error: 'Only the owner can do this'});
-    db.prepare('UPDATE folders SET public = ? WHERE id = ?').run((req.body as {public: boolean}).public ? 1 : 0, o.x.id);
+    const b = req.body as Showing;
+    db.transaction(() => { saves.setTags('folder', o.x.id, b.tags); db.prepare('UPDATE folders SET public = ? WHERE id = ?').run(b.public ? 1 : 0, o.x.id); })();
     reply.send({ok: true});
   });
   app.put('/api/folders/:id/saved', (req, reply) => {

@@ -1,6 +1,6 @@
-import {hardOnes, toQuiz} from '../../../shared/fromGame.ts';
-import {TEST_NAME, includes, isRight} from '../../../shared/test.ts';
-import {api, newId} from '../api.ts';
+import {hardOnes} from '../../../shared/fromGame.ts';
+import {gameToQuiz} from './game-to-quiz.ts';
+import {includes, isRight} from '../../../shared/test.ts';
 import {say} from '../toast.tsx';
 import {ZoomPic} from '../zoom.tsx';
 import {useEffect, useState} from 'react';
@@ -72,8 +72,7 @@ export function HostReport({game, name, subtitle}: {game: HostReview; name: stri
   const toHard = async () => {
     setBusy(true);
     try {
-      const list = toQuiz(badly, {what: tr('What is this?', 'Что это?'), find: (n) => tr(`Find: ${n}`, `Найдите: ${n}`)}, newId);
-      const {id} = await api<{id: string}>('/api/tests', 'POST', {name: tr(`${name} (hard)`, `${name} (трудные)`).slice(0, TEST_NAME), questions: list});
+      const id = await gameToQuiz(name, tr('hard', 'трудные'), badly);
       navigate(`/q/${id}`); say(tr('Quiz created', 'Квиз создан'));
     } catch (e) { say(currentLabels().errorText(e as Error)); setBusy(false); }
   };

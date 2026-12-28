@@ -14,6 +14,5 @@
   .panel.image-source { width: 100%; }
   .sketch-modal .g-modal__content-aligner, .sketch-modal .g-modal__content-wrapper, .sketch-modal .sketch { width: 100vw; height: 100dvh; margin: 0; padding: 0; border-radius: 0; }
 }
-.card-pic .icon-btn.remove-picture { bottom: auto; top: 10px; color: var(--soft); }
 .card-image { position: absolute; inset: 0; width: 100%; padding: 12px; border: 0; color: inherit; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
 .card-image:hover { background: rgba(0,0,0,.03); }

@@ -1,4 +1,6 @@
 import {ImageSource} from '../ImageSource.tsx';
+import {Closeup} from '../Closeup.tsx';
+import {PhotoTools} from '../PhotoTools.tsx';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useDrag} from '../drag.ts';
 import {Navigate, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
@@ -6,7 +8,7 @@ import {Button, Icon} from '@gravity-ui/uikit';
 import {ANSWER_DESCRIPTIONS, TEXT} from '../../../shared/proposals.ts';
 import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, isReady, problemOf, testAnswer, testQuestion} from '../../../shared/test.ts';
 import type {TestAnswer, TestQuestion} from '../../../shared/test.ts';
-import {Bin, Check, ChevronLeft, ChevronRight, Copy, FileArrowDown, Grip, PicturePlus, Plus, Xmark} from '../icons.ts';
+import {Bin, Check, ChevronLeft, ChevronRight, Copy, FileArrowDown, Grip, Magnifier, PicturePlus, Plus, Xmark} from '../icons.ts';
 import {api, matches, meant, newId, spliced} from '../api.ts';
 import type {ApiError, TestFull} from '../api.ts';
 import {currentLabels, tr, useI18n} from '../i18n.tsx';
@@ -15,6 +17,7 @@ import {QuestionPicker} from './question-picker.tsx';
 import {QuizFromDecks} from './quiz-from-decks.tsx';
 import {QuizImport} from './quiz-import.tsx';
 import {SortBy} from './catalog.tsx';
+import {TagsWindow} from './tags.tsx';
 import {TestGame} from './test-play.tsx';
 import {ConflictWindow, EditingNow, run, useBase} from './group-parts.tsx';
 import {say, useUndo} from '../toast.tsx';
@@ -104,7 +107,7 @@ function Editor({test}: {test: TestFull}) {
   const loc = useLocation();
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<Content>(() => ({name: test.name, questions: test.questions.length || !test.owned ? test.questions as TestQuestion[] : [question()]}));
-  const [shown, setShown] = useState(test.public);
+  const [shown, setShown] = useState(test.public), [tags, setTags] = useState(test.tags), [tagging, setTagging] = useState(false);
   const [preview, setPreview] = useState(false), search = useState('');
   const [ask, setAsk] = useState(false);
   const [importing, setImporting] = useState<'' | 'text' | 'quizzes' | 'decks'>(''), [pasted, setPasted] = useState<string | File>('');
@@ -176,17 +179,14 @@ function Editor({test}: {test: TestFull}) {
     const saved = await run(async () => { const r = await api<{id: string}>('/api/tests', 'POST', {name, questions: questions.map((q) => ({...text(q), id: newId()}))}); go(`/q/${r.id}/edit`, {replace: true}); });
     if (!saved) setKeeping(false);
   };
-  const show = async (on: boolean) => {
-    setShown(on);
-    try { if (!await flush()) throw new Error(); await api(`/api/tests/${test.id}/public`, 'PUT', {public: on}); } catch { setShown(!on); }
-  };
+  const hide = async () => { setShown(false); if (!await run(() => api(`/api/tests/${test.id}/public`, 'PUT', {public: false}))) setShown(true); };
   if (preview) return <TestGame id={real.current} preview seconds={0} exit={() => setPreview(false)} onEdit={(n) => { setPreview(false); open(n - 1); }} />;
   const saved = <span className={`save-state ${status === 'failed' ? 'error' : ''}`} role="status">{status === 'saved' ? tr('Saved', 'Сохранено') : status === 'wait' ? tr('Saving…', 'Сохраняем…') : tr('Not saved', 'Не сохранено')}</span>;
   const noName = !name.trim() && questions.some((q) => !untouched(q));
   const title = wide ? <input className="test-name" aria-label={tr('Quiz name', 'Название квиза')} placeholder={tr('Quiz name', 'Название квиза')} aria-invalid={noName} autoFocus={!test.name}
     maxLength={TEST_NAME} value={name} onChange={(e) => setData({...data, name: e.target.value})} />
     : <GrowingField oneLine className="field strong" aria-label={tr('Quiz name', 'Название квиза')} placeholder={tr('Quiz name', 'Название квиза')} invalid={noName} maxLength={TEST_NAME} value={name} onChange={(x) => setData({...data, name: x})} />;
-  const toggle = (test.owned ? test.groups[0]?.role === 'owner' : test.own) && <label className="show-in">{tr('Show in Explore', 'Показывать в каталоге')}<Toggle label={tr('Show in Explore', 'Показывать в каталоге')} checked={shown && ready} disabled={!ready} onChange={(v) => void show(v)} /></label>;
+  const toggle = (test.owned ? test.groups[0]?.role === 'owner' : test.own) && <label className="show-in">{tr('Show in Explore', 'Показывать в каталоге')}<Toggle label={tr('Show in Explore', 'Показывать в каталоге')} checked={shown && ready} disabled={!ready} onChange={(v) => (v ? setTagging(true) : void hide())} /></label>;
   const playable = questions.some((q) => !problemOf(q));
   const previewBtn = <Button className="preview-btn" view="outlined" size="xl" disabled={!playable} onClick={async () => { if (await flush()) setPreview(true); }}>{tr('Preview', 'Просмотр')}</Button>;
   const back = (f: () => void) => <IconButton className="back-button" label={tr('Back', 'Назад')} icon={ChevronLeft} onClick={f} />;
@@ -199,6 +199,7 @@ function Editor({test}: {test: TestFull}) {
     {importing === 'text' && <QuizImport start={pasted} have={kept} room={MAX_TEST_QUESTIONS - kept.length} onFrom={setImporting} onClose={() => { setImporting(''); setPasted(''); }} onAgain={(start) => { setPasted(start); setImporting('text'); }} onAdd={addAll} />}
     {importing === 'quizzes' && <QuestionPicker now={test.id} room={MAX_TEST_QUESTIONS - kept.length} onClose={() => setImporting('')} onAdd={addAll} />}
     {importing === 'decks' && <QuizFromDecks room={MAX_TEST_QUESTIONS - kept.length} onClose={() => setImporting('')} onAdd={addAll} />}
+    <TagsWindow open={tagging} url={`/api/tests/${test.id}`} tags={tags} before={flush} onClose={() => setTagging(false)} onDone={(x) => { setTags(x); setShown(true); setTagging(false); }} />
     <Ask open={ask} title={tr('Leave without saving?', 'Выйти без сохранения?')} note={tr('The last changes are not saved', 'Последние изменения не сохранены')} yes={tr('Leave', 'Выйти')} no={tr('Stay', 'Остаться')} onNo={() => setAsk(false)} onYes={() => go(page(), {replace: true})} />
     <Shut quiz status={shut} busy={keeping} onKeep={() => void keep()} onLeave={() => go(base || '/quizzes', {replace: true})} />
     {shared.conflicts[0] && <ConflictWindow key={shared.conflicts[0].id} question c={shared.conflicts[0]} show={showQuestion} onChoose={(mine) => shared.resolve(shared.conflicts[0], mine)} />}
@@ -240,7 +241,7 @@ function Questions({list, at, open, move, skipped, editing, search}: {/** Stays 
 function Form({q, set, paste, undoable, onText}: {/** Whole questions are pasted. */ onText: (text: string | File) => void; q: TestQuestion; set: (o: Change, id?: string) => void; paste: boolean; undoable: ReturnType<typeof useUndo>}) {
   const {errorText} = useI18n();
   const file = useRef<HTMLInputElement>(null), several = useRef<HTMLInputElement>(null);
-  const [target, setTarget] = useState<'question' | 'add' | number>();
+  const [target, setTarget] = useState<'question' | 'add' | number>(), [near, setNear] = useState<number>();
   const selected = useRef<number | undefined>(undefined);
   const [busy, setBusy] = useState<'' | 'question' | 'answers'>('');
   const [error, setError] = useState('');
@@ -336,6 +337,7 @@ function Form({q, set, paste, undoable, onText}: {/** Whole questions are pasted
   }} />;
   const kinds: [boolean, string][] = [[false, tr('Text', 'Текст')], [true, tr('Images', 'Фото')]];
   return <div className="test-form" data-item={q.id}>
+    {near !== undefined && !!q.answers[near]?.image && <Closeup image={q.answers[near].image} onClose={() => setNear(undefined)} onDone={(image) => putAnswer(image, near)} />}
     {target !== undefined && <ImageSource image={target === 'question' ? q.image : target === 'add' ? undefined : q.answers[target]?.image}
       onClose={() => setTarget(undefined)}
       onUpload={() => {
@@ -351,7 +353,8 @@ function Form({q, set, paste, undoable, onText}: {/** Whole questions are pasted
       }} />}
     {problem && <p className={untouched(q) ? 'error calm' : 'error'}>{problemText(problem, q)}{problem === 'missing' && <button type="button" className="link" onClick={() => set({missing: ''})}>{tr('Leave without a photo', 'Оставить без фото')}</button>}</p>}
     <div className="asked-edit"><GrowingField className="field" onLines={pasteQuestions} aria-label={tr('Question text', 'Текст вопроса')} placeholder={tr('Question', 'Вопрос')} invalid={problem === 'long'} maxLength={Math.max(TEXT.question, q.text.length)} value={q.text} onChange={(text) => set({text})} />
-      {q.image ? <div className="test-photo" data-photo="question" draggable><Pic src={q.image} alt={tr('Image', 'Фото')} /><button className="change-image" type="button" disabled={!!busy} aria-label={tr('Change image', 'Заменить фото')} onClick={() => setTarget('question')} /><IconButton label={tr('Remove image', 'Убрать фото')} icon={Xmark} onClick={() => { const {image} = q; set({image: ''}); undoable(tr('Image removed', 'Фото удалено'), () => set({image}, q.id)); }} /></div>
+      {q.image ? <div className="test-photo-box"><div className="test-photo" data-photo="question" draggable><Pic src={q.image} alt={tr('Image', 'Фото')} /><button className="change-image" type="button" disabled={!!busy} aria-label={tr('Change image', 'Заменить фото')} onClick={() => setTarget('question')} /></div>
+        <PhotoTools small image={q.image} disabled={!!busy} onImage={(image) => { setError(''); set({image, missing: ''}, q.id); }} onReplace={() => setTarget('question')} onRemove={() => { const {image} = q; set({image: ''}); undoable(tr('Image removed', 'Фото удалено'), () => set({image}, q.id)); }} /></div>
         : <button type="button" className="test-photo none" data-photo="question" disabled={!!busy} onClick={() => setTarget('question')}><Icon data={PicturePlus} size={26} />{busy === 'question' ? tr('Uploading…', 'Загрузка…') : tr('Add image', 'Добавить фото')}</button>}</div>
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
     <input ref={several} type="file" accept="image/*" multiple hidden onChange={(e) => { void loadAnswers([...e.target.files ?? []]); e.target.value = ''; }} />
@@ -359,7 +362,7 @@ function Form({q, set, paste, undoable, onText}: {/** Whole questions are pasted
     <div className="answers-head"><h2>{tr('Answers', 'Варианты')}</h2><div className="seg" role="radiogroup" aria-label={tr('Answers', 'Варианты')}>{kinds.map(([v, name]) => <button type="button" key={name} role="radio" aria-checked={q.photos === v} onClick={() => set({photos: v})}>{name}</button>)}</div></div>
     {failed.length > 0 && <p className="error" role="alert">{failed.map((t) => <span key={t}>{t}</span>)}</p>}
     {q.photos ? <div className="answer-photos">{q.answers.map((a, i) => <div key={i}>
-      <div className={`photo-answer ${a.image ? '' : 'none'}`} data-photo={i} draggable={!!a.image}>{a.image ? <><Pic src={a.image} alt={a.description || `${tr('Image', 'Фото')} ${i + 1}`} /><button className="change-image" type="button" disabled={!!busy} aria-label={tr('Change image', 'Заменить фото')} onClick={() => setTarget(i)} /></> : <button type="button" className="fill" disabled={!!busy} aria-label={tr('Add image', 'Добавить фото')} onClick={() => setTarget(i)}><Icon data={PicturePlus} size={26} /></button>}{tick(a, i)}{drop(i)}</div>{about(a, i)}</div>)}
+      <div className={`photo-answer ${a.image ? '' : 'none'}`} data-photo={i} draggable={!!a.image}>{a.image ? <><Pic src={a.image} alt={a.description || `${tr('Image', 'Фото')} ${i + 1}`} /><button className="change-image" type="button" disabled={!!busy} aria-label={tr('Change image', 'Заменить фото')} onClick={() => setTarget(i)} /><IconButton className="near" label={tr('Close-up', 'Крупный план')} icon={Magnifier} onClick={() => setNear(i)} /></> : <button type="button" className="fill" disabled={!!busy} aria-label={tr('Add image', 'Добавить фото')} onClick={() => setTarget(i)}><Icon data={PicturePlus} size={26} /></button>}{tick(a, i)}{drop(i)}</div>{about(a, i)}</div>)}
       {q.answers.length < MAX_ANSWERS && <button type="button" className="photo-answer none add-photos" data-photo="add" disabled={!!busy} onClick={() => setTarget('add')}><Icon data={PicturePlus} size={26} />{busy === 'answers' ? tr('Uploading…', 'Загрузка…') : tr('Add image', 'Добавить фото')}</button>}</div>
     : <>{q.answers.map((a, i) => <div className="answer-edit" key={i}>{tick(a, i)}
       <div className="grow"><GrowingField className="field" oneLine autoFocus={added && i === q.answers.length - 1 && !a.text} onEnter={(el) => onward(el, i)} onLines={(text, whole) => pasteAnswers(i, text, whole)} placeholder={tr(`Answer ${i + 1}`, `Вариант ${i + 1}`)} aria-label={tr('Answer', 'Вариант')} invalid={doubled(i) || a.text.trim().length > TEXT.answer} maxLength={Math.max(TEXT.answer, a.text.length)} value={a.text} onChange={(text) => edit(i, {text})} />{about(a, i)}</div>

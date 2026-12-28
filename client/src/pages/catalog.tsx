@@ -2,9 +2,12 @@ import squirrel from './squirrel.svg';
 // Explore: the order, the filter, a row with the number of saves and the OdanQuiz label.
 import {useEffect, useId, useRef, useSyncExternalStore, useState} from 'react';
 import type {ReactNode} from 'react';
-import {Link, useLocation, useNavigationType, useSearchParams} from 'react-router-dom';
+import {Link, useLocation, useNavigate, useNavigationType, useSearchParams} from 'react-router-dom';
 import {Icon, Label, Popover, Sheet} from '@gravity-ui/uikit';
 import {Bookmark, ChevronDown, SealCheck} from '../icons.ts';
+import {fits, tagsIn} from '../narrow.ts';
+import type {Tag} from '../../../shared/tags.ts';
+import {tagName} from './tags.tsx';
 import {matches} from '../api.ts';
 import type {AllDecks, AllTests, DeckBrief, ExploreDeck, ExploreFolder, ExploreTest, Marks, QuizFolder} from '../api.ts';
 import {currentLabels, tr} from '../i18n.tsx';
@@ -13,11 +16,16 @@ import {useBackStep} from '../trail.ts';
 import './catalog.css';
 
 // ---- the order and the filter are the same for decks and quizzes and stay while the site is open
-interface Choice {sort: 'popular' | 'new'; ours: boolean}
-let choice: Choice = {sort: 'popular', ours: false};
+interface Choice {sort: 'popular' | 'new'; ours: boolean; tags: Tag[]}
+let choice: Choice = {sort: 'popular', ours: false, tags: []};
 const listeners = new Set<() => void>();
 const choose = (x: Partial<Choice>) => { choice = {...choice, ...x}; listeners.forEach((f) => f()); };
 export const useChoice = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => choice);
+export const deckTags = (all?: AllDecks) => (all ? tagsIn(all.exploreFolders, all.explore) : []);
+export const testTags = (all?: AllTests) => (all ? tagsIn(all.folders, all.explore) : []);
+/** A tag picked in the other tab of the Library does not count where nothing has it. */
+export const useChoiceAmong = (tags: Tag[]): Choice => { const c = useChoice(); return {...c, tags: c.tags.filter((t) => tags.includes(t))}; };
+export const narrowed = (c: Choice) => c.ours || c.tags.length > 0;
 
 /** Popular: more saves first, then the newer one. New: by the first showing in Explore. */
 const arrange = <T,>(items: T[], marks: (x: T) => Marks, sort: Choice['sort']) => [...items].sort((a, b) => {
@@ -26,16 +34,16 @@ const arrange = <T,>(items: T[], marks: (x: T) => Marks, sort: Choice['sort']) =
 });
 export type DeckItem = {f: ExploreFolder} | {d: ExploreDeck};
 /** Folders and decks in one list. Without a search the decks of a folder are found inside it. */
-export function exploreDecks(all: AllDecks, q: string, {sort, ours}: Choice): DeckItem[] {
-  const folders = all.exploreFolders.filter((f) => !ours || f.ours);
-  const decks = (q.trim() ? all.explore : loose({folders, decks: all.explore})).filter((d) => !ours || d.ours);
-  return arrange<DeckItem>([...folders.filter((f) => matches(f.name, q, f.otherName, f.author)).map((f) => ({f})), ...decks.filter((d) => matches(d.name, q, d.otherName, d.author)).map((d) => ({d}))], (x) => ('f' in x ? x.f : x.d), sort);
+export function exploreDecks(all: AllDecks, q: string, choice: Choice): DeckItem[] {
+  const folders = all.exploreFolders.filter(fits(choice));
+  const decks = (q.trim() ? all.explore : loose({folders, decks: all.explore})).filter(fits(choice));
+  return arrange<DeckItem>([...folders.filter((f) => matches(f.name, q, f.otherName, f.author)).map((f) => ({f})), ...decks.filter((d) => matches(d.name, q, d.otherName, d.author)).map((d) => ({d}))], (x) => ('f' in x ? x.f : x.d), choice.sort);
 }
 export type TestItem = {f: QuizFolder} | {x: ExploreTest};
-export function exploreTests(all: AllTests, q: string, {sort, ours}: Choice): TestItem[] {
-  const folders = all.folders.filter((f) => !ours || f.ours), inside = new Set(q.trim() ? [] : folders.flatMap((f) => f.quizzes));
-  const quizzes = all.explore.filter((x) => (!ours || x.ours) && !inside.has(x.id));
-  return arrange<TestItem>([...folders.filter((f) => matches(f.name, q)).map((f) => ({f})), ...quizzes.filter((x) => matches(x.name, q, x.folder, x.author)).map((x) => ({x}))], (x) => ('f' in x ? x.f : x.x), sort);
+export function exploreTests(all: AllTests, q: string, choice: Choice): TestItem[] {
+  const folders = all.folders.filter(fits(choice)), inside = new Set(q.trim() ? [] : folders.flatMap((f) => f.quizzes));
+  const quizzes = all.explore.filter(fits(choice)).filter((x) => !inside.has(x.id));
+  return arrange<TestItem>([...folders.filter((f) => matches(f.name, q)).map((f) => ({f})), ...quizzes.filter((x) => matches(x.name, q, x.folder, x.author)).map((x) => ({x}))], (x) => ('f' in x ? x.f : x.x), choice.sort);
 }
 export function Sort() {
   const {sort} = useChoice();
@@ -46,9 +54,33 @@ export function SortBy<T extends string>({value, options, onChange, label = tr('
   return <span className="cat-sort"><b>{options.find(([v]) => v === value)![1]}</b><Icon data={ChevronDown} size={16} />
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>{options.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select></span>;
 }
-export function OnlyOurs() {
+function OnlyOurs() {
   const {ours} = useChoice();
   return <button type="button" className="cat-ours" aria-pressed={ours} onClick={() => choose({ours: !ours})}>{tr('From OdanQuiz', 'От OdanQuiz')}</button>;
+}
+const flip = (t: Tag, on: Tag[]) => choose({tags: on.includes(t) ? on.filter((x) => x !== t) : [...on, t]});
+/** What narrows Explore. A phone has all the tags in one line that moves aside; the list of a computer is narrow, so there they are in a window. */
+export function Filters({tags}: {tags: Tag[]}) {
+  const wide = useWide(), on = useChoiceAmong(tags).tags, line = useRef<HTMLDivElement>(null);
+  // Back from a deck, the picked tag is in sight.
+  useEffect(() => {
+    const box = line.current, first = box?.querySelector<HTMLElement>('.tag-chip[aria-pressed=true]');
+    if (box && first && first.offsetLeft + first.offsetWidth > box.clientWidth) box.scrollLeft = first.offsetLeft - 16;
+  }, []);
+  if (wide) return <div className="cat-filters"><OnlyOurs />{tags.length > 0 && <TagList tags={tags} on={on} />}</div>;
+  return <div className="cat-filters" ref={line}><OnlyOurs />{tags.map((t) => <button key={t} type="button" className="cat-ours tag-chip" aria-pressed={on.includes(t)} onClick={() => flip(t, on)}>{tagName(t)}</button>)}</div>;
+}
+function TagList({tags, on}: {tags: Tag[]; on: Tag[]}) {
+  const [open, setOpen] = useState(false), go = useNavigate(), {pathname, search} = useLocation();
+  const pick = (t: Tag) => {
+    flip(t, on);
+    // What is found is seen on the right too, unless a material is open there.
+    if (/^\/decks(\/mine)?$/.test(pathname)) go('/decks/explore'); else if (pathname === '/quizzes' && !search.includes('view=')) go('/quizzes?view=catalog');
+  };
+  return <Popover trigger="click" placement="bottom-start" open={open} onOpenChange={setOpen} aria-label={tr('Tags', 'Теги')} content={<div className="tag-list">
+    <div>{tags.map((t) => <label key={t}><input type="checkbox" checked={on.includes(t)} onChange={() => pick(t)} />{tagName(t)}</label>)}</div>
+    {on.length > 0 && <button type="button" className="link" onClick={() => choose({tags: []})}>{tr('Clear', 'Сбросить')}</button>}</div>}>
+    <button type="button" className="cat-ours tag-button" aria-pressed={on.length > 0} aria-expanded={open}>{tr('Tags', 'Теги')}{on.length > 0 && `: ${on.length}`}<Icon data={ChevronDown} size={16} /></button></Popover>;
 }
 
 // ---- what is written about one material

@@ -121,6 +121,24 @@ describe('saves', () => {
     const again = (await call(b, 'PUT', `/api/decks/${id}/saved`)).id;
     expect((await call(b, 'GET', `/api/decks/${again}`)).stats.learning).toBe(1);
   });
+  it('a deck of a saved folder is changed from Study: the copy takes the progress and tells where its cards are', async () => {
+    const [a, b] = [await signIn('A'), await signIn('B')], id = await deck(a), folder = (await call(a, 'POST', '/api/folders', {name: 'Folder', deck: id})).id;
+    await call(a, 'PUT', `/api/folders/${folder}/public`, {public: true}); await call(b, 'PUT', `/api/folders/${folder}/saved`); await call(b, 'PUT', `/api/folders/${folder}/pace`, {n: 10});
+    const [g] = (await call(b, 'GET', '/api/study')).groups;
+    expect(g).toMatchObject({deckId: id, edit: true, copies: true});
+    await call(b, 'POST', '/api/study/answers', answer(g.cards[0].id));
+    const full = await call(b, 'GET', `/api/decks/${id}`), cards = full.cards.map(({id, name, description, images}: {id: string; name: string; description: string; images: string[]}) => ({id, name, description, images}));
+    const r = await call(b, 'PUT', `/api/decks/${id}`, {name: full.name, cards: cards.map((c: {id: string}) => (c.id === g.cards[1].id ? {...c, description: 'My words'} : c))});
+    expect(r.id).not.toBe(id); expect(Object.keys(r.cards).sort()).toEqual(cards.map((c: {id: string}) => c.id).sort());
+    const copy = await call(b, 'GET', `/api/decks/${r.id}`);
+    expect(copy).toMatchObject({own: true, edit: true, stats: {learning: 1}}); expect(copy.cards.find((c: {id: string}) => c.id === r.cards[g.cards[1].id]).description).toBe('My words');
+    // The page of Study still has the old address and the old folder: both lead to the copy, and an answer goes to its card.
+    for (const url of [`/api/study?decks=${id}`, `/api/study?folder=${folder}`]) expect((await call(b, 'GET', url)).groups[0]).toMatchObject({deckId: r.id, edit: true});
+    expect((await call(b, 'GET', `/api/study?decks=${id}`)).groups[0].copies).toBeUndefined();
+    await call(b, 'POST', '/api/study/answers', answer(r.cards[g.cards[1].id]));
+    expect((await call(b, 'GET', `/api/decks/${r.id}`)).stats.learning).toBe(2);
+    expect((await call(a, 'GET', `/api/decks/${id}`)).cards.map((c: {description: string}) => c.description)).toEqual(['Meaning 0', 'Meaning 1', 'Meaning 2']);
+  });
   it('a quiz: the copy knows its quiz, deleting it takes the save back, edits and Explore do not matter', async () => {
     const [a, b] = [await signIn('A'), await signIn('B')], id = await quiz(a), url = `/api/tests/${id}/saved`;
     const [x, y] = await Promise.all([call(b, 'PUT', url), call(b, 'PUT', url)]);

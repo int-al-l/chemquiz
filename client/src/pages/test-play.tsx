@@ -9,15 +9,18 @@ import {Icon} from '@gravity-ui/uikit';
 import {TEST_ICON, includes, isRight} from '../../../shared/test.ts';
 import type {TestAsked, TestKey} from '../../../shared/test.ts';
 import {Check, ChevronRight, Pencil, Xmark} from '../icons.ts';
-import {api, beep, fetchPhotos, guestAvatar, isDown, matches, meant} from '../api.ts';
+import {api, beep, fetchPhotos, isDown, matches, meant} from '../api.ts';
 import type {TestBrief} from '../api.ts';
 import {ruPlural, tr, useI18n} from '../i18n.tsx';
-import {Toggle, AnswerSymbol, OPTION, langOf, soft, Ask, Avatar, DeckIcon, Failed, FolderBack, FolderIcon, IconButton, Main, Page, Panel, Pic, Search, Second, Segments, Steps, TimeUp, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
+import {Toggle, AnswerSymbol, OPTION, langOf, soft, Ask, DeckIcon, Failed, FolderBack, FolderIcon, IconButton, Main, Page, Panel, Pic, Search, Second, Segments, Steps, TimeUp, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {HostThis, PlayTimer} from './play.tsx';
 import {insideOf, ownQuizzes, questionsN, quizzesN, testName, useTests} from './tests.tsx';
 import {lastPlace, retreat, useBackStep} from '../trail.ts';
 import {hold, letGo} from '../resume.ts';
 import {Missing} from './missing.tsx';
+import {GameResult, quizRow} from './game-result.tsx';
+import {QuestionPicker} from './question-choice.tsx';
+import type {Chosen} from './question-choice.tsx';
 import type {Lost} from './missing.tsx';
 import './tests.css';
 
@@ -47,7 +50,13 @@ export function TestQuestionView({live, q, picks, onPicks, send, busy, result, c
   }, [!!result, q.options.length]);
   // Mounted anew for every question: a phone may have been scrolled down to the last answers.
   useEffect(() => { scrollTo(0, 0); }, []);
-  const dense = (q.prompt.text?.length ?? 0) > 110 || q.options.some((o) => (o.text?.length ?? 0) > 45);
+  // The explanation comes under the answers. Where there is no room for it, the page goes up by itself: otherwise the bar at the bottom covers its last lines with the link to the source.
+  const explained = useRef<HTMLParagraphElement>(null), foot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!explained.current) return;
+    explained.current.style.scrollMarginBottom = `${(foot.current?.offsetHeight ?? 0) + 8}px`;
+    explained.current.scrollIntoView({block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  }, [!!result]);
   const photos = q.options.some((o) => o.image);
   const option = ({text, image}: Shown['options'][number], i: number) => {
     const name = `${tr('Photo', 'Фото')} ${i + 1}`;
@@ -65,13 +74,13 @@ export function TestQuestionView({live, q, picks, onPicks, send, busy, result, c
   const right = !!result && isRight(result.correct, result.choice);
   // In a class the result is a new screen, so it is said there after every question.
   const said = result && (q.multi || live) ? right ? tr('Correct', 'Верно') : result.choice?.length ? tr('Wrong', 'Неверно') : live ? tr('Time is up', 'Время вышло') : tr('No answer', 'Нет ответа') : '';
-  return <div className={`test-q n${q.options.length} ${q.prompt.image ? 'with-pic' : ''} ${q.options.length > 4 ? 'many' : ''} ${dense ? 'dense' : ''} ${photos ? 'photos' : ''}`}>
+  return <div className={`test-q n${q.options.length} ${q.prompt.image ? 'with-pic' : ''} ${q.options.length > 4 ? 'many' : ''} ${photos ? 'photos' : ''}`}>
     {q.prompt.image && <div className="test-pic"><Pic src={q.prompt.image} alt={q.prompt.text ? '' : tr('Question photo', 'Фото к вопросу')} /></div>}
     <div className="test-side">
       {(q.prompt.text || said || (q.multi && !result)) && <div className="test-ask">{q.prompt.text && <h1>{soft(q.prompt.text)}</h1>}{said ? <p className={right ? 'good' : 'bad'}>{said}</p> : q.multi && <p>{tr('Select all that apply', 'Выберите все верные варианты')}</p>}</div>}
       <div className="test-opts">{q.options.map((o, i) => option(o, i))}</div>
-      {result?.explanation && <p className="test-explain"><QuizExplanation text={result.explanation} /></p>}
-      {(children || (q.multi && !result)) && <div className="test-foot">{children ?? <Main disabled={busy || !picks.length} onClick={() => send(picks)}>{tr('Submit', 'Ответить')}</Main>}</div>}
+      {result?.explanation && <p className="test-explain" ref={explained}><QuizExplanation text={result.explanation} /></p>}
+      {(children || (q.multi && !result)) && <div className="test-foot" ref={foot}>{children ?? <Main disabled={busy || !picks.length} onClick={() => send(picks)}>{tr('Submit', 'Ответить')}</Main>}</div>}
     </div>
   </div>;
 }
@@ -80,11 +89,11 @@ interface Started {id: string; name: string; questions: TestAsked[]; /** For an 
 type Answered = TestKey & {choice: number[]};
 /** A quiz that was being played when the page was reloaded. */
 export interface HeldTest {g: Started; seconds: number; i: number; answers: Answered[]}
-export function TestGame({id, count, mixed = false, seconds, preview = false, back, exit, onEdit}: {/** From a preview back to the editor, to this question. */ onEdit?: (n: number) => void; id: string; count?: number; mixed?: boolean; seconds: number; preview?: boolean; back?: HeldTest; exit: () => void}) {
+export function TestGame({id, count, only, mixed = false, seconds, preview = false, back, exit, onEdit}: {/** From a preview back to the editor, to this question. */ onEdit?: (n: number) => void; id: string; count?: number; /** Chosen questions. */ only?: string[]; mixed?: boolean; seconds: number; preview?: boolean; back?: HeldTest; exit: () => void}) {
   const {errorText} = useI18n();
   const [round, setRound] = useState<{n: number; missed?: string}>({n: 0});
   const kept = round.n ? undefined : back;
-  const l = useLoad(() => kept ? Promise.resolve(kept.g) : api<Started>(`/api/tests/${id}/play`, 'POST', {preview, count: count || undefined, mixed, missed: round.missed}), `${id}/${round.n}`);
+  const l = useLoad(() => kept ? Promise.resolve(kept.g) : api<Started>(`/api/tests/${id}/play`, 'POST', {preview, count: count || undefined, mixed, missed: round.missed, only}), `${id}/${round.n}`);
   if (!l.data) return <Page back={exit} title="">{l.error ? <Failed error={l.error} title={l.error.status === 400 ? errorText(l.error) : undefined} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
   return <Game key={l.data.id} g={l.data} seconds={seconds} preview={preview} back={kept} exit={exit} onEdit={onEdit} again={(missed) => setRound({n: round.n + 1, missed})} />;
 }
@@ -93,7 +102,6 @@ function Game({g, seconds, preview, back, exit, again, onEdit}: {onEdit?: (n: nu
   const {user, refresh} = useSession();
   const {errorText} = useI18n();
   const go = useNavigate();
-  const [avatar] = useState(() => user?.avatar ?? guestAvatar());
   const [i, setI] = useState(back?.i ?? 0);
   const [picks, setPicks] = useState<number[]>([]);
   const [answers, setAnswers] = useState<Answered[]>(back?.answers ?? []);
@@ -131,16 +139,10 @@ function Game({g, seconds, preview, back, exit, again, onEdit}: {onEdit?: (n: nu
     addEventListener('keydown', f); return () => removeEventListener('keydown', f);
   });
   if (!x) {
-    const missed = g.questions.flatMap((q, k) => (isRight(answers[k].correct, answers[k].choice) ? [] : [{q, k}]));
-    return <div className={`page focus big res play-res ${missed.length ? '' : 'alone'}`}><div className="col"><header className="head"><IconButton label={tr('Close', 'Закрыть')} icon={Xmark} onClick={() => (preview ? exit() : retreat(go, lastPlace()))} /></header>
-      <main><div className="result"><Avatar n={avatar} size={84} mood={missed.length * 2 <= n ? 'victory' : 'sad'} /><span>{testName(g.name)}</span><strong className="score">{`${n - missed.length} / ${n}`}</strong></div>
-        {missed.length > 0 && <div className="miss"><h2 className="sub">{tr('Mistakes', 'Ошибки')}</h2><div className="box mistakes">{missed.map(({q, k}) => <div className="line" key={k}>{q.prompt.image && <span className="mini"><Pic src={q.prompt.image} /></span>}<span className="grow">{q.prompt.text && <b>{soft(q.prompt.text)}</b>}
-          {answers[k].correct.map((c) => <span className="ok-line" key={c}><Icon data={Check} size={16} />{q.options[c].image ? <span className="mini"><Pic src={q.options[c].image} alt={`${tr('Photo', 'Фото')} ${c + 1}`} /></span> : q.options[c].text}</span>)}
-          {answers[k].choice.filter((c) => !includes(answers[k].correct, c)).map((c) => <span className="no-line" key={c}><Icon data={Xmark} size={16} />{q.options[c].image ? <span className="mini"><Pic src={q.options[c].image} alt={`${tr('Photo', 'Фото')} ${c + 1}`} /></span> : q.options[c].text}</span>)}
-          {!answers[k].choice.length && <span className="no-line"><Icon data={Xmark} size={16} />{tr('No answer', 'Нет ответа')}</span>}</span></div>)}</div></div>}</main>
-      <div className="foot stack">{preview ? <Main onClick={exit}>{tr('Back to editing', 'Вернуться в редактор')}</Main>
-        : missed.length ? <><Main onClick={() => again(g.id)}>{tr('Repeat mistakes', 'Повторить ошибки')}</Main><Second onClick={() => again()}>{tr('Play again', 'Сыграть ещё раз')}</Second></>
-          : <Main onClick={() => again()}>{tr('Play again', 'Сыграть ещё раз')}</Main>}</div></div></div>;
+    const rows = g.questions.map((q, k) => quizRow(k, q, answers[k].correct, answers[k].choice, isRight(answers[k].correct, answers[k].choice), answers[k].explanation)), missed = rows.some((r) => !r.ok);
+    return <GameResult title={testName(g.name)} rows={rows} onClose={() => (preview ? exit() : retreat(go, lastPlace()))} foot={preview ? <Main onClick={exit}>{tr('Back to editing', 'Вернуться в редактор')}</Main>
+      : missed ? <><Main onClick={() => again(g.id)}>{tr('Repeat mistakes', 'Повторить ошибки')}</Main><Second onClick={() => again()}>{tr('Play again', 'Сыграть ещё раз')}</Second></>
+        : <Main onClick={() => again()}>{tr('Play again', 'Сыграть ещё раз')}</Main>} />;
   }
   return <div className="page focus test-game"><div className="col">
     <header className="head"><IconButton label={preview ? tr('Close', 'Закрыть') : tr('Quit quiz', 'Выйти из игры')} icon={Xmark} onClick={() => (preview ? exit() : setQuit(true))} />
@@ -225,9 +227,9 @@ export function LeftOut({test}: {test: TestBrief}) {
   return n > 0 ? <p className="play-note" role="status">{tr(`${questionsN(n)} will be skipped: ${n === 1 ? 'it is' : 'they are'} not finished.`, `${ruPlural(n, 'Не войдёт', 'Не войдут', 'Не войдут')} в игру ${questionsN(n)}: ${ruPlural(n, 'в нём ошибка', 'в них ошибки', 'в них ошибки')}.`)} <Link to={`/q/${test.id}/edit`}>{tr('Fix', 'Исправить')}</Link></p> : null;
 }
 export function TestPlaySetup({tabs, asked, back, seconds, onSeconds, mixed, onMixed, chosen, onChoose, start}: {
-  tabs: ReactNode; asked: string | null; back: () => void; seconds: number; onSeconds: (n: number) => void; mixed: boolean; onMixed: (v: boolean) => void; chosen: string; onChoose: (id: string) => void; start: (id: string, count: number) => void;
+  tabs: ReactNode; asked: string | null; back: () => void; seconds: number; onSeconds: (n: number) => void; mixed: boolean; onMixed: (v: boolean) => void; chosen: string; onChoose: (id: string) => void; start: (id: string, count: number, only?: string[]) => void;
 }) {
-  const [count, setCount] = useState(0), [open, setOpen] = useState(false);
+  const [count, setCount] = useState(0), [open, setOpen] = useState(false), [picked, setPicked] = useState<Chosen>();
   const l = usePlayable(asked);
   const {online} = useSession();
   const wide = useWide();
@@ -235,8 +237,9 @@ export function TestPlaySetup({tabs, asked, back, seconds, onSeconds, mixed, onM
   const lost = l.lost?.id === chosen ? l.lost : undefined, test = all.find((x) => x.id === chosen) ?? (lost ? undefined : all[0]);
   const title = tr('Play', 'Играть');
   const list = l.error && !l.data ? <Failed error={l.error} again={l.again} /> : !l.lists ? <Waiting slow={l.slow} /> : <TestChoice lists={l.lists} value={test} onChange={id => {setCount(0); setOpen(false); onChoose(id);}} />;
-  const pick = test && <><TestCount test={test} value={count} onChange={setCount} /><TestOrder test={test} mixed={mixed} onChange={onMixed} /><TestSeconds off value={seconds} onChange={onSeconds} /></>;
-  const go = <Main disabled={!test || !online} onClick={() => start(test!.id, count)}>{tr('Start', 'Начать')}</Main>;
+  const only = picked?.test === test?.id ? picked?.ids : undefined;
+  const pick = test && <><QuestionPicker test={test} value={picked} onChange={(v) => { setPicked(v); setCount(0); }} />{!only && <TestCount test={test} value={count} onChange={setCount} />}<TestOrder test={test} mixed={mixed} onChange={onMixed} /><TestSeconds off value={seconds} onChange={onSeconds} /></>;
+  const go = <Main disabled={!test || !online} onClick={() => start(test!.id, count, only)}>{tr('Start', 'Начать')}</Main>;
   // On a phone the settings would stand under the whole list, so the list opens in a window, as with decks.
   if (!wide) return <Page className="setup" title={title} back={back} foot={go}>{tabs}
     {lost && <Missing lost={lost} />}{!l.lists || !test ? list : <><button type="button" className="chosen" onClick={() => setOpen(true)}><DeckIcon icon={TEST_ICON} size={52} /><span className="grow"><b>{soft(testName(test.name))}</b><small>{questionsN(test.available ?? test.total)}</small></span><Icon data={ChevronRight} size={18} /></button><LeftOut test={test} />{pick}</>}

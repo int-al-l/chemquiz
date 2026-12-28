@@ -13,7 +13,7 @@ it('a table made by the prompts is read as it is, also as CSV from a code block'
     expect(rows[0]).toMatchObject({text: 'Which, if any?', photo: '', explanation: 'Because, well', answers: [{text: 'H₂O', ok: true}, {text: 'SO₄²⁻', ok: false}, {text: 'a, b', ok: false}]});
     expect(problemOf(testQuestion({id: 'x', text: rows[0].text, answers: rows[0].answers}))).toBeNull();
   }
-  for (const t of [(en: string) => en, (_: string, ru: string) => ru]) { expect(quizPrompt(t)).toMatch(/200[\s\S]*500[\s\S]*80/); expect(deckPrompt(t)).toContain('1000'); }
+  for (const t of [(en: string) => en, (_: string, ru: string) => ru]) { expect(quizPrompt(t)).toMatch(/500[\s\S]*500[\s\S]*80/); expect(deckPrompt(t)).toContain('1000'); }
 });
 
 it('column names are optional, may be written differently and never become a card or a question', () => {

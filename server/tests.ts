@@ -4,14 +4,15 @@ import elements from '../data/element-names.json' with {type: 'json'};
 // Quizzes with the author's own questions. They live in their own tables: decks, Study and experience do not know about them.
 import {randomBytes} from 'node:crypto';
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
-import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, TIME, asked, choiceOf, deal, redeal, sampleQuestions, finished, isReady, isRight, testAnswer, testQuestion} from '../shared/test.ts';
+import {MAX_ANSWERS, MAX_TEST_QUESTIONS, TEST_NAME, TIME, asked, choiceOf, chosenOnly, deal, redeal, sampleQuestions, finished, isReady, isRight, testAnswer, testQuestion} from '../shared/test.ts';
 import type {TestDealt, TestQuestion} from '../shared/test.ts';
 import {merge, sinceSchema} from '../shared/merge.ts';
 import type {Since} from '../shared/merge.ts';
 import {placeName} from './access.ts';
 import type {Access, Place} from './access.ts';
 import type {DB} from './db.ts';
-import type {SaveStore} from './saves.ts';
+import {showing} from './saves.ts';
+import type {SaveStore, Showing} from './saves.ts';
 import type {User} from './study.ts';
 
 /** `source_id` is set in a saved copy: it belongs to the person who saved it, and only they can change it. */
@@ -172,7 +173,7 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
     const original = t.source_id ? tests.visible(t.source_id, u, req.headers['x-lang'] === 'ru') : undefined, from = original ?? t, marks = saves.marks('quiz', from);
     const editor = edit && t.edited_by ? {name: (db.prepare('SELECT name FROM users WHERE id = ?').get(t.edited_by) as {name: string}).name, you: t.edited_by === u?.id} : undefined;
     const best = bests(u)(t)?.best;
-    reply.send({...brief(t, u), own, edit, best, groups: places, owned: !!t.group_id, at: t.updated_at, editedBy: editor, public: !!t.public, linked: own && 'linked' in t && !!t.linked, inFolder, saved: t.source_id ? t.id : own ? null : copy, saves: from.public ? marks.saves : 0, ours: marks.ours, source: original?.id ?? null,
+    reply.send({...brief(t, u), own, edit, best, groups: places, owned: !!t.group_id, at: t.updated_at, editedBy: editor, public: !!t.public, linked: own && 'linked' in t && !!t.linked, inFolder, saved: t.source_id ? t.id : own ? null : copy, saves: from.public ? marks.saves : 0, ours: marks.ours, tags: own || t.group_id ? saves.tags('quiz', t) : [], source: original?.id ?? null,
       // Only those who write the quiz get the answers. Others see what is asked, and nothing that hints at the answer.
       questions: open ? questions.map(({by: _, ...q}: Stored) => q) : finished(questions).map(({id, text, image}) => ({id, text, image}))});
   });
@@ -274,21 +275,21 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
     })();
     reply.send(out);
   });
-  app.put('/api/tests/:id/public', {schema: {body: {type: 'object', required: ['public'], properties: {public: {type: 'boolean'}}}}}, (req: Req, reply) => {
+  app.put('/api/tests/:id/public', showing, (req: Req, reply) => {
     const u = need(req, reply); if (!u) return;
     const g = tests.row(req.params.id);
     if (g?.group_id && tests.visible(g.id, u) && groups.role(g.group_id, u.id) !== 'owner') return reply.code(403).send({error: 'Only the owner can do this'});
     const t = g?.group_id && tests.visible(g.id, u) ? g : own(req, reply); if (!t) return;
-    const on = (req.body as {public: boolean}).public;
-    if (on && !t.ready) return reply.code(400).send({error: 'Add a name and finish at least one question'});
-    db.prepare('UPDATE tests SET public = ? WHERE id = ?').run(on ? 1 : 0, t.id);
+    const {public: on, tags: list} = req.body as Showing;
+    if (on && !t.ready) return reply.code(400).send({error: 'Add a quiz name and finish at least one question'});
+    db.transaction(() => { saves.setTags('quiz', t.id, list); db.prepare('UPDATE tests SET public = ? WHERE id = ?').run(on ? 1 : 0, t.id); })();
     reply.send({ok: true});
   });
   /** Not in Explore, but whoever has the link opens the quiz, as with decks. */
   app.put('/api/tests/:id/link', {schema: {body: {type: 'object', required: ['linked'], properties: {linked: {type: 'boolean'}}}}}, (req: Req, reply) => {
     const t = own(req, reply); if (!t) return;
     const on = (req.body as {linked: boolean}).linked;
-    if (on && !t.ready) return reply.code(400).send({error: 'Add a name and finish at least one question'});
+    if (on && !t.ready) return reply.code(400).send({error: 'Add a quiz name and finish at least one question'});
     db.prepare('UPDATE tests SET linked = ? WHERE id = ?').run(on ? 1 : 0, t.id);
     reply.send({ok: true});
   });
@@ -343,20 +344,20 @@ export function testRoutes(app: FastifyInstance, db: DB, tests: TestStore, {need
   });
 
   // ---- Play. The questions are dealt here and the answers are checked here.
-  app.post('/api/tests/:id/play', {schema: {body: {type: 'object', properties: {count: {type: 'integer', minimum: 1, maximum: MAX_TEST_QUESTIONS}, preview: {type: 'boolean', default: false}, mixed: {type: 'boolean', default: false}, missed: {type: 'string', maxLength: 40}}}}}, (req: Req, reply) => {
+  app.post('/api/tests/:id/play', {schema: {body: {type: 'object', properties: {count: {type: 'integer', minimum: 1, maximum: MAX_TEST_QUESTIONS}, preview: {type: 'boolean', default: false}, mixed: {type: 'boolean', default: false}, missed: {type: 'string', maxLength: 40}, only: {type: 'array', minItems: 1, maxItems: MAX_TEST_QUESTIONS, items: {type: 'string', maxLength: 60}}}}}}, (req: Req, reply) => {
     const u = who(req, reply);
     const t = tests.visible(req.params.id, u, req.headers['x-lang'] === 'ru');
     if (!t) return missing(reply);
     const preview = (req.body as {preview: boolean}).preview;
     if (preview && !tests.canEdit(t, u)) return reply.code(403).send({error: 'Not your quiz'});
-    if (!preview && !tests.playable(t)) return reply.code(400).send({error: 'Add a name and finish at least one question'});
-    const valid = finished(tests.questions(t)), {missed: after, count, mixed} = req.body as {missed?: string; count?: number; mixed: boolean};
+    if (!preview && !tests.playable(t)) return reply.code(400).send({error: 'Add a quiz name and finish at least one question'});
+    const {missed: after, count, mixed, only} = req.body as {missed?: string; count?: number; mixed: boolean; only?: string[]}, valid = chosenOnly(finished(tests.questions(t)), only);
     // Practice after a game: only the questions answered wrong in it. Its result is not a result of the quiz.
     const before = after ? db.prepare('SELECT * FROM test_plays WHERE id = ? AND test_id = ?').get(after, t.id) as {user_id: number | null; questions: string; choices: string} | undefined : undefined;
     if (after && (!before || (before.user_id && before.user_id !== u?.id))) return reply.code(404).send({error: 'Game not found'});
     const choices = before && JSON.parse(before.choices) as (number[] | null)[];
     const questions = before ? (JSON.parse(before.questions) as TestDealt[]).filter((q, i) => !isRight(q.correct, choices![i])).map(redeal) : sampleQuestions(valid, preview ? undefined : count, mixed && !preview).map((q) => ({...deal(q), id: q.id}));
-    if (!questions.length) return reply.code(400).send({error: 'Add a name and finish at least one question'});
+    if (!questions.length) return reply.code(400).send({error: only ? 'Choose at least one question' : 'Add a quiz name and finish at least one question'});
     const id = randomBytes(18).toString('base64url'), now = Date.now();
     db.prepare('DELETE FROM test_plays WHERE at < ?').run(now - DAY);
     db.prepare('INSERT INTO test_plays (id, user_id, preview, questions, choices, at, test_id) VALUES (?,?,?,?,?,?,?)').run(id, u?.id ?? null, preview || before ? 1 : 0, JSON.stringify(questions), JSON.stringify(questions.map(() => null)), now, t.id);

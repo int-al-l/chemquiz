@@ -40,14 +40,14 @@ When the card is studied or browsed, the small photos stand above the big one: p
 
 Use it when things look alike: a pipette and a thermometer, for example.
 
-1. Open the photo window and press {closeup}.
+1. Open the card and press {closeup} under the photo.
 2. Press a detail, such as a scale. The site puts a small ring around it and shows it in a big circle.
 3. Choose the zoom. You can drag the big circle to another corner.
 4. Press {done}.
 
 ![Close-up: on a photo of a pipette the scale has a small ring around it and is enlarged in a big circle](pic:closeup)
 
-The close-up stays on the photo itself, so you see it everywhere: in the list of cards, in games and on paper.
+The close-up stays on the photo itself, so you see it everywhere: in the list of cards, in games and on paper. Under such a photo there are {changeCloseup} and {removeCloseup}: the site remembers the original photo.
 
 ## Formulas {#formulas}
 
@@ -59,7 +59,7 @@ Type a formula with ordinary characters: `H2SO4`, `Ca2+`, `SO4 2-`, `10^-3`. A {
 
 ## Deck from a quiz {#from-quiz}
 
-Open a quiz and press {quizToDeck} in the **…** menu. Each question becomes a card: the question is the name, the correct answer and the explanation are the description. If the question has a photo, the photo goes on the front and the answer becomes the name. This way you can [study](study) the questions of a quiz.
+Open a quiz and press {quizToDeck} in the **…** menu. Tick the questions you need. Each one becomes a card: the question is the name, the correct answer and the explanation are the description. If the question has a photo, the photo goes on the front and the answer becomes the name. This way you can [study](study) the questions of a quiz.
 
 ## Order and deletion {#order}
 
@@ -70,7 +70,7 @@ Open a quiz and press {quizToDeck} in the **…** menu. Each question becomes a 
 
 ## Correct one card {#fix}
 
-You do not have to open the editor. Press {browse} on the deck page, find the card and press the pencil at the top.
+You do not have to open the editor. Press {browse} on the deck page, find the card and press the pencil at the top. The same pencil is in {study} and in a game after the answer. It works for [saved decks](library#save) too.
 
 ## If the deck was not saved {#unsaved}
 

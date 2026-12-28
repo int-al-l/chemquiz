@@ -10,7 +10,7 @@ import {Check, ChevronDown, Pencil, Undo, Xmark} from '../icons.ts';
 import {KINDS, api, isDown, later, newId, release, takeBack} from '../api.ts';
 import type {Card, Kind, Study as Data, StudyCard} from '../api.ts';
 import {say} from '../toast.tsx';
-import {CardPanel, saveCard} from './one-card.tsx';
+import {CardPanel, nowAt, saveCard} from './one-card.tsx';
 import {SidesButton, Toggle, useSides, Named, inStudy, LessonCard, CardLeft, CardRight, DeckIcon, Failed, Flip, IconButton, Main, Panel, Pick, Second, Segments, SignInFirst, Steps, Waiting, cards, decksN, useDecks, wholeFolder, useFresh, useHush, useLoad, useSession, useWide, soft} from '../ui.tsx';
 
 const rateOptions = () => [[tr("Again", "Снова"), 'red'], [tr("Hard", "Трудно"), 'orange'], [tr("Good", "Хорошо"), 'green'], [tr("Easy", "Легко"), 'blue']] as const;
@@ -58,7 +58,7 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
   const {user, refresh} = useSession();
   const go = useNavigate();
   // All chosen decks go one after another, with no stops between them.
-  const all = () => data.groups.flatMap((g) => g.cards.map((c) => ({...c, deck: g.name, deckId: c.deckId ?? g.deckId, edit: c.edit ?? (g.edit && !c.lesson)})));
+  const all = () => data.groups.flatMap((g) => g.cards.map((c) => ({...c, deck: g.name, deckId: c.deckId ?? g.deckId, edit: c.edit ?? (g.edit && !c.lesson), copies: g.copies})));
   const [queue, setQueue] = useState<StudyCard[]>(all);
   const [done, setDone] = useState<Map<string, number>>(new Map());
   const [shown, setShown] = useState(false);
@@ -90,7 +90,7 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
     setLast(queue.length > 1 || r === 1 ? {queue, done} : null);
     if (!done.has(card.id)) setDone(new Map(done).set(card.id, r));
     answered.current = !local;
-    if (user && !local) void later(user.id, '/api/study/answers', {answers: [{id: newId(), cardId: card.id, rating: r, at: Date.now(), showMs: showMs.current, extra: free || repeat}]}, true);
+    if (user && !local) void later(user.id, '/api/study/answers', {answers: [{id: newId(), cardId: nowAt(card.id), rating: r, at: Date.now(), showMs: showMs.current, extra: free || repeat}]}, true);
     // The next card starts closed, so its answer is never seen while it turns.
     setShown(false); setTurned(false); setStep(step + 1);
     // Again: the card comes back after about ten others, until another button is pressed.
@@ -106,7 +106,11 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
   };
   const fix = async (c: Card) => {
     const text = {name: c.name.trim(), description: c.description.trim(), images: c.images}, put = (list: StudyCard[]) => list.map((x) => (x.id === c.id ? {...x, ...text} : x));
-    try { await saveCard(edit!.deckId!, {...c, ...text}); } catch (e) { return say(currentLabels().errorText(e as Error)); }
+    try {
+      // The copy takes the progress with it, so the last answer has to be there already. It cannot be taken back any more.
+      if (edit!.copies && user && !local && nowAt(edit!.deckId!) === edit!.deckId) { await release(user.id); setLast(null); }
+      await saveCard(edit!.deckId!, {...c, ...text});
+    } catch (e) { return say(currentLabels().errorText(e as Error)); }
     // The window has shown the answer, so the card comes back open.
     if (!shown) showMs.current = Date.now() - t0.current;
     reopen.current = true;

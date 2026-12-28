@@ -6,6 +6,10 @@ words: repeat a game, hard questions, mistakes, results, statistics, report, tab
 
 Open your profile and press {gameHistory}. {asPlayer} shows the games you played, {asHost} shows the ones you hosted. You need an account to have a history. When there are more than 20 games, a {search} field above the list finds them by name.
 
+## A game you played {#played}
+
+Press a game to see your answers: all of them or only the mistakes. {missedQuiz} makes a new quiz from the mistakes. It appears in your library, and you can take it again.
+
 ## A game you hosted {#hosted}
 
 Press a game to see the share of correct answers. The {questions} tab shows which questions were hard: {hardestFirst} puts them at the top. The {players} tab shows how each person answered.

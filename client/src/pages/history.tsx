@@ -8,11 +8,13 @@ import type {Choice} from '../../../shared/test.ts';
 import type {GameReview, GameSummary, HostReview, SavedQuestion} from '../../../shared/history.ts';
 import {api, matches, meant} from '../api.ts';
 import type {ApiError} from '../api.ts';
-import {ruPlural, tr} from '../i18n.tsx';
-import {ChevronRight} from '../icons.ts';
+import {currentLabels, ruPlural, tr} from '../i18n.tsx';
+import {ChevronRight, Sheet} from '../icons.ts';
+import {say} from '../toast.tsx';
+import {asQuiz, gameToQuiz} from './game-to-quiz.ts';
 import {place} from '../live.ts';
 import {AnswerDetail} from './question-review.tsx';
-import {numbered, Search, SEARCH_FROM, Failed, InfoButton, LessonNote, Main, Mark, Page, Second, SignInFirst, Segments, Waiting, useLoad, useSession, soft} from '../ui.tsx';
+import {numbered, Search, SEARCH_FROM, Failed, InfoButton, LessonNote, links, Main, Mark, Page, Second, SignInFirst, Segments, Waiting, useLoad, useSession, useWide, soft} from '../ui.tsx';
 import {many} from './home.tsx';
 import {HostReport} from './host-history.tsx';
 import './history.css';
@@ -94,13 +96,19 @@ function Review({id}: {id: string}) {
   const navigate = useNavigate();
   const {state} = useLocation();
   const [params, set] = useSearchParams();
-  const heading = tr('Game questions', 'Вопросы игры');
+  const heading = tr('Game questions', 'Вопросы игры'), wide = useWide(), [busy, setBusy] = useState(false);
   const errors = params.has('errors');
   const filter: Record<string, string> = errors ? {errors: '1'} : {};
   const index = Number(params.get('q')) - 1;
   useEffect(() => { window.scrollTo(0, 0); }, [index, errors]);
   if (!data) return <Page title={heading} back={path}>{error ? <NoGame error={error} again={again} /> : <Waiting slow={slow} />}</Page>;
   const {questions, choices} = data;
+  // The host makes a quiz of what was hard for everybody. A player sees only their own answers, so theirs is made of the mistakes.
+  const missed = questions.filter((q, i) => !isRight(q.correct, choices[i])), able = missed.length > 0 && asQuiz(missed).length > 0;
+  const toMissed = async () => {
+    setBusy(true);
+    try { const made = await gameToQuiz(title(data), tr('mistakes', 'ошибки'), missed); navigate(`/q/${made}`); say(tr('Quiz created', 'Квиз создан')); } catch (e) { say(currentLabels().errorText(e as Error)); setBusy(false); }
+  };
   const total = questions.length, right = data.right ?? 0;
   const indices = questions.map((_, i) => i).filter(i => !errors || !isRight(questions[i].correct, choices[i]));
   const pos = indices.indexOf(index);
@@ -120,12 +128,14 @@ function Review({id}: {id: string}) {
     </Page>;
   }
   const percent = Math.round(100 * right / total);
-  return <Page className="archive" title={heading} back={path}>
+  const more = tr('Quiz from mistakes', 'Квиз из ошибок');
+  return <Page className="archive" title={heading} back={path} foot={!wide && able ? <Second disabled={busy} onClick={() => void toMissed()}>{more}</Second> : undefined}>
     <div><h2>{soft(title(data))}</h2><p className="note">{time(data.at)} · {data.place && place(data.place)} {tr('of', 'место из')} {data.players}</p></div>
     <div><h2 className="row">{score(right, total)}<span>{percent}%</span></h2>
       <div className="archive-bar"><div style={{width: percent + '%'}} /></div></div>
     <Segments label={heading} value={errors ? 1 : 0} options={[[0, tr('All questions', 'Все вопросы')], [1, tr('Mistakes', 'Ошибки') + ' · ' + (total - right)]]}
       onChange={v => set(v ? {errors: '1'} : {}, {replace: true})} />
+    {wide && able && <div className="archive-sort"><span className="next"><button type="button" className="link" disabled={busy} onClick={() => void toMissed()}><Icon data={Sheet} size={18} />{more}</button></span></div>}
     {!indices.length ? <p className="nothing">{tr('No mistakes', 'Ошибок нет')}</p> :
       <div className="archive-list" style={numbered(total)}>{indices.map(i => {
         const q = questions[i], choice = choices[i], ok = isRight(q.correct, choice);
@@ -160,7 +170,7 @@ function Question({q, choice}: {q: SavedQuestion; choice: Choice | null}) {
         {card && (card.description || card.lesson || card.images.length > 0) && <InfoButton label={tr('Description', 'Описание') + ' — ' + card.name} onClick={() => setSelected(i)} />}
       </div>;
     })}</div>
-    {answer?.description && ![q.prompt.text, q.options.find((_, n) => includes(q.correct, n))?.text].includes(answer.description) && <p className="t">{answer.description}</p>}
+    {answer?.description && ![q.prompt.text, q.options.find((_, n) => includes(q.correct, n))?.text].includes(answer.description) && <p className="t">{links(answer.description)}</p>}
     {q.explanation && <p className="t"><QuizExplanation text={q.explanation} /></p>}
     {answer?.lesson && <LessonNote lesson={answer.lesson} />}
     {info && <AnswerDetail card={{...info, image: info.images[0]}}

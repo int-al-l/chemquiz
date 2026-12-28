@@ -8,13 +8,13 @@ It is easiest to host from a computer connected to a projector or a TV. There is
 
 1. Press {host} on the home page or next to {start} in {play}.
 2. Choose decks or a quiz, the number of questions and the seconds per question.
-3. Press {createGame}. The screen shows a PIN and a QR code.
+3. Press {createGame}. The screen shows a PIN and a QR code. Press the address under the QR code to copy the link to the game.
 4. Press {fullScreen} next to the cross: the browser tabs disappear and there is more room for questions.
 5. Wait for the players and press {start}.
 
 ![Waiting screen: the Full screen button at the top, the QR code and the PIN in the center, players around them](pic:lobby)
 
-A quiz has {shuffleAll}: useful when you play it for the second time. Questions with their own time keep it, the others use the time you choose. If your quiz has [questions with errors](create-quiz#draft), you see how many will be left out.
+If you do not need all the questions of a quiz or all the cards of a deck, press {chooseQuestions} or {chooseCards} and tick the ones you need. A quiz has {shuffleAll}: useful when you play it for the second time. Questions with their own time keep it, the others use the time you choose. If your quiz has [questions with errors](create-quiz#draft), you see how many will be left out.
 
 > Without an account you can host a game only with materials from Explore.
 
@@ -39,7 +39,7 @@ To remove a player before the start, press them on the waiting screen. During a 
 
 ## Finish {#finish}
 
-After the last question the site shows how the places changed and the ranking of all players. {playAgain} starts a new game with the same PIN.
+After the last question the site shows how the places changed and the ranking of all players. {playAgain} starts a new game with the same PIN. After a quiz every player has {liveMistakes} on their own screen: their mistakes with the correct answers and explanations.
 
 ![Final ranking: players and tubes filled by points](pic:final)
 

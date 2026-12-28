@@ -1,0 +1,8 @@
+.photo-tools { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.photo-tools button { min-height: 64px; padding: 6px 4px; border: 1px solid rgba(0, 0, 0, .2); border-radius: 12px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; line-height: 17px; font-weight: 500; text-align: center; }
+@media (hover: hover) { .photo-tools button:hover:enabled { background: #f7f7f7; } }
+.photo-tools button:disabled { color: #767676; }
+.photo-tools .g-icon { flex: none; }
+.photo-tools.small { grid-template-columns: minmax(0, 1fr) 44px 44px; gap: 6px; }
+.photo-tools.small button { min-height: 44px; flex-direction: row; gap: 8px; border-radius: 10px; }
+.closeup .panel-foot { display: flex; gap: 8px; }

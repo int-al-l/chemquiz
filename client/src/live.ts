@@ -1,6 +1,7 @@
 import type {WagerView} from '../../shared/wagerGame.ts';
 import type {Choice} from '../../shared/test.ts';
 import type {Card} from '../../shared/quiz.ts';
+import type {SavedQuestion} from '../../shared/history.ts';
 import {tr} from './i18n.tsx';
 import {useEffect, useRef, useState} from 'react';
 import {startCountdown} from './playTimer.ts';
@@ -26,7 +27,7 @@ export interface Live {
   // player
   alternatives?: (Pick<Card, 'name' | 'description' | 'lesson'> & {index: number; image?: string})[];
   me?: {id: number; name: string; avatar: number; avatarNumber?: number; score: number; choice: Choice | null; gained: number; right: number; ok: boolean | null; place: number; /** Came during the review: plays from the next question. */ waits?: boolean};
-  others?: string[]; wrong?: {id: string; name: string; description: string; images: string[]}[]; table?: Row[];
+  others?: string[]; wrong?: {id: string; name: string; description: string; images: string[]}[]; /** After a quiz: what this player got wrong. */ missed?: {i: number; q: SavedQuestion; choice: Choice | null}[]; table?: Row[];
 }
 /** The screen does not go dark in the middle of a game: a phone that falls asleep loses the connection. */
 function useAwake(on: boolean) {

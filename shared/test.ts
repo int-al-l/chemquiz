@@ -43,6 +43,8 @@ export function problemOf(q: TestQuestion): Problem | null {
   return q.explanation.trim().length > TEXT.explanation || q.answers.some((a) => a.description.trim().length > TEXT.description) ? 'longMore' : null;
 }
 export const finished = (questions: TestQuestion[]) => questions.filter((q) => !problemOf(q));
+/** The questions somebody has marked, in the order of the quiz. */
+export const chosenOnly = <T extends {id: string}>(questions: T[], only?: string[]) => { if (!only?.length) return questions; const on = new Set(only); return questions.filter((q) => on.has(q.id)); };
 /** One finished question is enough to play. The others are skipped in games, and only those who write the quiz see them. */
 export const isReady = (name: string, questions: TestQuestion[]) => !!name.trim() && questions.some((q) => !problemOf(q));
 

@@ -1,0 +1,64 @@
+.from-options { min-height: 0; display: flex; flex-direction: column; gap: 18px; }
+.from-options section { display: flex; flex-direction: column; gap: 8px; }
+.from-options h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
+.from-options .chosen { flex: none; min-height: 68px; padding: 8px 14px 8px 10px; }
+.from-options > .second-btn { flex: none; margin-top: -8px; }
+.from-forms { display: flex; flex-direction: column; gap: 8px; }
+.from-forms button { min-height: 48px; padding: 8px 14px; border: 1px solid rgba(0, 0, 0, .2); border-radius: 12px; background: #fff; display: flex; align-items: center; gap: 12px; text-align: left; font-size: 16px; line-height: 21px; }
+.from-forms button:disabled { color: #767676; background: #fafafa; }
+.from-forms b { font-weight: 500; }
+.from-forms small { color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+.from-forms i { flex: none; width: 22px; height: 22px; border: 2px solid #8a8a8a; border-radius: 6px; display: grid; place-items: center; color: #fff; }
+.from-forms button:disabled i { border-color: #c4c4c4; }
+.from-forms [aria-pressed=true] { border-color: var(--sel); background: #fff5e6; }
+.from-forms [aria-pressed=true] i { border-color: #262626; background: #262626; }
+
+/* ---- the questions as they will be */
+.from-q { padding: 16px 0; border-bottom: 1px solid var(--line); display: flex; gap: 10px; }
+.from-q:last-child { border: 0; }
+.from-q > .n { min-width: 1.6em; padding-top: 2px; color: var(--soft); font-weight: 600; font-variant-numeric: tabular-nums; }
+.from-q > .grow { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.from-q > .icon-btn { flex: none; margin: -8px -8px 0 0; color: var(--soft); }
+.from-asked { display: flex; align-items: center; gap: 14px; }
+.from-asked b { min-width: 0; font-size: 16px; line-height: 23px; font-weight: 500; overflow-wrap: anywhere; }
+.from-asked .shot { position: relative; width: 88px; height: 88px; flex: none; border: 1px solid var(--line); border-radius: 10px; }
+.from-asked .shot .pic { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); object-fit: contain; }
+.from-answers { display: grid; gap: 8px; }
+.from-answers > * { min-width: 0; min-height: 46px; padding: 8px 12px; border: 1px solid #d0d0d0; border-radius: 10px; background: #fff; display: flex; align-items: center; gap: 8px; text-align: left; font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
+.from-answers .g-icon { flex: none; color: #6b6b6b; }
+.from-answers .ok { border-color: var(--green); background: var(--green-bg); color: var(--green); font-weight: 500; }
+.from-answers .ok .g-icon { color: inherit; }
+.from-answers button[aria-expanded=true] { border-color: var(--sel); background: #fff5e6; }
+@media (hover: hover) { .from-answers button:hover, .from-swap .offers button:hover { border-color: var(--sel); } }
+.from-answers.photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.from-answers.photos > * { position: relative; height: 104px; padding: 0; }
+.from-answers.photos .pic { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); object-fit: contain; }
+.from-answers.photos .g-icon { position: absolute; right: 6px; top: 6px; padding: 3px; border-radius: 6px; background: #fff; box-sizing: content-box; }
+.from-swap { padding: 8px 14px 14px; border: 1px solid var(--sel); border-radius: 12px; background: #fffaf2; display: flex; flex-direction: column; gap: 10px; }
+.from-swap > .row { min-height: 40px; }
+.from-swap > .row b { font-size: 15px; font-weight: 600; }
+.from-swap .icon-btn { margin-right: -10px; }
+.from-swap .offers { max-height: 264px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+.from-swap .offers button { max-width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid rgba(0, 0, 0, .2); border-radius: 10px; background: #fff; display: flex; align-items: center; gap: 8px; text-align: left; font-size: 15px; line-height: 20px; overflow-wrap: anywhere; }
+.from-swap .offers .pic { width: 48px; height: 48px; flex: none; object-fit: contain; }
+.from-swap form { flex-direction: row; align-items: center; gap: 8px; }
+.from-swap .field { flex: 1; min-width: 0; background: #fff; }
+.from-swap .link { flex: none; min-height: 44px; padding: 0 8px; }
+.from-swap .link:disabled { color: #767676; }
+.from-decks .panel-foot .error, .from-check .panel-foot .error { margin: 0 auto 0 0; align-self: center; }
+
+@media (min-width: 640px) {
+  .panel.two-part.from-decks { width: min(1160px, 100vw - 48px); height: min(780px, 92dvh); max-height: none; }
+  .from-decks.two-part .panel-body { grid-template: minmax(0, 1fr) / clamp(224px, 34%, 372px) minmax(0, 1fr); gap: clamp(16px, 2.4vw, 28px); }
+  .from-options { overflow-y: auto; padding: 2px 6px 2px 2px; }
+  .from-options > * { flex-shrink: 0; }
+  .two-part .from-side { padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; overflow-y: auto; display: block; }
+  .two-part .from-side.quiz { padding-block: 0; }
+  .two-part .from-side.cards { display: flex; flex-direction: column; gap: 12px; }
+  .from-side > .note { margin: 14px 0 0; }
+  .panel.from-decks .panel-foot .g-button { width: auto; min-width: 300px; }
+  .from-answers:not(.photos) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .from-answers.photos:is(.n3, .n5, .n6) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .from-answers.photos.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 640px) and (max-width: 899px) { .from-answers:not(.photos) { grid-template-columns: minmax(0, 1fr); } .from-answers.photos.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

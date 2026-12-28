@@ -32,3 +32,18 @@ it('a game shows the close-up of a card, where things that look alike differ', (
   expect(flasks.size).toBe(2);
   expect(readFileSync('data/decks.json', 'utf8').match(/-zoom\.webp/g)!.length).toBeGreaterThanOrEqual(2);
 });
+
+it('a photo with a close-up remembers its original, and the first word stands', async () => {
+  const {buildApp} = await import('../server/app.ts'), {openDb} = await import('../server/db.ts'), {mkdtempSync} = await import('node:fs'), {tmpdir} = await import('node:os');
+  const db = openDb(':memory:'), app = await buildApp(db, {UPLOADS_DIR: mkdtempSync(`${tmpdir()}/cq-`), ALLOW_DEMO_SIGN_IN: '1'});
+  const cookie = `sid=${(await app.inject({method: 'POST', url: '/auth/demo', payload: {name: 'A', to: '/'}})).cookies.find((c) => c.name === 'sid')!.value}`;
+  const name = `${crypto.randomUUID()}-zoom.jpg`, look = {x: 0.4, y: 0.2, zoom: 4, corner: 1}, post = (payload: object, headers: Record<string, string> = {cookie}) => app.inject({method: 'POST', url: '/api/closeups', headers, payload});
+  const get = async (n = name) => (await app.inject({url: `/api/closeups/${n}`, headers: {cookie}})).json();
+  expect(await get()).toEqual({from: null});
+  expect((await post({image: `/uploads/${name}`, from: '/img/beaker-1.webp', look})).statusCode).toBe(201);
+  expect((await post({image: `/uploads/${name}`, from: '/img/other-1.webp', look: {...look, zoom: 8}})).statusCode).toBe(201);
+  expect(await get()).toEqual({from: '/img/beaker-1.webp', look});
+  for (const bad of [{image: '/uploads/x.jpg', from: '/img/beaker-1.webp', look}, {image: `/uploads/${name}`, from: 'https://example.org/a.jpg', look}, {image: `/uploads/${name}`, from: '/img/beaker-1.webp', look: {...look, x: 4}}]) expect((await post(bad)).statusCode).toBe(400);
+  expect((await post({image: `/uploads/${name}`, from: '/img/beaker-1.webp', look}, {})).statusCode).toBe(401);
+  await app.close(); db.close();
+});

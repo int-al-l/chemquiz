@@ -37,7 +37,7 @@ They show how many cards are left today, in the same order as the buttons. The n
 ## While you study {#during}
 
 - The arrow at the top or the `Z` key takes back your last answer.
-- The pencil opens the card for editing, even before the answer, if the deck is yours or you are an editor of the group.
+- The pencil opens the card for editing, even before the answer, if the deck is yours or [saved](library#save), or you are an editor of the group. With a saved deck only your copy changes, and your progress stays.
 - The name at the top, such as {allDecks}, lets you study one or several decks.
 - {swapSides} is there too: the answer comes first, and you recall the name. A card with a photo shows its name first, and the photo is the answer.
 - If there are several photos, the small ones stand above the big one: press them to switch.

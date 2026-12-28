@@ -1,5 +1,7 @@
 import {say} from '../toast.tsx';
-import {CardPanel, saveCard} from './one-card.tsx';
+import {CardPanel, nowAt, saveCard} from './one-card.tsx';
+import {GameResult} from './game-result.tsx';
+import type {AnswerRow} from './game-result.tsx';
 import {Missing} from './missing.tsx';
 import type {Lost} from './missing.tsx';
 import {CardPicker, type Selection, deckKey} from './card-picker.tsx';
@@ -14,12 +16,12 @@ import {startCountdown} from '../playTimer.ts';
 import {lastPlace, retreat, useBackStep} from '../trail.ts';
 import {clampInt, makeQuiz} from '../../../shared/quiz.ts';
 import type {Mode, Question} from '../../../shared/quiz.ts';
-import {api, beep, fetchPhotos, guestAvatar, later, store} from '../api.ts';
+import {api, beep, fetchPhotos, later, store} from '../api.ts';
 import type {ApiError, DeckChoice, Card, DeckBrief, DeckFull, FolderBrief, FolderFull} from '../api.ts';
 import {TestGame, TestPlaySetup, type HeldTest} from './test-play.tsx';
 import {held, hold, letGo} from '../resume.ts';
 import type {LibraryKind} from '../ui.tsx';
-import {Ask, Avatar, langOf, soft, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, KindTabs, Main, Mark, Page, Panel, Pic, Pick, QuestionTimer, Second, Segments, Steps, TimeUp, Waiting, cards, useDecks, useHush, useLoad, useSession, useWide, fmt, wordSize} from '../ui.tsx';
+import {Ask, langOf, soft, CardInfo, DeckIcon, DeckTiles, Failed, FolderIcon, groupsOf, wholeFolder, IconButton, InfoButton, KindTabs, Main, Mark, Page, Panel, Pic, Pick, QuestionTimer, Second, Segments, Steps, TimeUp, Waiting, cards, useDecks, useHush, useLoad, useSession, useWide, fmt, wordSize, LessonNote, rich} from '../ui.tsx';
 
 interface Setup {decks: string[]; mode: Mode; count: number; timer: boolean; seconds: number}
 export function useModes(signs: boolean): [Mode, string][] {
@@ -74,11 +76,11 @@ function PlayTest({tabs, asked}: {tabs: ReactNode; asked: string | null}) {
   const place = useLocation().key, {user} = useSession();
   const [back] = useState(() => held<HeldTest>('test', place, user?.id));
   const [on, setOn] = useState(!!back);
-  const [quizCount, setQuizCount] = useState(0);
+  const [quizCount, setQuizCount] = useState(0), [only, setOnly] = useState<string[]>();
   const go = useNavigate();
-  if (on) return <TestGame count={quizCount} mixed={s.mixed} id={s.id} seconds={back?.seconds ?? s.seconds} back={back ?? undefined} exit={() => { letGo(); setOn(false); }} />;
+  if (on) return <TestGame count={quizCount} only={only} mixed={s.mixed} id={s.id} seconds={back?.seconds ?? s.seconds} back={back ?? undefined} exit={() => { letGo(); setOn(false); }} />;
   return <TestPlaySetup tabs={tabs} asked={asked} back={() => retreat(go, lastPlace())} seconds={s.seconds} onSeconds={(seconds) => setS({...s, seconds})} mixed={s.mixed} onMixed={(mixed) => setS({...s, mixed})}
-    chosen={s.id} onChoose={(id) => setS({...s, id})} start={(id, n) => { setQuizCount(n); store.set('play-test', {...s, id}); setS({...s, id}); setOn(true); }} />;
+    chosen={s.id} onChoose={(id) => setS({...s, id})} start={(id, n, ids) => { setQuizCount(n); setOnly(ids); store.set('play-test', {...s, id}); setS({...s, id}); setOn(true); }} />;
 }
 
 function PlayCards({tabs}: {tabs: ReactNode}) {
@@ -177,19 +179,18 @@ export function PlayTimer({seconds, paused, onExpire}: {seconds: number; paused:
 }
 
 type PlayDeck = Pick<DeckFull, 'id' | 'name' | 'cards'> & {/** Its cards can be changed by this person. */ mine?: boolean};
-interface HeldCards {q: Question[]; decks: PlayDeck[]; title: string; seconds: number; i: number; choice: number | null; wrong: string[]}
+interface HeldCards {q: Question[]; decks: PlayDeck[]; title: string; seconds: number; i: number; choice: number | null; wrong: string[]; /** What was answered to every question. */ picks?: number[]}
 function Quiz({q, title, decks: given, seconds, back, again, exit}: {q: Question[]; title: string; decks: (DeckFull | PlayDeck)[]; seconds: number; back?: HeldCards; again: () => void; exit: () => void}) {
   const {user, refresh} = useSession();
-  const [avatar] = useState(() => user?.avatar ?? guestAvatar());
   const go = useNavigate();
   const [i, setI] = useState(back?.i ?? 0);
   const [choice, setChoice] = useState<number | null>(back?.choice ?? null); // -1: the time is up
-  const [wrong, setWrong] = useState<string[]>(back?.wrong ?? []);
+  const [wrong, setWrong] = useState<string[]>(back?.wrong ?? []), [picks, setPicks] = useState<number[]>(back?.picks ?? []);
   const place = useLocation().key;
   const [info, setInfo] = useState<Card | null>(null);
   const [quit, setQuit] = useState(false), [edit, setEdit] = useState<Card | null>(null);
   // A card corrected in the middle of a game is new in the mistakes and in its description; the question on the screen stays.
-  const [decks, setDecks] = useState<PlayDeck[]>(() => given.map((d) => ({id: d.id, name: d.name, cards: d.cards, mine: 'own' in d ? d.own || (d.owned && d.edit) : d.mine})));
+  const [decks, setDecks] = useState<PlayDeck[]>(() => given.map((d) => ({id: d.id, name: d.name, cards: d.cards, mine: 'own' in d ? d.edit : d.mine})));
   const fix = async (c: Card) => {
     const deck = decks.find((d) => d.cards.some((x) => x.id === c.id))!, card = {...c, name: c.name.trim(), description: c.description.trim()};
     try { await saveCard(deck.id, card); } catch (e) { return say(currentLabels().errorText(e as Error)); }
@@ -202,15 +203,15 @@ function Quiz({q, title, decks: given, seconds, back, again, exit}: {q: Question
   const done = choice !== null;
   useBackStep(!!x, () => setQuit(true));
   useHush(true);
-  useEffect(() => { if (x) hold('cards', place, user?.id, q, {q, decks, title, seconds}, {i, choice, wrong} satisfies Partial<HeldCards>); else letGo(); }, [i, choice]);
+  useEffect(() => { if (x) hold('cards', place, user?.id, q, {q, decks, title, seconds}, {i, choice, wrong, picks} satisfies Partial<HeldCards>); else letGo(); }, [i, choice]);
   useEffect(() => { const n = q[i + 1]; if (n) fetchPhotos([n.prompt.image, ...n.options.map((o) => o.image)]); }, [i]);
   useEffect(() => { if (!x && user) void later(user.id, '/api/play/done', {total: q.length, right: q.length - wrong.length}).then(refresh); }, [!x]);
   const answer = (n: number) => {
     if (done) return;
-    setChoice(n);
+    setChoice(n); setPicks((v) => { const all = [...v]; all[i] = n; return all; });
     const ok = n === x.correct;
     beep(ok ? 'ok' : 'no', user?.sound ?? true);
-    if (!ok) { setWrong((w) => [...w, x.cardId]); if (user) void later(user.id, '/api/play/mistakes', {cards: [x.cardId]}); }
+    if (!ok) { setWrong((w) => [...w, x.cardId]); if (user) void later(user.id, '/api/play/mistakes', {cards: [nowAt(x.cardId)]}); }
   };
   const next = () => { setChoice(null); setInfo(null); setI(i + 1); };
   // The right answer may stand below the edge of a small phone, under the button that has just appeared.
@@ -221,10 +222,11 @@ function Quiz({q, title, decks: given, seconds, back, again, exit}: {q: Question
     addEventListener('keydown', f); return () => removeEventListener('keydown', f);
   });
   if (!x) {
-    const list = wrong.map(find);
-    return <div className={`page focus big res play-res ${list.length ? '' : 'alone'}`}><div className="col"><header className="head"><IconButton label={tr("Close", "Закрыть")} icon={Xmark} onClick={() => retreat(go, lastPlace())} /></header><main><div className="result"><Avatar n={avatar} size={84} mood={wrong.length * 2 <= q.length ? 'victory' : 'sad'} /><span>{title}</span><strong className="score">{`${q.length - wrong.length} / ${q.length}`}</strong></div>
-      {list.length > 0 && <div className="miss"><h2 className="sub">{tr("Mistakes", "Ошибки")}</h2><div className="box mistakes">{list.map((c) => <div className="line" key={c.id}>{c.images[0] && <span className="mini"><ZoomPic src={c.images[0]} alt={c.name} /></span>}<b className="grow">{soft(c.name)}</b>{c.description && <InfoButton onClick={() => setInfo(c)} />}</div>)}</div></div>}</main>
-      <div className="foot stack">{list.length > 0 ? <><Main onClick={() => go('/study', {state: {local: {cards: list.map((c) => { const d = ownDeck(c.id); return {...c, ...(d && {deckId: d.id, edit: true})}; })}}})}>{tr("Study mistakes", "Разобрать ошибки")}</Main><Second onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Second></> : <Main onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Main>}</div><CardInfo card={info} onClose={() => setInfo(null)} /></div></div>;
+    const list = wrong.map(find), said = ({text, image, cardId}: Question['options'][number]) => ({text, image, name: image ? find(cardId)?.name : undefined});
+    const rows: AnswerRow[] = q.map((y, k) => { const c = find(y.cardId), pick = picks[k] ?? -1, description = c.lesson?.wrong || y.options[y.correct].text === c.description ? '' : c.description;
+      return {key: c.id, ok: !wrong.includes(c.id), image: c.images[0], text: c.name, mine: y.options[pick] ? [said(y.options[pick])] : [], right: [said(y.options[y.correct])],
+        about: (description || c.lesson) && <>{description && <p>{rich(description)}</p>}{c.lesson && <LessonNote lesson={c.lesson} />}</>}; });
+    return <GameResult title={title} rows={rows} onClose={() => retreat(go, lastPlace())} foot={list.length > 0 ? <><Main onClick={() => go('/study', {state: {local: {cards: list.map((c) => { const d = ownDeck(c.id); return {...c, ...(d && {deckId: d.id, edit: true})}; })}}})}>{tr("Study mistakes", "Разобрать ошибки")}</Main><Second onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Second></> : <Main onClick={again}>{tr("Play again", "Сыграть ещё раз")}</Main>} />;
   }
   const {t} = currentLabels();
   const current = find(x.cardId);

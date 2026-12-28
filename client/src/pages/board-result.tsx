@@ -7,7 +7,7 @@ import {Check, CircleInfo} from '../icons.ts';
 import {useFit} from '../fit.ts';
 import {tr} from '../i18n.tsx';
 import type {Live} from '../live.ts';
-import {Avatar, LessonNote, langOf, soft, Main, Panel, Pic, Points, Segments} from '../ui.tsx';
+import {Avatar, LessonNote, langOf, links, soft, Main, Panel, Pic, Points, Segments} from '../ui.tsx';
 import './board-result.css';
 
 export const optionsClass = (list: {text?: string; image?: string}[]) => `res-opts n${list.length} ${list.some((o) => o.image) ? 'photos' : ''} ${list.some((o) => (o.text?.length ?? 0) > 30) ? 'long-text' : ''}`;
@@ -67,7 +67,7 @@ export function BoardResult({s, next, header, everybody}: {header: (extra: React
       })}</div>
     </div>
     <div className="res-foot"><About key={at} size={length > 270 ? 'small' : length > 120 ? 'mid' : ''} title={info ? info.name : tr('Explanation', 'Пояснение')}>
-      {info ? <>{info.name && <b>{soft(info.name)}</b>}{info.description && <p>{info.description}</p>}{info.lesson && <LessonNote lesson={info.lesson} />}</> : s.explanation && <p><QuizExplanation text={s.explanation} /></p>}</About>
+      {info ? <>{info.name && <b>{soft(info.name)}</b>}{info.description && <p>{links(info.description)}</p>}{info.lesson && <LessonNote lesson={info.lesson} />}</> : s.explanation && <p><QuizExplanation text={s.explanation} /></p>}</About>
       {advance}</div>
   </main></>;
 }

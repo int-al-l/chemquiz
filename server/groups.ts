@@ -62,7 +62,7 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
   app.post('/api/groups', body({name, kind: {enum: ['group', 'class']}}), (req, reply) => {
     const u = need(req, reply); if (!u) return;
     const b = req.body as {name: string; kind: 'group' | 'class'}, id = newId(), now = Date.now();
-    if (!b.name.trim()) return reply.code(400).send({error: 'Enter a name'});
+    if (!b.name.trim()) return reply.code(400).send({error: b.kind === 'class' ? 'Enter a class name' : 'Enter a group name'});
     withCode((code) => db.transaction(() => {
       db.prepare('INSERT INTO groups (id, code, name, kind, join_role, created_at) VALUES (?,?,?,?,?,?)').run(id, code, b.name.trim(), b.kind, b.kind === 'class' ? 'member' : 'editor', now);
       db.prepare("INSERT INTO group_members VALUES (?,?,'owner',?)").run(id, u.id, now);
@@ -137,7 +137,7 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
   app.patch('/api/groups/:id', body({name, joinRole: {enum: ['editor', 'member']}}, []), (req, reply) => {
     const b = req.body as {name?: string; joinRole?: 'editor' | 'member'};
     const a = inside(req, reply, b.name === undefined ? 'editor' : 'owner'); if (!a) return;
-    if (b.name !== undefined && !b.name.trim()) return reply.code(400).send({error: 'Enter a name'});
+    if (b.name !== undefined && !b.name.trim()) return reply.code(400).send({error: a.g.kind === 'class' ? 'Enter a class name' : 'Enter a group name'});
     if (b.joinRole && a.g.kind === 'class') return reply.code(400).send({error: 'Something went wrong'});
     db.prepare('UPDATE groups SET name = ?, join_role = ? WHERE id = ?').run(b.name?.trim() ?? a.g.name, b.joinRole ?? a.g.join_role, a.g.id);
     reply.send({ok: true});
@@ -213,7 +213,7 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
   app.post('/api/groups/:id/new', body({kind, name, folder: str}, ['kind', 'name']), (req, reply) => {
     const a = inside(req, reply, 'editor'); if (!a) return;
     const {u, g} = a, b = req.body as {kind: Item; name: string; folder?: string}, id = newId(), now = Date.now(), n = b.name.trim();
-    if (!n) return reply.code(400).send({error: 'Enter a name'});
+    if (!n) return reply.code(400).send({error: b.kind === 'deck' ? 'Enter a deck name' : 'Enter a quiz name'});
     if (!folderHere(g, b.folder, reply)) return;
     db.transaction(() => {
       if (b.kind === 'folder') db.prepare('INSERT INTO folders (id, group_id, author, name, created_at) VALUES (?,?,?,?,?)').run(id, g.id, u.name, n, now);
@@ -276,7 +276,7 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
       const copy = db.transaction(() => { const id = (b.kind === 'deck' ? deckForGroup : quizForGroup)(g.id, b.item, u, ru); if (id && b.kind === 'deck' && b.folder) putInto(g.id, b.folder, id); return id; })();
       return copy ? reply.send({ok: true}) : reply.code(404).send({error: b.kind === 'deck' ? 'Deck not found' : 'Quiz not found'});
     }
-    if (b.kind === 'quiz' && b.give && !x.name.trim()) return reply.code(400).send({error: 'Enter a name'});
+    if (b.kind === 'quiz' && b.give && !x.name.trim()) return reply.code(400).send({error: 'Enter a quiz name'});
     db.transaction(() => putOwn(g, role, b.kind as 'deck' | 'quiz', x, b.give, u, now, b.folder))();
     reply.send({ok: true});
   });
