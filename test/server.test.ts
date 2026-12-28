@@ -12,7 +12,7 @@ import {FREE_AVATARS} from '../shared/level.ts';
 import avatars from '../shared/avatars.json' with {type: 'json'};
 import {makeQuestion} from '../shared/quiz.ts';
 import type {Card} from '../shared/quiz.ts';
-import {importFirstDay, publishFirstDay} from '../server/firstDay.ts';
+import {importFirstDay, publishFirstDay, updateFirstDay} from '../server/firstDay.ts';
 import {seed} from '../server/seed.ts';
 import {buildApp} from '../server/app.ts';
 
@@ -1411,4 +1411,25 @@ it.each(['absent', 'duplicate', 'late'])('skips an %s match permanently', (scena
   importFirstDay(db);
   expect(db.prepare('SELECT * FROM verified_authors').all()).toEqual([]);
   expect(db.prepare("SELECT 1 FROM decks WHERE id='first-day-in-the-lab'").get()).toBeUndefined();
+});
+
+it('upgrades First Day once, retaining card IDs and Russian content in both interfaces', async () => {
+  db.exec("INSERT INTO users(sub,name,created_at) VALUES ('odan:a','Denis Chusov',1)");
+  importFirstDay(db);
+  const url = '/api/decks/first-day-in-the-lab';
+  const read = async (lang: string) => (await app.inject({url, headers:{'x-lang':lang}})).json();
+  const before = await read('en');
+  updateFirstDay(db);
+  const after = await read('en');
+  expect(after).toMatchObject({name:'Первый день в лаборатории', total:24, public:true, verifiedAuthor:'Denis Chusov'});
+  expect((await read('ru')).cards).toEqual(after.cards);
+  expect(after.cards.slice(0,20).map((c: Card) => c.id)).toEqual(before.cards.map((c: Card) => c.id));
+  expect(after.cards.slice(-4).map((c: Card) => c.name)).toEqual(['Ловушка для роторного испарителя','Колба Бунзена','Холодильник Либиха','Холодильник Аллина (шариковый)']);
+  for (const c of after.cards) {
+    expect(c.images.length).toBeGreaterThan(0);
+    for (const text of [c.name,c.description,c.topic]) expect(text).toMatch(/[а-яё]/i);
+  }
+  db.prepare('UPDATE cards SET name=? WHERE id=?').run('Изменено',after.cards[0].id);
+  updateFirstDay(db);
+  expect((await read('en')).cards[0].name).toBe('Изменено');
 });

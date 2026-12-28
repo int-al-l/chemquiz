@@ -1,3 +1,4 @@
+import {localCard} from './catalog.ts';
 import {randomUUID} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -48,6 +49,40 @@ export function importFirstDay(db: DB) {
   }).immediate();
 }
 
+// Upgrade the original 20 editable copies in place so their review histories stay attached.
+const extra = ['anti-splash-adapter', 'filtering-flask', 'liebig-condenser', 'allihn-condenser'];
+export function updateFirstDay(db: DB) {
+  const id = 'first-day-in-the-lab';
+  db.transaction(() => {
+    db.exec('CREATE TABLE IF NOT EXISTS completed_imports (key TEXT PRIMARY KEY)');
+    const key = id + '-ru-24';
+    if (db.prepare('SELECT 1 FROM completed_imports WHERE key=?').get(key)) return;
+    if (!db.prepare(`SELECT 1 FROM decks d JOIN verified_authors v ON v.user_id=d.owner_id
+      WHERE d.id=? AND d.author=? AND d.deleted=0 AND d.group_id IS NULL AND d.source_id IS NULL
+      AND d.name='First Day in the Lab' AND d.updated_at=d.created_at`).get(id, author)) return;
+    const source = db.prepare(`SELECT c.id,c.name,c.description,c.images,c.topic FROM cards c
+      JOIN decks d ON d.id=c.deck_id WHERE c.id=? AND c.deleted_at IS NULL
+      AND d.owner_id IS NULL AND d.group_id IS NULL AND d.public=1 AND d.deleted=0`);
+    const rows = [...items, ...extra].map(k => {
+      const row = source.get('lab-' + k) as {id:string; name:string; description:string; images:string; topic:string} | undefined;
+      if (!row) throw new Error('Нет карточки ' + k);
+      const ru = localCard(row, true);
+      if (ru.name === row.name || !ru.description || ru.topic === row.topic) throw new Error('Нет перевода ' + k);
+      return {row, ru};
+    });
+    const old = db.prepare('SELECT id,name FROM cards WHERE deck_id=? AND deleted_at IS NULL ORDER BY position').all(id) as {id:string; name:string}[];
+    if (old.length !== items.length || old.some((c, i) => c.name !== rows[i].row.name)) return;
+    const update = db.prepare('UPDATE cards SET name=?,description=?,topic=?,version=version+1 WHERE id=?');
+    const insert = db.prepare('INSERT INTO cards(id,deck_id,position,name,description,images,topic) VALUES (?,?,?,?,?,?,?)');
+    rows.forEach(({ru}, i) => {
+      if (old[i]) update.run(ru.name, ru.description, ru.topic, old[i].id);
+      else insert.run(randomUUID(), id, i, ru.name, ru.description, ru.images, ru.topic);
+    });
+    db.prepare('UPDATE decks SET name=?, updated_at=? WHERE id=?').run('Первый день в лаборатории', Date.now(), id);
+    db.prepare('INSERT INTO completed_imports VALUES (?)').run(key);
+  }).immediate();
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const file = process.env.DB_FILE;
   if (!file || !existsSync(file)) throw new Error('Укажите DB_FILE');
@@ -55,7 +90,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const [action, id] = process.argv.slice(2);
     if (action === 'list') console.table(db.prepare("SELECT id,name,email FROM users WHERE trim(name)=? COLLATE NOCASE AND sub LIKE 'odan:%'").all(author));
-    else if (action === 'publish' && Number.isSafeInteger(Number(id))) publishFirstDay(db, Number(id));
+    else if (action === 'publish' && Number.isSafeInteger(Number(id))) { publishFirstDay(db, Number(id)); updateFirstDay(db); }
     else throw new Error('list | publish ID');
   } finally { db.close(); }
 }
