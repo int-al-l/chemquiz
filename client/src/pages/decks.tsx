@@ -275,7 +275,7 @@ export function DeckActions({item, total, onPace, onInfo, onStudy, onSave, onSig
   const detail = pace && ('folder' in pace ? deckPaceText(pace) : folderPaceText(pace, item.own || member));
   const paceLabel = t(`New cards per day: ${detail}. Change`, `Новых карточек в день: ${detail}. Изменить`);
   const empty = !total;
-  const study = <Main onClick={onStudy} disabled={!total}><Icon data={Book} size={20} />{'decks' in item ? t('Study folder','Учить по папке') : t('Study','Учить')}</Main>;
+  const study = <Main onClick={onStudy} disabled={!total}><Icon data={Book} size={20} />{t('Study', 'Учить')}</Main>;
   return <><div className="deck-actions">
     {wide && pace && !empty ? <div className="study-split">
       {study}
@@ -299,9 +299,7 @@ export function DeckActions({item, total, onPace, onInfo, onStudy, onSave, onSig
 /** The list right after Save or Saved, before the server has answered. */
 const withSave = (all: AllDecks, id: string, on: boolean, copy: string | null): AllDecks => ({...all, mine: on ? all.mine : all.mine.filter((x) => x.id !== copy),
   explore: all.explore.map((x) => (x.id === id && x.saved !== on ? {...x, saved: on, saves: Math.max(0, x.saves + (on ? 1 : -1))} : x))});
-import {CoursePanel} from './course.tsx';
 export function Deck() {
-  const [guided,setGuided]=useState(false);
   const l = useDeck();
   const wide = useWide();
   const list = useContext(List);
@@ -374,7 +372,7 @@ export function Deck() {
     if (!user) return setPanel('signin-study');
     if (d.libraryId) return go(`/d/${d.libraryId}`, {state: {firstDeck: false, then: true}});
     if (!d.pace) return saveAndReport(true);
-    if (guided || d.pace.folder || d.pace.n) return go(`/study?decks=${d.id}`);
+    if (d.pace.folder || d.pace.n) return go(`/study?decks=${d.id}`);
     setAsk(askNow(user, true));
   };
   const pace = async (n: number) => { await api(`/api/decks/${d.id}/pace`, 'PUT', {n}); if (ask?.guided && n && g.step && !g.replay) { g.go('s-modal'); return void go('/study'); } if (ask?.then && n) return void go(`/study?decks=${d.id}`); setAsk(null); l.again(); list?.again(); };
@@ -401,7 +399,6 @@ export function Deck() {
         : <><button type="button" onClick={() => setPanel('move')}>{tr("Move to folder", "Переместить в папку")}</button>{quizLine}{printLine}{resetLine}
           <button type="button" className="danger" onClick={() => { setPanel(''); void takeOut(place, 'deck', d.id, () => { list?.again(); go(home, {replace: true}); }); }}>{place.kind === 'class' ? tr('Remove from the class', 'Убрать из класса') : tr('Remove from the group', 'Убрать из группы')}</button></>)}</span>
       : <span className="acts deck-move">{(!member || quizLine || printLine || resetLine) && menu(<>{!member && <LinkLine path={`/d/${d.source ?? d.id}`} onDone={() => setPanel('')} />}{d.saved && !d.libraryId && <button type="button" onClick={() => setPanel('move')}>{tr("Move to folder", "Переместить в папку")}</button>}{groupLine}{quizLine}{printLine}{resetLine}</>)}</span>}>
-    <CoursePanel key={d.id} path={'/d/'+d.id} onMode={setGuided}/>
     {(d.total > 0 || !d.edit) && <DeckActions key={`actions-${d.id}`} item={d} total={d.total} edit={d.own || (d.edit && !member) ? `/d/${d.id}/edit` : d.owned && here ? `${base}/d/${d.id}/edit` : undefined} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')}
       onInfo={() => setAsk({how: true, only: true})} onPace={() => d.pace?.folder ? go(`${d.folder?.group ? base : ''}/f/${d.pace.folder.id}`, {state: {ask: {how: false}}}) : change()} />}
     {saveError && <p role="alert">{saveError}</p>}

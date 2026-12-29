@@ -9,13 +9,6 @@ interface SeedFile {folders: {id: string; name: string}[]; decks: Seed[]}
 interface Seed {id: string; name: string; icon: number; /** The deck it was cut from. */ was?: string; folder?: string; cards: {id: string; name: string; description: string; images?: string[]; topic?: string}[]}
 
 export function seed(db: DB, file?: URL) {
- const blocks=[
- ['Первое знакомство с посудой','Какие предметы встречаются на рабочем столе?','beaker test-tube test-tube-rack stirring-rod spatula watch-glass'],
- ['Объём и перенос жидкости','Сравните форму и назначение разных пипеток.','pasteur-pipette graduated-pipette volumetric-pipette micropipette volumetric-flask wash-bottle'],
- ['Посуда для вакуумного фильтрования','Обратите внимание на различия между воронками Бюхнера и Шотта.','buchner-funnel filtering-flask fritted-filter-funnel water-aspirator support-stand clamp']
- ].map(([title,intro,s],i)=>({id:'lab'+i,title,intro,cards:s.split(' ').map(k=>'lab-'+k)}));
- db.prepare("INSERT OR IGNORE INTO courses(path,live,revision) VALUES('/f/lab-glassware',?,1)").run(JSON.stringify({title:'Базовая лабораторная посуда',blocks}));
-
   const {folders, decks} = JSON.parse(readFileSync(file ?? new URL('../data/decks.json', import.meta.url), 'utf8')) as SeedFile;
   if (!file) decks.splice(decks.filter((d) => d.folder === 'lab-glassware').length, 0, ...lessonDecks);
   const deck = db.prepare(`INSERT INTO decks (id, owner_id, author, name, icon, public, created_at, updated_at) VALUES (?, NULL, 'OdanQuiz', ?, ?, 1, ?, ?)

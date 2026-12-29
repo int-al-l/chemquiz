@@ -255,11 +255,5 @@ export function openDb(file: string): DB {
     const questions = JSON.parse(p.questions) as TestDealt[], choices = JSON.parse(p.choices) as (number[] | null)[];
     if (choices.every(Boolean)) result.run(p.user_id, p.quiz, questions.filter((q, i) => isRight(q.correct, choices[i])).length, questions.length, p.at);
   }
-  db.exec(`CREATE TABLE IF NOT EXISTS courses (
-    path TEXT PRIMARY KEY, draft TEXT, live TEXT, revision INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE IF NOT EXISTS course_reading (
-    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, path TEXT, seen TEXT DEFAULT '[]',
-    block TEXT, current TEXT, guided INTEGER DEFAULT 0, touched INTEGER DEFAULT 0,
-    PRIMARY KEY(user_id,path));`);
   return db;
 }

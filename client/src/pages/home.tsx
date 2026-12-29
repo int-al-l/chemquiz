@@ -1,4 +1,3 @@
-import {RecentCourse} from './course.tsx';
 import {ruPlural, tr, LanguageSwitch} from '../i18n.tsx';
 import {useState} from 'react';
 import {Link, Navigate, useNavigate, useSearchParams} from 'react-router-dom';
@@ -30,9 +29,9 @@ export function Home({multiplayer = false}: {multiplayer?: boolean}) {
           {k === 'book' && !!due.data && <span className="due">{due.data} {tr("due", "на сегодня")}</span>}
         </span>
       </Link>)}</div>}
-    </div>{wide && <RecentCourse/>}
+    </div>
   </Page>;
-  return <Page className="home"><BackToGame /><div className="tiles">{T.map(([n, k, to]) => <Link key={n} to={to} className="tile"><Tile kind={k} size={56} /><b>{n}</b>{k === 'book' && !!due.data && <span className="due">{due.data} {tr('due', 'на сегодня')}</span>}</Link>)}</div><RecentCourse/></Page>;
+  return <Page className="home"><BackToGame /><div className="tiles">{T.map(([n, k, to]) => <Link key={n} to={to} className="tile"><Tile kind={k} size={56} /><b>{n}</b>{k === 'book' && !!due.data && <span className="due">{due.data} {tr('due', 'на сегодня')}</span>}</Link>)}</div></Page>;
 }
 
 const local = (p: string | null) => (p && /^\/(?![/\\])/.test(p) ? p : '/');

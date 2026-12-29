@@ -58,18 +58,7 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
   const {user, refresh} = useSession();
   const go = useNavigate();
   // All chosen decks go one after another, with no stops between them.
-  const [params] = useSearchParams();
-  const course = params.get('course');
-  const review = course && /^\/[fd]\/[\w-]+$/.test(course) && params.has('cards') ? course : null;
-  const all = () => {
-    const cards = data.groups.flatMap((g) => g.cards.map((c) => ({...c, deck: g.name, deckId: c.deckId ?? g.deckId, edit: c.edit ?? (g.edit && !c.lesson), copies: g.copies})));
-    if (review) for (let i=cards.length-1;i>0;i--) {
-      const j = Math.floor(Math.random()*(i+1));
-      [cards[i],cards[j]] = [cards[j],cards[i]];
-    }
-    return cards;
-  };
-
+  const all = () => data.groups.flatMap((g) => g.cards.map((c) => ({...c, deck: g.name, deckId: c.deckId ?? g.deckId, edit: c.edit ?? (g.edit && !c.lesson), copies: g.copies})));
   const [queue, setQueue] = useState<StudyCard[]>(all);
   const [done, setDone] = useState<Map<string, number>>(new Map());
   const [shown, setShown] = useState(false);
@@ -101,7 +90,7 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
     setLast(queue.length > 1 || r === 1 ? {queue, done} : null);
     if (!done.has(card.id)) setDone(new Map(done).set(card.id, r));
     answered.current = !local;
-    if (user && !local) void later(user.id, '/api/study/answers', {answers: [{id: newId(), cardId: nowAt(card.id), rating: r, at: Date.now(), showMs: showMs.current, extra: (free && !review) || repeat}]}, true);
+    if (user && !local) void later(user.id, '/api/study/answers', {answers: [{id: newId(), cardId: nowAt(card.id), rating: r, at: Date.now(), showMs: showMs.current, extra: free || repeat}]}, true);
     // The next card starts closed, so its answer is never seen while it turns.
     setShown(false); setTurned(false); setStep(step + 1);
     // Again: the card comes back after about ten others, until another button is pressed.
@@ -141,7 +130,7 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
   const chooser = user && !local ? <span className="chooser-row">{choose}<IconButton label={tr('How it works','Как это работает')} icon={CircleInfo} className="info" onClick={() => g.replayOf(['s-modal', 's-all'])} /></span> : choose;
   const picker = <Chooser back={back} onBack={setBack} open={pick} onClose={() => setPick(false)} ids={ids} onPick={(v, extra, folder) => { setPick(false); go(`/study?${new URLSearchParams({...(folder ? {folder} : {decks: v.join(',')}), ...(extra ? {extra: '1'} : {})})}`); }} />;
 
-  if (!data.hasDecks && !(review && total)) return <Empty kind="A" />;
+  if (!data.hasDecks) return <Empty kind="A" />;
   if (!data.inStudy && !free) return <Empty kind="C" />;
   if (!card && (!free || !total)) return <End data={data} load={load} rates={[...done.values()]} one={ids?.length === 1} chooser={chooser} picker={picker} anyway={() => setPick(true)} />;
   if (!card) {
@@ -149,7 +138,7 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
     const v = [...done.values()], one = data.groups.length === 1 ? data.groups[0] : null;
     return <Shell kind="big res study-res" mid={local ? <b>{tr("Mistakes", "Ошибки")}</b> : chooser} count={`${total}/${total}`}><Steps i={1} n={1} /><main><div className="center"><div className="sum"><DeckIcon icon={(one ?? data.groups[0]).icon} size={64} /><b>{soft(one?.name ?? decksN(data.groups.length))}</b><strong className="score">{v.filter((r) => r > 1).length} / {total}</strong></div>
       <Tally v={v} /></div></main>
-      <div className="foot stack"><Main onClick={() => retreat(go, review ?? lastPlace(), {replace: true})}>{tr("Done", "Готово")}</Main><Second onClick={() => { setRepeat(true); setDone(new Map()); setQueue(all()); }}>{tr("Start over", "Начать заново")}</Second></div>{picker}</Shell>;
+      <div className="foot stack"><Main onClick={() => retreat(go, lastPlace(), {replace: true})}>{tr("Done", "Готово")}</Main><Second onClick={() => { setRepeat(true); setDone(new Map()); setQueue(all()); }}>{tr("Start over", "Начать заново")}</Second></div>{picker}</Shell>;
   }
   const at = Math.min(total, total - queue.length + 1);
   const count = free ? <span className="deck-count">{`${at} / ${total}`}</span> : <Left queue={queue} />;
@@ -161,7 +150,7 @@ function Session({data, load, free, ids, local, busy}: {busy: RefObject<boolean>
     <main>{(!wide || named) && <span className="deck-name-small"><span>{named && card.deck}</span>{!wide && count}</span>}
       {card.lesson ? <LessonCard key={step} card={card} shown={shown} /> : wide ? <article className="hf" aria-live="polite"><CardLeft c={card} back={back} />{shown ? <CardRight c={card} back={back} /> : <button type="button" className="half" aria-label={tr("Show answer", "Показать ответ")} tabIndex={-1} onClick={show} />}</article>
         : <Flip key={step} on={turned} onTurn={() => (shown ? setTurned(!turned) : show())} card={card} back={back} />}
-    <div className="foot">{shown ? <div className="rates">{rateOptions().map(([n, c], i) => <button type="button" key={n} className={c} title={tr(`Key ${i + 1}`, `Клавиша ${i + 1}`)} onClick={() => rate(i + 1)}><b>{n}</b>{(!free || review) && card.intervals.length > 0 && <span>{days(card.intervals[i])}</span>}</button>)}</div> : <Main onClick={show}>{tr("Show answer", "Показать ответ")}</Main>}</div></main>
+    <div className="foot">{shown ? <div className="rates">{rateOptions().map(([n, c], i) => <button type="button" key={n} className={c} title={tr(`Key ${i + 1}`, `Клавиша ${i + 1}`)} onClick={() => rate(i + 1)}><b>{n}</b>{!free && card.intervals.length > 0 && <span>{days(card.intervals[i])}</span>}</button>)}</div> : <Main onClick={show}>{tr("Show answer", "Показать ответ")}</Main>}</div></main>
     {edit && <CardPanel card={edit} mark={false} onClose={() => setEdit(null)} onAgain={(c) => setEdit(c as StudyCard)} onDone={(c) => void fix(c)} />}
     {picker}</Shell>;
 }
