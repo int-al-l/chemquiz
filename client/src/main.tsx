@@ -29,6 +29,7 @@ import {FormulaHint} from './formula-hint.tsx';
 import {Toast} from './toast.tsx';
 import {BackInFrame} from './ui.tsx';
 import {NewAvatar, NewLevel} from './pages/avatars.tsx';
+import {CoursePage} from './pages/course.tsx';
 import {Study} from './pages/study.tsx';
 import {Play} from './pages/play.tsx';
 import {Join} from './pages/multi.tsx';
@@ -96,6 +97,7 @@ function App() {
       <Route path="/groups/:g/d/:id/edit" element={editor} /><Route path="/groups/:g/q/:id/edit" element={<TestEditor />} /><Route path="/g/:code" element={<JoinPage />} />
       <Route path="/quizzes/new" element={<NewTest />} /><Route path="/q/:id/edit" element={<TestEditor />} />
       <Route path="/f/:id/new-cards" element={<EachDeck />} /><Route path="/d/lab-glassware" element={<Navigate to="/f/lab-glassware" replace />} /><Route path="/d/:id/edit" element={editor} /><Route path="/new" element={editor} />
+      <Route path="/:kind/:id/course" element={<CoursePage />} /><Route path="/:kind/:id/course/edit" element={<CoursePage edit />} />
       <Route path="/study" element={<Study />} /><Route path="/play" element={<Play />} />
       <Route path="/d/element-names" element={<Navigate to="/q/element-names" replace />} />
       <Route path="/d/element-names/play/chgk" element={<Navigate to="/q/element-names" replace />} />

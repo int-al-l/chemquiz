@@ -1,3 +1,4 @@
+import {courseRoutes} from './courses.ts';
 import {gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 import {elementNames} from './elementNames.ts';
@@ -132,6 +133,20 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     const name = deckName(d, ru), otherName = deckName(d, !ru);
     return {id: d.id, name, icon: d.icon, total, ...(d.public && d.owner_id && !d.source_id && !d.group_id && verified.get(d.owner_id) ? {verifiedAuthor: d.author} : {}), play: playOf(d, ru), ...(otherName !== name && {otherName})};
   };
+
+  courseRoutes(app,db,need,who,(kind,id,u,req)=>{
+    const ru = inRussian(req);
+    const f = kind === 'f' ? folders.visible(id,u) : undefined;
+    const d = kind === 'd' ? visible(id,u) : undefined;
+    if (!f && !d) return;
+    const ids = f ? folders.decks(f,u) : [id];
+    return {name: f ? folders.details(f,u,ru).name : deckName(d!,ru),
+      edit: !!u && (f ?? d)!.owner_id === u.id,
+      cards: ids.flatMap(key => {
+        const deck = visible(key,u);
+        return deck ? cardsOf(key,ru).map(c=>({...c,deck:deckName(deck,ru)})) : [];
+      })};
+  });
 
   // ---- person
   const me = (u: User) => ({id: u.id, name: u.name, email: u.email, avatar: u.avatar, sound: !!u.sound, avatarAnimations: !!u.avatar_animations, studyGuideDone: !!u.study_guide_done, importGuideDone: !!u.import_guide_done, xp: xpOf(db, u.id)});

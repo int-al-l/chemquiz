@@ -37,11 +37,11 @@ const rowsOf = (db: DB, userId: number, deckId: string) => db.prepare(`SELECT c.
   FROM cards c LEFT JOIN progress p ON p.card_id = c.id AND p.user_id = ? WHERE c.deck_id = ? AND c.deleted_at IS NULL ORDER BY c.position, c.rowid`).all(userId, deckId) as Row[];
 
 /** Cards of one deck for today: the most urgent reviews, then new cards spread evenly between them. */
-function pick(rows: Row[], day: number, left: number) {
+function pick(rows: Row[], day: number, left: number, allowed?: Set<string>) {
   const again = rows.filter((r) => r.state && r.again_day === day);
   const due = rows.filter((r) => r.state && r.again_day !== day && r.due_day! <= day)
     .map((r) => ({r, k: recall(r.state!, day)})).sort((a, b) => a.k - b.k).map((x) => x.r);
-  const fresh = rows.filter((r) => !r.state).slice(0, left);
+  const fresh = rows.filter((r) => !r.state && (!allowed || allowed.has(r.id))).slice(0, left);
   const out = [...due];
   fresh.forEach((r, i) => out.splice(Math.min(out.length, Math.round(((i + 1) * (due.length + fresh.length)) / (fresh.length + 1))), 0, r));
   return {list: [...out, ...again], usedNew: fresh.length};
@@ -51,7 +51,7 @@ function pick(rows: Row[], day: number, left: number) {
 function leftToday(db: DB, u: User, day: number) {
   const plan = planOf(db, u, day);
   let n = 0;
-  for (const id of plan.active) { const p = pick(rowsOf(db, u.id, id), day, plan.room(id)); plan.take(id, p.usedNew); n += p.list.length; }
+  for (const id of plan.active) { const p = pick(rowsOf(db, u.id, id), day, plan.room(id), plan.opened.get(id)); plan.take(id, p.usedNew); n += p.list.length; }
   return n;
 }
 
@@ -67,7 +67,7 @@ export function deckStats(db: DB, u: User, deckId: string, day = dayOf(Date.now(
   const rows = rowsOf(db, u.id, deckId);
   const learned = rows.filter((r) => r.state && r.interval! >= LEARNED_DAYS).length;
   const seen = rows.filter((r) => r.state).length;
-  return {total: rows.length, learned, learning: seen - learned, due: plan.active.has(deckId) ? pick(rows, day, plan.room(deckId)).list.length : 0,
+  return {total: rows.length, learned, learning: seen - learned, due: plan.active.has(deckId) ? pick(rows, day, plan.room(deckId), plan.opened.get(deckId)).list.length : 0,
     pace: plan.own.get(deckId) ?? 0, ruled: plan.ruler.has(deckId)};
 }
 
@@ -77,20 +77,20 @@ export function studyQueue(db: DB, u: User, deckIds: string[] | null, extra: boo
   // The schedule is only for decks in Study; practice is for any.
   const ids = extra || only ? deckIds ?? all : (deckIds ?? all).filter((id) => plan.active.has(id));
   const decks = ids.map((id) => ({id, rows: rowsOf(db, u.id, id)})).filter((d) => d.rows.length)
-    .map((d) => ({...d, due: pick(d.rows, day, plan.room(d.id)).list.length})).sort((a, b) => b.due - a.due);
+    .map((d) => ({...d, due: pick(d.rows, day, plan.room(d.id), plan.opened.get(d.id)).list.length})).sort((a, b) => b.due - a.due);
   const groups = [];
   for (const d of decks) {
     let list: Row[];
     if (only) list = d.rows.filter((r) => only.includes(r.id));
     else if (extra) list = [...d.rows].sort((a, b) => (a.state ? recall(a.state, day) : 2) - (b.state ? recall(b.state, day) : 2)).slice(0, 20);
     else {
-      const p = pick(d.rows, day, plan.room(d.id));
+      const p = pick(d.rows, day, plan.room(d.id), plan.opened.get(d.id));
       list = p.list; plan.take(d.id, p.usedNew);
     }
     if (list.length) groups.push({deckId: d.id, cards: list.map((r) => ({id: r.id, name: r.name, description: r.description, images: JSON.parse(r.images),
       topic: r.topic, ...(r.lesson && {lesson: JSON.parse(r.lesson) as Card['lesson']}), intervals: preview(r.state, day), kind: kindOf(r, day)}))});
   }
-  return {groups, fresh: decks.reduce((n, d) => n + d.rows.filter((r) => !r.state).length, 0), left: leftToday(db, u, day), hasDecks: all.length > 0, inStudy: plan.active.size > 0, next: nextDay(db, u, day)};
+  return {groups, fresh: decks.reduce((n, d) => n + d.rows.filter((r) => !r.state && (!plan.opened.has(d.id) || plan.opened.get(d.id)!.has(r.id))).length, 0), left: leftToday(db, u, day), hasDecks: all.length > 0, inStudy: plan.active.size > 0, next: nextDay(db, u, day)};
 }
 
 /** When there is something to study again, and how many cards. */
@@ -100,7 +100,7 @@ function nextDay(db: DB, u: User, day: number) {
   if (!ids.length) return null;
   let fresh = 0;
   const unseen = db.prepare('SELECT COUNT(*) c FROM cards c LEFT JOIN progress p ON p.card_id = c.id AND p.user_id = ? WHERE c.deck_id = ? AND c.deleted_at IS NULL AND p.card_id IS NULL');
-  for (const id of ids) { const n = Math.min(plan.room(id), (unseen.get(u.id, id) as {c: number}).c); plan.take(id, n); fresh += n; }
+  for (const id of ids) { if (plan.opened.has(id)) continue; const n = Math.min(plan.room(id), (unseen.get(u.id, id) as {c: number}).c); plan.take(id, n); fresh += n; }
   const due = db.prepare(`SELECT MAX(p.due_day, ?) d, COUNT(*) c FROM progress p JOIN cards c ON c.id = p.card_id
     WHERE p.user_id = ? AND c.deleted_at IS NULL AND c.deck_id IN (${ids.map(() => '?').join(',')}) GROUP BY d ORDER BY d LIMIT 1`).get(day + 1, u.id, ...ids) as {d: number; c: number} | undefined;
   if (fresh) return {inDays: 1, cards: fresh + (due?.d === day + 1 ? due.c : 0)};

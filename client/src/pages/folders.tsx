@@ -26,7 +26,9 @@ const useFolder = () => { const {id} = useParams(); const {lang} = useI18n(); re
 const Row = ({d, mark}: {d: DeckBrief & {stats?: Stats | null}; mark?: 'new' | 'gone'}) => (d.stats ? <Mine d={{...d, ...d.stats}} mark={mark} /> : <Other d={d} mark={mark} />);
 const Title = ({icon, name, children}: {icon: number | string; name: string; children: React.ReactNode}) => <span className="deck-title"><FolderIcon icon={icon} size={64} /><span><span className="t">{soft(name)}</span>{children}</span></span>;
 
+import {CoursePanel} from './course.tsx';
 export function Folder() {
+  const [guided,setGuided]=useState(false);
   const l = useFolder();
   const list = useContext(List);
   const f = l.data;
@@ -65,7 +67,7 @@ export function Folder() {
   const to = `/study?folder=${f.id}`, each = `/f/${f.id}/new-cards`, p0 = f.pace;
   // Numbers of single decks of a saved folder are changed one by one again.
   const change = (then: boolean) => (!mine && !p0!.n && p0!.sum ? go(each, {state: {then}}) : setAsk(then && !mine ? askNow(user, true) : {how: false, then}));
-  const study = () => (!user ? setPanel('signin-study') : !p0 ? void save(true, true) : p0.n || p0.sum ? go(to) : change(true));
+  const study = () => (!user ? setPanel('signin-study') : !p0 ? void save(true, true) : guided || p0.n || p0.sum ? go(to) : change(true));
   const pace = async (n: number) => { await api(`/api/folders/${f.id}/pace`, 'PUT', {n}); if (ask?.then && (n || (mine && p0!.sum))) return void go(to); setAsk(null); l.again(); list?.again(); };
   return <Page wide className="deck-page folder-page" back={() => retreat(go, above(loc.pathname, base || '/decks'))} title={<Title icon={f.icon} name={f.name}>{mine && total > 0 ? <StatsLine s={{total, learned: sum('learned'), learning: sum('learning'), due: sum('due')}} /> : <Facts count={decksN(f.decks.length)} author={mine ? undefined : f.author} more="decks" ours={f.ours} saves={f.saves} />}{mine && total > 0 && (f.ours || f.saves > 0) && <Facts count="" ours={f.ours} saves={f.saves} />}</Title>}
     right={here ? <span className="acts"><button className="link" title={tr('Add deck', 'Добавить колоду')} onClick={() => setPanel('add')}><Icon data={Plus} size={18} /><span className="act-word">{tr('Add deck', 'Добавить колоду')}</span></button><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
@@ -77,6 +79,7 @@ export function Folder() {
       : !place && <span className="acts"><span className="menu-wrap"><IconButton label={tr("More", "Ещё")} icon={Ellipsis} onClick={() => setPanel('menu')} />
       {panel === 'menu' && <><Veil onClose={() => setPanel('')} /><nav className="menu" aria-label={tr("Folder menu", "Меню папки")}><LinkLine path={`/f/${f.id}`} onDone={() => setPanel('')} />{!!user && <ToGroupLine onClick={() => setPanel('group')} />}{f.saved && <button type="button" onClick={() => setPanel('name')}>{tr('Edit', 'Изменить')}</button>}</nav></>}</span></span>}>
     {f.changes && <div className="update-bar"><span>{tr("Update available", "Доступно обновление")}</span><button type="button" onClick={() => go(`/f/${f.id}/changes`)}>{tr("View changes", "Посмотреть изменения")}</button></div>}
+    <CoursePanel key={f.id} path={'/f/'+f.id} onMode={setGuided}/>
     {(!mine || f.decks.length > 0) && <DeckActions key={f.id} item={f} total={total} onInfo={() => setAsk({how: true, only: true})} onPace={() => change(false)} onStudy={study} onSave={save} onSignIn={() => setPanel('signin')} />}
     {f.decks.length ? <div className="grid3">{f.decks.map((d) => <Row key={d.id} d={d} />)}</div>
       : <div className="center"><FolderIcon icon={f.icon} size={112} /><h2>{tr("No decks yet", "Пока нет колод")}</h2>{here && <Main onClick={() => setPanel('add')}>{tr('Add deck', 'Добавить колоду')}</Main>}{f.own && <Main onClick={() => setPanel('decks')}>{tr("Choose decks", "Выбрать колоды")}</Main>}</div>}

@@ -6,6 +6,7 @@ import type {User} from './study.ts';
 /** A folder whose number counts for its decks. */
 export interface Ruler {id: string; name: string; n: number}
 export interface Plan {
+  opened: Map<string, Set<string>>;
   /** The folder that rules the deck, if there is one. */ ruler: Map<string, Ruler>;
   /** Numbers set in decks. */ own: Map<string, number>;
   /** Decks in Study. */ active: Set<string>;
@@ -28,7 +29,26 @@ export function makePlan(db: DB, u: User, day: number, mine: string[]): Plan {
   const own = new Map((db.prepare('SELECT deck_id, n FROM deck_pace WHERE user_id = ?').all(u.id) as {deck_id: string; n: number}[]).map((r) => [r.deck_id, r.n]));
   const key = (deck: string) => (ruler.has(deck) ? `f:${ruler.get(deck)!.id}` : `d:${deck}`);
   const active = new Set(mine.filter((d) => ruler.has(d) || own.has(d)));
-  const size = new Map([...active].map((d) => [key(d), ruler.get(d)?.n ?? own.get(d)!]));
+  const opened = new Map<string, Set<string>>();
+  const courses = db.prepare(`SELECT path,seen,live FROM course_reading JOIN courses USING(path)
+    WHERE user_id=? AND guided=1 AND live IS NOT NULL`).all(u.id) as {path:string;seen:string;live:string}[];
+  for (const course of courses) {
+    const folder = course.path.startsWith('/f/');
+    const id = course.path.slice(3);
+    const ids = folder ? (db.prepare(`SELECT deck_id FROM folder_decks JOIN folders ON folders.id=folder_id
+      WHERE folder_id=? AND owner_id=? AND deleted=0 UNION SELECT deck_id FROM saved_folder_decks WHERE folder_id=? AND user_id=?`)
+      .all(id,u.id,id,u.id) as {deck_id:string}[]).map(r=>r.deck_id) : [id];
+    const seen = new Set<string>(JSON.parse(course.seen));
+    const blocks: {cards:string[]}[] = JSON.parse(course.live).blocks;
+    for (const deck of ids) {
+      if (!mine.includes(deck)) continue;
+      active.add(deck);
+      const allowed = opened.get(deck) ?? new Set<string>();
+      for (const b of blocks) for (const card of b.cards) if (seen.has(card)) allowed.add(card);
+      opened.set(deck,allowed);
+    }
+  }
+  const size = new Map([...active].map((d) => [key(d), ruler.get(d)?.n ?? own.get(d) ?? 0]));
   const used = new Map<string, number>();
   for (const r of db.prepare('SELECT c.deck_id deck, COUNT(*) c FROM progress p JOIN cards c ON c.id = p.card_id WHERE p.user_id = ? AND p.intro_day = ? GROUP BY c.deck_id').all(u.id, day) as {deck: string; c: number}[])
     if (active.has(r.deck)) used.set(key(r.deck), (used.get(key(r.deck)) ?? 0) + r.c);
@@ -36,9 +56,9 @@ export function makePlan(db: DB, u: User, day: number, mine: string[]): Plan {
   let over = 0, perDay = 0;
   for (const [k, n] of size) { const c = used.get(k) ?? 0; perDay += n; left.set(k, Math.max(0, n - c)); over += Math.max(0, c - n); }
   let extra = u.extra_day === day ? Math.max(0, u.extra_new - over) : 0;
-  return {ruler, own, active, perDay, over,
-    room: (d) => (active.has(d) ? left.get(key(d))! + extra : 0),
-    take: (d, n) => { const k = key(d), a = Math.min(n, left.get(k) ?? 0); left.set(k, (left.get(k) ?? 0) - a); extra -= n - a; },
+  return {opened, ruler, own, active, perDay, over,
+    room: (d) => opened.has(d) ? Infinity : (active.has(d) ? left.get(key(d))! + extra : 0),
+    take: (d, n) => { if (opened.has(d)) return; const k = key(d), a = Math.min(n, left.get(k) ?? 0); left.set(k, (left.get(k) ?? 0) - a); extra -= n - a; },
   };
 }
 

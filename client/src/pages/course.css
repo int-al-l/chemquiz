@@ -1,0 +1,35 @@
+.course-panel,.course-read,.course-editor,.course-content>div,.course-feature,.course-card {
+  display:flex; flex-direction:column; gap:14px; min-width:0; overflow-wrap:anywhere;
+}
+.course-read,.course-editor,.home .course-panel {width:100%;margin:0 auto;max-width:620px}
+.course-editor {max-width:1080px}
+.course-content {display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.course-content>div:only-child {grid-column:1/-1}
+.course-feature {border:1px solid #f1cf97;background:#fffbf4;border-radius:14px;padding:16px}
+.course-feature .row {gap:12px;font-size:17px}
+.course-panel small {white-space:nowrap}
+.course-feature progress,.course-read progress {appearance:none;width:100%;height:7px;border:0;border-radius:8px;overflow:hidden;background:#eee}
+.course-feature progress::-webkit-progress-bar,.course-read progress::-webkit-progress-bar {background:#eee}
+.course-feature progress::-webkit-progress-value,.course-read progress::-webkit-progress-value {background:#efa631}
+.course-card {padding:18px;font-size:16px;line-height:1.55;white-space:pre-line}
+.course-card>img {width:100%;height:clamp(150px,33vh,330px);object-fit:contain}
+.course-tabs,.course-controls,.course-mode {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.course-tabs {border-bottom:1px solid var(--line);gap:22px}
+.course-tabs button {background:none;border:0;padding:10px 0;font-weight:600;font-size:17px}
+.course-tabs button[aria-pressed=true] {box-shadow:inset 0 -3px #efa631}
+.folder-page main:has(.folder-program)>.grid3 {display:none}
+.course-editor select,.course-mode select,.course-controls button,.course-list .line button {font:inherit;background:#f4f4f4;color:inherit;border:0;border-radius:9px;padding:10px;max-width:100%}
+.course-controls .publish {background:#ffbe5c;font-weight:600}
+.course-list {overflow:auto;max-height:48vh}
+.course-list img {width:48px;height:42px;object-fit:contain}
+.course-list button:disabled,.course-controls button:disabled {opacity:.35}
+.course-list button:hover,.course-controls button:hover {background:#fff1d7}
+.course-editor .line {gap:6px}
+.course-read .two {position:sticky;bottom:0;background:white;padding:10px 0}
+@media(max-width:700px){.course-content{grid-template-columns:1fr;gap:14px}.course-list{max-height:32vh}}
+
+
+.course-block {display:flex;align-items:center;flex-wrap:wrap;padding-right:6px}
+.course-block + .course-block {border-top:1px solid var(--line)}
+.course-block .line {flex:1 1 240px;min-width:0}
+.course-block .link {margin-left:auto;font-size:14px}
