@@ -6,10 +6,10 @@ import {tr} from '../i18n.tsx';
 
 export const Soon = () => <span className="soon">{tr('Soon', 'Скоро')}</span>;
 const courses = () => [
-  [beginners, tr('Lab for beginners', 'Лаборатория для\u00a0начинающих'), tr('Step 1 · School students', 'Ступень 1 · Школьникам')],
-  [advanced, tr('Lab for advanced learners', 'Лаборатория для\u00a0продвинутых'), tr('Step 2 · University students', 'Ступень 2 · Студентам')],
-  [professionals, tr('Lab for professionals', 'Лаборатория для\u00a0профессионалов'), tr('Step 3 · PhD students', 'Ступень 3 · Аспирантам')],
+  [beginners, tr('Lab for beginners', 'Лаборатория для\u00a0начинающих')],
+  [advanced, tr('Lab for advanced learners', 'Лаборатория для\u00a0продвинутых')],
+  [professionals, tr('Lab for professionals', 'Лаборатория для\u00a0профессионалов')],
 ];
 export const Courses = () => <section className="ly-part" data-tour="courses"><h2 className="ly-title">{tr('Courses', 'Курсы')}</h2>
-  <ul className="courses">{courses().map(([art, name, who], i) => <li key={name} className={`course c${i + 1}`}>
-    <img src={art} alt="" width={560} height={260} /><b>{name}</b><small>{who}</small><Soon /></li>)}</ul></section>;
+  <ul className="courses">{courses().map(([art, name], i) => <li key={name} className={`course c${i + 1}`}>
+    <img src={art} alt="" width={560} height={260} /><b>{name}</b><small>{tr(`Step ${i + 1}`, `Ступень ${i + 1}`)}</small><Soon /></li>)}</ul></section>;
