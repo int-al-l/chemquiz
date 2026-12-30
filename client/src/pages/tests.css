@@ -221,10 +221,7 @@ button.test-opt:has(> .grow)::after { content: ''; flex: none; width: 24px; }
 }
 
 /* ---- a new quiz: blank or from decks */
-.new-quiz .menu { width: 200px; }
-.new-quiz.at-phone { display: block; }
-.new-quiz.at-phone .deck.create { width: 100%; justify-content: flex-start; }
-.new-quiz.at-phone .menu { top: calc(100% + 6px); left: 0; width: 100%; }
+
 .import-add { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
 .test-editor .side-title > span { display: flex; }
 
@@ -315,12 +312,6 @@ div.test-opt > .pic ~ i:not(:empty) { width: 30px; height: 30px; border-radius: 
 .test-form .change-image { position: absolute; inset: 0; width: 100%; background: transparent; border: 0; border-radius: inherit; }
 .test-form .change-image:hover { background: rgba(0,0,0,.03); }
 .answers-head { flex-wrap: wrap; }
-
-@media (min-width: 640px) {
-  .quiz-overview .new-deck { border: 0; color: var(--ink); }
-  .quiz-tile { min-height: 174px; }
-  .quiz-tile > small:last-child { margin-top: auto; padding-top: 10px; overflow-wrap: anywhere; }
-}
 
 /* Live quizzes share the deck symbols, with two more for five and six options. */
 .live-answer.blue { background: #e8f2fd; border-color: #8fc5f7; }

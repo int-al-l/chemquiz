@@ -22,14 +22,14 @@ export type Step =
   | 'imp-btn' | 'imp-1' | 'imp-list' | 'imp-table' | 'imp-files' | 'imp-ai' | 'imp-wait' | 'imp-add'
   | 'quiz-1' | 'quiz-text' | 'quiz-table' | 'quiz-files' | 'quiz-ai'
   | 'c-decks' | 'c-row'
-  | 'lib-tabs' | 'lib-decks' | 'lib-explore' | 'lib-quizzes' | 'lib-shared'
+  | 'lib-mine' | 'lib-explore' | 'lib-filter' | 'lib-create'
   | 'how' | 'pick' | 'total' | 's-modal' | 's-all';
 /** A: the screen with no decks, C: decks but none in Study, save: the first Save of a deck, import: the first new deck. */
 export type Flow = 'A' | 'C' | 'save' | 'import';
 interface State {flow: Flow | null; step: Step | null; /** Steps started by an (i): no flags, and it stops after the last one. */ replay: Step[] | null; hidden: boolean; nonce: number}
 const IMPORT: Step[] = ['imp-btn', 'imp-1', 'imp-list', 'imp-table', 'imp-files', 'imp-ai', 'imp-wait', 'imp-add'];
-/** The guides to Library, one for each tab. A tip about an empty Explore is left out. */
-export const libraryTips = (tab: 'decks' | 'tests', explore: boolean): Step[] => ['lib-tabs', ...(tab === 'decks' ? ['lib-decks', ...(explore ? ['lib-explore'] : [])] : ['lib-quizzes', ...(explore ? ['lib-shared'] : [])]) as Step[]];
+/** The guides to the pages of Library. */
+export const libraryTips = (page: 'all' | 'mine' | 'catalog'): Step[] => ({all: ['lib-mine', 'lib-explore', 'lib-filter', 'lib-create'], mine: ['lib-mine', 'lib-filter', 'lib-create'], catalog: ['lib-explore', 'lib-filter']} as const)[page].slice();
 export const GENERAL: Step[] = ['how', 'pick', 'total', 's-modal', 's-all'];
 const EDITOR: Step[] = ['a-name', 'a-add', 'a-ready', ...IMPORT];
 
@@ -62,7 +62,7 @@ export function useGot(step: Step, f: () => void) {
 }
 
 const NEXT: Partial<Record<Step, Step | null>> = {'imp-1': 'imp-list', 'imp-list': 'imp-table', 'imp-table': 'imp-files', 'imp-files': 'imp-ai', 'imp-ai': 'imp-wait', 's-modal': 's-all'};
-const deckPath = /^\/d\/[^/]+$/, listPath = /^\/(decks(\/mine|\/explore)?|f\/[^/]+)$/;
+const deckPath = /^\/d\/[^/]+$/, listPath = /^\/(library(\/mine|\/catalog)?|f\/[^/]+)$/;
 
 export function GuideProvider({children}: {children: ReactNode}) {
   const {user, setUser} = useSession();
@@ -209,7 +209,7 @@ function AiHelp({prompt, check}: {prompt: (t: typeof tr) => string; check: strin
 const imp = (n: number, text: string, body: ReactNode, target: string): Tip => ({targets: [[target]], text, body, btn: n === 5 ? 'Got it' : 'Next', skip: true, count: `${n} / 5`, dialog: '.import.panel'});
 function tipOf(step: Step, wide: boolean): Tip | null {
   switch (step) {
-    case 'a-decks': return {targets: wide ? [['.side-list .side-rows']] : undefined, text: tr("Create your own deck or pick one from Explore", "Создайте свою колоду или выберите готовую в каталоге"), skip: true};
+    case 'a-decks': return {targets: wide ? [['[data-tour=explore]'], ['[data-tour=create]']] : undefined, text: tr("Create your own deck or pick one from Explore", "Создайте свою колоду или выберите готовую в каталоге"), skip: true};
     case 'a-save': return {targets: [['[data-tour=save-deck]', '.deck-save:not([disabled])']], text: location.pathname.startsWith('/f/') ? tr('Save the folder to study its decks', 'Сохраните папку, чтобы учить её колоды') : tr("Save the deck to study it", "Сохраните колоду для обучения"), skip: true, inline: true};
     case 'a-name': return {targets: [['.editor .deck-name']], text: tr("Name your deck", "Назовите колоду"), skip: true, btn: 'Got it'};
     case 'imp-btn': return {targets: [['[data-tour=import]']], text: tr("Have a spreadsheet or a list? Import it to add many cards at once", "Уже есть таблица или список? Импортируйте, чтобы добавить сразу много карточек"), skip: true, btn: 'Got it'};
@@ -227,12 +227,11 @@ function tipOf(step: Step, wide: boolean): Tip | null {
     case 'quiz-ai': return imp(5, tr('Nothing ready? AI can make it', 'Готового теста нет? Его составит ИИ'), <AiHelp prompt={quizPrompt} check={tr('Choose the finished file here or paste the text from the chat. Check the questions: AI can make mistakes.', 'Выберите здесь готовый файл или вставьте текст из чата. Проверьте вопросы: ИИ может ошибаться.')} />, '.import .line-btn');
     case 'imp-wait': return null;
     case 'imp-add': return {targets: [['.import .panel-foot .main-btn']], text: tr("Check the rows and add them as cards", "Проверьте строки и добавьте карточки"), skip: true, dialog: '.import.panel'};
-    case 'c-decks': return {targets: wide ? [['.side-list .side-rows']] : undefined, text: tr("Pick a deck to study", "Выберите колоду для обучения"), skip: true};
-    case 'lib-tabs': return {targets: [['.kind-tabs']], text: tr('Decks and quizzes', 'Колоды и квизы'), body: <><p>{tr('Decks are cards you can study and play with.', 'Колоды — карточки, которые можно учить и по которым можно играть.')}</p><p>{tr('Quizzes are questions with ready answers to choose from, for games only.', 'Квизы — вопросы с готовыми вариантами ответа, только для игры.')}</p></>, skip: true};
-    case 'lib-decks': return {targets: [['[data-tour=mine-head]'], ['[data-tour=mine]']], text: tr('My decks', 'Мои колоды'), body: <p>{tr('Your own and saved decks are here. Make a new one by hand or import it from a table or a text.', 'Здесь ваши и сохранённые колоды. Новую можно собрать вручную или импортировать из таблицы или текста.')}</p>, skip: true};
-    case 'lib-explore': return {targets: [['[data-tour=explore-head]'], ['[data-tour=explore]']], text: tr('Explore', 'Каталог'), body: <p>{tr('Ready decks are here. Save a deck to study it.', 'Здесь готовые колоды. Сохраните колоду, чтобы её учить.')}</p>, skip: true};
-    case 'lib-quizzes': return {targets: [['[data-tour=quizzes]']], text: tr('My quizzes', 'Мои квизы'), body: <p>{tr('Your own and saved quizzes are here. Start a new one from scratch, make it from decks or import it from a table or a text.', 'Здесь ваши и сохранённые квизы. Новый можно создать с нуля, из колод или импортировать из таблицы или текста.')}</p>, skip: true};
-    case 'lib-shared': return {targets: [['[data-tour=shared-quizzes]']], text: tr('Explore', 'Каталог'), body: <p>{tr('Quizzes by other authors are here. Play them right away or save them.', 'Здесь квизы других авторов. В них можно играть сразу или сохранить себе.')}</p>, skip: true};
+    case 'c-decks': return {targets: wide ? [['[data-tour=mine]']] : undefined, text: tr("Pick a deck to study", "Выберите колоду для обучения"), skip: true};
+    case 'lib-mine': return {targets: [['[data-tour=mine]']], text: tr('My materials', 'Мои материалы'), body: <><p>{tr('Your own and saved decks, quizzes and folders are here. One folder can hold both decks and quizzes.', 'Здесь ваши и сохранённые колоды, квизы и папки. В одной папке могут лежать и колоды, и квизы.')}</p><p>{tr('Decks are cards to study and to play with. Quizzes are questions with ready answers, for games only.', 'Колоды — карточки, которые можно учить и по которым можно играть. Квизы — вопросы с готовыми вариантами ответа, только для игры.')}</p></>, skip: true};
+    case 'lib-explore': return {targets: [['[data-tour=explore]']], text: tr('Explore', 'Каталог'), body: <p>{tr('Ready decks and quizzes are here. Save a deck to study it.', 'Здесь готовые колоды и квизы. Сохраните колоду, чтобы её учить.')}</p>, skip: true};
+    case 'lib-filter': return {targets: [['[data-tour=filter]']], text: tr('Filter', 'Фильтр'), body: <p>{tr('Leaves the materials on the subjects you pick.', 'Оставляет материалы по выбранным предметам.')}</p>, skip: true};
+    case 'lib-create': return {targets: [['[data-tour=create]']], text: tr('Create', 'Создать'), body: <p>{tr('A new deck, a quiz or a folder. Decks and quizzes can be imported from a table or a text.', 'Новая колода, квиз или папка. Колоды и квизы можно импортировать из таблицы или текста.')}</p>, skip: true};
     case 'c-row': return {targets: [['[data-tour=pace-line]']], text: tr("Choose how many new cards a day go to Study", "Выберите число новых карточек в день"), skip: true};
     case 'how': return null;
     case 'pick': return {targets: [['[data-tour=opt5]']], text: tr("Start with 5 a day", "Начните с 5 карточек в день"), skip: true, dialog: '.pace.panel'};

@@ -8,8 +8,8 @@ const CARDS = 'card_id IN (SELECT id FROM cards WHERE deck_id = @id)';
 /** In this order the rows can be put back: first what others refer to. */
 const HANGS: Record<Kind, [table: string, where: string][]> = {
   deck: [['decks', 'id = @id'], ['cards', 'deck_id = @id'], ['progress', CARDS], ['card_history', CARDS], ...['saved', 'folder_decks', 'saved_folder_decks', 'deck_pace', 'opened', 'folder_copies'].map((t): [string, string] => [t, 'deck_id = @id']), ['group_shares', "kind = 'deck' AND item_id = @id"]],
-  folder: [['folders', 'id = @id'], ['folder_decks', 'folder_id = @id'], ['folder_pace', 'folder_id = @id']],
-  quiz: [['tests', 'id = @id'], ...['quiz_results', 'quiz_tries', 'quiz_filing'].map((t): [string, string] => [t, 'test_id = @id']), ['group_shares', "kind = 'quiz' AND item_id = @id"]],
+  folder: [['folders', 'id = @id'], ['folder_decks', 'folder_id = @id'], ['folder_tests', 'folder_id = @id'], ['folder_pace', 'folder_id = @id']],
+  quiz: [['tests', 'id = @id'], ...['quiz_results', 'quiz_tries', 'quiz_filing', 'folder_tests'].map((t): [string, string] => [t, 'test_id = @id']), ['group_shares', "kind = 'quiz' AND item_id = @id"]],
 };
 type Row = Record<string, unknown>;
 

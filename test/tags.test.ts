@@ -6,7 +6,8 @@ import {openDb} from '../server/db.ts';
 import {seed} from '../server/seed.ts';
 import {testAnswer, testQuestion} from '../shared/test.ts';
 import type {Tag} from '../shared/tags.ts';
-import {fits, tagsIn} from '../client/src/narrow.ts';
+import {fits} from '../client/src/narrow.ts';
+import {countTags} from '../client/src/pages/library-items.ts';
 
 let app: Awaited<ReturnType<typeof buildApp>>, db: ReturnType<typeof openDb>;
 const start = async () => { seed(db); app = await buildApp(db, {UPLOADS_DIR: mkdtempSync(`${tmpdir()}/cq-`), ALLOW_DEMO_SIGN_IN: '1'}); };
@@ -74,6 +75,7 @@ describe('tags', () => {
     expect([tagsOn(d.exploreFolders, 'lab-glassware'), tagsOn(d.explore, 'ghs'), tagsOn(d.explore, 'flasks'), tagsOn(d.explore, 'irregular-verbs'), tagsOn(d.explore, 'world-capitals')])
       .toEqual([['chemistry'], ['chemistry'], ['chemistry'], ['languages'], ['geography']]);
     expect([...t.explore, ...t.folders].every((x: Item) => x.tags.join() === 'chemistry')).toBe(true);
+    const tagsIn = (...lists: {tags: Tag[]}[][]) => countTags(lists.flat().map((x) => x.tags)).map(([tag]) => tag);
     expect([tagsIn(d.exploreFolders, d.explore), tagsIn(t.folders, t.explore)]).toEqual([['chemistry', 'geography', 'languages'], ['chemistry']]);
   });
   it('the filter: at least one of the tags, together with From OdanQuiz', async () => {

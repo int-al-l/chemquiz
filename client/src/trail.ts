@@ -11,7 +11,7 @@ let trail: Stop[] = read();
 
 export function sectionOf(path: string): Section | null {
   if (/\/(edit|new|new-cards)$/.test(path)) return null;
-  return /^\/groups(\/|$)/.test(path) ? 'groups' : /^\/(decks|quizzes)(\/|$)|^\/[dfq]\//.test(path) ? 'library' : null;
+  return /^\/groups(\/|$)/.test(path) ? 'groups' : /^\/library(\/|$)|^\/quizzes\/f\/|^\/[dfq]\//.test(path) ? 'library' : null;
 }
 /** The trail after opening a page: the main page starts it anew, a section seen before cuts it. */
 export function step(list: Stop[], path: string, search = ''): Stop[] {
@@ -21,12 +21,12 @@ export function step(list: Stop[], path: string, search = ''): Stop[] {
   const at = list.findIndex((x) => x.section === section);
   return [...(at < 0 ? list : list.slice(0, at)), {section, url: path + search}];
 }
-/** How deep a page lies: the lists, a group, a folder, a deck or a quiz. Editors and cards are not counted. */
+/** How deep a page lies: the Library and the groups, a list or a group, a folder, a deck or a quiz. Editors and cards are not counted. */
 export function depthOf(path: string): number {
-  if (/^\/(decks|quizzes)(\/(mine|explore))?$|^\/groups$/.test(path)) return 1;
-  if (/^\/groups\/[^/]+$/.test(path)) return 2;
+  if (/^\/(library|groups)$/.test(path)) return 1;
+  if (/^\/library\/(mine|catalog)$|^\/groups\/[^/]+$/.test(path)) return 2;
   const p = path.replace(/^\/groups\/[^/]+/, '');
-  return /^\/f\/[^/]+$|^\/quizzes\/(f|my)\/[^/]+$/.test(p) ? 3 : /^\/[dq]\/[^/]+$/.test(p) ? 4 : 0;
+  return /^\/f\/[^/]+$|^\/quizzes\/f\/[^/]+$/.test(p) ? 3 : /^\/[dq]\/[^/]+$/.test(p) ? 4 : 0;
 }
 interface Level {depth: number; section: Section; url: string}
 /** The pages above the one that is open, as the person went through them: Explore with its search, a folder, a deck. */

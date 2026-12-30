@@ -1,0 +1,105 @@
+/* Library: sizes and colours come from the mock-up of 30.12.2026, page “B2”. */
+.ly-title { font-size: 20px; line-height: 26px; font-weight: 600; }
+.ly-title a { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.ly-part { display: flex; flex-direction: column; gap: 12px; }
+.ly-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ly-acts { display: flex; align-items: center; }
+.ly .menu-wrap .menu { min-width: 210px; }
+.menu-off { min-height: 48px; padding: 0 14px; display: flex; align-items: center; color: rgba(0, 0, 0, .5); font-size: 16px; }
+.menu-off .soon { margin-left: auto; }
+
+/* ---- courses that are not ready yet: seen, but nothing opens */
+.soon { flex: none; padding: 2px 10px; border-radius: 12px; background: rgba(255, 255, 255, .75); color: rgba(0, 0, 0, .75); font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; }
+.menu-off .soon { background: rgba(0, 0, 0, .07); }
+.courses { margin: 0; padding: 0; list-style: none; display: flex; gap: 12px; }
+.course { min-width: 0; padding: 16px; border-radius: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.course.c1 { background: #ffcf85; } .course.c2 { background: #bfdffb; } .course.c3 { background: #bfe6d1; }
+.course img { width: 100%; height: 116px; margin-bottom: 8px; object-fit: contain; }
+.course b { font-size: 18px; line-height: 23px; text-wrap: balance; }
+.course small { color: rgba(0, 0, 0, .7); }
+.course .soon { margin-top: auto; } .course small { margin-bottom: 8px; }
+
+/* ---- the switch, the filter and what is picked */
+.ly-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.ly-kinds > [aria-disabled=true] { color: rgba(0, 0, 0, .38); cursor: default; }
+.icon-btn.filter-btn { position: relative; width: 50px; height: 50px; border: 1px solid rgba(0, 0, 0, .2); border-radius: 10px; background: #fff; }
+.icon-btn.filter-btn.on { border-color: var(--sel); background: #fff5e6; }
+.filter-btn i { position: absolute; right: -6px; top: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #262626; color: #fff; font-size: 13px; line-height: 20px; font-style: normal; font-weight: 600; text-align: center; }
+.ly-picked { display: flex; flex-wrap: wrap; gap: 8px; }
+.ly-chip { min-height: 44px; padding: 0 12px 0 14px; border: 1px solid var(--sel); border-radius: 10px; background: #fff5e6; font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
+.ly-tools > .cat-sort { margin-left: auto; }
+.filter-list h3 { padding: 10px 12px 4px; margin: 0; color: var(--soft); font-size: 14px; line-height: 18px; font-weight: 500; }
+.filter-list label { min-height: 48px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; font-size: 16px; cursor: pointer; }
+.filter-list label > span { flex: 1; min-width: 0; }
+.filter-list label:has(:checked) { background: #fff5e6; }
+.filter-list label:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: -2px; }
+.filter-list input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #b86e00; outline: none; }
+.filter-foot { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.filter-pop { width: 320px; }
+.filter-pop .filter-list { max-height: min(420px, 50vh); padding: 6px; overflow-y: auto; }
+.filter-pop .filter-list label { min-height: 38px; font-size: 15px; }
+.filter-pop .filter-foot { padding: 10px 12px; border-top: 1px solid var(--line); }
+.filter-pop .main-btn.g-button { --g-button-height: 40px; --g-button-font-size: 15px; }
+
+/* ---- rows and tiles */
+.ly-box { flex: none; border: 1px solid var(--line); border-radius: 14px; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+.ly-row { position: relative; min-height: 68px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; }
+.ly-box > * + * { border-top: 1px solid var(--line); }
+.ly-row > .grow { display: flex; flex-direction: column; gap: 3px; }
+.ly-row b { font-size: 16px; line-height: 21px; font-weight: 500; overflow-wrap: anywhere; }
+.ly-row > .g-icon:last-child { flex: none; color: var(--soft); }
+.ly-row > .cat-link { border-radius: 0; }
+.ly-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 2px; }
+.ly-marks .saved-mark { display: inline-flex; align-items: center; gap: 4px; color: var(--green); font-weight: 500; }
+.ly-empty, .ly-signin { padding: 14px 16px; border: 1px dashed rgba(0, 0, 0, .3); border-radius: 14px; color: var(--soft); font-size: 16px; line-height: 22px; }
+.ly-signin { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ly-more { align-self: center; }
+.deck-tile .deck-bar { gap: 10px; }
+.deck-tile .tile-bar { margin-top: auto; padding-top: 14px; }
+@media (hover: hover) { .ly-row:hover { background: rgba(0, 0, 0, .025); } }
+
+@media (max-width: 639px) {
+  .ly main { gap: 18px; }
+  .courses { margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-left: 16px; overscroll-behavior-x: contain; }
+  .courses::-webkit-scrollbar { display: none; }
+  .course { flex: 0 0 min(270px, 78%); scroll-snap-align: start; }
+  .ly-kinds { flex: 1; } .ly-kinds > * { flex: 1 1 auto; font-size: 15px; }
+  .ly-tools > .ly-picked { flex-basis: 100%; }
+  .ly-part .ly-tools > .cat-sort { order: 5; }
+  .folder-kinds { flex: none; }
+}
+@media (min-width: 640px) {
+  /* One column in place of a list beside a page: the scroll bar stands at the edge of the window. */
+  .solo { --edge-in: max(28px, (100vw - 1160px) / 2); }
+  .solo .pane { padding-inline: 0; }
+  .solo .pane:not(.one-card) > main { padding-inline: var(--edge-in); margin-inline: 0; }
+  .solo .pane > .head, .solo .pane.one-card > * { margin-inline: var(--edge-in); }
+  .solo .pane:is(.ly, .folder-page, .test-page) > main { overflow-y: auto; padding-bottom: 32px; }
+  .solo .pane:is(.ly, .folder-page) > main > * { flex: none; }
+  .solo .folder-page .grid3 { overflow: visible; margin: 0; padding: 0; }
+  .solo .frame-back { margin-left: -8px; }
+  .ly { gap: 10px; } .ly > main { gap: 28px; } .solo .pane.ly > main { padding-top: 8px; }
+  .ly > .head { min-height: 48px; padding: 0; border: 0; } .ly > .head h1 { font-size: 30px; line-height: 38px; }
+  .ly-acts { gap: 10px; } .ly-acts .search { width: clamp(180px, 26vw, 320px); }
+  .ly-acts .new-deck { min-height: 46px; padding: 0 18px; border: 0; }
+  .ly .menu-wrap .menu { top: 52px; }
+  .ly-title { font-size: 22px; line-height: 28px; }
+  .courses { gap: 16px; } .course { flex: 1 1 0; padding: 18px 20px 20px; } .course img { height: 132px; } .course b { font-size: 20px; line-height: 26px; }
+  .ly-kinds { width: 440px; } .icon-btn.filter-btn { width: 46px; height: 46px; } .ly-kinds.seg { padding: 3px; } .ly-kinds.seg > * { height: 40px; }
+  .ly-chip { min-height: 36px; }
+  .two-in-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two-in-row > :nth-child(2) { border-top: 0; } .two-in-row > :nth-child(even) { border-left: 1px solid var(--line); }
+  .two-in-row > :only-child { grid-column: 1 / -1; }
+  .two-in-row > :last-child:nth-child(odd):not(:only-child) { border-right: 1px solid var(--line); }
+  .ly .deck-tile { padding: 18px; } .ly .deck-tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr)); }
+  .ly .per-day { margin-top: -14px; }
+  .folder-kinds { width: 360px; flex: none; }
+}
+@media (min-width: 640px) and (max-width: 899px) { .course { padding: 14px; } .course img { height: 92px; } .course b { font-size: 17px; line-height: 22px; } .ly-acts .search { width: 180px; } .ly > .head h1 { font-size: 24px; line-height: 30px; } }
+@media (max-width: 359px) {
+  .ly-kinds > * { font-size: 14px; }
+  /* No room for the number beside the name: it goes under it. */
+  .ly-row:has(> .due) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 12px; }
+  .ly-row > .due { grid-area: 2 / 2; justify-self: start; } .ly-row:has(> .due) > :is(.deck-icon, .g-icon) { grid-row: 1 / 3; }
+}
+@media (max-width: 639px) { .quiz-folder-page .head > .link { margin-left: auto; } }

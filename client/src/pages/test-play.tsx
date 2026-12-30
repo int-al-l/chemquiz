@@ -14,7 +14,8 @@ import type {TestBrief} from '../api.ts';
 import {ruPlural, tr, useI18n} from '../i18n.tsx';
 import {Toggle, AnswerSymbol, OPTION, langOf, soft, Ask, DeckIcon, Failed, FolderBack, FolderIcon, IconButton, Main, Page, Panel, Pic, Search, Second, Segments, Steps, TimeUp, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {HostThis, PlayTimer} from './play.tsx';
-import {insideOf, ownQuizzes, questionsN, quizzesN, testName, useTests} from './tests.tsx';
+import {insideOf} from './library-items.ts';
+import {ownQuizzes, questionsN, quizzesN, testName, useTests} from './tests.tsx';
 import {lastPlace, retreat, useBackStep} from '../trail.ts';
 import {hold, letGo} from '../resume.ts';
 import {Missing} from './missing.tsx';
@@ -164,7 +165,7 @@ export function usePlayable(extra: string | null) {
   const loaded = l.data && (more.data !== undefined || !!more.error);
   // A saved folder stands among the person's own, with their copies in place of the originals.
   const saved = (l.data?.folders ?? []).filter((x) => x.saved), inside = new Set(saved.flatMap((x) => x.quizzes));
-  const mine = [...ownQuizzes(l.data), ...saved.flatMap((x) => insideOf(x, l.data!).map((y) => ({...y, folder: x.name})))].filter((x) => x.ready), groups = (l.data?.groups ?? []).filter((x) => x.ready), explore: TestBrief[] = (l.data?.explore ?? []).filter((x) => !x.saved && !inside.has(x.id));
+  const mine = [...ownQuizzes(l.data), ...saved.flatMap((x) => insideOf(x, l.data!).map((y) => ({...y, folder: x.name, folderId: x.id})))].filter((x) => x.ready), groups = (l.data?.groups ?? []).filter((x) => x.ready), explore: TestBrief[] = (l.data?.explore ?? []).filter((x) => !x.saved && !inside.has(x.id));
   const x = more.data;
   if (x && x.ready && ![...mine, ...groups, ...explore].some((y) => y.id === x.id)) explore.unshift(x);
   const lists: Lists | undefined = loaded ? {mine, groups, explore} : undefined;

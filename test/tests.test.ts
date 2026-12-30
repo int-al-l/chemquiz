@@ -109,7 +109,7 @@ describe('library', () => {
   });
   it('a deleted quiz comes back with its results, folder and class', async () => {
     const a = await signIn('Anna'), b = await signIn('Boris'), id = await make(a, [q(1), q(2)]), g = (await call(a, 'POST', '/api/groups', {name: '9A', kind: 'class'})).id;
-    await call(a, 'POST', `/api/groups/${g}/add`, {kind: 'quiz', item: id, give: false}); await call(a, 'PUT', `/api/tests/${id}/link`, {linked: true}); await call(a, 'PUT', `/api/tests/${id}/folder`, {name: 'Acids'});
+    await call(a, 'POST', `/api/groups/${g}/add`, {kind: 'quiz', item: id, give: false}); await call(a, 'PUT', `/api/tests/${id}/link`, {linked: true}); await call(a, 'POST', '/api/folders', {name: 'Acids', quizzes: [id]});
     const p = await call(b, 'POST', `/api/tests/${id}/play`, {}); for (const i of [0, 1]) await call(b, 'POST', `/api/test-plays/${p.id}`, {i, choice: rightOf(p.questions[i])});
     const before = [(await call(a, 'GET', '/api/tests')).mine, (await call(b, 'GET', `/api/tests/${id}`)).best, (await call(a, 'GET', `/api/groups/${g}`)).quizzes];
     expect((await call(a, 'DELETE', `/api/tests/${id}`)).code).toBe(200); expect((await call(a, 'GET', '/api/tests')).mine).toEqual([]); expect((await call(a, 'GET', `/api/tests/${id}`)).code).toBe(404);
@@ -454,7 +454,7 @@ describe('built-in safety quizzes', () => {
       }
       if (!run) {
         copy = (await call(cookie, 'PUT', '/api/tests/tb-lab/saved', {})).id;
-        expect((await call(cookie, 'PUT', '/api/tests/' + copy + '/folder', {name: 'Lab'})).code).toBe(200);
+        expect((await call(cookie, 'POST', '/api/folders', {name: 'Lab', quizzes: [copy]})).code).toBe(201);
         snapshot = JSON.stringify(db.prepare('SELECT * FROM tests WHERE id=?').get(copy));
       }
       expect((await call(cookie, 'GET', '/api/tests')).mine).toMatchObject([{id: copy, folder: 'Lab'}]);

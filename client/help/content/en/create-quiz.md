@@ -4,7 +4,7 @@ summary: Your own questions and options, several correct answers, a quiz from a 
 words: wrong answers, distractors, similar, gap instead of the name, some questions are not in the game, find a question, time per question, merge quizzes, copy a question, test, questions, options, correct answer, multiple answers, explanation, draft, preview
 ---
 
-1. Open {library} → {quizzes} and press {createQuiz} → {blankQuiz}.
+1. Open {library} and press {create} → {newQuizItem}.
 2. Type a name and a question. You can add an image to the question or use only an image.
 3. Fill in the options and tick the correct ones.
 4. Press {add} to go on to the next question.
@@ -43,7 +43,7 @@ If only some of the questions are finished, you can play: the others are left ou
 
 ## Quiz from a deck {#from-decks}
 
-1. Press {createQuiz} → {fromDecks} and choose one or more decks. Or open the **…** menu of your deck and press {deckToQuiz}.
+1. Press {create} → {quizFromDecks} and choose one or more decks. Or open the **…** menu of your deck and press {deckToQuiz}.
 2. If you do not need all the cards, press {chooseCards} and keep the ones you need or take a few at random.
 3. Tick what the questions show. You can tick several kinds: they take turns.
 4. Check the questions and create the quiz. On a computer you see them on the right, on a phone press {next}.

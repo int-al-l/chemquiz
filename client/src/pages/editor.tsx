@@ -55,8 +55,8 @@ export function Editor() {
   const base = useBase();
   useHush(true);
   const l = useLoad(() => (id ? api<DeckFull>(`/api/decks/${id}`) : Promise.resolve(null)), id ?? 'new');
-  if (!user) return <SignInFirst kind="decks" title={id ? t('Edit deck', 'Изменить колоду') : t('New deck', 'Новая колода')} back={id ? `/d/${id}` : '/decks'}>{id ? t('Sign in to edit the deck', 'Войдите, чтобы изменить колоду') : t('Sign in to make decks', 'Войдите, чтобы создавать колоды')}</SignInFirst>;
-  if (l.data === undefined) return <Page wide back={id ? `/d/${id}` : '/decks'} title={id ? t('Edit deck', 'Изменить колоду') : t('New deck', 'Новая колода')}>{l.error ? <Failed list={base ? '/groups' : '/decks'} error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
+  if (!user) return <SignInFirst kind="decks" title={id ? t('Edit deck', 'Изменить колоду') : t('New deck', 'Новая колода')} back={id ? `/d/${id}` : '/library'}>{id ? t('Sign in to edit the deck', 'Войдите, чтобы изменить колоду') : t('Sign in to make decks', 'Войдите, чтобы создавать колоды')}</SignInFirst>;
+  if (l.data === undefined) return <Page wide back={id ? `/d/${id}` : '/library'} title={id ? t('Edit deck', 'Изменить колоду') : t('New deck', 'Новая колода')}>{l.error ? <Failed list={base ? '/groups' : '/library'} error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
   if (l.data && !l.data.edit) return <Navigate to={`${base}/d/${id}`} replace />;
   return <Form deck={l.data} />;
 }
@@ -66,7 +66,7 @@ function Form({deck}: {deck: DeckFull | null}) {
   const go = useNavigate();
   const g = useGuide();
   const {online, refresh, user} = useSession();
-  const base = useBase(), back = deck ? `${base}/d/${deck.id}` : '/decks';
+  const base = useBase(), back = deck ? `${base}/d/${deck.id}` : '/library';
   // A deck of a group has no Save: every card is saved on its own.
   const shared = !!deck?.owned && deck.groups.length > 0;
   const loc = useLocation();
@@ -309,7 +309,7 @@ function Form({deck}: {deck: DeckFull | null}) {
             <button type="button" className="descr more" onClick={() => { focus.current = `${c.id}d`; set(c.id, {wide: true}); }}><Icon data={Plus} size={16} />{t('Description', 'Описание')}</button></>}{lacks && <small className="error">{noName ? t('Enter a card name', 'Введите название карточки') : t('Add a description or a picture', 'Добавьте описание или фото')}</small>}<EditingNow marks={sync.editing} item={c.id} /></div></>}
       <span className="row-tools"><IconButton label={t('Delete card', 'Удалить карточку')} icon={Xmark} onClick={() => live.current.drop(c)} />
         {list.length > 1 && <button type="button" className="grip" aria-label={t(`Move card ${i + 1}`, `Переместить карточку ${i + 1}`)} onPointerDown={(e) => live.current.drag.grab(e, i)} onKeyDown={(e) => live.current.drag.key(e, i)}><Icon data={Grip} size={16} /></button>}</span>{c.failed && !bare && failure(c)}</div>} />; })}<div ref={end} /></div>
-    <Shut status={shut || sync.shut} onKeep={keep} onLeave={() => { forget(); go(base || '/decks', {replace: true}); }} />
+    <Shut status={shut || sync.shut} onKeep={keep} onLeave={() => { forget(); go(base || '/library', {replace: true}); }} />
     <Ask open={ask} title={t('Discard changes?', 'Выйти без сохранения?')} note={shared ? sync.unfinished ? t(`${cards(sync.unfinished)} without a name and a picture or a description`, `Не заполнено: ${cards(sync.unfinished)}`) : t('The last changes are not saved', 'Последние изменения не сохранены') : undefined} yes={t('Discard', 'Выйти')} no={t('Keep editing', 'Остаться')} onNo={() => setAsk(false)} onYes={() => { forget(); retreat(go, back, {replace: true}); }} />
     {sync.conflicts[0] && <ConflictWindow key={sync.conflicts[0].id} c={sync.conflicts[0]} show={showCard} onChoose={(mine) => sync.resolve(sync.conflicts[0], mine)} />}
     {history && <History card={history} onClose={() => setHistory(null)} onDone={() => { setHistory(null); setEdit(null); void sync.pull().catch(() => {}); }} />}

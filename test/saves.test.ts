@@ -209,16 +209,18 @@ describe('saves', () => {
     await call(b, 'DELETE', folder);
     expect((await call(b, 'GET', '/api/tests')).mine).toMatchObject([{id: x.id}]);
   });
-  it('a personal folder of quizzes is renamed and taken apart; an untouched new quiz is not in the list', async () => {
+  it('quizzes lie in folders of the person; an untouched new quiz is not in the list', async () => {
     const [a, b] = [await signIn('A'), await signIn('B')], [x, y] = [await quiz(a), await quiz(a)], other = await quiz(b);
-    for (const id of [x, y]) await call(a, 'PUT', `/api/tests/${id}/folder`, {name: 'Old'});
-    await call(b, 'PUT', `/api/tests/${other}/folder`, {name: 'Old'});
+    const f = (await call(a, 'POST', '/api/folders', {name: 'Old', quizzes: [x, other]})).id, theirs = (await call(b, 'POST', '/api/folders', {name: 'Old', quizzes: [other]})).id;
+    await call(a, 'PUT', `/api/tests/${y}/folder`, {folder: f});
+    expect([(await call(a, 'PUT', `/api/tests/${other}/folder`, {folder: f})).code, (await call(a, 'PUT', `/api/tests/${x}/folder`, {folder: theirs})).code, (await call('', 'PUT', `/api/tests/${x}/folder`, {folder: null})).code]).toEqual([404, 404, 401]);
     const names = async (u: string) => (await call(u, 'GET', '/api/tests')).mine.map((t: {folder?: string}) => t.folder);
-    await call(a, 'PUT', '/api/quiz-filing', {from: 'Old', to: ' New '});
+    await call(a, 'PUT', `/api/folders/${f}`, {name: ' New '});
     expect([await names(a), await names(b)]).toEqual([['New', 'New'], ['Old']]);
-    await call(a, 'PUT', '/api/quiz-filing', {from: 'New', to: ''});
+    await call(a, 'DELETE', `/api/folders/${f}`);
     expect(await names(a)).toEqual([undefined, undefined]);
-    expect((await call('', 'PUT', '/api/quiz-filing', {from: 'Old', to: 'X'})).code).toBe(401);
+    await call(a, 'POST', `/api/folders/${f}/restore`, {});
+    expect(await names(a)).toEqual(['New', 'New']);
     const blank = (await call(a, 'POST', '/api/tests', {name: '', questions: [testQuestion({id: 'n', answers: [testAnswer(), testAnswer()]})]})).id;
     expect((await call(a, 'GET', '/api/tests')).mine).toHaveLength(2);
     await call(a, 'PUT', `/api/tests/${blank}`, {name: 'Started', questions: []});

@@ -15,7 +15,8 @@ import {SEARCH_FROM, SendLink, Ask, Avatar, DeckIcon, Failed, FolderIcon, IconBu
 import type {LibraryKind} from '../ui.tsx';
 import {SortBy} from './catalog.tsx';
 import {GroupList, isClass, roleName, run, saveTable, useGroupsChanged} from './group-parts.tsx';
-import {insideOf, ownQuizzes, quizzesN} from './tests.tsx';
+import {insideOf} from './library-items.ts';
+import {ownQuizzes, quizzesN} from './tests.tsx';
 import './groups.css';
 
 const useGroups = () => useFresh(useLoad(() => api<{groups: GroupBrief[]}>('/api/groups'), 'groups'));

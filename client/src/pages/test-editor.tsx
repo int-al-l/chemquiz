@@ -45,8 +45,8 @@ export function NewTest() {
   const {errorText} = useI18n();
   const make = () => { setError(undefined); api<{id: string}>('/api/tests', 'POST', {name: '', questions: [question()]}).then((r) => go(`/q/${r.id}/edit`, {replace: true}), setError); };
   useEffect(() => { if (user && !asked.current) { asked.current = true; make(); } }, []);
-  if (!user) return <SignInFirst kind="decks" title={tr('New quiz', 'Новый квиз')} back="/quizzes">{tr('Sign in to make quizzes', 'Войдите, чтобы создавать квизы')}</SignInFirst>;
-  return <Page back="/quizzes" title={tr('New quiz', 'Новый квиз')}>{error && <Failed title={errorText(error)} again={make} />}</Page>;
+  if (!user) return <SignInFirst kind="decks" title={tr('New quiz', 'Новый квиз')} back="/library">{tr('Sign in to make quizzes', 'Войдите, чтобы создавать квизы')}</SignInFirst>;
+  return <Page back="/library" title={tr('New quiz', 'Новый квиз')}>{error && <Failed title={errorText(error)} again={make} />}</Page>;
 }
 
 export function TestEditor() {
@@ -56,7 +56,7 @@ export function TestEditor() {
   const base = useBase();
   const l = useLoad(() => api<TestFull>(`/api/tests/${id}?edit=1`), id!);
   if (!user) return <Navigate to={`/q/${id}`} replace />;
-  if (!l.data) return <Page back="/quizzes" title="">{l.error ? <Failed list={base ? '/groups' : '/quizzes'} error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
+  if (!l.data) return <Page back="/library" title="">{l.error ? <Failed list={base ? '/groups' : '/library'} error={l.error} again={l.again} /> : <Waiting slow={l.slow} />}</Page>;
   if (!l.data.edit) return <Navigate to={`${base}/q/${id}`} replace />;
   return <Editor key={id} test={l.data} />;
 }
@@ -170,7 +170,7 @@ function Editor({test}: {test: TestFull}) {
   };
   const leave = async () => {
     // A quiz nobody has started to fill in is not kept.
-    if (!test.owned && !name.trim() && questions.every(untouched)) { await flush(); await api(`/api/tests/${test.id}`, 'DELETE', {}).catch(() => {}); return retreat(go, '/quizzes', {replace: true}); }
+    if (!test.owned && !name.trim() && questions.every(untouched)) { await flush(); await api(`/api/tests/${test.id}`, 'DELETE', {}).catch(() => {}); return retreat(go, '/library', {replace: true}); }
     if (await flush()) retreat(go, page(), {replace: true}); else setAsk(true);
   };
   const [keeping, setKeeping] = useState(false);
@@ -201,7 +201,7 @@ function Editor({test}: {test: TestFull}) {
     {importing === 'decks' && <QuizFromDecks room={MAX_TEST_QUESTIONS - kept.length} onClose={() => setImporting('')} onAdd={addAll} />}
     <TagsWindow open={tagging} url={`/api/tests/${test.id}`} tags={tags} before={flush} onClose={() => setTagging(false)} onDone={(x) => { setTags(x); setShown(true); setTagging(false); }} />
     <Ask open={ask} title={tr('Leave without saving?', 'Выйти без сохранения?')} note={tr('The last changes are not saved', 'Последние изменения не сохранены')} yes={tr('Leave', 'Выйти')} no={tr('Stay', 'Остаться')} onNo={() => setAsk(false)} onYes={() => go(page(), {replace: true})} />
-    <Shut quiz status={shut} busy={keeping} onKeep={() => void keep()} onLeave={() => go(base || '/quizzes', {replace: true})} />
+    <Shut quiz status={shut} busy={keeping} onKeep={() => void keep()} onLeave={() => go(base || '/library', {replace: true})} />
     {shared.conflicts[0] && <ConflictWindow key={shared.conflicts[0].id} question c={shared.conflicts[0]} show={showQuestion} onChoose={(mine) => shared.resolve(shared.conflicts[0], mine)} />}
   </>;
   if (wide) return <div className="page test-editor">

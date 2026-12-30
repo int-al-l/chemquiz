@@ -14,7 +14,7 @@ import {deckStats, planOf} from './study.ts';
 import type {User} from './study.ts';
 
 import {iconSchema} from './icon.ts';
-export interface Folder {icon: string | number; id: string; owner_id: number | null; author: string; name: string; public: number; deleted: number; group_id: string | null}
+export interface Folder {icon: string | number; id: string; owner_id: number | null; author: string; name: string; public: number; deleted: number; created_at: number; group_id: string | null}
 export interface Brief {id: string; name: string; icon: number | string; total: number}
 interface Tools {
   need: (req: FastifyRequest, reply: FastifyReply) => User | null;
@@ -24,7 +24,8 @@ interface Tools {
 }
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
-export function folderStore(db: DB, groups: Access, saves: SaveStore) {
+/** `quizzesOf`: the quizzes of a folder that this person can open. */
+export function folderStore(db: DB, groups: Access, saves: SaveStore, quizzesOf: (f: Folder, u: User | null) => string[]) {
   const ids = (sql: string) => { const q = db.prepare(sql); return (...p: unknown[]) => (q.all(...p) as {id: string}[]).map((r) => r.id); };
   const row = (id: string) => db.prepare('SELECT * FROM folders WHERE id = ?').get(id) as Folder | undefined;
   const saved = (u: User | null, id: string) => !!u && !!db.prepare('SELECT 1 FROM saved_folders WHERE user_id = ? AND folder_id = ?').get(u.id, id);
@@ -88,12 +89,12 @@ export function folderStore(db: DB, groups: Access, saves: SaveStore) {
     OR (deleted = 0 AND group_id IN (SELECT group_id FROM group_members WHERE user_id = @u)))
     AND ${OPEN_FOLDER} ORDER BY by_name(name), id`).all({u: u.id}) as Folder[]).map((f) => {
     const own = f.owner_id === u.id;
-    return {...details(f, member(f, u) ? null : u, ru), author: f.author, own, group: groups.places('folder', f, u.id)[0]?.name, update: !own && !member(f, u) && update(f, u), decks: decks(f, u)};
+    return {...details(f, member(f, u) ? null : u, ru), author: f.author, own, group: groups.places('folder', f, u.id)[0]?.name, tags: saves.subjects('folder', f), quizzes: quizzesOf(f, u), at: f.created_at, update: !own && !member(f, u) && update(f, u), decks: decks(f, u)};
   });
   /** Folders of Explore, the most saved first; empty ones are not shown. Those the person has saved stay there too. */
   const explore = (u: User | null) => (db.prepare(`SELECT f.*, (SELECT COUNT(*) FROM saved_folders s WHERE s.folder_id = f.id) n FROM folders f
     WHERE f.public = 1 AND f.deleted = 0 ORDER BY n DESC, f.created_at`).all() as Folder[]).filter((f) => !u || (f.owner_id !== u.id && !member(f, u)))
-    .map((f) => ({id: f.id, icon: f.icon, name: f.name, author: f.author, own: false, update: false, decks: current(f.id, u), ...saves.marks('folder', f), saved: saved(u, f.id)})).filter((f) => f.decks.length);
+    .map((f) => ({id: f.id, icon: f.icon, name: f.name, author: f.author, own: false, update: false, decks: current(f.id, u), quizzes: quizzesOf(f, u), ...saves.marks('folder', f), saved: saved(u, f.id)})).filter((f) => f.decks.length + f.quizzes.length);
   /** Is the deck shown to everybody inside a folder of Explore? */
   const inPublic = (deck: string) => !!db.prepare('SELECT 1 FROM folder_decks x JOIN folders f ON f.id = x.folder_id JOIN decks d ON d.id = x.deck_id WHERE x.deck_id = ? AND f.public = 1 AND f.deleted = 0 AND ' + FOR_ALL).get(deck);
   /** Only own decks and decks saved one by one can be put into own folders. */
@@ -104,6 +105,14 @@ export function folderStore(db: DB, groups: Access, saves: SaveStore) {
     takeOut(u.id, deck);
     db.prepare('INSERT INTO folder_decks (folder_id, deck_id, position) VALUES (?,?,(SELECT COALESCE(MAX(position), -1) + 1 FROM folder_decks WHERE folder_id = ?))').run(folder, deck, folder);
   };
+  /** The same for quizzes: own ones and saved copies. A quiz is in one folder, as a deck is. */
+  const ownQuiz = (u: User, quiz: string) => !!db.prepare('SELECT 1 FROM tests WHERE id = ? AND owner_id = ? AND deleted = 0').get(quiz, u.id);
+  const takeQuizOut = (quiz: string) => db.prepare('DELETE FROM folder_tests WHERE test_id = ?').run(quiz);
+  const putQuiz = (folder: string, quiz: string) => {
+    if (db.prepare('SELECT 1 FROM folder_tests WHERE folder_id = ? AND test_id = ?').get(folder, quiz)) return;
+    takeQuizOut(quiz);
+    db.prepare('INSERT INTO folder_tests VALUES (?,?,(SELECT COALESCE(MAX(position), -1) + 1 FROM folder_tests WHERE folder_id = ?))').run(folder, quiz, folder);
+  };
   /** The folder to go back to from a deck: an own one, a saved one or one of Explore. */
   const holding = (deck: string, u: User | null) => {
     const r = db.prepare(`SELECT f.id, 0 k FROM folder_decks x JOIN folders f ON f.id = x.folder_id WHERE x.deck_id = @d AND f.owner_id = @u AND f.deleted = 0
@@ -113,10 +122,10 @@ export function folderStore(db: DB, groups: Access, saves: SaveStore) {
     return r ? {id: r.id, own: r.k === 0, group: r.k === 1} : null;
   };
   const visible = (id: string, u: User | null) => { const f = row(id); return f && (f.group_id ? !f.deleted && (!!f.public || member(f, u)) : !f.deleted || saved(u, id)) ? f : undefined; };
-  return {row, member, saved, current, accepted, decks, accept, hide, forget, recall, entries, details, mine, explore, inPublic, movable, takeOut, put, visible, holding};
+  return {quizzes: quizzesOf, row, member, saved, current, accepted, decks, accept, hide, forget, recall, entries, details, mine, explore, inPublic, movable, takeOut, put, ownQuiz, takeQuizOut, putQuiz, visible, holding};
 }
 
-export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof folderStore>, {need, who, brief, groups, saves, undo}: Tools & {groups: Access; saves: SaveStore; undo: ReturnType<typeof undoStore>}) {
+export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof folderStore>, {need, who, brief, quizzes, groups, saves, undo}: Tools & {quizzes: (f: Folder, u: User | null, ru: boolean) => object[]; groups: Access; saves: SaveStore; undo: ReturnType<typeof undoStore>}) {
   const idOf = (req: FastifyRequest) => (req.params as {id: string}).id;
   const body = (properties: Record<string, object>, required = Object.keys(properties)) => ({schema: {body: {type: 'object', required, properties}}});
   const name = {type: 'string', minLength: 1, maxLength: 80}, list = {type: 'array', maxItems: 500, items: {type: 'string'}};
@@ -144,16 +153,17 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     const sum = () => has.reduce((n, d) => n + ((plan!.ruler.get(d)?.id ?? x.id) === x.id ? plan!.own.get(d) ?? 0 : 0), 0);
     const pace = mine ? {n: [...plan!.ruler.values()].find((r) => r.id === x.id)?.n ?? 0, sum: sum(), perDay: plan!.perDay} : null;
     const first = has.length ? db.prepare('SELECT id, name, description, images FROM cards WHERE deck_id = ? ORDER BY position LIMIT 1').get(has[0]) as {images: string} | undefined : undefined;
-    reply.send({...f.details(x, saved ? u : null, ru), author: x.author, own: isOwn, group, saved, public: !!x.public, ours: marks.ours, saves: x.public ? marks.saves : 0, tags: saves.tags('folder', x), decks: has.map(full), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
+    reply.send({...f.details(x, saved ? u : null, ru), author: x.author, own: isOwn, group, saved, public: !!x.public, ours: marks.ours, saves: x.public ? marks.saves : 0, tags: saves.tags('folder', x), decks: has.map(full), quizzes: quizzes(x, u, ru), changes, pace, sample: first ? {...first, images: JSON.parse(first.images)} : null});
   });
-  app.post('/api/folders', body({name, icon: iconSchema, deck: {type: 'string'}}, ['name']), (req, reply) => {
+  app.post('/api/folders', body({name, icon: iconSchema, deck: {type: 'string'}, decks: list, quizzes: list}, ['name']), (req, reply) => {
     const u = need(req, reply); if (!u) return;
-    const b = req.body as {name: string; icon?: number | string; deck?: string};
+    const b = req.body as {name: string; icon?: number | string; deck?: string; decks?: string[]; quizzes?: string[]};
     if (!b.name.trim()) return reply.code(400).send({error: 'Enter a folder name'});
     const id = randomBytes(8).toString('base64url'), t = Date.now();
     db.transaction(() => {
       db.prepare('INSERT INTO folders (id, owner_id, author, name, icon, created_at) VALUES (?,?,?,?,?,?)').run(id, u.id, u.name, b.name.trim(), b.icon ?? 29, t);
-      if (b.deck && f.movable(u, b.deck)) f.put(u, id, b.deck);
+      for (const d of b.decks ?? (b.deck ? [b.deck] : [])) if (f.movable(u, d)) f.put(u, id, d);
+      for (const q of b.quizzes ?? []) if (f.ownQuiz(u, q)) f.putQuiz(id, q);
     })();
     reply.code(201).send({id});
   });
@@ -172,15 +182,18 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     db.prepare('UPDATE folders SET name = ?, icon = ? WHERE id = ?').run(n, icon ?? o.x.icon, o.x.id);
     reply.send({ok: true});
   });
-  /** The whole list at once: the window shows all decks with ticks. */
-  app.put('/api/folders/:id/decks', body({decks: list}), (req, reply) => {
+  /** The whole list at once: the window shows all decks and quizzes with ticks. */
+  app.put('/api/folders/:id/decks', body({decks: list, quizzes: list}, ['decks']), (req, reply) => {
     const o = own(req, reply); if (!o) return;
     // In a group two people may do this at once, so there decks are put and taken one by one.
     if (o.x.group_id) return reply.code(400).send({error: 'Something went wrong'});
-    const want = [...new Set((req.body as {decks: string[]}).decks)].filter((d) => f.movable(o.u, d));
+    const b = req.body as {decks: string[]; quizzes?: string[]}, want = [...new Set(b.decks)].filter((d) => f.movable(o.u, d)), asked = b.quizzes && [...new Set(b.quizzes)].filter((q) => f.ownQuiz(o.u, q));
     db.transaction(() => {
       for (const d of f.current(o.x.id, o.u)) if (!want.includes(d)) f.takeOut(o.u.id, d);
       for (const d of want) f.put(o.u, o.x.id, d);
+      if (!asked) return;
+      for (const {id} of db.prepare('SELECT test_id id FROM folder_tests WHERE folder_id = ?').all(o.x.id) as {id: string}[]) if (!asked.includes(id)) f.takeQuizOut(id);
+      for (const q of asked) f.putQuiz(o.x.id, q);
     })();
     reply.send({ok: true});
   });
@@ -190,7 +203,7 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     if (o.x.group_id) { db.prepare('UPDATE folders SET deleted = 1, trashed_at = ? WHERE id = ?').run(Date.now(), o.x.id); return reply.send({ok: true}); }
     const kept = db.prepare('SELECT 1 FROM saved_folders WHERE folder_id = ?').get(o.x.id);
     undo.keep('folder', o.x.id, o.u.id);
-    if (kept) db.transaction(() => { db.prepare('UPDATE folders SET deleted = 1, public = 0 WHERE id = ?').run(o.x.id); db.prepare('DELETE FROM folder_decks WHERE folder_id = ?').run(o.x.id); setFolderPace(db, o.u.id, o.x.id, 0); })();
+    if (kept) db.transaction(() => { db.prepare('UPDATE folders SET deleted = 1, public = 0 WHERE id = ?').run(o.x.id); db.prepare('DELETE FROM folder_decks WHERE folder_id = ?').run(o.x.id); db.prepare('DELETE FROM folder_tests WHERE folder_id = ?').run(o.x.id); setFolderPace(db, o.u.id, o.x.id, 0); })();
     else db.prepare('DELETE FROM folders WHERE id = ?').run(o.x.id);
     reply.send({ok: true});
   });
@@ -253,6 +266,14 @@ export function folderRoutes(app: FastifyInstance, db: DB, f: ReturnType<typeof 
     if (!f.movable(u, deck)) return reply.code(404).send({error: 'Deck not found'});
     if (to !== null) { const x = f.row(to); if (!x || x.deleted || x.owner_id !== u.id) return reply.code(404).send({error: 'Folder not found'}); }
     db.transaction(() => (to === null ? void f.takeOut(u.id, deck) : f.put(u, to, deck)))();
+    reply.send({ok: true});
+  });
+  app.put('/api/tests/:id/folder', body({folder: {type: ['string', 'null']}}), (req, reply) => {
+    const u = need(req, reply); if (!u) return;
+    const quiz = idOf(req), to = (req.body as {folder: string | null}).folder;
+    if (!f.ownQuiz(u, quiz)) return reply.code(404).send({error: 'Quiz not found'});
+    if (to !== null) { const x = f.row(to); if (!x || x.deleted || x.owner_id !== u.id) return reply.code(404).send({error: 'Folder not found'}); }
+    db.transaction(() => (to === null ? void f.takeQuizOut(quiz) : f.putQuiz(to, quiz)))();
     reply.send({ok: true});
   });
 }

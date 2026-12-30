@@ -239,6 +239,7 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
         folders.takeOut(u.id, x.id); beginHistory(db, x.id, u, x.updated_at);
         db.prepare('DELETE FROM folder_decks WHERE deck_id = ? AND folder_id IN (SELECT f.id FROM folders f JOIN group_shares s ON s.group_id = f.group_id WHERE s.kind = ? AND s.item_id = ? AND s.group_id != ?)').run(x.id, 'deck', x.id, g.id);
       } else {
+        folders.takeQuizOut(x.id);
         const questions = (JSON.parse(x.questions!) as TestQuestion[]).slice(0, MAX_TEST_QUESTIONS).map((q) => ({...q, v: 1, by: u.id}));
         db.prepare('UPDATE tests SET questions = ?, good = ?, ready = ?, linked = 0 WHERE id = ?').run(JSON.stringify(questions), finished(questions).length, isReady(x.name, questions) ? 1 : 0, x.id);
       }
@@ -265,8 +266,13 @@ export function groupRoutes(app: FastifyInstance, db: DB, groups: Access, {need,
           if (x) { putOwn(g, role, 'deck', x, b.give, u, now, id); continue; }
           const copy = deckForGroup(g.id, d, u, ru); if (copy) putInto(g.id, id, copy);
         }
-        // All its decks are the group's now.
-        if (own && b.give && !folders.decks(f, u).length) db.prepare('UPDATE folders SET deleted = 1 WHERE id = ?').run(f.id);
+        // Folders of a group hold decks only, so the quizzes come to the list of its quizzes. One without a name stays with the person.
+        for (const q of folders.quizzes(f, u)) {
+          const x = own && db.prepare('SELECT * FROM tests WHERE id = ? AND owner_id = ? AND source_id IS NULL AND deleted = 0').get(q, u.id) as OwnItem | undefined;
+          if (!x) quizForGroup(g.id, q, u, ru); else if (!b.give || x.name.trim()) putOwn(g, role, 'quiz', x, b.give, u, now);
+        }
+        // All that was in it is the group's now.
+        if (own && b.give && !folders.decks(f, u).length && !folders.quizzes(f, u).length) db.prepare('UPDATE folders SET deleted = 1 WHERE id = ?').run(f.id);
       })();
       return reply.send({ok: true});
     }

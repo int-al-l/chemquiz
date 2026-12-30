@@ -109,7 +109,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   const has = (u: User | null, id: string) => isSaved(u, id) || inSavedFolder(u, id);
   const groups = access(db);
   const saves = saveStore(db);
-  const folders = folderStore(db, groups, saves);
+  const folders = folderStore(db, groups, saves, (f, u) => tests.ofFolder(f, u, false).map((t) => t.id));
   const inCatalog = (d: Deck) => !!d.public || folders.inPublic(d.id);
   const libraryDeck = db.prepare('SELECT id, counted FROM decks WHERE owner_id = ? AND source_id = ? AND source_id IS NOT NULL AND deleted = 0');
   const libraryCopy = (u: User, id: string) => libraryDeck.get(u.id, id) as {id: string; counted: number} | undefined;
@@ -209,11 +209,13 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   });
 
   // ---- decks
+  /** Those of the deck itself; a person's copy has those of the original. */
+  const deckSubjects = (d: Deck) => { const x = d.source_id ? deckRow(d.source_id) : d; return x ? saves.subjects('deck', x) : []; };
   app.get('/api/decks', (req, reply) => {
     const u = who(req, reply);
     const mineIds = new Set(u ? myDeckIds(db, u.id) : []), plan = u && planOf(db, u);
     const opened = new Map(u ? (db.prepare('SELECT deck_id, at FROM opened WHERE user_id = ?').all(u.id) as {deck_id: string; at: number}[]).map((r) => [r.deck_id, r.at]) : []);
-    const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d, inRussian(req)), ...deckStats(db, u!, id, undefined, plan!), own: d.owner_id === u!.id, copy: !!d.source_id, group: placeName(groups.places('deck', d, u!.id)), movable: folders.movable(u!, id), at: opened.get(id) ?? d.updated_at}; })
+    const mine = [...mineIds].map((id) => { const d = deckRow(id)!; return {...brief(d, inRussian(req)), ...deckStats(db, u!, id, undefined, plan!), own: d.owner_id === u!.id, copy: !!d.source_id, group: placeName(groups.places('deck', d, u!.id)), movable: folders.movable(u!, id), tags: deckSubjects(d), at: opened.get(id) ?? d.updated_at}; })
       .sort((a, b) => Number(b.due > 0) - Number(a.due > 0) || b.at - a.at);
     // What the person has saved stays in Explore too; `saved` lets other pages show it once.
     const shown = (d: Deck) => { const m = saves.marks('deck', d); return {...brief(d, inRussian(req)), author: d.author, ...m, saves: d.public ? m.saves : 0, saved: mineIds.has(d.id) || (!!u && !!inLibrary(u, d.id))}; };
@@ -440,7 +442,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   });
   const perfect = (u: User, total: number, right: number) => { if (total >= PERFECT_QUESTIONS && right === total) prizes.give(u, 'perfect'); };
   const tests = testStore(db, groups, saves);
-  testRoutes(app, db, tests, {need, who, imagePattern, perfect, groups, saves, undo});
+  const quizBriefs = testRoutes(app, db, tests, {need, who, imagePattern, perfect, groups, saves, undo});
   const editing = presence(app, {need, open: (kind, id, u) => {
     if (kind === 'deck') { const d = visible(id, u); return d && groups.places('deck', d, u.id).length ? {at: d.updated_at, edit: groups.canEdit(d.group_id, u.id)} : null; }
     const t = tests.visible(id, u); return t && tests.places(t, u).length ? {at: t.updated_at, edit: !!t.group_id && tests.canEdit(t, u)} : null;
@@ -475,7 +477,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     return id;
   };
   groupRoutes(app, db, groups, {need, folders, brief: (id, ru) => brief(deckRow(id)!, ru), gone: editing.gone, deckForGroup, quizForGroup: tests.forGroup});
-  folderRoutes(app, db, folders, {undo, need, who, groups, saves, brief: (id, ru) => { const d = deckRow(id); return d && brief(d, ru); }});
+  folderRoutes(app, db, folders, {quizzes: (f, u, ru) => quizBriefs(tests.ofFolder(f, u, ru), u), undo, need, who, groups, saves, brief: (id, ru) => { const d = deckRow(id); return d && brief(d, ru); }});
 
   app.get('/api/library', (req, reply) => {
     const u = need(req, reply); if (!u) return;
@@ -680,7 +682,9 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
       const [, kind, id] = /^\/(d|q|f|join)\/([\w-]{1,60})(?=[/?#]|$)/.exec(url) ?? [], ru = (name: string) => wantsRussian(accepted, name);
       if (kind === 'd') { const d = visible(id, null); if (!d) return null; const r = ru(deckName(d, true)), {name, total} = brief(d, r); return {title: name, text: r ? `Колода, карточек: ${total}` : `Deck, cards: ${total}`}; }
       if (kind === 'q') { const t = tests.visible(id, null, true); if (!t) return null; const r = ru(t.name), x = tests.visible(id, null, r) ?? t; return {title: x.name, text: r ? `Квиз, вопросов: ${x.good}` : `Quiz, questions: ${x.good}`}; }
-      if (kind === 'f') { const f = folders.visible(id, null); return f ? {title: f.name, text: ru(f.name) ? 'Папка с колодами' : 'Folder of decks'} : null; }
+      if (kind === 'f') { const f = folders.visible(id, null); if (!f) return null;
+        const r = ru(f.name), quizzes = folders.quizzes(f, null).length > 0, decks = !quizzes || folders.current(f.id, null).length > 0;
+        return {title: f.name, text: !quizzes ? (r ? 'Папка с колодами' : 'Folder of decks') : decks ? (r ? 'Папка с колодами и квизами' : 'Folder of decks and quizzes') : r ? 'Папка с квизами' : 'Folder of quizzes'}; }
       if (kind === 'join') { const r = rooms.get(id); return r ? {title: r.info.title, text: ru(r.info.title) ? `Войти в игру, код ${id}` : `Join the game, PIN ${id}`} : null; }
       return null;
     };

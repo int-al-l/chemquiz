@@ -4,7 +4,7 @@ summary: Cards one by one, from photos, from the catalog or by import.
 words: 2000 cards, limit, link, magnify, scale, formulas, subscript, superscript, charge, ion, H2O, close-up, magnifier, several photos, new deck, drag, convert quiz to deck, cards, edit, change, photo, picture, image, structure, order, delete card
 ---
 
-1. Open {library} and press {createDeck}.
+1. Open {library} and press {create} → {newDeckItem}.
 2. Type a name. Press the deck icon to change it.
 3. Add cards in one of four ways.
 4. Press **Save … cards**. A personal deck is saved only with this button.

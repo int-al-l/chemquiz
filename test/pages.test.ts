@@ -12,7 +12,7 @@ describe.skipIf(!existsSync('dist/index.html'))('pages', () => {
   afterAll(async () => { await app.close(); db.close(); });
   const get = (url: string, headers = {}) => app.inject({url, headers});
   it('no address of the site is kept by a browser after an update', async () => {
-    for (const url of ['/', '/decks', '/study', '/groups', '/d/flasks', '/q/element-names', '/no-such-page']) {
+    for (const url of ['/', '/library', '/library/catalog', '/decks', '/study', '/groups', '/d/flasks', '/q/element-names', '/no-such-page']) {
       const r = await get(url);
       expect(r.statusCode, url).toBe(200); expect(r.body, url).toContain('id="root"');
       expect(r.headers['cache-control'], url).toMatch(/^(no-cache|public, max-age=0)$/);

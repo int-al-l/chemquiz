@@ -19,7 +19,7 @@ export function Home({multiplayer = false}: {multiplayer?: boolean}) {
   // Keep the same input mounted when a player turns the phone while entering a PIN.
   const [joining, setJoining] = useState(false);
   const due = useFresh(useLoad(() => (user && (wide || !multiplayer) ? flush(user.id).then(() => api<Study>('/api/study')).then((r) => r.groups.reduce((n, g) => n + g.cards.length, 0)) : Promise.resolve(0)), `${wide}${user?.id}`));
-  const T = [[tr("Multiplayer", "Мультиплейер"), 'users', '/multiplayer'], [tr("Play", "Играть"), 'play', '/play'], [tr("Study", "Учить"), 'book', '/study'], [tr("Library", "Библиотека"), 'decks', '/decks'], [tr("Groups", "Группы"), 'groups', '/groups']];
+  const T = [[tr("Multiplayer", "Мультиплейер"), 'users', '/multiplayer'], [tr("Play", "Играть"), 'play', '/play'], [tr("Study", "Учить"), 'book', '/study'], [tr("Library", "Библиотека"), 'decks', '/library'], [tr("Groups", "Группы"), 'groups', '/groups']];
   if (wide || multiplayer || joining) return <Page wide={wide} className={wide ? 'home' : 'multi'}
     tab={multiplayer ? T[0][0] : undefined} title={wide ? undefined : T[0][0]} back={wide ? undefined : multiplayer ? '/' : () => setJoining(false)}>
     <div className="home-wide">

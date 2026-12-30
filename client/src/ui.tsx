@@ -675,7 +675,7 @@ export const Waiting = ({slow}: {slow?: boolean}) => {
   const {t} = useI18n();
   return slow ? <div className="skeleton" aria-label={t('Loading', 'Загрузка')}>{[70, 50, 62, 45, 66].map((w, i) => <div key={i}><i /><span><b style={{width: `${w}%`}} /><b /></span></div>)}</div> : null;
 };
-export function Failed({error, again, title, way, list}: {error?: ApiError; again: () => void; title?: string; /** Where to go when trying again cannot help. */ way?: {to: string; text: string}; /** The list to return to when the thing itself is not there. */ list?: '/decks' | '/quizzes' | '/groups'}) {
+export function Failed({error, again, title, way, list}: {error?: ApiError; again: () => void; title?: string; /** Where to go when trying again cannot help. */ way?: {to: string; text: string}; /** The list to return to when the thing itself is not there. */ list?: '/library' | '/groups'}) {
   const {t, errorText} = useI18n(), /* Before the first answer of the site there is no session. */ session = useSession() as Session | null, gone = !!list && error?.status === 404;
   // The list on the left may still show the group that is not there.
   useEffect(() => { if (gone && list === '/groups') dispatchEvent(new Event('groups-changed')); }, [gone, list]);
@@ -684,14 +684,16 @@ export function Failed({error, again, title, way, list}: {error?: ApiError; agai
     : way ? <Main to={way.to}>{way.text}</Main> : error?.status !== 404 && <Main onClick={again}>{t('Try again', 'Попробовать ещё раз')}</Main>}</div>;
 }
 /** Pages with numbers for today: answers that wait on the device go out first, so the numbers are right. */
-export function useProgress<T>(path: string, key: string) {
+export function useProgress<T>(path: string, key: string, on = true) {
   const {user} = useSession();
-  return useFresh(useLoad(async () => { if (user) await flush(user.id); return api<T>(path); }, key));
+  return useFresh(useLoad(async () => { if (!on) return NEVER as Promise<T>; if (user) await flush(user.id); return api<T>(path); }, key + on));
 }
+/** For a list that nobody has asked for yet. */
+export const NEVER = new Promise<never>(() => {});
 /** Everything in Library: what is saved is both in My decks and in Explore. */
-export function useLibrary() {
+export function useLibrary(on = true) {
   const {lang} = useI18n();
-  return useRestored(useProgress<AllDecks>('/api/decks', lang));
+  return useRestored(useProgress<AllDecks>('/api/decks', lang, on));
 }
 /** A deleted thing has come back by Undo: the open list asks for itself again. */
 export function useRestored<T extends {again: () => void}>(l: T) {

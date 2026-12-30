@@ -20,8 +20,9 @@ import {Net, onDemand} from './part.tsx';
 import {EachDeck} from './pages/pace.tsx';
 import {HistoryPage} from './pages/history.tsx';
 import {Home, NotFound, Profile, Settings, SignInError} from './pages/home.tsx';
-import {Browse, Deck, Decks, DecksFrame} from './pages/decks.tsx';
-import {MyQuizFolder, QuizFolderPage, Test, Tests, TestsFrame} from './pages/tests.tsx';
+import {Catalog, Library, LibraryFrame, Mine, Moved} from './pages/library.tsx';
+import {Browse, Deck} from './pages/decks.tsx';
+import {QuizFolderPage, Test} from './pages/tests.tsx';
 import {NewTest, TestEditor} from './pages/test-editor.tsx';
 import {Changes, Folder} from './pages/folders.tsx';
 import {Group, Groups, GroupsFrame, JoinPage} from './pages/groups.tsx';
@@ -41,7 +42,7 @@ watchBack();
 keepPage();
 watchKeyboard();
 bearTranslation();
-const Editor = onDemand(() => import('./pages/editor.tsx').then((m) => m.Editor), {page: () => ({title: location.pathname === '/new' ? tr('New deck', 'Новая колода') : tr('Edit deck', 'Изменить колоду'), back: '/decks'})});
+const Editor = onDemand(() => import('./pages/editor.tsx').then((m) => m.Editor), {page: () => ({title: location.pathname === '/new' ? tr('New deck', 'Новая колода') : tr('Edit deck', 'Изменить колоду'), back: '/library'})});
 const editor = <Editor />;
 
 interface Loaded {user: Me | null; demo: boolean; profileUrl: string; fresh: AchievementKey[]; newLevel: {level: number; from: number} | null}
@@ -88,9 +89,11 @@ function App() {
       <Route path="/profile/games/:id?" element={<HistoryPage />} />
       <Route path="/profile" element={<Profile />} /><Route path="/settings" element={<Settings />} />
       <Route path="/settings/wager" element={<Wager />} />
-      <Route element={<DecksFrame />}><Route path="/decks" element={<Decks />} /><Route path="/decks/mine" element={<Decks only="mine" />} /><Route path="/decks/explore" element={<Decks only="explore" />} />
-      <Route path="/d/:id" element={<Deck />} /><Route path="/d/:id/cards/:n" element={<Browse />} /><Route path="/f/:id" element={<Folder />} /><Route path="/f/:id/changes" element={<Changes />} /></Route>
-      <Route element={<TestsFrame />}><Route path="/quizzes" element={<Tests />} /><Route path="/q/:id" element={<Test />} /><Route path="/quizzes/f/:id" element={<QuizFolderPage />} /><Route path="/quizzes/my/:name" element={<MyQuizFolder />} /></Route>
+      <Route element={<LibraryFrame />}><Route path="/library" element={<Library />} /><Route path="/library/mine" element={<Mine />} /><Route path="/library/catalog" element={<Catalog />} />
+      <Route path="/d/:id" element={<Deck />} /><Route path="/d/:id/cards/:n" element={<Browse />} /><Route path="/f/:id" element={<Folder />} /><Route path="/f/:id/changes" element={<Changes />} />
+        <Route path="/q/:id" element={<Test />} /><Route path="/quizzes/f/:id" element={<QuizFolderPage />} /></Route>
+      <Route path="/decks" element={<Moved to="/library" />} /><Route path="/decks/mine" element={<Moved to="/library/mine" show="decks" />} /><Route path="/decks/explore" element={<Moved to="/library/catalog" show="decks" />} />
+      <Route path="/quizzes" element={<Moved to="/library" show="quizzes" />} /><Route path="/quizzes/my/:name" element={<Moved to="/library/mine" show="quizzes" />} />
       <Route element={<GroupsFrame />}><Route path="/groups" element={<Groups />} /><Route path="/groups/:g" element={<Group />} />
         <Route element={<BackInFrame.Provider value><Outlet /></BackInFrame.Provider>}><Route path="/groups/:g/d/:id" element={<Deck />} /><Route path="/groups/:g/d/:id/cards/:n" element={<Browse />} /><Route path="/groups/:g/f/:id" element={<Folder />} /><Route path="/groups/:g/q/:id" element={<Test />} /></Route></Route>
       <Route path="/groups/:g/d/:id/edit" element={editor} /><Route path="/groups/:g/q/:id/edit" element={<TestEditor />} /><Route path="/g/:code" element={<JoinPage />} />

@@ -38,7 +38,7 @@ export function Study() {
     return load();
   }, key);
   if (!user && !local) return <SignInFirst kind="book" title={tr('Study', 'Учить')} back="/">{tr('Sign in to study decks', 'Войдите, чтобы учить колоды')}</SignInFirst>;
-  if (!l.data) return <Shell>{l.error ? <main><Failed list="/decks" error={l.error} again={l.again} /></main> : <main><Waiting slow={l.slow} /></main>}</Shell>;
+  if (!l.data) return <Shell>{l.error ? <main><Failed list="/library" error={l.error} again={l.again} /></main> : <main><Waiting slow={l.slow} /></main>}</Shell>;
   return <Session key={key} busy={busy} data={l.data} load={load} free={extra || !!only || !!local} ids={l.data.folder ? l.data.decks ?? [] : ids ? ids.split(',') : null} local={!!local} />;
 }
 
@@ -198,7 +198,7 @@ function Empty({kind}: {kind: 'A' | 'C'}) {
   const g = useGuide();
   const go = useNavigate();
   const wide = useWide();
-  const start = () => { g.start(kind, kind === 'A' ? 'a-decks' : 'c-decks'); go('/decks'); };
+  const start = () => { g.start(kind, kind === 'A' ? 'a-decks' : 'c-decks'); go(kind === 'A' ? '/library/catalog?show=decks' : '/library/mine?show=decks'); };
   const a = kind === 'A';
   return <Shell kind={`calm empty-study ${a ? 'ea' : 'ec'}`} right={<IconButton label={tr('How it works','Как это работает')} icon={CircleInfo} className="info" onClick={start} />}><main><div className="es">
     <span className="es-pic"><Flask size={a ? (wide ? 78 : 58) : wide ? 92 : 62} /></span>

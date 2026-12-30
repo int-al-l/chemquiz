@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import {randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {byName} from '../shared/quiz.ts';
@@ -203,6 +204,27 @@ export function openDb(file: string): DB {
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     test_id TEXT NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
     folder TEXT NOT NULL, PRIMARY KEY(user_id, test_id))`);
+  // ---- Quizzes lie in the same folders as decks. Before, a folder of quizzes was only a name in `quiz_filing`; those rows stay as they were.
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'folder_tests'").get()) db.transaction(() => {
+    db.exec(`CREATE TABLE folder_tests (
+      folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE, test_id TEXT NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
+      position INTEGER NOT NULL, PRIMARY KEY (folder_id, test_id));
+    CREATE INDEX folder_tests_test ON folder_tests(test_id)`);
+    const made = new Map<string, string>();
+    for (const q of db.prepare(`SELECT q.user_id, q.test_id, q.folder, u.name author FROM quiz_filing q JOIN tests t ON t.id = q.test_id AND t.owner_id = q.user_id JOIN users u ON u.id = q.user_id
+      ORDER BY q.user_id, by_name(q.folder), t.updated_at DESC`).all() as {user_id: number; test_id: string; folder: string; author: string}[]) {
+      const key = `${q.user_id} ${q.folder}`;
+      let id = made.get(key);
+      if (!id) {
+        // The decks and the quizzes of one name come together, unless other people see that folder: they must not get the quizzes by themselves.
+        id = (db.prepare(`SELECT id FROM folders f WHERE owner_id = ? AND name = ? AND deleted = 0 AND group_id IS NULL AND public = 0
+          AND NOT EXISTS (SELECT 1 FROM saved_folders s WHERE s.folder_id = f.id)`).get(q.user_id, q.folder) as {id: string} | undefined)?.id;
+        if (!id) db.prepare('INSERT INTO folders (id, owner_id, author, name, created_at) VALUES (?,?,?,?,?)').run(id = randomBytes(8).toString('base64url'), q.user_id, q.author, q.folder, Date.now());
+        made.set(key, id);
+      }
+      db.prepare('INSERT INTO folder_tests VALUES (?,?,(SELECT COALESCE(MAX(position), -1) + 1 FROM folder_tests WHERE folder_id = ?))').run(id, q.test_id, id);
+    }
+  })();
   // ---- Explore: saves, the first showing and the label of the team.
   // An editable copy that the person has taken out of My decks waits here with its progress until they save the deck again.
   add('decks', 'unsaved_at', 'INTEGER');

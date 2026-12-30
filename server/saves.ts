@@ -34,12 +34,14 @@ export function saveStore(db: DB) {
   /** For the window where the author picks them: a material that is not in Explore and has none starts with none. */
   const tags = (kind: SaveKind, x: {id: string; public: number}) => picked((row.get(kind, x.id) as {tags: string | null} | undefined)?.tags) ?? (x.public ? tagsByDefault(x.id, false) : []);
   const setTags = (kind: SaveKind, id: string, list?: Tag[]) => { if (list) db.prepare('INSERT INTO catalog (kind, id, tags) VALUES (?,?,?) ON CONFLICT (kind, id) DO UPDATE SET tags = excluded.tags').run(kind, id, JSON.stringify(tagsOf(list))); };
+  /** The subjects a material has now, for the lists of a person: one that nobody has shown and nobody has marked has none. */
+  const subjects = (kind: SaveKind, x: {id: string; owner_id: number | null; group_id: string | null; public: number}) => (x.public ? marks(kind, x).tags : tags(kind, x));
   /** Quizzes in the code have no rows of their own. Those of the first run come last in New, later ones have the day they appeared. */
   const appeared = (kind: 'quiz' | 'quizzes', ids: string[]) => {
     const first = !db.prepare('SELECT 1 FROM catalog WHERE kind = ? AND shown_at = 0').get(kind), at = first ? 0 : Date.now();
     const add = db.prepare(`INSERT INTO catalog (kind, id, shown_at) VALUES (?,?,?) ON CONFLICT (kind, id) DO UPDATE SET shown_at = COALESCE(shown_at, excluded.shown_at)`);
     db.transaction(() => { for (const id of ids) add.run(kind, id, at); })();
   };
-  return {saves, marks, appeared, tags, setTags};
+  return {saves, marks, appeared, tags, subjects, setTags};
 }
 export type SaveStore = ReturnType<typeof saveStore>;
