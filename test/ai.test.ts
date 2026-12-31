@@ -4,7 +4,8 @@ import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {buildApp} from '../server/app.ts';
 import {openDb} from '../server/db.ts';
 import {problemOf} from '../shared/test.ts';
-import type {AiDraft} from '../shared/ai.ts';
+import {suggestedPhotos, type AiDraft} from '../shared/ai.ts';
+import elements from '../data/element-photos.json';
 
 let app: Awaited<ReturnType<typeof buildApp>>, db: ReturnType<typeof openDb>, uploads: string, cookie: string;
 const provider = vi.fn<typeof fetch>();
@@ -45,7 +46,7 @@ it('rejects guests, invalid conversation roles and out-of-range quiz requests be
   for (const messages of [[], [{...turn, role: 'system'}], [turn, turn], [{...turn, content: ' '}], [{...turn, content: 'a'.repeat(4001)}],
     Array.from({length: 13}, (_, i) => ({...turn, role: i % 2 ? 'assistant' : 'user'}))])
     expect((await post(chat, {messages})).statusCode).toBe(400);
-  for (const bad of [{topic: '  '}, {topic: 'x'.repeat(6001)}, {level: 'extreme'}, {count: 0}, {count: 11}, {count: 1.5}])
+  for (const bad of [{topic: '  '}, {topic: 'x'.repeat(6001)}, {level: 'extreme'}, {count: 0}, {count: 11}, {count: 1.5}, {photos: 'url'}, {photos: null}])
     expect((await post(quiz, {...plan, ...bad})).statusCode).toBe(400);
   expect(provider).not.toHaveBeenCalled();
 });
@@ -83,6 +84,75 @@ it('previews valid questions with their keys, leaving creation to the editor', a
   }
   expect(db.prepare('SELECT id FROM tests WHERE owner_id IS NOT NULL').all()).toEqual([]);
   expect((await post('/api/tests', draft)).statusCode).toBe(201);
+});
+
+it('suggests a photo mode for a topic in either language, without mistaking photosynthesis for a photo request', () => {
+  for (const t of ['Химические элементы по фото: названия', 'Угадай по картинке', 'Identify elements by photograph', 'Узнай по фото, варианты ответа текстом'])
+    expect(suggestedPhotos(t)).toBe('question');
+  for (const t of ['Фото в вариантах ответа', 'Выбери фото меди', 'Answers as pictures', 'Elements with image options'])
+    expect(suggestedPhotos(t)).toBe('answers');
+  for (const t of ['Фотосинтез', 'Элементы без фото', 'Photosynthesis', 'Elements without photos'])
+    expect(suggestedPhotos(t)).toBe('none');
+});
+
+it('keeps element photos paired with their names in the draft, saved quiz and game', async () => {
+  const topic = 'Химические элементы по фото: названия';
+  const items = elements.slice(0, 10);
+  expect(items).toHaveLength(10);
+  provider.mockResolvedValueOnce(completion(JSON.stringify({name: topic, ids: items.map(p => p.symbol)})));
+  const draft = (await post(quiz, {topic, count: items.length, level: 'hard'}, 'ru')).json<AiDraft>();
+  const body = await new Request(...provider.mock.calls[0]).json();
+  expect(body.response_format.json_schema.schema.properties.ids.items.enum).toEqual(elements.map(e => e.symbol));
+  expect(body.messages[0].content).not.toContain('/img/');
+  expect(draft.questions).toHaveLength(items.length);
+  expect(new Set(draft.questions.map(q => q.id)).size).toBe(items.length);
+  for (const [i, q] of draft.questions.entries()) {
+    expect(problemOf(q)).toBeNull();
+    expect(q.image).toBe(items[i].image);
+    expect(q.answers.filter(a => a.ok).map(a => a.text)).toEqual([items[i].ru]);
+    expect(q.answers).toHaveLength(6);
+    expect(new Set(q.answers.map(a => elements.find(e => e.ru === a.text)!.appearance)).size).toBe(6);
+  }
+  for (const {image} of elements) {
+    const r = await app.inject({url: image});
+    expect(r.statusCode).toBe(200);
+    expect(r.rawPayload.toString('ascii', 8, 12)).toBe('WEBP');
+  }
+  const created = await post('/api/tests', draft);
+  expect(created.statusCode).toBe(201);
+  const play = (await post(`/api/tests/${created.json().id}/play`, {preview: true})).json();
+  expect(play.questions.map((q: {prompt: {image: string}}) => q.prompt.image)).toEqual(items.map(p => p.image));
+});
+
+it('builds playable photo options from the catalogue, ignoring model-provided URLs and keys', async () => {
+  const ids = ['lab-round-bottom-flask', 'ghs01'];
+  provider.mockResolvedValueOnce(completion(JSON.stringify({name: 'Find it', ids, image: 'https://example.org/fake', correct: 7})));
+  const draft = (await post(quiz, {...plan, topic: 'Lab', photos: 'answers'})).json<AiDraft>();
+  expect(draft.questions).toHaveLength(2);
+  for (const [i, q] of draft.questions.entries()) {
+    expect(problemOf(q)).toBeNull();
+    expect(q.photos).toBe(true);
+    expect(q.image).toBe('');
+    expect(q.answers.every(a => a.image.startsWith('/img/') && a.description && !a.text)).toBe(true);
+    expect(q.answers.filter(a => a.ok).map(a => a.image)).toEqual([i ? '/img/ghs01.webp' : '/img/round-bottom-flask-1.webp']);
+    expect(q.text).toContain(q.answers.find(a => a.ok)!.description);
+  }
+  expect((await post('/api/tests', draft)).statusCode).toBe(201);
+  expect(provider).toHaveBeenCalledOnce();
+});
+
+it('does not substitute imaginary images, repeats or a text-only draft for unavailable photos', async () => {
+  for (const ids of [[], ['Cu'], ['Cu', 'Cu'], ['Cu', 'https://example.org/fake']]) {
+    provider.mockResolvedValueOnce(completion(JSON.stringify({name: 'Quiz', ids})));
+    const r = await post(quiz, {...plan, photos: 'question'});
+    expect(r.statusCode).toBe(ids.join().includes('https') ? 502 : 422);
+    expect(r.body).not.toMatch(/questions|example.org/);
+  }
+  const overrides = {...plan, topic: 'Elements by photo', count: 1, photos: 'none'};
+  provider.mockResolvedValueOnce(completion(JSON.stringify({name: 'Symbols', questions: [first]})));
+  expect((await post(quiz, overrides)).json().questions[0].image).toBe('');
+  provider.mockResolvedValueOnce(completion(JSON.stringify({name: 'Quiz', questions: [{...first, text: 'На фото — какой элемент?'}]})));
+  expect((await post(quiz, overrides)).statusCode).toBe(502);
 });
 
 it('does not pass through provider errors or accept broken JSON, duplicate options or an invalid key', async () => {

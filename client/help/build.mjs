@@ -14,6 +14,7 @@ import { pictures } from './pictures.mjs'
 import { svg, icons } from './draw.mjs'
 import { parse, toHtml, toMarkdown, toSections, esc } from './markdown.mjs'
 import { deckPrompt, quizPrompt } from '../src/import-prompts.ts'
+import elementPhotos from '../../data/element-photos.json' with {type: 'json'}
 
 const here = dirname(fileURLToPath(import.meta.url)), out = resolve(process.argv.slice(2).find(a => !a.startsWith('--')) ?? join(here, '../public')), dir = join(out, base)
 const slugs = sections.flatMap(s => s.pages), errors = [], used = new Set(), usedPics = new Set()
@@ -21,7 +22,11 @@ const put = (path, text) => { mkdirSync(dirname(path), { recursive: true }); wri
 
 const label = n => key => { const l = labels[key]; used.add(key); if (!l) { errors.push(`labels.mjs: нет названия {${key}}`); return key } return l[n] }
 // Промты в статьях те же, что копирует кнопка в окне импорта: %deckPrompt% и %quizPrompt%.
-const prompts = { deckPrompt, quizPrompt }, article = (lang, s) => readFileSync(join(here, 'content', lang, s + '.md'), 'utf8').replace(/%(\w+)%/g, (_, k) => prompts[k]((en, ru) => (lang === 'ru' ? ru : en)))
+const credits = t => [
+  t('| Sample | Author | License |', '| Образец | Автор | Лицензия |'), '| --- | --- | --- |',
+  ...elementPhotos.map(p => `| [${t(p.en, p.ru)}](${p.source}) | ${p.author} | [${p.license}](${p.licenseUrl}) |`),
+].join('\n')
+const inserts = { deckPrompt, quizPrompt, elementPhotos: credits }, article = (lang, s) => readFileSync(join(here, 'content', lang, s + '.md'), 'utf8').replace(/%(\w+)%/g, (_, k) => inserts[k]((en, ru) => (lang === 'ru' ? ru : en)))
 const pages = langs.map(lang => Object.fromEntries(slugs.map(s => [s, parse(article(lang, s), `${lang}/${s}.md`)])))
 const ids = s => [...s.matchAll(/\{#([\w-]+)\}/g)].map(m => m[1]), pics = s => [...s.matchAll(/\(pic:([\w-]+)\)/g)].map(m => m[1])
 

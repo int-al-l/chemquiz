@@ -8,6 +8,7 @@ export const askAi = <T>(path: string, body: unknown, signal: AbortSignal, expec
 export function aiError(e: unknown) {
   const status = e instanceof ApiError ? e.status : undefined;
   if (status === 401) return tr('Sign in again to use AI.', 'Войдите снова, чтобы пользоваться ИИ.');
+  if (status === 422) return tr('Not enough matching photos. Try another topic or fewer questions.', 'Не хватает подходящих фото. Измените тему или уменьшите число вопросов.');
   if (status === 429) return tr('The model is busy. Try again in a moment.', 'Модель занята. Попробуйте чуть позже.');
   if (status === 400 || status === 413) return tr('Check the length of your text.', 'Проверьте длину текста.');
   return tr('Could not get an answer. Try again.', 'Не удалось получить ответ от модели. Попробуйте ещё раз.');

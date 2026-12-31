@@ -12,6 +12,7 @@ import {Check, ChevronRight, Pencil, Xmark} from '../icons.ts';
 import {api, beep, fetchPhotos, isDown, matches, meant} from '../api.ts';
 import type {TestBrief} from '../api.ts';
 import {ruPlural, tr, useI18n} from '../i18n.tsx';
+import {ElementCredits, isElementPhoto} from '../help.tsx';
 import {Toggle, AnswerSymbol, OPTION, langOf, soft, Ask, DeckIcon, Failed, FolderBack, FolderIcon, IconButton, Main, Page, Panel, Pic, Search, Second, Segments, Steps, TimeUp, Waiting, useHush, useLoad, useSession, useWide} from '../ui.tsx';
 import {HostThis, PlayTimer} from './play.tsx';
 import {insideOf} from './library-items.ts';
@@ -59,6 +60,7 @@ export function TestQuestionView({live, q, picks, onPicks, send, busy, result, c
     explained.current.scrollIntoView({block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   }, [!!result]);
   const photos = q.options.some((o) => o.image);
+  const credits = result && (isElementPhoto(q.prompt.image) || q.options.some(o => isElementPhoto(o.image)));
   const option = ({text, image}: Shown['options'][number], i: number) => {
     const name = `${tr('Photo', 'Фото')} ${i + 1}`;
     if (!result) return <button type="button" key={i} className={`test-opt ${live ? `live-answer ${OPTION[i][1]}` : ''} ${picks.includes(i) ? 'on' : ''}`} aria-pressed={q.multi || busy ? picks.includes(i) : undefined} disabled={busy} aria-label={image && name} onClick={() => toggle(i)}>
@@ -80,7 +82,10 @@ export function TestQuestionView({live, q, picks, onPicks, send, busy, result, c
     <div className="test-side">
       {(q.prompt.text || said || (q.multi && !result)) && <div className="test-ask">{q.prompt.text && <h1>{soft(q.prompt.text)}</h1>}{said ? <p className={right ? 'good' : 'bad'}>{said}</p> : q.multi && <p>{tr('Select all that apply', 'Выберите все верные варианты')}</p>}</div>}
       <div className="test-opts">{q.options.map((o, i) => option(o, i))}</div>
-      {result?.explanation && <p className="test-explain" ref={explained}><QuizExplanation text={result.explanation} /></p>}
+      {result && (result.explanation || credits) && <p className="test-explain" ref={explained}>
+        {result.explanation && <QuizExplanation text={result.explanation} />}
+        {credits && <>{result.explanation && <br />}<small><ElementCredits /></small></>}
+      </p>}
       {(children || (q.multi && !result)) && <div className="test-foot" ref={foot}>{children ?? <Main disabled={busy || !picks.length} onClick={() => send(picks)}>{tr('Submit', 'Ответить')}</Main>}</div>}
     </div>
   </div>;

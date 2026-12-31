@@ -1,0 +1,200 @@
+[
+  {
+    "symbol": "Cu",
+    "ru": "Медь",
+    "en": "Copper",
+    "image": "/img/element-01.webp",
+    "author": "Jonathan Zander (Digon3), Materialscientist",
+    "source": "https://commons.wikimedia.org/wiki/File:NatCopper.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "appearance": "red"
+  },
+  {
+    "symbol": "S",
+    "ru": "Сера",
+    "en": "Sulfur",
+    "image": "/img/element-02.webp",
+    "author": "Ivar Leidus",
+    "source": "https://commons.wikimedia.org/wiki/File:Sulfur_-_El_Desierto_mine,_San_Pablo_de_Napa,_Daniel_Campos_Province,_Potos%C3%AD,_Bolivia.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "appearance": "yellow"
+  },
+  {
+    "symbol": "Hg",
+    "ru": "Ртуть",
+    "en": "Mercury",
+    "image": "/img/element-03.webp",
+    "author": "Bionerd",
+    "source": "https://commons.wikimedia.org/wiki/File:Pouring_liquid_mercury_bionerd.jpg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "appearance": "silver"
+  },
+  {
+    "symbol": "I",
+    "ru": "Йод",
+    "en": "Iodine",
+    "image": "/img/element-04.webp",
+    "author": "Jurii",
+    "source": "https://commons.wikimedia.org/wiki/File:Iodine-evaporating.jpg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "appearance": "purple"
+  },
+  {
+    "symbol": "Na",
+    "ru": "Натрий",
+    "en": "Sodium",
+    "image": "/img/element-05.webp",
+    "author": "Dnn87",
+    "source": "https://commons.wikimedia.org/wiki/File:Na_%28Sodium%29.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "appearance": "silver"
+  },
+  {
+    "symbol": "Br",
+    "ru": "Бром",
+    "en": "Bromine",
+    "image": "/img/element-06.webp",
+    "author": "Chemilabx",
+    "source": "https://commons.wikimedia.org/wiki/File:50ML_BROMINE_AMPULE.png",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "appearance": "red"
+  },
+  {
+    "symbol": "Bi",
+    "ru": "Висмут",
+    "en": "Bismuth",
+    "image": "/img/element-07.webp",
+    "author": "Dschwen",
+    "source": "https://commons.wikimedia.org/wiki/File:Bismuth_crystal_macro.jpg",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
+    "appearance": "iridescent"
+  },
+  {
+    "symbol": "Au",
+    "ru": "Золото",
+    "en": "Gold",
+    "image": "/img/element-08.webp",
+    "author": "Alchemist-hp (www.pse-mendelejew.de)",
+    "source": "https://commons.wikimedia.org/wiki/File:Gold-crystals.jpg",
+    "license": "CC BY-SA 3.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+    "appearance": "yellow"
+  },
+  {
+    "symbol": "Ag",
+    "ru": "Серебро",
+    "en": "Silver",
+    "image": "/img/element-09.webp",
+    "author": "Alchemist-hp (www.pse-mendelejew.de), Waugsberg",
+    "source": "https://commons.wikimedia.org/wiki/File:Silver_crystal.jpg",
+    "license": "CC BY-SA 3.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+    "appearance": "silver"
+  },
+  {
+    "symbol": "P",
+    "ru": "Фосфор",
+    "en": "Phosphorus",
+    "image": "/img/element-10.webp",
+    "author": "Tomihahndorf",
+    "source": "https://commons.wikimedia.org/wiki/File:Phosphor_rot.jpg",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "appearance": "red"
+  },
+  {
+    "symbol": "Si",
+    "ru": "Кремний",
+    "en": "Silicon",
+    "image": "/img/element-11.webp",
+    "author": "Rasiel Suarez on behalf of Luciteria LLC",
+    "source": "https://commons.wikimedia.org/wiki/File:A_piece_of_zone_refined_silicon.JPG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "appearance": "dark"
+  },
+  {
+    "symbol": "C",
+    "ru": "Углерод",
+    "en": "Carbon",
+    "image": "/img/element-12.webp",
+    "author": "Robert M. Lavinsky",
+    "source": "https://commons.wikimedia.org/wiki/File:Graphite-and-diamond-with-scale.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "appearance": "dark"
+  },
+  {
+    "symbol": "O",
+    "ru": "Кислород",
+    "en": "Oxygen",
+    "image": "/img/element-13.webp",
+    "author": "Staff Sgt. Nika Glover, U.S. Air Force",
+    "source": "https://commons.wikimedia.org/wiki/File:Liquid_oxygen_in_a_beaker_%28cropped_and_retouched%29.jpg",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "appearance": "blue"
+  },
+  {
+    "symbol": "Cl",
+    "ru": "Хлор",
+    "en": "Chlorine",
+    "image": "/img/element-14.webp",
+    "author": "W. Oelen",
+    "source": "https://commons.wikimedia.org/wiki/File:Chlorine_in_bottle.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "appearance": "green"
+  },
+  {
+    "symbol": "N",
+    "ru": "Азот",
+    "en": "Nitrogen",
+    "image": "/img/element-15.webp",
+    "author": "Robin Müller",
+    "source": "https://commons.wikimedia.org/wiki/File:Fluessiger_Stickstoff.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "appearance": "white"
+  },
+  {
+    "symbol": "Se",
+    "ru": "Селен",
+    "en": "Selenium",
+    "image": "/img/element-16.webp",
+    "author": "W. Oelen",
+    "source": "https://commons.wikimedia.org/wiki/File:SeBlackRed.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "appearance": "red"
+  },
+  {
+    "symbol": "Fe",
+    "ru": "Железо",
+    "en": "Iron",
+    "image": "/img/element-17.webp",
+    "author": "Anonimski",
+    "source": "https://commons.wikimedia.org/wiki/File:Iron_powder.JPG",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "appearance": "silver"
+  },
+  {
+    "symbol": "Mg",
+    "ru": "Магний",
+    "en": "Magnesium",
+    "image": "/img/element-18.webp",
+    "author": "Mark Fergus, CSIRO",
+    "source": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_2893_Crystalised_magnesium.jpg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "appearance": "silver"
+  }
+]
