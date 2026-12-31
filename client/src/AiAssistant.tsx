@@ -1,5 +1,5 @@
 import {useEffect, useLayoutEffect, useRef, useState, type ReactNode} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useLocation, useNavigate} from 'react-router-dom';
 import {Icon, Modal, Spin} from '@gravity-ui/uikit';
 import {ArrowUp, Bulb, CircleStop, GraduationCap, Sparkles} from '@gravity-ui/icons';
 import {AI_MAX_MESSAGE, AI_MAX_MESSAGES, type AiDraft, type AiMessage} from '../../shared/ai.ts';
@@ -12,14 +12,30 @@ import {useBackStep} from './trail.ts';
 import {AiContext, IconButton, useHush, useSession} from './ui.tsx';
 import './ai.css';
 
-export function AiSheet({title, model, close, back, actions, protectDraft, children}: {
-  title: string; model: string; close: () => void; back?: () => void; actions?: ReactNode; protectDraft?: boolean; children: ReactNode;
+// Only chat docks. Quiz drafts keep their own review window until the author confirms.
+export function AiSheet({title, model, close, back, actions, protectDraft, dock, children}: {
+  title: string; model: string; close: () => void; back?: () => void; actions?: ReactNode; protectDraft?: boolean; dock?: boolean; children: ReactNode;
 }) {
   const {t} = useI18n();
   useHush(true);
-  useBackStep(true, back ?? close);
+  useBackStep(!dock, back ?? close);
+  const aside = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!dock) return;
+    const from = document.activeElement;
+    aside.current?.querySelector('textarea')?.focus({preventScroll: true});
+    return () => { if (from instanceof HTMLElement && from.isConnected) from.focus({preventScroll: true}); };
+  }, [dock]);
+  useEffect(() => {
+    if (!dock) return;
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[aria-modal=true], .veil, .guide-layer')) close();
+    };
+    addEventListener('keydown', escape);
+    return () => removeEventListener('keydown', escape);
+  }, [dock, close]);
   const label = model === 'deepseek-v4.1-flash' ? 'DeepSeek V4.1 Flash' : model;
-  return <Modal open disableOutsideClick={protectDraft} className="ai-modal" contentClassName="ai-sheet" aria-label={title} onOpenChange={(open) => { if (!open) close(); }}>
+  const content = <>
     <div className="ai-head">
       {back ? <IconButton icon={ChevronLeft} label={t('Back to chat', 'Вернуться в чат')} onClick={back} /> :
         <span className="ai-mark"><Icon data={Sparkles} size={22} /></span>}
@@ -27,18 +43,31 @@ export function AiSheet({title, model, close, back, actions, protectDraft, child
       {actions}<IconButton icon={Xmark} label={t('Close', 'Закрыть')} onClick={close} />
     </div>
     {children}
-  </Modal>;
+  </>;
+  if (dock) return <aside ref={aside} className="ai-sheet ai-dock" aria-label={title}>{content}</aside>;
+  return <Modal open disableOutsideClick={protectDraft} className="ai-modal" contentClassName="ai-sheet" aria-label={title}
+    onOpenChange={(open) => { if (!open) close(); }}>{content}</Modal>;
 }
 
 // Conversation lives in memory for this signed-in account. Only the last five exchanges go back to the model.
 export function AiProvider({model, children}: {model?: string; children: ReactNode}) {
   const {t} = useI18n(), go = useNavigate();
   const {user} = useSession();
+  const {pathname} = useLocation();
+  const tab = !/^\/(?:host|join|new|quizzes\/new|study|play)(?:\/|$)|\/edit$/.test(pathname);
+  const [wide, setWide] = useState(() => matchMedia('(min-width: 1200px)').matches);
+  useEffect(() => {
+    const screen = matchMedia('(min-width: 1200px)'), resize = () => setWide(screen.matches);
+    screen.addEventListener('change', resize);
+    return () => screen.removeEventListener('change', resize);
+  }, []);
+  const title = t('AI assistant', 'ИИ-ассистент');
   const [page, setPage] = useState<'' | 'chat' | 'quiz' | 'from-chat'>('');
   const [messages, setMessages] = useState<AiMessage[]>([]), [input, setInput] = useState('');
   const [topic, setTopic] = useState('');
   const close = () => setPage('');
   useEffect(() => { close(); setInput(''); setMessages([]); setTopic(''); }, [user?.id]);
+  useEffect(() => { if (!tab) close(); }, [tab]);
   const create = async (draft: AiDraft) => {
     const {id} = await api<{id: string}>('/api/tests', 'POST', draft, {expectedUser: user!.id});
     close(); go(`/q/${id}/edit`);
@@ -48,19 +77,23 @@ export function AiProvider({model, children}: {model?: string; children: ReactNo
     if (prompt) setInput(prompt);
     setPage(mode);
   }} : null}>
-    {children}
+    {model && tab && <button type="button" className="ai-launch" hidden={!!page} aria-haspopup={wide ? undefined : 'dialog'}
+      aria-label={title} title={title} onClick={() => setPage('chat')}>
+      <Icon data={Sparkles} size={19} /><span>{title}</span><b>{t('AI', 'ИИ')}</b>
+    </button>}
     {model && page && (page === 'chat' ?
-      <AiChat model={model} close={close} input={input} setInput={setInput} messages={messages} setMessages={setMessages}
+      <AiChat dock={tab && wide} model={model} close={close} input={input} setInput={setInput} messages={messages} setMessages={setMessages}
         quiz={(text) => { setTopic(text); setPage('from-chat'); }} /> :
       <AiSheet protectDraft model={model} title={t('Create a quiz with AI', 'Создать квиз с ИИ')} close={close}
         back={page === 'from-chat' ? () => setPage('chat') : undefined}>
         <AiQuiz initialTopic={topic} creating onAccept={create} />
       </AiSheet>)}
+    {children}
   </AiContext.Provider>;
 }
 
-function AiChat({model, close, input, setInput, messages, setMessages, quiz}: {
-  model: string; close: () => void; input: string; setInput: (s: string) => void; messages: AiMessage[];
+function AiChat({dock, model, close, input, setInput, messages, setMessages, quiz}: {
+  dock: boolean; model: string; close: () => void; input: string; setInput: (s: string) => void; messages: AiMessage[];
   setMessages: (m: AiMessage[]) => void; quiz: (s: string) => void;
 }) {
   const {t} = useI18n(), {online, user} = useSession();
@@ -103,9 +136,9 @@ function AiChat({model, close, input, setInput, messages, setMessages, quiz}: {
     if (!topic) requestAnimationFrame(() => field.current?.setSelectionRange(start.length, text.length));
   };
   const empty = !messages.length && !pending;
-  const clear = () => { setMessages([]); setInput(''); setError(''); };
+  const clear = () => { setMessages([]); setInput(''); setError(''); field.current?.focus(); };
   const makeQuiz = t('Create a quiz with AI', 'Создать квиз с ИИ');
-  return <AiSheet title={t('AI assistant', 'ИИ-ассистент')} model={model} close={close}
+  return <AiSheet dock={dock} title={t('AI assistant', 'ИИ-ассистент')} model={model} close={close}
     actions={!!messages.length && <IconButton icon={Bin} size={19} label={t('Clear chat', 'Очистить чат')} disabled={!!pending} onClick={clear} />}>
     <div className="ai-log" ref={log} role="log" aria-label={t('Chat', 'Чат')}>
       {empty && <div className="ai-welcome">

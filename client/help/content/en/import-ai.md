@@ -6,7 +6,7 @@ words: chatgpt, claude, gemini, prompt, ai, generate, make questions, gpt, llm, 
 
 ## Built-in assistant {#assistant}
 
-If AI is enabled, sign in and look for the **AI assistant** button with sparkles at the top of the home page. Ask for an explanation or practise one question at a time. Choose **Make a quiz from this answer** to use a reply as study material.
+If AI is enabled, sign in and look for the **AI assistant** tab on the right edge of the screen. On a phone it reads **AI**. Ask for an explanation or practise one question at a time. Choose **Make a quiz from this answer** to use a reply as study material.
 
 1. In the Library, press **Create** or **+** and choose **Quiz with AI**. In an existing quiz, press **Add questions with AI** in the editor.
 2. Enter a topic or paste your notes. Choose 1 to 10 questions and a difficulty, then press **Generate questions**.

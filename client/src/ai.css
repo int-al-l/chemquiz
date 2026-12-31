@@ -1,25 +1,46 @@
-.ai-launch, .ai-mark, .ai-editor {
+.ai-mark, .ai-editor {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: none;
   border: 0; border-radius: 10px; background: var(--orange-bg); color: var(--orange); font-weight: 600;
 }
-.ai-launch { height: 40px; padding: 0 13px; white-space: nowrap; }
+/* The tab stays at the edge while the page scrolls. A wide chat leaves the page interactive. */
+.ai-launch {
+  position: fixed; z-index: 3; right: 0; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  padding: 14px env(safe-area-inset-right) 14px 0; width: calc(38px + env(safe-area-inset-right));
+  border: 1px solid #f1a539; border-right: 0; border-radius: 13px 0 0 13px;
+  background: var(--g-color-base-brand); color: #562b00; box-shadow: 0 2px 8px #7238001a;
+  font-size: 15px; line-height: 20px; font-weight: 600;
+}
+.ai-launch span { writing-mode: vertical-rl; white-space: nowrap; }
+.ai-launch b, .ai-launch[hidden], [data-kb] .ai-launch { display: none; }
+.ai-launch:hover { background: var(--g-color-base-brand-hover); }
+.ai-dock, .ai-dock ~ .page { --ai-width: clamp(360px, 30vw, 430px); }
+.ai-dock {
+  position: fixed; z-index: 3; right: 0; inset-block: 0; width: var(--ai-width);
+  background: #fff; border-left: 1px solid var(--line); box-shadow: -4px 0 18px #301a0008;
+}
+.ai-dock ~ .page {
+  --sides: calc(var(--ai-width) + env(safe-area-inset-left) + env(safe-area-inset-right));
+  --edge-in: max(28px, (100vw - var(--ai-width) - 1160px) / 2);
+  margin-right: var(--ai-width);
+}
+@media (max-width: 1240px) {
+  .ai-launch { width: calc(30px + env(safe-area-inset-right)); font-size: 14px; }
+}
+@media (max-width: 639px), (max-height: 440px) {
+  .ai-launch { padding-block: 9px; gap: 3px; border-radius: 10px 0 0 10px; font-size: 12px; }
+  .ai-launch span { display: none; }
+  .ai-launch b { display: block; }
+}
+@media print { .ai-launch, .ai-dock { display: none; } }
 .ai-editor { min-height: 42px; margin: 0 16px 8px 0; }
 .ai-editor:disabled { opacity: .5; }
 .ai-mark { width: 40px; height: 40px; }
-.ai-launch:hover, .ai-editor:enabled:hover { background: #ffe6c7; }
+.ai-editor:enabled:hover { background: #ffe6c7; }
 .ai-explain.link { align-self: flex-start; margin: -4px 0 -6px -8px; font-size: 15px; }
-@media (max-width: 760px) {
-  .ai-launch { width: 40px; padding: 0; }
-  .ai-launch span { display: none; }
-}
-@media (max-width: 440px) {
-  .top:has(.ai-launch) .logo b { display: none; }
-}
-@media (max-width: 360px) {
-  .home .top:has(.ai-launch) .top-actions { gap: 5px; }
-  .home .top:has(.ai-launch) .level-toggle { font-size: 12px; }
-}
 @media (max-width: 639px) {
+  .ai-launch ~ .page > .col > main { margin-right: 16px; }
+  .ai-launch ~ .page.ly .courses { margin-right: 0; }
   .test-editor .col > main > .ai-editor { margin: 0; width: 100%; }
 }
 

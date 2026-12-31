@@ -1,4 +1,4 @@
-import {Sparkles, GraduationCap, BookOpen, Books, Pencil, Calculator, ScalesBalanced, Magnet, ChartPie, ChartLine, Puzzle, Globe, Compass, MapPin, Plane, Rocket, Sun, Moon, Cloud, Snowflake, Binoculars, Cpu, Code, Keyboard, Bug, Camera, Palette, MusicNote, Headphones, Medal, Target} from '@gravity-ui/icons';
+import {GraduationCap, BookOpen, Books, Pencil, Calculator, ScalesBalanced, Magnet, ChartPie, ChartLine, Puzzle, Globe, Compass, MapPin, Plane, Rocket, Sun, Moon, Cloud, Snowflake, Binoculars, Cpu, Code, Keyboard, Bug, Camera, Palette, MusicNote, Headphones, Medal, Target} from '@gravity-ui/icons';
 import {ZoomButton, ZoomPic} from './zoom.tsx';
 import {Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {CSSProperties, ReactNode, TouchEvent} from 'react';
@@ -161,7 +161,6 @@ function PlayerSummary({user}: {user: Me}) {
 }
 
 export function TopBar() {
-  const ai = useAi();
   const {t} = useI18n();
   const {user, online} = useSession();
   return <div className="top">
@@ -172,8 +171,6 @@ export function TopBar() {
     <div className="top-actions">
       {/* Signed in, Help is in the profile. */}
       {!user && <HelpTop />}
-      {ai && <button type="button" className="ai-launch" aria-haspopup="dialog" aria-label={t('AI assistant', 'ИИ-ассистент')}
-        title={t('AI assistant', 'ИИ-ассистент')} onClick={() => ai.show('chat')}><Icon data={Sparkles} size={20} /><span>{t('AI assistant', 'ИИ-ассистент')}</span></button>}
       <LanguageSwitch />
       {user ? <PlayerSummary user={user} /> : <button className="link" disabled={!online} onClick={() => signIn()}>{t('Sign in', 'Войти')}</button>}
     </div>
