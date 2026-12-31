@@ -1,3 +1,5 @@
+import {licenseLink, looksLikePhoto, plain} from './photoMetadata.ts';
+
 // Google and Wikipedia supply candidate filenames. Only Commons provides the actual photo and its credit.
 export interface CommonsPhoto {
   url: string; source: string; author: string; license: string; licenseUrl: string; provider: 'google' | 'wikipedia';
@@ -46,11 +48,6 @@ async function pages(host: 'en.wikipedia.org' | 'commons.wikimedia.org', titles:
   return out;
 }
 
-const nonPhoto = /\b(?:diagrams?|schematics?|illustrations?|drawings?|sketch(?:es)?|paintings?|logos?|icons?|vectors?|render(?:s|ed|ing)?|simulations?|3d|ball-and-stick|space-filling|structural formulas?|chemical structures?|artist['’]?s (?:concept|impression))\b/i;
-const synthetic = /\b(?:(?:computer|ai|artificial intelligence)[- ]generated|(?:created|generated|made) (?:by|using|with) (?:ai|artificial intelligence)|generative ai|midjourney|dall[-· ]?e|stable diffusion)\b/i;
-const plain = (s: string) => s.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&')
-  .replace(/&quot;/gi, '"').replace(/&(?:apos|#39);/gi, "'").replace(/\s+/g, ' ').trim();
-
 function photo(page: Page, provider: CommonsPhoto['provider']): CommonsPhoto | undefined {
   const info = page.imageinfo?.[0];
   if (!Number.isSafeInteger(page.pageid) || page.pageid < 1 || !info || !/^image\/(?:jpeg|png|webp)$/.test(info.mime) ||
@@ -61,16 +58,9 @@ function photo(page: Page, provider: CommonsPhoto['provider']): CommonsPhoto | u
   };
   const author = field('Artist'), license = field('LicenseShortName');
   const about = [page.title, field('Categories'), field('ImageDescription'), author].join(' ').replaceAll('_', ' ');
-  if (!author || author.length > 300 || nonPhoto.test(about) || synthetic.test(about)) return;
-  let licenseUrl: string;
-  if (license === 'Public domain') licenseUrl = 'https://creativecommons.org/publicdomain/mark/1.0/';
-  else if (license === 'CC0') licenseUrl = 'https://creativecommons.org/publicdomain/zero/1.0/';
-  else {
-    const m = /^CC (BY(?:-SA)?) ([1-4]\.0|2\.5)(?: ([a-z]{2}))?$/i.exec(license);
-    if (!m) return;
-    licenseUrl = 'https://creativecommons.org/licenses/' + m[1].toLowerCase() + '/' + m[2] + '/' + (m[3] ? m[3].toLowerCase() + '/' : '');
-    if (!field('LicenseUrl').replace(/^http:/, 'https:').replace(/\/?$/, '/').startsWith(licenseUrl)) return;
-  }
+  if (!author || author.length > 300 || !looksLikePhoto(about)) return;
+  const licenseUrl = licenseLink(license, field('LicenseUrl'));
+  if (!licenseUrl) return;
   const url = URL.parse(info.thumburl ?? info.url ?? '');
   if (!url || url.protocol !== 'https:' || !['thumb.wikimedia.org', 'upload.wikimedia.org'].includes(url.hostname) ||
       url.port || url.username || url.password || !url.pathname.startsWith('/wikipedia/commons/')) return;

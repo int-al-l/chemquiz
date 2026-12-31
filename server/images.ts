@@ -45,7 +45,9 @@ export async function download(link: string, signal?: AbortSignal): Promise<{dat
       // Pin the checked address for this connection, including after each redirect.
       const get = url.protocol === 'https:' ? httpsGet : httpGet;
       const r = await new Promise<IncomingMessage>((resolve, reject) => {
-        get(url, {agent: false, signal: stop, family: 4, headers: {accept: 'image/*', 'user-agent': 'OdanQuiz/1.0 (+https://quiz.odanchem.org)'},
+        // Openverse's thumbnail endpoint negotiates the API format before sending image bytes.
+        const accept = host === 'api.openverse.org' ? '*/*' : 'image/*';
+        get(url, {agent: false, signal: stop, family: 4, headers: {accept, 'user-agent': 'OdanQuiz/1.0 (+https://quiz.odanchem.org)'},
           lookup: (_, __, cb) => cb(null, address, 4)}, resolve).on('error', reject);
       });
       const status = r.statusCode ?? 0;

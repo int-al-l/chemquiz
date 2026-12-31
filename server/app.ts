@@ -138,7 +138,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     return {id: d.id, name, icon: d.icon, total, ...(d.public && d.owner_id && !d.source_id && !d.group_id && verified.get(d.owner_id) ? {verifiedAuthor: d.author} : {}), play: playOf(d, ru), ...(otherName !== name && {otherName})};
   };
 
-  const aiModel = aiRoutes(app, env, need, uploads);
+  const aiModel = aiRoutes(app, env, need, uploads, db);
 
   // ---- person
   const me = (u: User) => ({id: u.id, name: u.name, email: u.email, avatar: u.avatar, sound: !!u.sound, avatarAnimations: !!u.avatar_animations, studyGuideDone: !!u.study_guide_done, importGuideDone: !!u.import_guide_done, xp: xpOf(db, u.id)});

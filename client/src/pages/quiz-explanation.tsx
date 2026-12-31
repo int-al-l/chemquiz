@@ -5,23 +5,33 @@ import {Fragment} from 'react';
 import sources from './safety-sources.json';
 
 const urls = new Map(Object.entries(sources));
-const commons = /^https:\/\/commons\.wikimedia\.org\/\?curid=[1-9]\d{0,15}$/;
+const photoSites = [
+  {site: 'Wikimedia Commons', pattern: /^https:\/\/commons\.wikimedia\.org\/\?curid=([1-9]\d{0,15})$/},
+  {site: 'Openverse', pattern: /^https:\/\/openverse\.org\/image\/([0-9a-f]{8})(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/$/i},
+];
 
-/** Answer order can change during play, so identify each source by its Commons page ID. */
+/** Answer order can change during play, so identify each photo by its source ID. */
 export function QuizExplanation({text}: {text: string}) {
   const lines = text.trimEnd().split(/\r?\n/);
   let at = lines.length;
-  while (at && commons.test(lines[at - 1])) at--;
+  while (at && photoSites.some(({pattern}) => pattern.test(lines[at - 1]))) at--;
   if (at === lines.length || lines.length - at > MAX_ANSWERS) return explanation(text);
-  const photos = [...new Set(lines.slice(at))], many = photos.length > 1;
-  const label = tr('Photo on Wikimedia Commons', 'Фото на Wikimedia Commons');
+  const photos = [...new Set(lines.slice(at))];
   return <>
-    {at > 0 && <>{explanation(lines.slice(0, at).join('\n'))}<br /></>}
-    <small>{many && tr('Photos on Wikimedia Commons', 'Фото на Wikimedia Commons')}{photos.map(href => {
-      const id = '#' + href.split('=')[1];
-      return <Fragment key={href}>{many && ' '}<a className="url" href={href} target="_blank" rel="noopener noreferrer"
-        aria-label={`${label} ${id}`} onClick={e => e.stopPropagation()}>{many ? id : label}</a></Fragment>;
-    })}</small>
+    {at > 0 && explanation(lines.slice(0, at).join('\n'))}
+    {photoSites.map(({site, pattern}) => {
+      const files = photos.flatMap(href => {
+        const match = pattern.exec(href);
+        return match ? [{href, id: '#' + match[1]}] : [];
+      });
+      if (!files.length) return null;
+      const many = files.length > 1, label = tr(`Photo on ${site}`, `Фото на ${site}`);
+      return <small key={site} style={{display: 'block'}}>
+        {many && tr(`Photos on ${site}`, `Фото на ${site}`)}
+        {files.map(({href, id}) => <Fragment key={href}>{many && ' '}<a className="url" href={href} target="_blank" rel="noopener noreferrer"
+          aria-label={`${label} ${id}`} onClick={e => e.stopPropagation()}>{many ? id : label}</a></Fragment>)}
+      </small>;
+    })}
   </>;
 }
 

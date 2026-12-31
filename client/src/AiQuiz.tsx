@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {Icon, Spin} from '@gravity-ui/uikit';
+import {Button, Icon, Spin} from '@gravity-ui/uikit';
 import {AI_MAX_QUESTIONS, AI_MAX_TOPIC, suggestedPhotos, type AiDraft, type AiPhotos, type AiQuizRequest} from '../../shared/ai.ts';
 import {MAX_TEST_QUESTIONS, TEST_NAME, type TestQuestion} from '../../shared/test.ts';
 import {ApiError} from './api.ts';
@@ -28,13 +28,17 @@ function ReviewNotes({q, credits}: {q: TestQuestion; credits: AiDraft['webPhotos
     {text && (!shots.length || text !== (q.photos ? correct?.description : correct?.text)) && <p className="note">{soft(text)}</p>}
     {!!shots.length && <details className="ai-photo-sources">
       <summary>{t('Photo sources', 'Источники фото')}</summary>
-      {shots.map(({image, description, provider, source, author, license, licenseUrl, query}) => {
+      {shots.map(({image, description, provider, source, original, author, license, licenseUrl, query}) => {
         const search = `https://www.google.com/search?tbm=isch&safe=active&q=${encodeURIComponent(query)}`;
         return <div key={image}>
           <b>{soft(description || query)}</b>
-          <span>{t('Found via', 'Поиск через')} {provider === 'google' ? 'Google' : t('Wikipedia', 'Википедию')}</span>
-          <span>{external(source, 'Wikimedia Commons')} · {author} · {external(licenseUrl, license)}</span>
-          {external(search, t(`Check “${query}” in Google Images`, `Сверить «${query}» в Google Картинках`))}
+          {provider !== 'openverse' && <span>{t('Found via', 'Поиск через')} {provider === 'google' ? 'Google' : t('Wikipedia', 'Википедию')}</span>}
+          <span>{external(source, provider === 'openverse' ? 'Openverse' : 'Wikimedia Commons')}
+            {original && <> · {external(original, t('Original', 'Оригинал'))}</>} · {author} · {external(licenseUrl, license)}</span>
+          <Button href={search} target="_blank" rel="noopener noreferrer" view="outlined" size="l" title={query}
+            aria-label={t(`Check “${query}” in Google Images`, `Сверить «${query}» в Google Картинках`)}>
+            {t('Check in Google Images', 'Сверить в Google Картинках')}
+          </Button>
         </div>;
       })}
     </details>}
@@ -91,7 +95,7 @@ export function AiQuiz({initialTopic = '', room = MAX_TEST_QUESTIONS, onAccept, 
       <section><b>{difficulty}</b><Segments<Level> label={difficulty} value={level} onChange={(v) => { setError(''); setLevel(v); }}
         options={[['easy', t('Easy', 'Легко')], ['medium', t('Medium', 'Средне')], ['hard', t('Hard', 'Сложно')]]} /></section>
       {limit < 1 ? <p className="error">{t('This quiz is full.', 'В квизе больше нет места.')}</p>
-        : photos !== 'none' ? <p className="note">{t('DeepSeek looks for missing photos on Wikimedia Commons. It sends short subject names to Google (if connected) or Wikipedia.', 'Недостающие фото DeepSeek ищет на Wikimedia Commons. Для поиска он передаёт короткие названия в Google (если подключён) или Википедию.')}</p>
+        : photos !== 'none' ? <p className="note">{t('OdanQuiz checks its collection first, then searches Wikipedia and Openverse by short subject names. Check the photos before saving.', 'Сначала ищем фото в коллекции OdanQuiz, затем по коротким названиям в Википедии и Openverse. Перед сохранением проверьте снимки.')}</p>
         : <p className="note">{t('Review the questions, answers and explanations before adding them to your quiz.', 'Перед добавлением вы сможете проверить вопросы, ответы и пояснения.')}</p>}
       <Main disabled={!canGenerate} onClick={generate}>{draft ? t('Generate again', 'Составить заново') : t('Generate questions', 'Составить вопросы')}</Main>
       {draft && <Second onClick={() => { setError(''); setReview(true); }}>{t('Back to draft', 'Вернуться к черновику')}</Second>}

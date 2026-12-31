@@ -25,6 +25,7 @@ export function openDb(file: string): DB {
     image TEXT PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     ket TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS closeups (image TEXT PRIMARY KEY, source TEXT NOT NULL, look TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS openverse_cache (phrase TEXT PRIMARY KEY, expires INTEGER NOT NULL, photos TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS sessions (
     hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS decks (

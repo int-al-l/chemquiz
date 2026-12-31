@@ -17,9 +17,11 @@ In your results, open a text question and press **Ask AI to explain**. Review th
 
 ## Checking photos from the web {#photo-search}
 
-The assistant first checks the OdanQuiz collection of chemical elements, lab glassware, instruments and hazard signs. It gets additional photos from Wikimedia Commons. DeepSeek prepares short subject names for the search. If Google is connected, the search starts there. When Google is unavailable or finds no match, the assistant searches via Wikipedia.
+The assistant checks the OdanQuiz collection first. It looks for missing photos on Wikimedia Commons via Wikipedia, then on Openverse. DeepSeek uses short subject names for these searches.
 
-Tap a photo to enlarge it. Check it against the caption and the correct answer. Under a question with photos from the web, open **Photo sources** to see where each photo was found. You can open the original, check the author and license, or repeat the search in Google Images using the same subject name.
+A search can turn up a similar-looking object. Tap a photo to enlarge it and check it against the caption and the correct answer. Open **Photo sources** under the question to see the author, license and source link. Use **Original** to visit the original photo page when available.
+
+To compare a photo with other pictures of the same subject, press **Check in Google Images**. The search opens in a new tab.
 
 Web photos in the draft are temporary. When you confirm, only photos in the selected questions are saved. If the previews have expired, choose **Change topic or regenerate**, then **Generate again**. If there are too few matching photos, choose fewer questions or change the topic.
 

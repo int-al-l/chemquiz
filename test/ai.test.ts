@@ -238,9 +238,11 @@ it('searches Google only for the missing subject and verifies it on Commons with
 it('keeps web previews private and saves only accepted pictures once, with sources and working game images', async () => {
   const {lookup, data} = photoService(['Venus']);
   webPlan(['Mars', 'Venus', 'Saturn'], ['Jupiter']);
+  provider.mockResolvedValueOnce(Response.json({results: []}));
   const draft = (await post(quiz, {...plan, photos: 'question'})).json<AiDraft>();
   expect(lookup.mock.calls.map(([terms]) => terms)).toEqual([['Mars', 'Venus'], ['Saturn']]);
-  expect(provider).toHaveBeenCalledOnce();
+  expect(provider).toHaveBeenCalledTimes(2);
+  expect(new URL(String(provider.mock.calls[1][0])).searchParams.get('q')).toBe('"venus"');
   expect(readdirSync(uploads)).toEqual([]);
   const [q, other] = draft.questions;
   expect(q.image).toMatch(/^\/api\/ai\/photos\//);
@@ -277,6 +279,7 @@ it('maps searched answer photos to their labels, reusing local options without a
   webPlan(['Potassium', 'Lithium'], ['Sulfur', 'Barium']);
   const draft = (await post(quiz, {...plan, photos: 'answers'})).json<AiDraft>();
   expect(lookup.mock.calls.map(([terms]) => terms)).toEqual([['Potassium', 'Lithium']]);
+  expect(provider).toHaveBeenCalledOnce();
   for (const q of draft.questions) {
     expect(problemOf(q)).toBeNull();
     expect(q.answers).toHaveLength(3);
@@ -291,6 +294,43 @@ it('maps searched answer photos to their labels, reusing local options without a
   }
 });
 
+it('uses the English caption in Openverse only after a failed Commons download and keeps both credits in photo options', async () => {
+  const {lookup, download} = photoService();
+  const item = {id: '377698df-b548-417a-b43a-71ece33aa3fa', creator: 'A. Photo', title: 'Copper sulfate crystals',
+    license: 'by', license_version: '4.0', license_url: 'https://creativecommons.org/licenses/by/4.0/',
+    width: 900, height: 600, mature: false, foreign_landing_url: 'https://www.flickr.com/photos/sample/12345'};
+  const subject = {label: 'Сульфат меди', query: 'Copper(II) sulfate', phrase: 'Copper sulfate'};
+  const content = {name: 'Фото', ids: [], search: [subject, {label: 'Кварц', query: 'Quartz'}],
+    alternatives: [{label: 'Сера', query: 'Sulfur'}]};
+  provider.mockResolvedValueOnce(completion(JSON.stringify(content))).mockResolvedValueOnce(Response.json({results: [item]}));
+  download.mockResolvedValueOnce(null);
+  const r = await post(quiz, {...plan, topic: 'PRIVATE', photos: 'answers'}, 'ru');
+  expect(r.statusCode).toBe(200);
+  const draft = r.json<AiDraft>();
+  expect(lookup.mock.calls[0][0]).toEqual(['Copper(II) sulfate', 'Quartz']);
+  expect(provider).toHaveBeenCalledTimes(2);
+  const request = new Request(...provider.mock.calls[1]);
+  expect(new URL(request.url).searchParams.get('q')).toBe('"copper sulfate"');
+  expect(request.url).not.toContain('PRIVATE');
+  expect(request.headers.has('authorization')).toBe(false);
+  expect(download).toHaveBeenCalledWith('https://api.openverse.org/v1/images/' + item.id + '/thumb/', expect.anything());
+  const source = 'https://openverse.org/image/' + item.id + '/';
+  const image = draft.questions[0].answers.find(a => a.ok)!.image;
+  expect(draft.webPhotos![image]).toMatchObject({source, original: item.foreign_landing_url, author: item.creator,
+    license: 'CC BY 4.0', provider: 'openverse', query: subject.phrase});
+  for (const q of draft.questions) {
+    expect(q.explanation).toContain(source);
+    expect(q.explanation).toContain('https://commons.wikimedia.org/?curid=');
+    expect(q.answers.find(a => a.description === subject.label)!.image).toBe(image);
+    expect(problemOf(q)).toBeNull();
+  }
+  const previews = Object.keys(draft.webPhotos!);
+  const saved = (await post('/api/ai/photos', {images: previews})).json().images;
+  for (const q of draft.questions) for (const a of q.answers) a.image = saved[a.image] ?? a.image;
+  expect((await post('/api/tests', {name: draft.name, questions: draft.questions})).statusCode).toBe(201);
+  expect(readdirSync(uploads)).toHaveLength(2);
+});
+
 it('rejects links, repeated subjects and missing or oversized downloads instead of inventing pictures', async () => {
   const {lookup, download} = photoService();
   for (const term of ['https://example.org', 'site:example', 'person@company', 'one two three four five six seven eight nine']) {
@@ -302,6 +342,7 @@ it('rejects links, repeated subjects and missing or oversized downloads instead 
   expect(lookup).not.toHaveBeenCalled();
   download.mockResolvedValueOnce(null).mockResolvedValueOnce({data: Buffer.alloc(1024 * 1024 + 1), ext: 'jpg'});
   webPlan(['Mars', 'Saturn']);
+  provider.mockResolvedValueOnce(new Response(null, {status: 429})).mockRejectedValueOnce(new Error('offline'));
   expect((await post(quiz, {...plan, photos: 'question'})).statusCode).toBe(422);
   expect(readdirSync(uploads)).toEqual([]);
 });

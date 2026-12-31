@@ -7,7 +7,7 @@ export type AiPhotos = 'none' | 'question' | 'answers';
 export interface AiQuizRequest {topic: string; count: number; level: 'easy' | 'medium' | 'hard'; photos?: AiPhotos}
 export interface AiPhotoCredit {
   source: string; author: string; license: string; licenseUrl: string;
-  query: string; provider: 'google' | 'wikipedia';
+  query: string; provider: 'google' | 'wikipedia' | 'openverse'; original?: string;
 }
 export interface AiDraft {name: string; questions: TestQuestion[]; webPhotos?: Record<string, AiPhotoCredit>}
 

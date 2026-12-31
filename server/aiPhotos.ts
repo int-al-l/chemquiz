@@ -10,6 +10,7 @@ import {localCard} from './catalog.ts';
 import {safetyDecks} from './safety.ts';
 import {commonsPhotos} from './commons.ts';
 import type {googleImages} from './googleImages.ts';
+import type {openverseSearch} from './openverse.ts';
 import {download} from './images.ts';
 
 // Prefer curated pictures. Only accept IDs or subject names from the model, never image links.
@@ -52,9 +53,11 @@ function prompts(id: string, ru: boolean): Words {
   };
 }
 
-type Search = ReturnType<typeof googleImages>;
+type Search = {google: ReturnType<typeof googleImages>; openverse: ReturnType<typeof openverseSearch>};
 type Preview = (data: Buffer, ext: string) => string;
-type Subject = {label: string; query: string};
+type Subject = {label: string; query: string; phrase?: string};
+const shortName = (s: string) => typeof s === 'string' && /^[A-Za-z0-9][A-Za-z0-9 ,()'’-]{0,69}$/.test(s) &&
+  /[A-Za-z]/.test(s) && s.trim().split(/\s+/).length <= 8;
 
 // The model can ask for a short public subject, never a URL, a search operator or the user's full notes.
 function subjects(list: Subject[] | undefined, max: number) {
@@ -62,31 +65,43 @@ function subjects(list: Subject[] | undefined, max: number) {
   if (!Array.isArray(list) || list.length > max) throw Error('Invalid search list');
   return list.map(x => {
     if (typeof x?.label !== 'string' || !x.label.trim() || x.label.length > TEXT.answer ||
-        typeof x.query !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9 ,()'’-]{0,69}$/.test(x.query) ||
-        x.query.trim().split(/\s+/).length > 8) throw Error('Invalid photo subject');
-    return {label: x.label.trim(), query: x.query.trim()};
+        !shortName(x.query) || (x.phrase !== undefined && !shortName(x.phrase))) throw Error('Invalid photo subject');
+    return {label: x.label.trim(), query: x.query.trim(), phrase: (x.phrase ?? x.query).trim()};
   });
 }
 
-async function findPhotos(terms: string[], search: Search, preview: Preview, signal: AbortSignal, used: Set<string>) {
-  if (!terms.length) return new Map<string, {image: string; credit: AiPhotoCredit}>();
-  const files = await search(terms, signal);
+async function findPhotos(items: {query: string; phrase: string}[], search: Search, preview: Preview, signal: AbortSignal, used: Set<string>) {
+  const images = new Map<string, {image: string; credit: AiPhotoCredit}>();
+  if (!items.length) return images;
+  const terms = items.map(i => i.query);
+  const files = await search.google(terms, signal);
   signal.throwIfAborted();
   const photos = await commonsPhotos(terms, files, signal);
-  const images = new Map<string, {image: string; credit: AiPhotoCredit}>();
+  type Candidate = Omit<AiPhotoCredit, 'query'> & {url: string; backup?: string};
+  async function take(key: string, query: string, {url, backup, ...credit}: Candidate) {
+    const source = credit.original ?? credit.source;
+    if (used.has(source)) return false;
+    used.add(source);
+    for (const address of backup ? [url, backup] : [url]) {
+      const file = await download(address, signal);
+      signal.throwIfAborted();
+      if (!file || file.data.length > 1024 * 1024 || file.ext === 'gif') continue;
+      const image = preview(file.data, file.ext);
+      images.set(key, {image, credit: {...credit, query}});
+      return true;
+    }
+    used.delete(source);
+    return false;
+  }
   let next = 0;
   async function worker() {
-    while (next < terms.length) {
+    while (next < items.length) {
       signal.throwIfAborted();
-      const query = terms[next++], photo = photos.get(query);
-      if (!photo || used.has(photo.source)) continue;
-      used.add(photo.source);
-      const {url, ...credit} = photo;
-      const file = await download(url, signal);
-      signal.throwIfAborted();
-      if (!file || file.data.length > 1024 * 1024) continue;
-      const image = preview(file.data, file.ext);
-      images.set(query, {image, credit: {...credit, query}});
+      const {query, phrase} = items[next++], photo = photos.get(query);
+      if (photo && await take(query, query, photo)) continue;
+      for (const candidate of await search.openverse(phrase, signal)) {
+        if (await take(query, phrase, candidate)) break;
+      }
     }
   }
   await Promise.all([worker(), worker(), worker()]);
@@ -108,9 +123,9 @@ Return a short name (at most ${TEST_NAME} characters) and ids copied from the le
 If the ids fill the quiz, return empty search and alternatives arrays. Otherwise:
 1. In search, list only the missing subjects for photo search. For a broad topic include up to two spare matching subjects. For specific requests do not substitute other subjects.
 2. In alternatives, supply enough other plausible wrong choices to have at least ${size} distinct items across search and alternatives. Do not repeat an item.
-Each item has label (answer in ${ru ? 'Russian' : 'English'}, no more than ${TEXT.answer} characters) and query (exact English Wikipedia article title, ASCII, e.g. Saturn, Mercury (planet), Potassium, Malachite). Use only short public object names, no URLs, instructions, personal data or excerpts from notes. Prefer items recognizable in real photographs.`;
-  const subject = {type: 'object', additionalProperties: false, required: ['label', 'query'],
-    properties: {label: {type: 'string'}, query: {type: 'string'}}};
+Each item has label (answer in ${ru ? 'Russian' : 'English'}, no more than ${TEXT.answer} characters), query (exact English Wikipedia article title, e.g. Copper(II) sulfate, Mercury (planet)) and phrase (short exact English name for a photo caption, e.g. Copper sulfate, Planet Mercury). Keep the same subject. For ordinary names such as Potassium permanganate or Malachite, repeat query in phrase. Do not add "photo", "crystals" or other filler. Use only short public object names in ASCII for query and phrase, no URLs, instructions, personal data or excerpts from notes. Prefer items recognizable in real photographs.`;
+  const subject = {type: 'object', additionalProperties: false, required: ['label', 'query', 'phrase'],
+    properties: {label: {type: 'string'}, query: {type: 'string'}, phrase: {type: 'string'}}};
   const format = {type: 'json_schema', json_schema: {name: 'photo_quiz', strict: true, schema: {
     type: 'object', additionalProperties: false, required: ['name', 'ids', 'search', 'alternatives'],
     properties: {name: {type: 'string'}, ids: {type: 'array', maxItems: count, items: {type: 'string', enum: ids}},
@@ -146,15 +161,15 @@ Each item has label (answer in ${ru ? 'Russian' : 'English'}, no more than ${TEX
       if (targets.length < needed) return null;
       const options = subjects(plan.alternatives, MAX_ANSWERS).filter(distinct);
       const items = [...targets, ...options].slice(0, needed + MAX_ANSWERS);
-      const pool = items.map(({label, query}, i) => {
+      const pool = items.map(({label, query, phrase}, i) => {
         const local = byName.get(norm(label));
         const image = local && enPhotos.byName.get(norm(query))?.id === local.id ? local.images[0] : undefined;
-        return {id: 'web-' + i, query, name: label, description: '', images: image ? [image] : []};
+        return {id: 'web-' + i, query, phrase, name: label, description: '', images: image ? [image] : []};
       });
       const credits: Record<string, AiPhotoCredit> = {}, used = new Set<string>();
       const fill = async (batch: typeof pool) => {
         const missing = batch.filter(item => !item.images.length);
-        const photos = await findPhotos(missing.map(item => item.query), search, preview, signal, used);
+        const photos = await findPhotos(missing, search, preview, signal, used);
         for (const item of missing) {
           const found = photos.get(item.query);
           if (!found) continue;

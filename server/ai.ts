@@ -7,6 +7,8 @@ import {problemOf, testAnswer, testQuestion, TEST_NAME} from '../shared/test.ts'
 import {photoQuiz} from './aiPhotos.ts';
 import {photoStore} from './aiPhotoStore.ts';
 import {googleImages} from './googleImages.ts';
+import {openverseSearch} from './openverse.ts';
+import type {DB} from './db.ts';
 
 const nonempty = (s: unknown, max: number): s is string => typeof s === 'string' && s.length <= max && !!s.trim();
 function chatInput(body: {messages?: AiMessage[]}) {
@@ -62,13 +64,14 @@ Return only JSON with a short name (at most ${TEST_NAME} characters) and questio
 }
 
 type Need = (req: FastifyRequest, reply: FastifyReply) => {id: number} | null;
-export function aiRoutes(app: FastifyInstance, env: NodeJS.ProcessEnv, need: Need, uploads: string) {
+export function aiRoutes(app: FastifyInstance, env: NodeJS.ProcessEnv, need: Need, uploads: string, db: DB) {
   const url = env.AI_BASE_URL?.trim().replace(/\/+$/, '');
   const endpoint = url && URL.canParse(url) ? new URL(url) : null;
   const base = endpoint && ['http:', 'https:'].includes(endpoint.protocol) ? (endpoint.pathname === '/' ? url + '/v1' : url) : undefined;
   const model = env.AI_MODEL?.trim() || 'deepseek-v4.1-flash';
   const busy = new Set<number>();
-  const preview = photoStore(app, uploads, need), search = googleImages(env);
+  const preview = photoStore(app, uploads, need);
+  const search = {google: googleImages(env), openverse: openverseSearch(db)};
 
   for (const kind of ['quiz', 'chat'] as const) {
     app.post(`/api/ai/${kind}`, {bodyLimit: 256 * 1024}, async (req, reply) => {
@@ -92,7 +95,7 @@ export function aiRoutes(app: FastifyInstance, env: NodeJS.ProcessEnv, need: Nee
           method: 'POST', redirect: 'error', signal,
           headers: {'Content-Type': 'application/json', ...(env.AI_API_KEY && {Authorization: `Bearer ${env.AI_API_KEY}`})},
           body: JSON.stringify({model, messages: [{role: 'system', content: photos?.instruction ?? instruction(ru, quiz)}, ...messages],
-            temperature: 0.4, max_tokens: quiz ? 200 + quiz.count * 350 : 900,
+            temperature: 0.4, max_tokens: quiz ? (photos ? 550 : 200) + quiz.count * 350 : 900,
             chat_template_kwargs: {enable_thinking: false, thinking: false},
             ...(quiz && {response_format: photos?.format ?? quizFormat(quiz.count)})}),
         });
