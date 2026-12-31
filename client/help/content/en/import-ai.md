@@ -10,10 +10,18 @@ If AI is enabled, sign in and look for the **AI assistant** tab on the right edg
 
 1. In the Library, press **Create** or **+** and choose **Quiz with AI**. In an existing quiz, press **Add questions with AI** in the editor.
 2. Enter a topic or paste your notes. For example, “Identify chemical elements by photo” automatically selects **In questions** under **Photos**. Choose **In answers** to have players match a name to a photo, or **None** for text only.
-3. Choose 1 to 10 questions and a difficulty, then press **Generate questions**. The collection covers chemical elements, lab glassware, instruments and hazard signs. If there are too few matching photos, choose fewer questions or change the topic.
+3. Choose 1 to 10 questions and a difficulty, then press **Generate questions**.
 4. Review the photos, answers and explanations. Uncheck any questions to skip and confirm. You can edit each question afterwards.
 
 In your results, open a text question and press **Ask AI to explain**. Review the message and send it. Reloading the page clears your chat.
+
+## Checking photos from the web {#photo-search}
+
+The assistant first checks the OdanQuiz collection of chemical elements, lab glassware, instruments and hazard signs. It gets additional photos from Wikimedia Commons. DeepSeek prepares short subject names for the search. If Google is connected, the search starts there. When Google is unavailable or finds no match, the assistant searches via Wikipedia.
+
+Tap a photo to enlarge it. Check it against the caption and the correct answer. Under a question with photos from the web, open **Photo sources** to see where each photo was found. You can open the original, check the author and license, or repeat the search in Google Images using the same subject name.
+
+Web photos in the draft are temporary. When you confirm, only photos in the selected questions are saved. If the previews have expired, choose **Change topic or regenerate**, then **Generate again**. If there are too few matching photos, choose fewer questions or change the topic.
 
 ## Import from an external chat {#external}
 

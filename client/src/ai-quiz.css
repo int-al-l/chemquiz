@@ -29,6 +29,10 @@
 .ai-quiz-photos .pic { grid-column: 1 / -1; height: clamp(100px, 32vw, 144px); border-radius: 6px; background: #fff; }
 .ai-quiz-list li.ok { background: var(--green-bg); color: var(--green); font-weight: 600; }
 .ai-quiz-list article p { margin-top: 10px; font-size: 14px; }
+.ai-photo-sources { margin-top: 4px; font-size: 14px; line-height: 20px; }
+.ai-photo-sources summary { padding-block: 10px; color: var(--link); cursor: pointer; font-weight: 500; }
+.ai-photo-sources > div { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); }
+.ai-photo-sources span { color: var(--soft); }
 .ai-quiz-list article:has(input:not(:checked)) :is(b, ol, p) { color: var(--soft); }
 .ai-quiz-accept { border-top: 1px solid var(--line); padding: 12px var(--quiz-pad) calc(12px + env(safe-area-inset-bottom)); }
 .ai-quiz-accept p { margin-bottom: 10px; }

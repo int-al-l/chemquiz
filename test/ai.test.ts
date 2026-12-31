@@ -1,7 +1,9 @@
-import {mkdtempSync, rmSync} from 'node:fs';
+import {mkdtempSync, readdirSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {buildApp} from '../server/app.ts';
+import * as commons from '../server/commons.ts';
+import * as images from '../server/images.ts';
 import {openDb} from '../server/db.ts';
 import {problemOf} from '../shared/test.ts';
 import {suggestedPhotos, type AiDraft} from '../shared/ai.ts';
@@ -24,7 +26,7 @@ beforeEach(async () => {
   const login = await app.inject({method: 'POST', url: '/auth/demo', payload: {name: 'Anna'}});
   cookie = 'sid=' + login.cookies.find(c => c.name === 'sid')!.value;
 });
-afterEach(async () => { vi.unstubAllGlobals(); await app.close(); db.close(); rmSync(uploads, {recursive: true}); });
+afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllGlobals(); await app.close(); db.close(); rmSync(uploads, {recursive: true}); });
 
 it('advertises only the model name to signed-in users and stays off without a provider', async () => {
   const me = async (sid: string) => (await app.inject({url: '/api/me', headers: {cookie: sid}})).json();
@@ -190,4 +192,116 @@ it('does not send or create an AI draft under a different signed-in account', as
   }
   expect(provider).not.toHaveBeenCalled();
   expect(db.prepare('SELECT id FROM tests WHERE owner_id IS NOT NULL').all()).toEqual([]);
+});
+
+const webPlan = (labels: string[], options: string[] = [], ids: string[] = []) => {
+  const subject = (label: string) => ({label, query: label});
+  provider.mockResolvedValueOnce(completion(JSON.stringify({name: 'Photos', ids,
+    search: labels.map(subject), alternatives: options.map(subject)})));
+};
+function photoService(missing: string[] = []) {
+  const data = Buffer.from('ffd8ff000102030405060708', 'hex');
+  const download = vi.spyOn(images, 'download').mockResolvedValue({data, ext: 'jpg'});
+  const lookup = vi.spyOn(commons, 'commonsPhotos').mockImplementation(async (terms, hits) =>
+    new Map(terms.filter(t => !missing.includes(t)).map(t => [t, {
+      url: 'https://upload.wikimedia.org/wikipedia/commons/' + t + '.jpg',
+      source: 'https://commons.wikimedia.org/?curid=' + t.charCodeAt(0), author: 'A. Photo',
+      license: 'CC0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+      provider: hits.has(t) ? 'google' : 'wikipedia',
+    }])));
+  return {data, download, lookup};
+}
+
+it('searches Google only for the missing subject and verifies it on Commons without forwarding study notes', async () => {
+  await app.close();
+  app = await buildApp(db, {UPLOADS_DIR: uploads, AI_BASE_URL: 'http://model.test/v1', SERPER_API_KEY: 'test-secret'});
+  const {lookup, download} = photoService();
+  webPlan(['Potassium', 'Iron'], ['Sodium'], ['S']);
+  provider.mockResolvedValueOnce(Response.json({images: [{link: 'https://commons.wikimedia.org/wiki/File:Potassium_sample.jpg'}]}));
+  const r = await post(quiz, {...plan, photos: 'question', topic: 'Sulfur and potassium for my PRIVATE class'});
+  expect(r.statusCode).toBe(200);
+  expect(provider).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(String(provider.mock.calls[1][1]?.body)).q).toBe('Potassium photo site:commons.wikimedia.org');
+  expect(lookup).toHaveBeenCalledWith(['Potassium'], new Map([['Potassium', 'Potassium sample.jpg']]), expect.anything());
+  expect(download).toHaveBeenCalledOnce();
+  expect(r.body).not.toMatch(/PRIVATE|test-secret|upload\.wikimedia/);
+  const {questions, webPhotos} = r.json<AiDraft>();
+  expect(questions[0].image).toBe(elements.find(e => e.symbol === 'S')!.image);
+  expect(questions[1].answers.filter(a => a.ok).map(a => a.text)).toEqual(['Potassium']);
+  expect(webPhotos![questions[1].image]).toMatchObject({provider: 'google', query: 'Potassium'});
+  webPlan(['Venus'], [], ['Cu', 'S']);
+  expect((await post(quiz, {...plan, photos: 'question'})).statusCode).toBe(200);
+  expect(lookup).toHaveBeenCalledOnce();
+  expect(provider).toHaveBeenCalledTimes(3);
+});
+
+it('keeps web previews private and saves only accepted pictures once, with sources and working game images', async () => {
+  const {lookup, data} = photoService(['Venus']);
+  webPlan(['Mars', 'Venus', 'Saturn'], ['Jupiter']);
+  const draft = (await post(quiz, {...plan, photos: 'question'})).json<AiDraft>();
+  expect(lookup.mock.calls.map(([terms]) => terms)).toEqual([['Mars', 'Venus'], ['Saturn']]);
+  expect(provider).toHaveBeenCalledOnce();
+  expect(readdirSync(uploads)).toEqual([]);
+  const [q, other] = draft.questions;
+  expect(q.image).toMatch(/^\/api\/ai\/photos\//);
+  expect(q.explanation).toBe('Mars\n' + draft.webPhotos![q.image].source);
+  const login = await app.inject({method: 'POST', url: '/auth/demo', payload: {name: 'Ben'}});
+  const second = 'sid=' + login.cookies.find(c => c.name === 'sid')!.value;
+  const read = (cookie: string) => app.inject({url: q.image, headers: {cookie}});
+  expect((await read(second)).statusCode).toBe(404);
+  const preview = await read(cookie);
+  expect(preview.headers['cache-control']).toContain('no-store');
+  expect(preview.rawPayload).toEqual(data);
+  const url = '/api/ai/photos', payload = {images: [q.image]};
+  expect((await post(url, payload, 'en', second)).statusCode).toBe(410);
+  expect((await app.inject({method: 'POST', url, headers: {cookie, 'x-expected-user': '99999'}, payload})).statusCode).toBe(409);
+  expect((await post(url, {images: [q.image, other.image.slice(0, -36) + '0'.repeat(36)]})).statusCode).toBe(410);
+  expect((await post(url, {images: ['https://example.com/image.jpg']})).statusCode).toBe(400);
+  expect(readdirSync(uploads)).toHaveLength(0);
+  const [a, b] = await Promise.all([post(url, payload), post(url, payload)]);
+  expect(a.json()).toEqual(b.json());
+  const image = a.json().images[q.image];
+  expect(image).toMatch(/^\/uploads\/[a-f0-9-]+\.jpg$/);
+  expect(readdirSync(uploads)).toHaveLength(1);
+  const saved = await post('/api/tests', {name: draft.name, questions: [{...q, image}]});
+  expect(saved.statusCode).toBe(201);
+  expect((await post('/api/tests/' + saved.json().id + '/play', {preview: true})).json().questions[0].prompt.image).toBe(image);
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 60000);
+  expect((await read(cookie)).statusCode).toBe(404);
+  expect((await post(url, payload)).statusCode).toBe(410);
+  expect((await app.inject({url: image})).rawPayload).toEqual(data);
+});
+
+it('maps searched answer photos to their labels, reusing local options without an external lookup', async () => {
+  const {lookup} = photoService();
+  webPlan(['Potassium', 'Lithium'], ['Sulfur', 'Barium']);
+  const draft = (await post(quiz, {...plan, photos: 'answers'})).json<AiDraft>();
+  expect(lookup.mock.calls.map(([terms]) => terms)).toEqual([['Potassium', 'Lithium']]);
+  for (const q of draft.questions) {
+    expect(problemOf(q)).toBeNull();
+    expect(q.answers).toHaveLength(3);
+    for (const a of q.answers) {
+      if (a.description === 'Sulfur') expect(a.image).toBe(elements.find(e => e.symbol === 'S')!.image);
+      else {
+        expect(draft.webPhotos![a.image].query).toBe(a.description);
+        expect(q.explanation).toContain(draft.webPhotos![a.image].source);
+      }
+      if (a.ok) expect(q.text).toContain(a.description);
+    }
+  }
+});
+
+it('rejects links, repeated subjects and missing or oversized downloads instead of inventing pictures', async () => {
+  const {lookup, download} = photoService();
+  for (const term of ['https://example.org', 'site:example', 'person@company', 'one two three four five six seven eight nine']) {
+    webPlan(['Mars', term]);
+    expect((await post(quiz, {...plan, photos: 'question'})).statusCode).toBe(502);
+  }
+  webPlan(['Mars', 'mars']);
+  expect((await post(quiz, {...plan, photos: 'question'})).statusCode).toBe(422);
+  expect(lookup).not.toHaveBeenCalled();
+  download.mockResolvedValueOnce(null).mockResolvedValueOnce({data: Buffer.alloc(1024 * 1024 + 1), ext: 'jpg'});
+  webPlan(['Mars', 'Saturn']);
+  expect((await post(quiz, {...plan, photos: 'question'})).statusCode).toBe(422);
+  expect(readdirSync(uploads)).toEqual([]);
 });

@@ -30,10 +30,11 @@ function inside(ip: string) {
 }
 
 /** The picture at the link, or null when it cannot be had: a wrong link, no answer in time, too big, or not a picture. */
-export async function download(link: string): Promise<{data: Buffer; ext: string} | null> {
+export async function download(link: string, signal?: AbortSignal): Promise<{data: Buffer; ext: string} | null> {
   let url: URL;
   try { url = new URL(link.trim()); } catch { return null; }
-  const stop = AbortSignal.timeout(TIMEOUT);
+  const timeout = AbortSignal.timeout(TIMEOUT);
+  const stop = signal ? AbortSignal.any([signal, timeout]) : timeout;
   try {
     for (let hop = 0; hop <= HOPS; hop++) {
       if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
@@ -44,7 +45,7 @@ export async function download(link: string): Promise<{data: Buffer; ext: string
       // Pin the checked address for this connection, including after each redirect.
       const get = url.protocol === 'https:' ? httpsGet : httpGet;
       const r = await new Promise<IncomingMessage>((resolve, reject) => {
-        get(url, {agent: false, signal: stop, family: 4, headers: {accept: 'image/*'},
+        get(url, {agent: false, signal: stop, family: 4, headers: {accept: 'image/*', 'user-agent': 'OdanQuiz/1.0 (+https://quiz.odanchem.org)'},
           lookup: (_, __, cb) => cb(null, address, 4)}, resolve).on('error', reject);
       });
       const status = r.statusCode ?? 0;

@@ -5,7 +5,11 @@ export const AI_MAX_MESSAGES = 11, AI_MAX_MESSAGE = 4000, AI_TIMEOUT_MS = 90_000
 export interface AiMessage {role: 'user' | 'assistant'; content: string}
 export type AiPhotos = 'none' | 'question' | 'answers';
 export interface AiQuizRequest {topic: string; count: number; level: 'easy' | 'medium' | 'hard'; photos?: AiPhotos}
-export interface AiDraft {name: string; questions: TestQuestion[]}
+export interface AiPhotoCredit {
+  source: string; author: string; license: string; licenseUrl: string;
+  query: string; provider: 'google' | 'wikipedia';
+}
+export interface AiDraft {name: string; questions: TestQuestion[]; webPhotos?: Record<string, AiPhotoCredit>}
 
 // The selector can override the suggestion. Match whole words so that photosynthesis stays a text topic.
 export function suggestedPhotos(topic: string): AiPhotos {

@@ -5,6 +5,8 @@ import type {AiDraft, AiMessage, AiQuizRequest} from '../shared/ai.ts';
 import {TEXT} from '../shared/proposals.ts';
 import {problemOf, testAnswer, testQuestion, TEST_NAME} from '../shared/test.ts';
 import {photoQuiz} from './aiPhotos.ts';
+import {photoStore} from './aiPhotoStore.ts';
+import {googleImages} from './googleImages.ts';
 
 const nonempty = (s: unknown, max: number): s is string => typeof s === 'string' && s.length <= max && !!s.trim();
 function chatInput(body: {messages?: AiMessage[]}) {
@@ -60,12 +62,13 @@ Return only JSON with a short name (at most ${TEST_NAME} characters) and questio
 }
 
 type Need = (req: FastifyRequest, reply: FastifyReply) => {id: number} | null;
-export function aiRoutes(app: FastifyInstance, env: NodeJS.ProcessEnv, need: Need) {
+export function aiRoutes(app: FastifyInstance, env: NodeJS.ProcessEnv, need: Need, uploads: string) {
   const url = env.AI_BASE_URL?.trim().replace(/\/+$/, '');
   const endpoint = url && URL.canParse(url) ? new URL(url) : null;
   const base = endpoint && ['http:', 'https:'].includes(endpoint.protocol) ? (endpoint.pathname === '/' ? url + '/v1' : url) : undefined;
   const model = env.AI_MODEL?.trim() || 'deepseek-v4.1-flash';
   const busy = new Set<number>();
+  const preview = photoStore(app, uploads, need), search = googleImages(env);
 
   for (const kind of ['quiz', 'chat'] as const) {
     app.post(`/api/ai/${kind}`, {bodyLimit: 256 * 1024}, async (req, reply) => {
@@ -80,12 +83,13 @@ export function aiRoutes(app: FastifyInstance, env: NodeJS.ProcessEnv, need: Nee
       busy.add(u.id);
       const stop = new AbortController(), cancel = () => stop.abort();
       const timeout = AbortSignal.timeout(AI_TIMEOUT_MS);
+      const signal = AbortSignal.any([stop.signal, timeout]);
       reply.raw.once('close', cancel);
       try {
         const ru = req.headers['x-lang'] === 'ru';
         const photos = quiz && quiz.photos !== 'none' ? photoQuiz(quiz, ru) : undefined;
         const response = await fetch(`${base}/chat/completions`, {
-          method: 'POST', redirect: 'error', signal: AbortSignal.any([stop.signal, timeout]),
+          method: 'POST', redirect: 'error', signal,
           headers: {'Content-Type': 'application/json', ...(env.AI_API_KEY && {Authorization: `Bearer ${env.AI_API_KEY}`})},
           body: JSON.stringify({model, messages: [{role: 'system', content: photos?.instruction ?? instruction(ru, quiz)}, ...messages],
             temperature: 0.4, max_tokens: quiz ? 200 + quiz.count * 350 : 900,
@@ -99,7 +103,10 @@ export function aiRoutes(app: FastifyInstance, env: NodeJS.ProcessEnv, need: Nee
         const choice = (await response.json())?.choices?.[0];
         const answer = choice?.message?.content;
         if (choice?.finish_reason === 'length' || !nonempty(answer, quiz ? 24000 : AI_MAX_MESSAGE) || /<\/?think>/i.test(answer)) throw Error('Invalid completion');
-        if (photos) return photos.read(answer) ?? reply.code(422).send({error: 'Not enough matching photos'});
+        if (photos) {
+          const draft = await photos.read(answer, search, (data, ext) => preview(u.id, data, ext), signal);
+          return draft ?? reply.code(422).send({error: 'Not enough matching photos'});
+        }
         return quiz ? readQuiz(answer, quiz.count) : {answer: answer.trim()};
       } catch {
         // Never forward upstream errors, prompts or reasoning traces.

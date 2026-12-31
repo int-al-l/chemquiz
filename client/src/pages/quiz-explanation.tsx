@@ -1,11 +1,32 @@
+import {MAX_ANSWERS} from '../../../shared/test.ts';
+import {tr} from '../i18n.tsx';
 import {links} from '../ui.tsx';
 import {Fragment} from 'react';
 import sources from './safety-sources.json';
 
 const urls = new Map(Object.entries(sources));
+const commons = /^https:\/\/commons\.wikimedia\.org\/\?curid=[1-9]\d{0,15}$/;
+
+/** Answer order can change during play, so identify each source by its Commons page ID. */
+export function QuizExplanation({text}: {text: string}) {
+  const lines = text.trimEnd().split(/\r?\n/);
+  let at = lines.length;
+  while (at && commons.test(lines[at - 1])) at--;
+  if (at === lines.length || lines.length - at > MAX_ANSWERS) return explanation(text);
+  const photos = [...new Set(lines.slice(at))], many = photos.length > 1;
+  const label = tr('Photo on Wikimedia Commons', 'Фото на Wikimedia Commons');
+  return <>
+    {at > 0 && <>{explanation(lines.slice(0, at).join('\n'))}<br /></>}
+    <small>{many && tr('Photos on Wikimedia Commons', 'Фото на Wikimedia Commons')}{photos.map(href => {
+      const id = '#' + href.split('=')[1];
+      return <Fragment key={href}>{many && ' '}<a className="url" href={href} target="_blank" rel="noopener noreferrer"
+        aria-label={`${label} ${id}`} onClick={e => e.stopPropagation()}>{many ? id : label}</a></Fragment>;
+    })}</small>
+  </>;
+}
 
 /** Keep the plain text used by saved quizzes and link only known references. */
-export function QuizExplanation({text}: {text: string}) {
+function explanation(text: string) {
   const match = / (?:Источник|Source): (.+)\.$/.exec(text);
   if (!match) return links(text);
   const labels = match[1].split('; ');
