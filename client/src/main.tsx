@@ -1,3 +1,4 @@
+import {AiProvider} from './AiAssistant.tsx';
 import {GuideProvider} from './guide.tsx';
 import {useScrollPlace, useTrail, watchBack} from './trail.ts';
 import {watchKeyboard} from './keyboard.ts';
@@ -45,7 +46,7 @@ bearTranslation();
 const Editor = onDemand(() => import('./pages/editor.tsx').then((m) => m.Editor), {page: () => ({title: location.pathname === '/new' ? tr('New deck', 'Новая колода') : tr('Edit deck', 'Изменить колоду'), back: '/library'})});
 const editor = <Editor />;
 
-interface Loaded {user: Me | null; demo: boolean; profileUrl: string; fresh: AchievementKey[]; newLevel: {level: number; from: number} | null}
+interface Loaded {aiModel?: string; user: Me | null; demo: boolean; profileUrl: string; fresh: AchievementKey[]; newLevel: {level: number; from: number} | null}
 function App() {
   const {t} = useI18n();
   useTrail();
@@ -84,7 +85,7 @@ function App() {
   if (!s) return <div className="page"><div className="col"><main><Waiting slow={slow} /></main></div></div>;
   return <SessionCtx.Provider value={{...s, online, refresh, hush, setUser: (user) => setS((x) => ({...x!, user}))}}>
     {!online && <div className="offline" role="status">{t('No connection', 'Нет соединения')}</div>}
-    <Net at={pathname}><GuideProvider><Routes>
+    <Net at={pathname}><AiProvider model={id ? s.aiModel : undefined}><GuideProvider><Routes>
       <Route path="/" element={<Home />} /><Route path="/sign-in-error" element={<SignInError />} />
       <Route path="/profile/games/:id?" element={<HistoryPage />} />
       <Route path="/profile" element={<Profile />} /><Route path="/settings" element={<Settings />} />
@@ -104,7 +105,7 @@ function App() {
       <Route path="/d/element-names/play/chgk" element={<Navigate to="/q/element-names" replace />} />
       <Route path="/multiplayer" element={<Home multiplayer />} /><Route path="/join" element={<Home multiplayer />} /><Route path="/join/:pin" element={<Join />} />
       <Route path="/host" element={<Host />} /><Route path="/host/:pin" element={<Board />} /><Route path="*" element={<NotFound />} />
-    </Routes></GuideProvider></Net><Toast /><FormulaHint />
+    </Routes></GuideProvider></AiProvider></Net><Toast /><FormulaHint />
     {lost && <SignedOut other={lost.other} onGuest={() => { asked.current = lost.other; setLost(null); if (!lost.other) refresh(); }} />}
     {s.user && s.fresh.length > 0 && <NewAvatar keys={s.fresh} wait={quiet > 0 || !!s.newLevel} onClose={() => setS((x) => ({...x!, fresh: []}))} />}
     {s.user && !!s.newLevel && <NewLevel {...s.newLevel} wait={quiet > 0} onClose={() => setS((x) => ({...x!, newLevel: null}))} />}</SessionCtx.Provider>;

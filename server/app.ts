@@ -25,6 +25,7 @@ import {wantsRussian, withPreview} from './preview.ts';
 import type {Shown} from './preview.ts';
 import {deckName, libraryCard, localCard, localFolder} from './catalog.ts';
 import {auth} from './auth.ts';
+import {aiRoutes} from './ai.ts';
 import type {DB} from './db.ts';
 import {achievements} from './achievements.ts';
 import type {HostReview, SavedQuestion} from '../shared/history.ts';
@@ -92,6 +93,10 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   const need = (req: FastifyRequest, reply: FastifyReply): User | null => {
     const u = user(req);
     if (!u) { reply.code(401).send({error: 'Sign in'}); return null; }
+    // A draft started before an account switch in another tab must not be sent or saved as the new user.
+    if (req.headers['x-expected-user'] !== undefined && req.headers['x-expected-user'] !== String(u.id)) {
+      reply.code(409).send({error: 'Account changed'}); return null;
+    }
     // Days are counted in the zone of the device in use.
     const tz = validTz(req.headers['x-tz'] ?? u.tz);
     if (tz !== u.tz) { db.prepare('UPDATE users SET tz = ? WHERE id = ?').run(tz, u.id); u.tz = tz; }
@@ -133,6 +138,8 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
     return {id: d.id, name, icon: d.icon, total, ...(d.public && d.owner_id && !d.source_id && !d.group_id && verified.get(d.owner_id) ? {verifiedAuthor: d.author} : {}), play: playOf(d, ru), ...(otherName !== name && {otherName})};
   };
 
+  const aiModel = aiRoutes(app, env, need);
+
   // ---- person
   const me = (u: User) => ({id: u.id, name: u.name, email: u.email, avatar: u.avatar, sound: !!u.sound, avatarAnimations: !!u.avatar_animations, studyGuideDone: !!u.study_guide_done, importGuideDone: !!u.import_guide_done, xp: xpOf(db, u.id)});
   /** A level that has been reached, but not shown yet. The first look only remembers where the person is. */
@@ -153,7 +160,7 @@ export async function buildApp(db: DB, env: NodeJS.ProcessEnv = process.env, roo
   app.get('/api/me', (req, reply) => {
     // Until December 2026 browsers were told to keep the page of the site for a year. Such an old page has no X-V: it asks the browser to forget it.
     if (!req.headers['x-v'] && req.headers['sec-fetch-mode']) reply.header('clear-site-data', '"cache"');
-    const u = user(req); reply.send({user: u ? me(u) : null, fresh: u ? prizes.fresh(u) : [], newLevel: u ? newLevel(u) : null, demo, profileUrl: env.ODAN_PROFILE_URL ?? 'https://odanchem.org/settings/security'}); });
+    const u = user(req); reply.send({user: u ? me(u) : null, aiModel: u ? aiModel : undefined, fresh: u ? prizes.fresh(u) : [], newLevel: u ? newLevel(u) : null, demo, profileUrl: env.ODAN_PROFILE_URL ?? 'https://odanchem.org/settings/security'}); });
   app.patch('/api/me', {schema: {body: {type: 'object', additionalProperties: false, properties: {
     avatar: {type: 'integer', minimum: 0, maximum: AVATARS - 1}, sound: {type: 'boolean'}, avatarAnimations: {type: 'boolean'}}}}}, (req, reply) => {
     const u = need(req, reply); if (!u) return;

@@ -1,4 +1,4 @@
-import {GraduationCap, BookOpen, Books, Pencil, Calculator, ScalesBalanced, Magnet, ChartPie, ChartLine, Puzzle, Globe, Compass, MapPin, Plane, Rocket, Sun, Moon, Cloud, Snowflake, Binoculars, Cpu, Code, Keyboard, Bug, Camera, Palette, MusicNote, Headphones, Medal, Target} from '@gravity-ui/icons';
+import {Sparkles, GraduationCap, BookOpen, Books, Pencil, Calculator, ScalesBalanced, Magnet, ChartPie, ChartLine, Puzzle, Globe, Compass, MapPin, Plane, Rocket, Sun, Moon, Cloud, Snowflake, Binoculars, Cpu, Code, Keyboard, Bug, Camera, Palette, MusicNote, Headphones, Medal, Target} from '@gravity-ui/icons';
 import {ZoomButton, ZoomPic} from './zoom.tsx';
 import {Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {CSSProperties, ReactNode, TouchEvent} from 'react';
@@ -20,6 +20,8 @@ import {Photo, PhotoScale} from './photo.tsx';
 
 export interface Session {user: Me | null; demo: boolean; profileUrl: string; online: boolean; setUser: (u: Me | null) => void;
   /** Asks the server for new achievements. */ refresh: () => void; hush: (by: 1 | -1) => void}
+export const AiContext = createContext<{model: string; show: (mode: 'chat' | 'quiz', prompt?: string) => void} | null>(null);
+export const useAi = () => useContext(AiContext);
 export const SessionCtx = createContext<Session>(null!);
 export const useSession = () => useContext(SessionCtx);
 /** While questions or cards are on the screen, the window with a new avatar waits. */
@@ -159,6 +161,7 @@ function PlayerSummary({user}: {user: Me}) {
 }
 
 export function TopBar() {
+  const ai = useAi();
   const {t} = useI18n();
   const {user, online} = useSession();
   return <div className="top">
@@ -169,6 +172,8 @@ export function TopBar() {
     <div className="top-actions">
       {/* Signed in, Help is in the profile. */}
       {!user && <HelpTop />}
+      {ai && <button type="button" className="ai-launch" aria-haspopup="dialog" aria-label={t('AI assistant', 'ИИ-ассистент')}
+        title={t('AI assistant', 'ИИ-ассистент')} onClick={() => ai.show('chat')}><Icon data={Sparkles} size={20} /><span>{t('AI assistant', 'ИИ-ассистент')}</span></button>}
       <LanguageSwitch />
       {user ? <PlayerSummary user={user} /> : <button className="link" disabled={!online} onClick={() => signIn()}>{t('Sign in', 'Войти')}</button>}
     </div>

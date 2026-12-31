@@ -64,15 +64,20 @@ export class ApiError extends Error {
 
 /** A network may vanish without a word, and the browser would wait for minutes. What is safe to ask for twice is given up sooner. */
 const GIVE_UP_MS = 12_000, GIVE_UP_LATER_MS = 30_000, BYTES_PER_MS = 5;
-export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function api<T>(path: string, method = 'GET', body?: unknown, options?: {signal?: AbortSignal; timeout?: number; expectedUser?: number}): Promise<T> {
   let r: Response;
   const raw = body instanceof Blob, text = body === undefined || raw ? undefined : JSON.stringify(body);
   const twice = method === 'GET' || method === 'PUT' || /^\/api\/study\/answers$|\/sync$/.test(path), size = raw ? (body as Blob).size : text?.length ?? 0;
-  const stop = new AbortController(), late = setTimeout(() => stop.abort(), (twice ? GIVE_UP_MS : GIVE_UP_LATER_MS) + size / BYTES_PER_MS);
+  const stop = new AbortController(), cancel = () => stop.abort();
+  const late = setTimeout(cancel, options?.timeout ?? (twice ? GIVE_UP_MS : GIVE_UP_LATER_MS) + size / BYTES_PER_MS);
+  if (options?.signal?.aborted) cancel();
+  else options?.signal?.addEventListener('abort', cancel);
   try {
-    r = await fetch(path, {method, signal: stop.signal, headers: {'x-v': '2', 'x-lang': document.documentElement.lang, 'x-tz': Intl.DateTimeFormat().resolvedOptions().timeZone, ...(body === undefined ? {} : {'content-type': raw ? (body as Blob).type : 'application/json'})},
+    r = await fetch(path, {method, signal: stop.signal, headers: {
+      ...(options?.expectedUser !== undefined && {'x-expected-user': String(options.expectedUser)}),
+      'x-v': '2', 'x-lang': document.documentElement.lang, 'x-tz': Intl.DateTimeFormat().resolvedOptions().timeZone, ...(body === undefined ? {} : {'content-type': raw ? (body as Blob).type : 'application/json'})},
       body: raw ? (body as Blob) : text});
-  } catch { throw new ApiError(0, 'No connection'); } finally { clearTimeout(late); }
+  } catch { throw new ApiError(0, 'No connection'); } finally { clearTimeout(late); options?.signal?.removeEventListener('abort', cancel); }
   const data = await r.json().catch(() => ({})), user = r.headers.get('x-user');
   if (user !== null) dispatchEvent(new CustomEvent('user', {detail: Number(user)}));
   // An answer without `x-user` is not from the site: a server in front of it says that the site is busy or restarting, whatever its number is.

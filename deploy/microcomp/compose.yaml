@@ -27,6 +27,9 @@ services:
       ODAN_SCOPE: "openid profile email"
       PUBLIC_URL: https://${QUIZ_HOST:?}:10000
       TRUST_PROXY: "1"
+      AI_BASE_URL: "${AI_BASE_URL:-}"
+      AI_MODEL: "${AI_MODEL:-deepseek-v4.1-flash}"
+      AI_API_KEY: "${AI_API_KEY:-}"
       DB_FILE: /data/chemquiz.db
       UPLOADS_DIR: /data/uploads
     healthcheck:

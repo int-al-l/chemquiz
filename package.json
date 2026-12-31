@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "description": "Flashcards, solo quizzes and class games",
   "scripts": {
-    "dev": "npm run help && concurrently -k \"node --watch server/index.ts\" \"vite --host\"",
+    "dev": "npm run help && concurrently -k \"node --env-file-if-exists=.env --watch server/index.ts\" \"vite --host\"",
     "help": "node client/help/build.mjs",
     "build": "tsc && npm run help && vite build",
-    "start": "node server/index.ts",
+    "start": "node --env-file-if-exists=.env server/index.ts",
     "badge": "node server/badge.ts",
     "test": "vitest run",
     "typecheck": "tsc"

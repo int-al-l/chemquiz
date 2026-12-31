@@ -1,4 +1,5 @@
 // The end of a game played alone: the score on one side, every question with its answer on the other. After a quiz in Multiplayer the same rows show the mistakes.
+import {Sparkles} from '@gravity-ui/icons';
 import {Icon} from '@gravity-ui/uikit';
 import {useState} from 'react';
 import type {ReactNode} from 'react';
@@ -6,7 +7,7 @@ import {includes} from '../../../shared/test.ts';
 import type {Choice} from '../../../shared/test.ts';
 import {tr} from '../i18n.tsx';
 import {Check, ChevronDown, Xmark} from '../icons.ts';
-import {IconButton, Pic, Segments, langOf, soft} from '../ui.tsx';
+import {IconButton, Pic, Segments, langOf, soft, useAi} from '../ui.tsx';
 import {ZoomPic} from '../zoom.tsx';
 import {QuizExplanation} from './quiz-explanation.tsx';
 import './game-result.css';
@@ -21,13 +22,25 @@ export function quizRow(key: number, q: {prompt: {text?: string; image?: string}
 
 const Answers = ({title, list, kind}: {title: string; list: Said[]; kind: 'good' | 'bad'}) => <div className={`said ${kind}`}><small>{title}</small>
   {list.length ? list.map((x, i) => (x.image ? <span className="shot" key={i}><ZoomPic src={x.image} alt={x.name} /></span> : <span key={i} lang={langOf(x.text ?? '')}>{soft(x.text)}</span>)) : <span>{tr('No answer', 'Нет ответа')}</span>}</div>;
+// Only use text already revealed to this player. The student can edit the prompt before sending.
+function AskAbout({row}: {row: AnswerRow}) {
+  const ai = useAi();
+  if (!ai || row.image || !row.right.length || [...row.right, ...row.mine].some((x) => !x.text || x.image)) return null;
+  const list = (answers: Said[]) => answers.map((a) => a.text).join(', ');
+  const prompt = [tr('Explain the correct answer in simple terms.', 'Объясни правильный ответ простыми словами.'), row.text,
+    tr('Correct answer', 'Верный ответ') + ' — ' + list(row.right),
+    !row.ok && row.mine.length && tr('My answer', 'Мой ответ') + ' — ' + list(row.mine)].filter(Boolean).join('\n');
+  return <button type="button" className="link ai-explain" onClick={() => ai.show('chat', prompt)}>
+    <Icon data={Sparkles} size={18} />{tr('Ask AI to explain', 'Спросить у ИИ')}</button>;
+}
+
 /** Mistakes are open at once, right answers open with a tap. */
 export function AnswerRows({rows}: {rows: AnswerRow[]}) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   return <div className="answer-rows">{rows.map((r) => { const on = open[r.key] ?? !r.ok; return <article key={r.key}>
     <button type="button" aria-expanded={on} onClick={() => setOpen({...open, [r.key]: !on})}><i className={r.ok ? 'good' : 'bad'} role="img" aria-label={r.ok ? tr('Correct', 'Верно') : tr('Incorrect', 'Неверно')}><Icon data={r.ok ? Check : Xmark} size={16} /></i>
       {r.image && <span className="mini"><Pic lazy src={r.image} /></span>}<b className="grow" lang={langOf(r.text)}>{soft(r.text)}</b><Icon className="turn" data={ChevronDown} size={20} /></button>
-    {on && <div className="opened">{!r.ok && <Answers kind="bad" title={tr('Your answer', 'Ваш ответ')} list={r.mine} />}<Answers kind="good" title={r.right.length > 1 ? tr('Correct answers', 'Верные ответы') : tr('Correct answer', 'Верный ответ')} list={r.right} />{r.about && <div className="about">{r.about}</div>}</div>}</article>; })}</div>;
+    {on && <div className="opened">{!r.ok && <Answers kind="bad" title={tr('Your answer', 'Ваш ответ')} list={r.mine} />}<Answers kind="good" title={r.right.length > 1 ? tr('Correct answers', 'Верные ответы') : tr('Correct answer', 'Верный ответ')} list={r.right} />{r.about && <div className="about">{r.about}</div>}<AskAbout row={r} /></div>}</article>; })}</div>;
 }
 
 const RING = 2 * Math.PI * 120;
