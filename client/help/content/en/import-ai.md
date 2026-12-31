@@ -1,20 +1,8 @@
 ---
 title: Cards and questions with AI
-summary: Make a quiz from notes, review answers and find prompts for external AI chats.
-words: chatgpt, claude, gemini, prompt, ai, generate, make questions, gpt, llm, assistant, deepseek
+summary: Ready prompts for ChatGPT, Claude and other AI chats.
+words: chatgpt, claude, gemini, prompt, ai, generate, make questions, gpt, llm, assistant
 ---
-
-## Built-in assistant {#assistant}
-
-If AI is enabled, sign in and look for the **AI assistant** tab on the right edge of the screen. On a phone it reads **AI**. Ask for an explanation or practise one question at a time. Choose **Make a quiz from this answer** to use a reply as study material.
-
-1. In the Library, press **Create** or **+** and choose **Quiz with AI**. In an existing quiz, press **Add questions with AI** in the editor.
-2. Enter a topic or paste your notes. Choose 1 to 10 questions and a difficulty, then press **Generate questions**.
-3. Review the answers and explanations. Uncheck any questions to skip and confirm. You can edit each question afterwards.
-
-In your results, open a text question and press **Ask AI to explain**. Review the message and send it. Reloading the page clears your chat.
-
-## Import from an external chat {#external}
 
 An AI chat can turn notes, an article or a photo of a page into a ready table. The site reads its reply without any editing.
 

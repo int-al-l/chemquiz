@@ -20,8 +20,6 @@ import {Photo, PhotoScale} from './photo.tsx';
 
 export interface Session {user: Me | null; demo: boolean; profileUrl: string; online: boolean; setUser: (u: Me | null) => void;
   /** Asks the server for new achievements. */ refresh: () => void; hush: (by: 1 | -1) => void}
-export const AiContext = createContext<{model: string; show: (mode: 'chat' | 'quiz', prompt?: string) => void} | null>(null);
-export const useAi = () => useContext(AiContext);
 export const SessionCtx = createContext<Session>(null!);
 export const useSession = () => useContext(SessionCtx);
 /** While questions or cards are on the screen, the window with a new avatar waits. */

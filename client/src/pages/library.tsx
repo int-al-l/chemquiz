@@ -2,7 +2,6 @@
 import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import type {ReactNode} from 'react';
 import {Link, Navigate, Outlet, useLocation, useNavigate, useSearchParams} from 'react-router-dom';
-import {Sparkles} from '@gravity-ui/icons';
 import {Icon, Popover} from '@gravity-ui/uikit';
 import {TEST_ICON} from '../../../shared/test.ts';
 import type {Tag} from '../../../shared/tags.ts';
@@ -13,7 +12,7 @@ import {currentLabels, tr} from '../i18n.tsx';
 import {libraryTips, useDeckHint, useGuide} from '../guide.tsx';
 import {above, before, retreat} from '../trail.ts';
 import {say} from '../toast.tsx';
-import {BackInFrame, Bar, DeckIcon, Due, Failed, FolderIcon, IconButton, InFrame, InfoButton, Main, Page, Panel, Search, TopBar, Veil, Waiting, cards, inStudy, paceNote, signIn, soft, useAi, useLibrary, useSession, useWide} from '../ui.tsx';
+import {BackInFrame, Bar, DeckIcon, Due, Failed, FolderIcon, IconButton, InFrame, InfoButton, Main, Page, Panel, Search, TopBar, Veil, Waiting, cards, inStudy, paceNote, signIn, soft, useLibrary, useSession, useWide} from '../ui.tsx';
 import {CatalogRow, Sort, choose, useChoice, useTyped} from './catalog.tsx';
 import {catalogItems, catalogTags, dueIn, groupItems, itemId, mineItems, mineTags, namesOf} from './library-items.ts';
 import type {CatalogItem, MineItem, Show} from './library-items.ts';
@@ -121,13 +120,11 @@ const Nothing = () => <p className="nothing">{tr('Nothing found', 'Ничего 
 
 // ---- Create
 function Create() {
-  const ai = useAi();
   const [open, setOpen] = useState<'' | 'menu' | 'decks' | 'folder'>(''), wide = useWide(), go = useNavigate(), lists = useLists(), name = tr('Create', 'Создать'), close = () => setOpen('');
   return <><span className="menu-wrap" data-tour="create">{wide ? <button type="button" className="new-deck" aria-expanded={open === 'menu'} onClick={() => setOpen('menu')}><Icon data={Plus} size={19} />{name}</button> : <IconButton label={name} icon={Plus} onClick={() => setOpen('menu')} />}
     {open === 'menu' && <><Veil onClose={close} /><nav className="menu" aria-label={name}>
       <span className="menu-off"><Icon data={Cap} size={20} />{tr('Course', 'Курс')}<Soon /></span>
       <Link to="/new"><Icon data={Layers} size={20} />{tr('Deck', 'Колода')}</Link><Link to="/quizzes/new"><Icon data={CircleQuestion} size={20} />{tr('Quiz', 'Квиз')}</Link>
-      {ai && <button type="button" onClick={() => { close(); ai.show('quiz'); }}><Icon data={Sparkles} size={20} />{tr('Quiz with AI', 'Квиз с ИИ')}</button>}
       <button type="button" onClick={() => setOpen('decks')}><Icon data={CircleQuestion} size={20} />{tr('Quiz from decks', 'Квиз из колод')}</button><button type="button" onClick={() => setOpen('folder')}><Icon data={FolderPic} size={20} />{tr('Folder', 'Папка')}</button></nav></>}</span>
     {open === 'decks' && <QuizFromDecks onClose={close} />}
     {open === 'folder' && <MakeFolder onClose={close} onDone={(id) => { close(); lists?.again(); go(`/f/${id}`); }} />}</>;

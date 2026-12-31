@@ -1,6 +1,3 @@
-import {Sparkles} from '@gravity-ui/icons';
-import {AiSheet} from '../AiAssistant.tsx';
-import {AiQuiz} from '../AiQuiz.tsx';
 import {ImageSource} from '../ImageSource.tsx';
 import {Closeup} from '../Closeup.tsx';
 import {PhotoTools} from '../PhotoTools.tsx';
@@ -15,7 +12,7 @@ import {Bin, Check, ChevronLeft, ChevronRight, Copy, FileArrowDown, Grip, Magnif
 import {api, matches, meant, newId, spliced} from '../api.ts';
 import type {ApiError, TestFull} from '../api.ts';
 import {currentLabels, tr, useI18n} from '../i18n.tsx';
-import {numbered as width, SEARCH_FROM, Named, Ask, Failed, GrowingField, IconButton, Main, Page, Pic, Search, Second, Shut, SignInFirst, Toggle, Waiting, useAi, useHush, useLoad, useSession, useWide, soft} from '../ui.tsx';
+import {numbered as width, SEARCH_FROM, Named, Ask, Failed, GrowingField, IconButton, Main, Page, Pic, Search, Second, Shut, SignInFirst, Toggle, Waiting, useHush, useLoad, useSession, useWide, soft} from '../ui.tsx';
 import {QuestionPicker} from './question-picker.tsx';
 import {QuizFromDecks} from './quiz-from-decks.tsx';
 import {QuizImport} from './quiz-import.tsx';
@@ -113,8 +110,7 @@ function Editor({test}: {test: TestFull}) {
   const [shown, setShown] = useState(test.public), [tags, setTags] = useState(test.tags), [tagging, setTagging] = useState(false);
   const [preview, setPreview] = useState(false), search = useState('');
   const [ask, setAsk] = useState(false);
-  const ai = useAi();
-  const [importing, setImporting] = useState<'' | 'ai' | 'text' | 'quizzes' | 'decks'>(''), [pasted, setPasted] = useState<string | File>('');
+  const [importing, setImporting] = useState<'' | 'text' | 'quizzes' | 'decks'>(''), [pasted, setPasted] = useState<string | File>('');
   // The first change of a quiz in a saved folder makes the person's copy: the rest happens to it.
   const real = useRef(test.id);
   const base = useBase(), page = () => `${base}/q/${real.current}`;
@@ -198,16 +194,8 @@ function Editor({test}: {test: TestFull}) {
   const tools = <span className="acts"><IconButton label={tr('Copy question', 'Копировать вопрос')} icon={Copy} size={20} disabled={full} onClick={copy} /><IconButton label={tr('Delete question', 'Удалить вопрос')} icon={Bin} size={20} onClick={drop} /></span>;
   const form = at >= 0 && questions[at] && <><EditingNow marks={shared.editing} item={questions[at].id} /><Form key={questions[at].id} q={questions[at]} set={set} paste={!importing && !ask && !shut} undoable={undoable} onText={(text) => { setPasted(text); setImporting('text'); }} /></>;
   const numbered = tr(`Question ${at + 1}`, `Вопрос ${at + 1}`);
-  const aiButton = ai && <button type="button" className="ai-editor" disabled={full} onClick={() => setImporting('ai')}>
-    <Icon data={Sparkles} size={18} />{kept.length ? tr('Add questions with AI', 'Добавить вопросы с ИИ') : tr('Create a quiz with AI', 'Создать квиз с ИИ')}</button>;
   const extra = <>
     <Named title={name.trim() || tr('New quiz', 'Новый квиз')} />
-    {importing === 'ai' && ai && <AiSheet protectDraft model={ai.model} title={tr('AI questions', 'Вопросы с ИИ')} close={() => setImporting('')}>
-      <AiQuiz initialTopic={name} room={MAX_TEST_QUESTIONS - kept.length} onAccept={async (draft) => {
-        if (!name.trim()) setData((d) => ({...d, name: draft.name}));
-        addAll(draft.questions);
-      }} />
-    </AiSheet>}
     {importing === 'text' && <QuizImport start={pasted} have={kept} room={MAX_TEST_QUESTIONS - kept.length} onFrom={setImporting} onClose={() => { setImporting(''); setPasted(''); }} onAgain={(start) => { setPasted(start); setImporting('text'); }} onAdd={addAll} />}
     {importing === 'quizzes' && <QuestionPicker now={test.id} room={MAX_TEST_QUESTIONS - kept.length} onClose={() => setImporting('')} onAdd={addAll} />}
     {importing === 'decks' && <QuizFromDecks room={MAX_TEST_QUESTIONS - kept.length} onClose={() => setImporting('')} onAdd={addAll} />}
@@ -220,14 +208,14 @@ function Editor({test}: {test: TestFull}) {
     <header>{back(() => void leave())}{title}{saved}{toggle}{previewBtn}</header>
     <div className="split"><nav className="side-list" aria-label={tr('Questions', 'Вопросы')}>
       <div className="side-title"><h2>{tr('Questions', 'Вопросы')}</h2><span><button type="button" className="link" data-table-add disabled={full} onClick={() => setImporting('text')}><Icon data={FileArrowDown} size={18} />{tr('Import', 'Импорт')}</button>
-        <button type="button" className="link" disabled={full} onClick={add}><Icon data={Plus} size={18} />{tr('Add', 'Добавить')}</button></span></div>{aiButton}{list}</nav>
+        <button type="button" className="link" disabled={full} onClick={add}><Icon data={Plus} size={18} />{tr('Add', 'Добавить')}</button></span></div>{list}</nav>
       <main>{form && <><div className="row"><h1>{numbered}</h1>{tools}</div>{form}</>}</main></div>{extra}</div>;
   if (at >= 0) return <div className="page test-editor"><div className="col">
     <header className="head">{back(toList)}<h1>{numbered}</h1>{tools}</header><main>{form}</main>
     <footer className="turns"><IconButton label={tr('Previous question', 'Предыдущий вопрос')} icon={ChevronLeft} disabled={!at} onClick={() => open(at - 1)} /><b>{`${at + 1}/${questions.length}`}</b><IconButton label={tr('Next question', 'Следующий вопрос')} icon={ChevronRight} disabled={at + 1 >= questions.length} onClick={() => open(at + 1)} /></footer></div>{extra}</div>;
   return <div className="page test-editor"><div className="col">
     <header className="head">{back(() => void leave())}<h1 />{saved}{previewBtn}</header>
-    <main>{title}{toggle}{aiButton}{list}</main><div className="foot import-add"><Second disabled={full} onClick={() => setImporting('text')}><Icon data={FileArrowDown} size={18} />{tr('Import', 'Импорт')}</Second><Main disabled={full} onClick={add}>{tr('Add question', 'Добавить вопрос')}</Main></div></div>{extra}</div>;
+    <main>{title}{toggle}{list}</main><div className="foot import-add"><Second disabled={full} onClick={() => setImporting('text')}><Icon data={FileArrowDown} size={18} />{tr('Import', 'Импорт')}</Second><Main disabled={full} onClick={add}>{tr('Add question', 'Добавить вопрос')}</Main></div></div>{extra}</div>;
 }
 
 /** The order is changed by dragging the handle, or with the arrow keys on it. */
