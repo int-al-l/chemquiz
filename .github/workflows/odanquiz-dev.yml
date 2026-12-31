@@ -1,0 +1,87 @@
+name: OdanQuiz dev build
+
+on:
+  push:
+    branches: [dev]
+
+permissions: {}
+
+concurrency:
+  group: odanquiz-dev-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'int-al-l/chemquiz' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+
+      - name: Build web app and compile server
+        run: bash deploy/production/build.sh
+
+      - name: Use the VPS Node runtime
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.22.1'
+          package-manager-cache: false
+
+      - name: Test and package
+        run: bash deploy/production/package.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: odanquiz-${{ github.sha }}.tar.gz
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: odanquiz-${{ github.sha }}.tar.gz
+          digest-mismatch: error
+
+      - name: Publish dev release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=odanquiz-dev-builds
+          file="odanquiz-$GITHUB_SHA.tar.gz"
+          test -s "$file"
+
+          if [[ $(gh api "repos/$GH_REPO/git/ref/heads/dev" --jq .object.sha) != "$GITHUB_SHA" ]]; then
+            echo "Superseded by another push"
+            exit 0
+          fi
+
+          gh release view "$tag" >/dev/null || gh release create "$tag" --prerelease \
+            --target "$GITHUB_SHA" \
+            --title 'OdanQuiz dev automated builds' \
+            --notes 'Automated builds for devquiz.odanchem.org'
+
+          gh release upload "$tag" "$file" --clobber
+
+          gh api "repos/$GH_REPO/releases/tags/$tag" \
+            --jq '[.assets[] | select(.name | test("^odanquiz-[a-f0-9]{40}\\.tar\\.gz$"))] | sort_by(.id) | reverse | .[3:][] | .id' |
+            while read -r id; do
+              gh api -X DELETE "repos/$GH_REPO/releases/assets/$id"
+            done
